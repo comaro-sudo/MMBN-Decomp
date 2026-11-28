@@ -1521,3 +1521,6 @@
 08005D98 08005D98 rom    CLAUDE       BN4_SIN_TABLE                    384 s16: int(256 * sin(2 pi i / 256)); +64 entries is BN4_COS_TABLE, +128 BN4_NEG_SIN_TABLE (tools/emit_sine_table.py)
 08005E18 08005E18 rom    CLAUDE       BN4_COS_TABLE                    BN4_SIN_TABLE + 64 entries: 256 * cos(2 pi i / 256), 256 entries used (PolarToCartesian x)
 08005E98 08005E98 rom    CLAUDE       BN4_NEG_SIN_TABLE                BN4_SIN_TABLE + 128 entries: -256 * sin(2 pi i / 256) (PolarToCartesian y, negated again there)
+080A481C 080A4828 rom    CLAUDE       BN4_MAP_EVENT_POINTS             per net map {map, point list, flag_a, flag_b, flag_c} (20 B, 0-ended), lists of {x, y, z, group, index} (8 B, group 0xFF ends); tools/emit_map_event_points.py
+080A4BD8 080A4BE4 code   CLAUDE       MapEventPoints_Init              on map load: clears flags 0x9A0-0x9AF, finds the map in BN4_MAP_EVENT_POINTS, needs flag_a set and flag_b clear, then walks the points (flag_c, 0x98E + group; 0x110F + group set)
+080A5184 080A5190 code   CLAUDE       MapEventPoints_CountGroup        counts the points of group [r5+2] in the current map's list whose flag 0x9A0 + index is clear -> [r5+3]

@@ -36,6 +36,10 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 - **Sine table** (`code_00`, RS = BM `0x08005D98`–`0x08006098`; verified both compares):
   - 384 `s16` = `int(256·sin(2πi/256))`, with three labels into it: `BN4_SIN_TABLE`, `BN4_COS_TABLE` (+64 entries), `BN4_NEG_SIN_TABLE` (+128).
   - `tools/emit_sine_table.py` computes the values and asserts they equal both ROMs (in `regen.sh`).
+- **`BN4_MAP_EVENT_POINTS`** (`code_06`, RS `0x080A481C`, BM `+0xC`, 956 B; verified both compares):
+  - 7 per-map records `{map, point list, 3 flags}` plus a terminator, then 5 lists of `{x, y, z, group, index}` points.
+  - Readers: `MapEventPoints_Init` (`0x080A4BD8`) and `MapEventPoints_CountGroup` (`0x080A5184`). Probably a collect-the-items net event; not traced further.
+  - Tool: `tools/emit_map_event_points.py`, with macros.
 
 ## Key Decisions & Constraints
 
@@ -57,6 +61,6 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
    - `code_05` `0x0808C71A` (1,374 B);
    - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
    - `code_01` `dat_08018F10` (448 B after `BN4_DS_POWERS`).
-2. `code_06` `0x080A481C` (956 B): 20-byte-ish records with pointers and event flags (`0x98A`, `0x98B`); BM differs by its pointers. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
+2. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
 3. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
 4. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).

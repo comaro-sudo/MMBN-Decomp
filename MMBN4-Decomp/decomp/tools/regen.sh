@@ -63,7 +63,7 @@ if [ $EMIT -eq 1 ]; then
     done
     # Claude's single-table emitters: each asserts its table is still incrom.
     for t in emit_enemy_held_chips emit_formations emit_chip_code_lists emit_event_spawns \
-             emit_flag_props emit_u16_curves emit_spawn_records emit_font_widths emit_ncp_shapes emit_field_layouts emit_u16_rows emit_sine_table; do
+             emit_flag_props emit_u16_curves emit_spawn_records emit_font_widths emit_ncp_shapes emit_field_layouts emit_u16_rows emit_sine_table emit_map_event_points; do
         [ -f "tools/$t.py" ] || continue
         echo "== $t"
         $PY "tools/$t.py" || echo "   ($t: table not in its incrom form, skipped)"

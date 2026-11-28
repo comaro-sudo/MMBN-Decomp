@@ -21028,12 +21028,129 @@ dat_080A47EC:
     csc_end_alt
     incrom 0xA47F0, 0x2C
     .global dat_080A481C
-dat_080A481C:
-    incrom 0xA481C, 0x3BC
+dat_080A481C:   @ BN4_MAP_EVENT_POINTS
+    map_event_map 0x0090, dat_080A48B8, 0x98A, 0x98B, 0x9B4
+    map_event_map 0x0088, dat_080A4BD0, 0x98A, 0x98B, 0x0
+    map_event_map 0x0188, dat_080A4BD0, 0x98A, 0x98B, 0x0
+    map_event_map 0x0092, dat_080A4930, 0x98C, 0x98D, 0x9B5
+    map_event_map 0x0192, dat_080A4A08, 0x98C, 0x98D, 0x9B6
+    map_event_map 0x0292, dat_080A4AF0, 0x98C, 0x98D, 0x9B7
+    map_event_map 0x0588, dat_080A4BD0, 0x98C, 0x98D, 0x0
+    map_event_map_end
+    .global dat_080A48B8
+dat_080A48B8:
+    map_event_point 166, 212, 0, 0x00, 0
+    map_event_point 144, 212, 0, 0x00, 1
+    map_event_point 156, 196, 0, 0x00, 2
+    map_event_point 166, 20, 0, 0x01, 0
+    map_event_point 144, 20, 0, 0x01, 1
+    map_event_point 158, 4, 0, 0x01, 2
+    map_event_point -146, -90, 0, 0x02, 0
+    map_event_point -124, -90, 0, 0x02, 1
+    map_event_point -132, -106, 0, 0x02, 2
+    map_event_point -124, -228, 0, 0x03, 0
+    map_event_point -144, -228, 0, 0x03, 1
+    map_event_point -124, -244, 0, 0x03, 2
+    map_event_point -144, -244, 0, 0x03, 3
+    map_event_point -124, -260, 0, 0x03, 4
+    map_event_point_end
+    .global dat_080A4930
+dat_080A4930:
+    map_event_point -190, 312, 0, 0x04, 0
+    map_event_point -174, 302, 0, 0x04, 1
+    map_event_point -160, 314, 0, 0x04, 2
+    map_event_point -148, 304, 0, 0x04, 3
+    map_event_point 48, 206, 0, 0x05, 0
+    map_event_point 50, 220, 0, 0x05, 1
+    map_event_point -140, 116, 0, 0x06, 0
+    map_event_point -122, 118, 0, 0x06, 1
+    map_event_point -126, 104, 0, 0x06, 2
+    map_event_point -146, 100, 0, 0x06, 3
+    map_event_point -134, 88, 0, 0x06, 4
+    map_event_point -156, 88, 0, 0x06, 5
+    map_event_point -140, -76, 0, 0x07, 0
+    map_event_point -124, -74, 0, 0x07, 1
+    map_event_point -142, -96, 0, 0x07, 2
+    map_event_point -124, -92, 0, 0x07, 3
+    map_event_point -142, -116, 0, 0x07, 4
+    map_event_point -124, -112, 0, 0x07, 5
+    map_event_point -46, -280, 0, 0x08, 0
+    map_event_point -34, -264, 0, 0x08, 1
+    map_event_point -44, -252, 0, 0x08, 2
+    map_event_point -18, -258, 0, 0x08, 3
+    map_event_point -26, -276, 0, 0x08, 4
+    map_event_point -4, -252, 0, 0x08, 5
+    map_event_point -4, -280, 0, 0x08, 6
+    map_event_point 10, -270, 0, 0x08, 7
+    map_event_point_end
+    .global dat_080A4A08
+dat_080A4A08:
+    map_event_point -78, -136, 64, 0x09, 0
+    map_event_point -60, -140, 64, 0x09, 1
+    map_event_point -72, -154, 64, 0x09, 2
+    map_event_point -76, -172, 64, 0x09, 3
+    map_event_point -62, -176, 64, 0x09, 4
+    map_event_point -72, -188, 64, 0x09, 5
+    map_event_point 52, -260, 64, 0x0A, 0
+    map_event_point 54, -276, 64, 0x0A, 1
+    map_event_point 64, -268, 64, 0x0A, 2
+    map_event_point 80, -260, 64, 0x0A, 3
+    map_event_point 90, -276, 64, 0x0A, 4
+    map_event_point 94, -256, 64, 0x0A, 5
+    map_event_point -108, 150, 64, 0x0B, 0
+    map_event_point -90, 148, 64, 0x0B, 1
+    map_event_point -110, 136, 64, 0x0B, 2
+    map_event_point -106, 122, 64, 0x0B, 3
+    map_event_point -90, 126, 64, 0x0B, 4
+    map_event_point -104, 108, 64, 0x0B, 5
+    map_event_point 334, -148, 0, 0x0C, 0
+    map_event_point 360, -146, 0, 0x0C, 1
+    map_event_point 346, -154, 0, 0x0C, 2
+    map_event_point 332, -164, 0, 0x0C, 3
+    map_event_point 358, -166, 0, 0x0C, 4
+    map_event_point 340, -176, 0, 0x0C, 5
+    map_event_point 358, -180, 0, 0x0C, 6
+    map_event_point 336, -194, 0, 0x0C, 7
+    map_event_point 362, -186, 0, 0x0C, 8
+    map_event_point 350, -190, 0, 0x0C, 9
+    map_event_point_end
+    .global dat_080A4AF0
+dat_080A4AF0:
+    map_event_point -312, 52, 0, 0x0D, 0
+    map_event_point -338, 52, 0, 0x0D, 1
+    map_event_point -324, 42, 0, 0x0D, 2
+    map_event_point -294, 50, 0, 0x0D, 3
+    map_event_point -302, 40, 0, 0x0D, 4
+    map_event_point -316, 36, 0, 0x0D, 5
+    map_event_point -338, 32, 0, 0x0D, 6
+    map_event_point -322, 24, 0, 0x0D, 7
+    map_event_point 286, 109, 0, 0x0E, 0
+    map_event_point 298, 106, 0, 0x0E, 1
+    map_event_point 290, 90, 0, 0x0E, 2
+    map_event_point 382, 14, 0, 0x0F, 0
+    map_event_point 392, 12, 0, 0x0F, 1
+    map_event_point 382, -6, 0, 0x0F, 2
+    map_event_point 396, -16, 0, 0x0F, 3
+    map_event_point 382, -26, 0, 0x0F, 4
+    map_event_point 392, -38, 0, 0x0F, 5
+    map_event_point 354, -252, 0, 0x10, 0
+    map_event_point 354, -236, 0, 0x10, 1
+    map_event_point 372, -242, 0, 0x10, 2
+    map_event_point 406, -212, 0, 0x10, 3
+    map_event_point 378, -266, 0, 0x10, 4
+    map_event_point 406, -278, 0, 0x10, 5
+    map_event_point 380, -208, 0, 0x10, 6
+    map_event_point 378, -282, 0, 0x10, 7
+    map_event_point 390, -232, 0, 0x10, 8
+    map_event_point 390, -254, 0, 0x10, 9
+    map_event_point_end
+    .global dat_080A4BD0
+dat_080A4BD0:
+    map_event_point_end
 
     .global sub_080A4BD8
     .thumb_func
-sub_080A4BD8:
+sub_080A4BD8:   @ MapEventPoints_Init
     push {r4, r5, r6, r7, lr}
     ldr r0, _080A4CC8
     movs r1, #0x10
@@ -21144,7 +21261,7 @@ _080A4C9C:
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
 _080A4CB4:
-    .word dat_080A481C
+    .word dat_080A481C   @ BN4_MAP_EVENT_POINTS
 _080A4CB8:
     .word 0x0000098E
 _080A4CBC:
@@ -21788,7 +21905,7 @@ _080A5180:
 
     .global sub_080A5184
     .thumb_func
-sub_080A5184:
+sub_080A5184:   @ MapEventPoints_CountGroup
     push {r4, r5, r6, r7, lr}
     mov r7, sl
     ldr r7, [r7, #0x40]
@@ -21838,7 +21955,7 @@ _080A51D0:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080A51D8:
-    .word dat_080A481C
+    .word dat_080A481C   @ BN4_MAP_EVENT_POINTS
 _080A51DC:
     .word 0x000009A0
 

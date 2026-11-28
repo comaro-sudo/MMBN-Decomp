@@ -69,3 +69,22 @@
     field_row \r1
     field_row \r2
 .endm
+
+@ Net-map event points (BN4_MAP_EVENT_POINTS, tools/emit_map_event_points.py): per map, a list of points.
+.macro map_event_map map, list, flag_a, flag_b, flag_c
+    .word \map, \list, \flag_a, \flag_b, \flag_c
+.endm
+
+.macro map_event_map_end
+    .word 0, 0, 0, 0
+.endm
+
+.macro map_event_point x, y, z, group, index
+    .hword \x, \y, \z
+    .byte \group, \index
+.endm
+
+.macro map_event_point_end
+    .hword 0, 0, 0
+    .byte 0xFF, 0
+.endm
