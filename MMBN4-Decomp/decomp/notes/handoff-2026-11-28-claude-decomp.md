@@ -29,6 +29,10 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - `BattleLoadFieldLayout` (`sub_080091BC`) copies one into the panel array at `0x0203AD90`.
   - Panel values 0 and 2–10 aren't named yet (2, the most common, is the normal panel).
   - Tool: `tools/emit_field_layouts.py` (in `regen.sh`).
+- **`u16` row tables** (`code_01`, RS = BM; verified both compares; tool `tools/emit_u16_rows.py`, in `regen.sh`):
+  - `BN4_CHARGE_TIMES` (`0x080180B8`): 108 rows of 5.
+  - `BN4_DS_POWERS` (`0x08018B48`): **44** rows of 11, not 20 as the CE description says.
+  - The 448 B after `BN4_DS_POWERS` are another structure: record-like, ending `0x01234567 0x89ABCDEF`. They stay `incrom` as `dat_08018F10`, not decoded.
 
 ## Key Decisions & Constraints
 
@@ -49,6 +53,6 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 1. Remaining single tables (from the 2026-11-27 handoff):
    - `code_05` `0x0808C71A` (1,374 B);
    - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
-   - `code_01` `BN4_DS_POWERS` `0x08018B48` (1,416 B; CE describes the first 440 B as 20 rows × 11 `u16`) and `BN4_CHARGE_TIMES` `0x080180B8` (1,080 B).
+   - `code_01` `dat_08018F10` (448 B after `BN4_DS_POWERS`).
 2. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
 3. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).
