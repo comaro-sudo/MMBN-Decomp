@@ -57,3 +57,15 @@
     ncp_row \r3
     ncp_row \r4
 .endm
+
+@ Battle-field panel layout: 3 rows of 6 panels, each row written as 6 hex digits in column order (left
+@ first); stored as one word per row with column 0 in the lowest nibble (sub_080091BC, tools/emit_field_layouts.py).
+.macro field_row cells
+    .word ((\cells >> 20) & 15) | (((\cells >> 16) & 15) << 4) | (((\cells >> 12) & 15) << 8) | (((\cells >> 8) & 15) << 12) | (((\cells >> 4) & 15) << 16) | ((\cells & 15) << 20)
+.endm
+
+.macro field_layout r0, r1, r2
+    field_row \r0
+    field_row \r1
+    field_row \r2
+.endm

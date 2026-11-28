@@ -18398,7 +18398,7 @@ _0800913A:
     movs r1, #0xd8
     bl sub_0800090C
     adds r0, r6, #0
-    bl sub_080091BC
+    bl sub_080091BC   @ BattleLoadFieldLayout
     ldr r7, _08009198
     movs r0, #0
     strb r0, [r7, #2]
@@ -18447,7 +18447,7 @@ _080091B8:
 
     .global sub_080091BC
     .thumb_func
-sub_080091BC:
+sub_080091BC:   @ BattleLoadFieldLayout
     push {r4, r5, r7, lr}
     adds r7, r0, #0
     bl sub_080091F4
@@ -18474,7 +18474,7 @@ _080091D4:
     bgt _080091D0
     pop {r4, r5, r7, pc}
 _080091EC:
-    .word dat_0800A424
+    .word dat_0800A424   @ BN4_FIELD_LAYOUTS
 _080091F0:
     .word 0x0203AD90
 
@@ -21009,8 +21009,155 @@ _0800A41C:
 _0800A420:
     .word 0x020360C0
     .global dat_0800A424
-dat_0800A424:
-    incrom 0xA424, 0x6F0
+dat_0800A424:   @ BN4_FIELD_LAYOUTS
+    field_layout 0x222222, 0x222222, 0x222222   @ layout 0
+    field_layout 0x232322, 0x222222, 0x223232   @ layout 1
+    field_layout 0x232232, 0x222222, 0x232232   @ layout 2
+    field_layout 0x222222, 0x223223, 0x322322   @ layout 3
+    field_layout 0x222322, 0x322222, 0x223223   @ layout 4
+    field_layout 0x232222, 0x322323, 0x223232   @ layout 5
+    field_layout 0x322232, 0x223222, 0x222223   @ layout 6
+    field_layout 0x332232, 0x223323, 0x322322   @ layout 7
+    field_layout 0x233332, 0x222222, 0x332233   @ layout 8
+    field_layout 0x332223, 0x322223, 0x322233   @ layout 9
+    field_layout 0x322322, 0x222232, 0x223222   @ layout 10
+    field_layout 0x222222, 0x333333, 0x222222   @ layout 11
+    field_layout 0x223223, 0x323323, 0x322322   @ layout 12
+    field_layout 0x332233, 0x222222, 0x332233   @ layout 13
+    field_layout 0x222222, 0x232232, 0x222222   @ layout 14
+    field_layout 0x333333, 0x333333, 0x333333   @ layout 15
+    field_layout 0x022220, 0x222222, 0x022220   @ layout 16
+    field_layout 0x222222, 0x202202, 0x222222   @ layout 17
+    field_layout 0x022022, 0x222222, 0x220220   @ layout 18
+    field_layout 0x220022, 0x222222, 0x220022   @ layout 19
+    field_layout 0x202202, 0x222222, 0x202202   @ layout 20
+    field_layout 0x220220, 0x222222, 0x220220   @ layout 21
+    field_layout 0x022022, 0x222222, 0x022022   @ layout 22
+    field_layout 0x222022, 0x222222, 0x220222   @ layout 23
+    field_layout 0x220222, 0x222222, 0x222022   @ layout 24
+    field_layout 0x222220, 0x222222, 0x022222   @ layout 25
+    field_layout 0x022222, 0x222222, 0x222220   @ layout 26
+    field_layout 0x002200, 0x222222, 0x022220   @ layout 27
+    field_layout 0x220022, 0x222222, 0x022220   @ layout 28
+    field_layout 0x022220, 0x222222, 0x220022   @ layout 29
+    field_layout 0x222200, 0x222222, 0x002222   @ layout 30
+    field_layout 0x002222, 0x222222, 0x222200   @ layout 31
+    field_layout 0x666666, 0x666666, 0x666666   @ layout 32
+    field_layout 0x266662, 0x626662, 0x222626   @ layout 33
+    field_layout 0x222266, 0x666666, 0x662222   @ layout 34
+    field_layout 0x226622, 0x266662, 0x226622   @ layout 35
+    field_layout 0x226666, 0x266662, 0x666622   @ layout 36
+    field_layout 0x666666, 0x222222, 0x666666   @ layout 37
+    field_layout 0x262262, 0x626626, 0x262262   @ layout 38
+    field_layout 0x666222, 0x262262, 0x222666   @ layout 39
+    field_layout 0x622266, 0x662266, 0x662226   @ layout 40
+    field_layout 0x262226, 0x262662, 0x626622   @ layout 41
+    field_layout 0x622226, 0x226622, 0x622226   @ layout 42
+    field_layout 0x362232, 0x226226, 0x322263   @ layout 43
+    field_layout 0x622362, 0x263223, 0x322622   @ layout 44
+    field_layout 0x326223, 0x622262, 0x232326   @ layout 45
+    field_layout 0x636263, 0x223626, 0x266236   @ layout 46
+    field_layout 0x323626, 0x266362, 0x623633   @ layout 47
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 48
+    field_layout 0x222222, 0x555555, 0x222222   @ layout 49
+    field_layout 0x555555, 0x533335, 0x555555   @ layout 50
+    field_layout 0x353353, 0x555555, 0x353353   @ layout 51
+    field_layout 0x255552, 0x255552, 0x255552   @ layout 52
+    field_layout 0x550550, 0x555555, 0x055055   @ layout 53
+    field_layout 0x505505, 0x555555, 0x505505   @ layout 54
+    field_layout 0x222555, 0x555222, 0x222555   @ layout 55
+    field_layout 0x555222, 0x222555, 0x555222   @ layout 56
+    field_layout 0x525252, 0x252525, 0x525252   @ layout 57
+    field_layout 0x535353, 0x353535, 0x535353   @ layout 58
+    field_layout 0x552255, 0x225522, 0x552255   @ layout 59
+    field_layout 0x553355, 0x335533, 0x553355   @ layout 60
+    field_layout 0x555555, 0x522225, 0x555555   @ layout 61
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 62
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 63
+    field_layout 0x66AA66, 0x6AAAA6, 0x66AA66   @ layout 64
+    field_layout 0x66AA66, 0x6A66A6, 0x666A66   @ layout 65
+    field_layout 0xA6AA6A, 0x666666, 0xA6AA6A   @ layout 66
+    field_layout 0x6666AA, 0x66AA66, 0xAA6666   @ layout 67
+    field_layout 0xAA66AA, 0x666666, 0xAA66AA   @ layout 68
+    field_layout 0x6AAAA6, 0x666666, 0x6AAAA6   @ layout 69
+    field_layout 0xAAAAAA, 0xA6AA6A, 0xAAAAAA   @ layout 70
+    field_layout 0x66A66A, 0x666666, 0xA66A66   @ layout 71
+    field_layout 0xA6666A, 0x666666, 0x6A66A6   @ layout 72
+    field_layout 0xA666A6, 0x66A666, 0x666A66   @ layout 73
+    field_layout 0x666666, 0x6A66A6, 0x666666   @ layout 74
+    field_layout 0x666666, 0x6AAAA6, 0x666666   @ layout 75
+    field_layout 0x666A66, 0x66AA66, 0x6AAAA6   @ layout 76
+    field_layout 0x6666A6, 0xA6666A, 0x6A6666   @ layout 77
+    field_layout 0x6A66A6, 0x66AA66, 0x6A66A6   @ layout 78
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 79
+    field_layout 0x777777, 0x777777, 0x777777   @ layout 80
+    field_layout 0x777222, 0x277772, 0x222777   @ layout 81
+    field_layout 0x277772, 0x277772, 0x277772   @ layout 82
+    field_layout 0x777222, 0x772277, 0x222777   @ layout 83
+    field_layout 0x772277, 0x772277, 0x772277   @ layout 84
+    field_layout 0x272222, 0x272272, 0x222227   @ layout 85
+    field_layout 0x222272, 0x727272, 0x277727   @ layout 86
+    field_layout 0x722777, 0x727272, 0x272222   @ layout 87
+    field_layout 0x222772, 0x277772, 0x277222   @ layout 88
+    field_layout 0x272722, 0x777777, 0x227272   @ layout 89
+    field_layout 0x777777, 0x707707, 0x777777   @ layout 90
+    field_layout 0x077777, 0x777777, 0x777770   @ layout 91
+    field_layout 0x777770, 0x777777, 0x077777   @ layout 92
+    field_layout 0x777077, 0x777777, 0x770777   @ layout 93
+    field_layout 0x770777, 0x777777, 0x777077   @ layout 94
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 95
+    field_layout 0x444444, 0x424424, 0x444444   @ layout 96
+    field_layout 0x224422, 0x224422, 0x224422   @ layout 97
+    field_layout 0x244442, 0x244442, 0x244442   @ layout 98
+    field_layout 0x442244, 0x222222, 0x442244   @ layout 99
+    field_layout 0x442222, 0x224422, 0x222244   @ layout 100
+    field_layout 0x244222, 0x242242, 0x222442   @ layout 101
+    field_layout 0x664466, 0x644446, 0x664466   @ layout 102
+    field_layout 0x464466, 0x664466, 0x666664   @ layout 103
+    field_layout 0x446646, 0x664664, 0x666466   @ layout 104
+    field_layout 0x646466, 0x666664, 0x464646   @ layout 105
+    field_layout 0x666666, 0x444444, 0x666666   @ layout 106
+    field_layout 0x777447, 0x774477, 0x744777   @ layout 107
+    field_layout 0x477477, 0x474474, 0x774774   @ layout 108
+    field_layout 0x744744, 0x777777, 0x447447   @ layout 109
+    field_layout 0x774777, 0x477774, 0x777477   @ layout 110
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 111
+    field_layout 0x668866, 0x688886, 0x668866   @ layout 112
+    field_layout 0x666666, 0x686686, 0x666666   @ layout 113
+    field_layout 0x668866, 0x668866, 0x866668   @ layout 114
+    field_layout 0x222222, 0x282282, 0x222222   @ layout 115
+    field_layout 0x228822, 0x222222, 0x822228   @ layout 116
+    field_layout 0x222288, 0x822228, 0x882222   @ layout 117
+    field_layout 0x288888, 0x228888, 0x222288   @ layout 118
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 119
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 120
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 121
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 122
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 123
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 124
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 125
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 126
+    field_layout 0x555555, 0x555555, 0x555555   @ layout 127
+    field_layout 0x999999, 0x999999, 0x999999   @ layout 128
+    field_layout 0x229922, 0x229922, 0x229922   @ layout 129
+    field_layout 0x222222, 0x999999, 0x222222   @ layout 130
+    field_layout 0x222222, 0x292292, 0x222222   @ layout 131
+    field_layout 0x292292, 0x292292, 0x292292   @ layout 132
+    field_layout 0x992992, 0x222222, 0x299299   @ layout 133
+    field_layout 0x929929, 0x222222, 0x929929   @ layout 134
+    field_layout 0x292929, 0x929292, 0x292929   @ layout 135
+    field_layout 0x222292, 0x222222, 0x292222   @ layout 136
+    field_layout 0x229222, 0x222292, 0x292229   @ layout 137
+    field_layout 0x222999, 0x222999, 0x222999   @ layout 138
+    field_layout 0x299299, 0x299299, 0x299299   @ layout 139
+    field_layout 0x992992, 0x992992, 0x992992   @ layout 140
+    field_layout 0x222992, 0x992992, 0x992222   @ layout 141
+    field_layout 0x229222, 0x922229, 0x222922   @ layout 142
+    field_layout 0x222292, 0x222999, 0x222292   @ layout 143
+    field_layout 0x000000, 0x222222, 0x222222   @ layout 144
+    field_layout 0x888888, 0x222222, 0x777777   @ layout 145
+    field_layout 0x222222, 0x200002, 0x222222   @ layout 146
+    field_layout 0x222200, 0x222200, 0x222200   @ layout 147
 
     .global sub_0800AB14
     .thumb_func
