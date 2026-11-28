@@ -43,3 +43,17 @@
 .macro obj_spawn_end
     .word 0xFF
 .endm
+
+@ NaviCust program-part shape: 5 rows of 5 cells, one byte per cell (1 = filled), top row first.
+@ Each row is written as a 5-bit binary number, leftmost cell = highest bit (tools/emit_ncp_shapes.py).
+.macro ncp_row bits
+    .byte (\bits >> 4) & 1, (\bits >> 3) & 1, (\bits >> 2) & 1, (\bits >> 1) & 1, \bits & 1
+.endm
+
+.macro ncp_shape r0, r1, r2, r3, r4
+    ncp_row \r0
+    ncp_row \r1
+    ncp_row \r2
+    ncp_row \r3
+    ncp_row \r4
+.endm

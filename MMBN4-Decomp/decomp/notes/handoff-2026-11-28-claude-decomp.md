@@ -19,6 +19,12 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - **Tool:** `tools/emit_m4a_song_ptrs.py`. `code_10` is hand-maintained, so the tool is a no-op once it has run (a marker comment). It isn't in `regen.sh`: if `code_10` is ever regenerated, run it after.
 - **Coverage:** 86.5% → **87.0%** (`code_10` 40.3% → 46.5%). The rest of that block is audio bytes and stays `incrom` by rule.
 
+- **NaviCust program-part shapes** (`code_03`, RS `0x0804620C`, BM `+8`, 2,952 B; verified both compares):
+  - 118 shapes of 5×5 cells, emitted as `ncp_shape 0b00100, …` (one 5-bit row each, so the source shows the outline), plus 2 B of padding.
+  - Read through `BN4_NAVICUST_PROGRAMS` (RS `0x0804563C`, 189 × 16 B records; words `+8`/`+0xC` point at shapes) and `NaviCustGetProgram` (`0x08046D9C`).
+  - The 90 referenced shapes now have real labels; they were linker externs before.
+  - Tool: `tools/emit_ncp_shapes.py` (in `regen.sh`); macros in `include/data_macros.inc`; 3 new `names.txt` lines.
+
 ## Key Decisions & Constraints
 
 - **The delta is set in both builds.** `SEG_BM_DELTA` is set in both builds (`incrom` only applies it under `VERSION_BM`). Any constant that should shift in BM only must be written `X + SEG_BM_DELTA * VERSION_BM`. The first build missed this: RS failed at the 18 voicegroup words.
@@ -36,8 +42,8 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 ## Immediate Next Steps
 
 1. Remaining single tables (from the 2026-11-27 handoff):
-   - `code_03` `0x0804620C` (2,952 B, byte grid);
    - `code_05` `0x0808C71A` (1,374 B);
    - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
    - `code_00` `0x0800A424` (1,776 B) and `code_01` `0x08018B48` / `0x080180B8` (1,416 / 1,080 B): not looked at yet.
-2. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).
+2. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
+3. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).

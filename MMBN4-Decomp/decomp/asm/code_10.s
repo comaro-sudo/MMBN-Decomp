@@ -813,7 +813,7 @@ sub_0810A4FC:
     beq _0810A514
     subs r0, #0xc0
     push {r7}
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     pop {r7}
     subs r0, #1
@@ -829,7 +829,7 @@ sub_0810A518:
     tst r0, r0
     beq _0810A532
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     movs r0, #6
     ldrb r1, [r7, #1]
     cmp r1, #0
@@ -6936,7 +6936,7 @@ sub_0810D494:
     beq _0810D4AE
     subs r0, #0xc0
     push {r7}
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     pop {r7}
     subs r0, #1
@@ -6952,7 +6952,7 @@ sub_0810D4B0:
     tst r0, r0
     beq _0810D4CA
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     movs r0, #0
     ldrb r1, [r7, #1]
     cmp r1, #0

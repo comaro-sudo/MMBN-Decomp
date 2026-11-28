@@ -23101,7 +23101,7 @@ sub_0802D6E8:
     adds r5, r1, #0
 _0802D6F2:
     adds r0, r4, r6
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     cmp r0, r5
     beq _0802D708

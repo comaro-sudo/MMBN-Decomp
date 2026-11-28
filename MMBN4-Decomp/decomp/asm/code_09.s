@@ -34497,7 +34497,7 @@ sub_081085B8:
     adds r0, r0, r1
     ldrh r0, [r0]
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldr r0, [r5, #0xc]
     ldrb r1, [r7, #1]
     cmp r1, #0
@@ -34520,7 +34520,7 @@ sub_081085DC:
     adds r0, r0, r1
     ldrh r0, [r0]
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     subs r0, #1
     pop {r7}

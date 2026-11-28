@@ -1513,3 +1513,6 @@
 0802A760 0802A764 code   CLAUDE       GetCutsceneActorSpawn            r0 n -> BN4_CUTSCENE_ACTOR_SPAWNS + n * 20 (cutscene code keeps it at [r5, #0x34])
 080515E0 080515EC rom    CLAUDE       BN4_FONT_WIDTHS                  2 fonts x 441 u32 glyph widths (px); font [r5+0x34] via dat_08053C18; read by sub_08053B74 (draw glyph, 11 rows)
 08053B74 08053B80 code   CLAUDE       Text_DrawGlyph                   draws one glyph: width = BN4_FONT_WIDTHS[font][glyph], advances the cursor, blits 11 rows
+0804563C 08045644 rom    CLAUDE       BN4_NAVICUST_PROGRAMS            189 NaviCust program records, 16 B: 4 param bytes ([3] read by the placed-program code), a word, two BN4_NAVICUST_SHAPES pointers (+8, +0xC)
+0804620C 08046214 rom    CLAUDE       BN4_NAVICUST_SHAPES              118 program-part shapes, 5 x 5 cells of 0/1 (25 B each), then 2 B padding; tools/emit_ncp_shapes.py
+08046D9C 08046DA4 code   CLAUDE       NaviCustGetProgram               r0 program -> r7 = BN4_NAVICUST_PROGRAMS + r0 * 16 (returns with mov pc, lr; keeps r0)

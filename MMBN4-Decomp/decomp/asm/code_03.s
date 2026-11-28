@@ -1084,7 +1084,7 @@ sub_080359F8:
     ldrb r0, [r7]
     tst r0, r0
     beq _08035A0A
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
 _08035A0A:
     ldr r4, _08035A68
@@ -1112,7 +1112,7 @@ sub_08035A24:
     ldrb r0, [r7]
     tst r0, r0
     beq _08035A36
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
 _08035A36:
     ldr r4, _08035A68
@@ -1263,7 +1263,7 @@ _08035B3A:
     push {r0, r7}
     adds r0, r7, #0
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r1, [r7, #3]
     pop {r0, r7}
     cmp r1, #0
@@ -2164,7 +2164,7 @@ sub_08036218:
     bl sub_08035B98
     ldrh r0, [r0]
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     adds r0, #0x7f
     bl sub_0802D4A8
@@ -2562,7 +2562,7 @@ sub_08036504:
     adds r6, r1, #0
     adds r0, r1, #0
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     lsrs r6, r6, #2
     lsls r0, r6, #2
     ldrb r1, [r7, #3]
@@ -16325,7 +16325,7 @@ _0803DD8E:
     push {r0, r1}
     movs r1, #0xc0
     subs r0, r0, r1
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     pop {r0, r1}
     movs r2, #0x10
     muls r1, r2, r1
@@ -16344,7 +16344,7 @@ _0803DDBE:
     push {r0, r1}
     movs r1, #0xc0
     subs r0, r0, r1
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     pop {r0, r1}
     movs r2, #0x10
     muls r1, r2, r1
@@ -17046,7 +17046,7 @@ _0803E308:
     push {r0, r7}
     adds r0, r7, #0
     subs r0, #0xc0
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r1, [r7, #3]
     pop {r0, r7}
     cmp r1, #0
@@ -24105,7 +24105,7 @@ _0804198A:
     tst r0, r0
     beq _080419D8
     push {r0}
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     pop {r0}
     ldrb r4, [r7]
     tst r4, r4
@@ -32273,7 +32273,7 @@ dat_08045610:
 _08045638:
     .word dat_08045610
     .global dat_0804563C
-dat_0804563C:
+dat_0804563C:   @ BN4_NAVICUST_PROGRAMS
     .word 0x01000000
     .word 0xFFFFFF00
     .word dat_0804620C
@@ -33030,14 +33030,312 @@ dat_0804563C:
     .word 0xFFFFFF00
     .word dat_0804620C
     .word dat_0804620C
-    incrom 0x4620C, 0xB88
+    .global dat_0804620C
+dat_0804620C:   @ BN4_NAVICUST_SHAPES
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 0
+    .global dat_08046225
+dat_08046225:
+    ncp_shape 0b00000, 0b00100, 0b00110, 0b00100, 0b00000   @ shape 1
+    .global dat_0804623E
+dat_0804623E:
+    ncp_shape 0b00000, 0b00100, 0b00110, 0b00100, 0b00000   @ shape 2
+    .global dat_08046257
+dat_08046257:
+    ncp_shape 0b00000, 0b00110, 0b01100, 0b00100, 0b00000   @ shape 3
+    .global dat_08046270
+dat_08046270:
+    ncp_shape 0b00000, 0b00110, 0b01100, 0b00100, 0b00000   @ shape 4
+    .global dat_08046289
+dat_08046289:
+    ncp_shape 0b00000, 0b00110, 0b01110, 0b01100, 0b00000   @ shape 5
+    .global dat_080462A2
+dat_080462A2:
+    ncp_shape 0b00000, 0b00110, 0b01110, 0b01100, 0b00000   @ shape 6
+    .global dat_080462BB
+dat_080462BB:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00110, 0b00000   @ shape 7
+    .global dat_080462D4
+dat_080462D4:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00110, 0b00000   @ shape 8
+    .global dat_080462ED
+dat_080462ED:
+    ncp_shape 0b00000, 0b00110, 0b00110, 0b00110, 0b00000   @ shape 9
+    .global dat_08046306
+dat_08046306:
+    ncp_shape 0b00000, 0b00110, 0b00110, 0b00110, 0b00000   @ shape 10
+    .global dat_0804631F
+dat_0804631F:
+    ncp_shape 0b00010, 0b00110, 0b01110, 0b01110, 0b00000   @ shape 11
+    .global dat_08046338
+dat_08046338:
+    ncp_shape 0b00010, 0b00110, 0b01110, 0b01110, 0b00000   @ shape 12
+    .global dat_08046351
+dat_08046351:
+    ncp_shape 0b00000, 0b01010, 0b01110, 0b00000, 0b00000   @ shape 13
+    .global dat_0804636A
+dat_0804636A:
+    ncp_shape 0b00000, 0b01010, 0b01110, 0b00000, 0b00000   @ shape 14
+    .global dat_08046383
+dat_08046383:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00100, 0b00000   @ shape 15
+    .global dat_0804639C
+dat_0804639C:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00100, 0b00000   @ shape 16
+    .global dat_080463B5
+dat_080463B5:
+    ncp_shape 0b01000, 0b01000, 0b01010, 0b01110, 0b00000   @ shape 17
+    .global dat_080463CE
+dat_080463CE:
+    ncp_shape 0b01000, 0b01000, 0b01010, 0b01110, 0b00000   @ shape 18
+    .global dat_080463E7
+dat_080463E7:
+    ncp_shape 0b00000, 0b01110, 0b01110, 0b00000, 0b00000   @ shape 19
+    .global dat_08046400
+dat_08046400:
+    ncp_shape 0b00000, 0b01110, 0b01110, 0b00000, 0b00000   @ shape 20
+    .global dat_08046419
+dat_08046419:
+    ncp_shape 0b00000, 0b00100, 0b01110, 0b01010, 0b00000   @ shape 21
+    .global dat_08046432
+dat_08046432:
+    ncp_shape 0b00000, 0b00100, 0b01110, 0b01010, 0b00000   @ shape 22
+    .global dat_0804644B
+dat_0804644B:
+    ncp_shape 0b01000, 0b01000, 0b01111, 0b01000, 0b00000   @ shape 23
+    .global dat_08046464
+dat_08046464:
+    ncp_shape 0b01000, 0b01000, 0b01111, 0b01000, 0b00000   @ shape 24
+    .global dat_0804647D
+dat_0804647D:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 25
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 26
+    .global dat_080464AF
+dat_080464AF:
+    ncp_shape 0b00000, 0b00100, 0b01100, 0b01100, 0b00000   @ shape 27
+    .global dat_080464C8
+dat_080464C8:
+    ncp_shape 0b00000, 0b00100, 0b01100, 0b01100, 0b00000   @ shape 28
+    .global dat_080464E1
+dat_080464E1:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 29
+    .global dat_080464FA
+dat_080464FA:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 30
+    .global dat_08046513
+dat_08046513:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 31
+    .global dat_0804652C
+dat_0804652C:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 32
+    .global dat_08046545
+dat_08046545:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 33
+    .global dat_0804655E
+dat_0804655E:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 34
+    .global dat_08046577
+dat_08046577:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 35
+    .global dat_08046590
+dat_08046590:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b01110, 0b00000   @ shape 36
+    .global dat_080465A9
+dat_080465A9:
+    ncp_shape 0b00000, 0b11100, 0b01110, 0b00000, 0b00000   @ shape 37
+    .global dat_080465C2
+dat_080465C2:
+    ncp_shape 0b00000, 0b11100, 0b01110, 0b00000, 0b00000   @ shape 38
+    .global dat_080465DB
+dat_080465DB:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 39
+    .global dat_080465F4
+dat_080465F4:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 40
+    .global dat_0804660D
+dat_0804660D:
+    ncp_shape 0b00000, 0b01100, 0b01110, 0b01110, 0b00000   @ shape 41
+    .global dat_08046626
+dat_08046626:
+    ncp_shape 0b00000, 0b01100, 0b01110, 0b01110, 0b00000   @ shape 42
+    .global dat_0804663F
+dat_0804663F:
+    ncp_shape 0b01110, 0b11110, 0b11110, 0b11100, 0b00000   @ shape 43
+    .global dat_08046658
+dat_08046658:
+    ncp_shape 0b01110, 0b11110, 0b11110, 0b11100, 0b00000   @ shape 44
+    .global dat_08046671
+dat_08046671:
+    ncp_shape 0b00100, 0b01110, 0b11111, 0b01110, 0b00100   @ shape 45
+    .global dat_0804668A
+dat_0804668A:
+    ncp_shape 0b00100, 0b01110, 0b11111, 0b01110, 0b00100   @ shape 46
+    .global dat_080466A3
+dat_080466A3:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 47
+    .global dat_080466BC
+dat_080466BC:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 48
+    .global dat_080466D5
+dat_080466D5:
+    ncp_shape 0b00100, 0b00100, 0b11111, 0b00100, 0b00100   @ shape 49
+    .global dat_080466EE
+dat_080466EE:
+    ncp_shape 0b00100, 0b00100, 0b11111, 0b00100, 0b00100   @ shape 50
+    .global dat_08046707
+dat_08046707:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 51
+    .global dat_08046720
+dat_08046720:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 52
+    .global dat_08046739
+dat_08046739:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00100, 0b00100   @ shape 53
+    .global dat_08046752
+dat_08046752:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00100, 0b00100   @ shape 54
+    .global dat_0804676B
+dat_0804676B:
+    ncp_shape 0b00000, 0b01010, 0b01110, 0b01010, 0b00000   @ shape 55
+    .global dat_08046784
+dat_08046784:
+    ncp_shape 0b00000, 0b01010, 0b01110, 0b01010, 0b00000   @ shape 56
+    .global dat_0804679D
+dat_0804679D:
+    ncp_shape 0b00000, 0b00110, 0b01100, 0b00000, 0b00000   @ shape 57
+    .global dat_080467B6
+dat_080467B6:
+    ncp_shape 0b00000, 0b00110, 0b01100, 0b00000, 0b00000   @ shape 58
+    .global dat_080467CF
+dat_080467CF:
+    ncp_shape 0b00000, 0b01100, 0b00100, 0b00000, 0b00000   @ shape 59
+    .global dat_080467E8
+dat_080467E8:
+    ncp_shape 0b00000, 0b01100, 0b00100, 0b00000, 0b00000   @ shape 60
+    .global dat_08046801
+dat_08046801:
+    ncp_shape 0b00000, 0b01100, 0b01100, 0b00000, 0b00000   @ shape 61
+    .global dat_0804681A
+dat_0804681A:
+    ncp_shape 0b00000, 0b01100, 0b01100, 0b00000, 0b00000   @ shape 62
+    .global dat_08046833
+dat_08046833:
+    ncp_shape 0b00100, 0b00100, 0b00100, 0b00100, 0b00000   @ shape 63
+    .global dat_0804684C
+dat_0804684C:
+    ncp_shape 0b00100, 0b00100, 0b00100, 0b00100, 0b00000   @ shape 64
+    .global dat_08046865
+dat_08046865:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 65
+    .global dat_0804687E
+dat_0804687E:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 66
+    .global dat_08046897
+dat_08046897:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 67
+    .global dat_080468B0
+dat_080468B0:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 68
+    .global dat_080468C9
+dat_080468C9:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 69
+    .global dat_080468E2
+dat_080468E2:
+    ncp_shape 0b00000, 0b00000, 0b00100, 0b00000, 0b00000   @ shape 70
+    .global dat_080468FB
+dat_080468FB:
+    ncp_shape 0b01100, 0b01100, 0b01100, 0b01100, 0b00000   @ shape 71
+    .global dat_08046914
+dat_08046914:
+    ncp_shape 0b01100, 0b01100, 0b01100, 0b01100, 0b00000   @ shape 72
+    .global dat_0804692D
+dat_0804692D:
+    ncp_shape 0b00000, 0b00100, 0b01100, 0b00000, 0b00000   @ shape 73
+    .global dat_08046946
+dat_08046946:
+    ncp_shape 0b00000, 0b00100, 0b01100, 0b00000, 0b00000   @ shape 74
+    .global dat_0804695F
+dat_0804695F:
+    ncp_shape 0b00000, 0b00100, 0b01110, 0b00000, 0b00000   @ shape 75
+    .global dat_08046978
+dat_08046978:
+    ncp_shape 0b00000, 0b00100, 0b01110, 0b00000, 0b00000   @ shape 76
+    .global dat_08046991
+dat_08046991:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 77
+    .global dat_080469AA
+dat_080469AA:
+    ncp_shape 0b00000, 0b00100, 0b00100, 0b00000, 0b00000   @ shape 78
+    .global dat_080469C3
+dat_080469C3:
+    ncp_shape 0b00000, 0b00000, 0b01100, 0b00000, 0b00000   @ shape 79
+    .global dat_080469DC
+dat_080469DC:
+    ncp_shape 0b00000, 0b00000, 0b01100, 0b00000, 0b00000   @ shape 80
+    .global dat_080469F5
+dat_080469F5:
+    ncp_shape 0b00000, 0b01100, 0b00100, 0b00000, 0b00000   @ shape 81
+    .global dat_08046A0E
+dat_08046A0E:
+    ncp_shape 0b00000, 0b01100, 0b00100, 0b00000, 0b00000   @ shape 82
+    .global dat_08046A27
+dat_08046A27:
+    ncp_shape 0b00000, 0b00000, 0b11110, 0b00000, 0b00000   @ shape 83
+    .global dat_08046A40
+dat_08046A40:
+    ncp_shape 0b00000, 0b00000, 0b11110, 0b00000, 0b00000   @ shape 84
+    .global dat_08046A59
+dat_08046A59:
+    ncp_shape 0b00000, 0b01100, 0b01100, 0b00100, 0b00000   @ shape 85
+    .global dat_08046A72
+dat_08046A72:
+    ncp_shape 0b00000, 0b01100, 0b01100, 0b00100, 0b00000   @ shape 86
+    .global dat_08046A8B
+dat_08046A8B:
+    ncp_shape 0b00000, 0b10010, 0b11110, 0b00000, 0b00000   @ shape 87
+    .global dat_08046AA4
+dat_08046AA4:
+    ncp_shape 0b00000, 0b10010, 0b11110, 0b00000, 0b00000   @ shape 88
+    .global dat_08046ABD
+dat_08046ABD:
+    ncp_shape 0b00100, 0b01100, 0b01100, 0b01100, 0b00000   @ shape 89
+    .global dat_08046AD6
+dat_08046AD6:
+    ncp_shape 0b00100, 0b01100, 0b01100, 0b01100, 0b00000   @ shape 90
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 91
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 92
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 93
+    ncp_shape 0b00000, 0b01111, 0b00000, 0b00000, 0b01111   @ shape 94
+    ncp_shape 0b00000, 0b00000, 0b01111, 0b00000, 0b00000   @ shape 95
+    ncp_shape 0b01111, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 96
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 97
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 98
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 99
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 100
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 101
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 102
+    ncp_shape 0b00000, 0b01111, 0b10000, 0b00000, 0b01111   @ shape 103
+    ncp_shape 0b10000, 0b00000, 0b01111, 0b10000, 0b00000   @ shape 104
+    ncp_shape 0b01111, 0b10000, 0b00000, 0b00000, 0b00000   @ shape 105
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 106
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 107
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 108
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 109
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 110
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 111
+    ncp_shape 0b00000, 0b01111, 0b10000, 0b00000, 0b01111   @ shape 112
+    ncp_shape 0b10000, 0b00000, 0b01111, 0b10000, 0b00000   @ shape 113
+    ncp_shape 0b01111, 0b10000, 0b00000, 0b01111, 0b10000   @ shape 114
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 115
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 116
+    ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 117
+    .hword 0x0000
     .global dat_08046D94
 dat_08046D94:
     incrom 0x46D94, 0x8
 
     .global sub_08046D9C
     .thumb_func
-sub_08046D9C:
+sub_08046D9C:   @ NaviCustGetProgram
     ldr r7, _08046DA8
     movs r1, #0x10
     muls r0, r1, r0
@@ -33102,7 +33400,7 @@ _08046DF6:
     ldrb r0, [r7]
     tst r0, r0
     beq _08046E0E
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
 _08046E0E:
     lsls r0, r0, #1
@@ -33173,7 +33471,7 @@ _08046EBE:
     subs r0, #1
     bl sub_08046DAC
     ldrb r0, [r7]
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     lsls r0, r0, #1
     ldrh r1, [r5, r0]
@@ -33864,7 +34162,7 @@ _08047384:
     ldrb r0, [r7]
     tst r0, r0
     beq _080473CA
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r4, [r7]
     tst r4, r4
     beq _080473CA
@@ -33877,7 +34175,7 @@ _0804739C:
     ldrb r0, [r7]
     tst r0, r0
     beq _080473C4
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7]
     tst r0, r0
     beq _080473C4
@@ -33939,7 +34237,7 @@ _080473FC:
     ldrb r0, [r7]
     tst r0, r0
     beq _08047444
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #1]
     cmp r0, #1
     bne _0804743C
@@ -34006,7 +34304,7 @@ _0804747E:
     ldrb r0, [r7]
     tst r0, r0
     beq _080474B8
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #1]
     cmp r0, #0
     bne _080474AE
@@ -34095,7 +34393,7 @@ sub_0804753C:
     push {r4, r5, r6, r7, lr}
     sub sp, #4
     str r6, [sp]
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r4, [r7, #3]
     movs r6, #0
     ldr r5, _08047584
@@ -34111,7 +34409,7 @@ _0804754C:
     ldrb r0, [r7]
     tst r0, r0
     beq _08047578
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     ldrb r0, [r7, #3]
     cmp r0, r4
     bne _08047578
@@ -34226,7 +34524,7 @@ _08047618:
     beq _0804762E
     b _0804763C
 _0804762E:
-    bl sub_08046D9C
+    bl sub_08046D9C   @ NaviCustGetProgram
     mov r0, ip
     ldrb r1, [r7, #4]
     ldrb r2, [r1, r0]
