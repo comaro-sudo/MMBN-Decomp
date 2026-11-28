@@ -54,4 +54,4 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 
 - Owner chose option A. `patch/build.py --public` (or a build without `ref/chip-art/`) now runs `patch/tools/chipart_emblem.py`: original Duo and GP Power emblems, hand-drawn 12×12 icons, and the icon frame drawn in code (only the icon palette is read from the ROM).
 - **Verified:** build, `--check` and the smoke test pass; picture, palette and icon rendered from both built ROMs through the chip records look right; `release.py` re-run, new SHA-1s in `docs/release-checklist.md` §2.
-- **Not verified:** the art on an in-game Folder screen. Headless menu driving got as far as the Chip Folder "Use folder" prompt; the cursor wouldn't move to Edit.
+- **Seen in-game** on Red Sun in Folder Edit (save 4462, both chips edited into Fldr1). Gotcha: the equipped "Xfolder" can't be edited (only "Use folder"); press RIGHT to Fldr1, then A, A for "Edit folder". Blue Moon not seen in-game.
