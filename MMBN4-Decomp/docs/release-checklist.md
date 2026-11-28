@@ -4,7 +4,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 
 ## 1. Content and legal
 
-- [ ] **No Capcom data in the release.** Build with `python patch/build.py --public`, which leaves out the Duo / Grand Prix Power art from `ref/chip-art/`. Check that the `.bps` contains no copied ROM data beyond what BPS needs to describe the changes.
+- [x] **No Capcom data in the release.** Build with `python patch/build.py --public`, which leaves out the Duo / Grand Prix Power art from `ref/chip-art/`. Check that the `.bps` contains no copied ROM data beyond what BPS needs to describe the changes. (2026-11-28: `python patch/tools/bps_audit.py build/release/*.bps`: each `.bps` stores about 4.2 KB of literal bytes and no 16-byte run of them occurs in either US ROM; everything else refers to the player's ROM by offset. Re-run it after any patch change.)
 - [x] **Duo and Grand Prix Power art for public builds:** owner chose original placeholder art (2026-11-28). `--public` now draws two emblems with `patch/tools/chipart_emblem.py` (no Capcom data).
 - [ ] **Credits:**
   - Prof. 9 (the WoodMan scenario fix, WP-A1, byte-identical to his IPS);
