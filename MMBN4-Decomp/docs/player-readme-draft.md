@@ -32,7 +32,7 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 **Every boss, as often as you like**
 - **Rematches in Higsby's shop:** the operators of all 12 Soul Navis wait in and outside Higsby's. Each one appears once you own that Navi's Soul. JunkMan has no operator: jack into the trash can on the ACDC street.
   - Each Navi climbs V1 → V2 → V3 → SP → **SP+** as you beat it with an S rank.
-- **Duo rematches:** after the ending, find Duo's signal in Meteor Comp 1. It climbs Duo → α → β → Ω → SP+ with S ranks.
+- **Duo rematches:** after the ending, choose Continue on the title screen and go to Meteor Comp 1, where Duo's signal now stands. It climbs Duo → α → β → Ω → SP+ with S ranks.
 - **SP+**, the new top difficulty, after an S rank on the SP (or Duo Ω) fight: 4,095 HP, damage to you ×1.5, speed ×1.25. It also covers the roaming SP bosses. Winning pays 15,000 Zenny (80%) or 50 BugFrags (20%).
 
 **Quality of life**
@@ -49,7 +49,7 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 | Rematch operators (9) and the Frequency Tuner | Inside Higsby's shop, ACDC Town |
 | 2 more operators (Raika, Raoul) and the trash can (JunkMan) | ACDC Town, on the street just outside Higsby's: the two operators stand on the path to the right of the shop front, and the trash can (a small purple bin) is next to them, at the corner of the plaza with the pink statue |
 | Friendly matches (9: three per tournament) | DenDome Hall (Den Battle), the Castillo waiting room (Eagle/Hawk), and the open-air stone courtyard with sphinx statues where the Red Sun/Blue Moon tournament waits (the patch notes call it the Colosseum lobby). They are there from the start of a tournament until you have won your second match there (they are gone for the Final), and each disappears once you own that Navi's Soul. Two have a tighter window: Dex (Den Battle) appears only after you win your first match, and Raika (Red Sun/Blue Moon) only before it |
-| Duo's signal, a green cube with pink X marks (rematches) | Meteor Comp 1, right next to the white swirl where you arrive, after the ending (jack in at the Space Center) |
+| Duo's signal, a green cube with pink X marks (rematches) | Meteor Comp 1, near the spot where you first arrive. After the credits, choose Continue (not New Game+): you are back at the last save you made before the final battle, normally inside the Meteor Comp, and the signal is there from then on. It is there again at the end of every later playthrough |
 | Z-Saver | A Blue Mystery Data (a pale-blue diamond) on a small round pad at the west end of the long yellow bridge, in the western part of Undernet 1 |
 | Grand Prix Power | A Blue Mystery Data (a pale-blue diamond) on a narrow white side path in the south of ACDC Area 2, right beside a green Mystery Data on a small round pad |
 
