@@ -8010,7 +8010,7 @@ _08078782:
     bl sub_080A9038
     pop {r4, r5, r6, r7, pc}
 _08078790:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 
     .global sub_08078794
     .thumb_func
@@ -10906,7 +10906,7 @@ _0807B17A:
     bl sub_080A9038
     pop {r4, r5, r6, r7, pc}
 _0807B188:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
     @ ptr table 0x0807B18C..0x0807B1A4 (6 entries)
     .4byte dat_0807B1A8
     .4byte dat_0807B1D9

@@ -11823,7 +11823,7 @@ _0810FEA0:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _0810FEAC:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 _0810FEB0:
     .word 0x000001FE
 

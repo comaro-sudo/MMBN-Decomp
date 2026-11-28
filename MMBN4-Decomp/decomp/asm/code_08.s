@@ -20834,9 +20834,9 @@ sub_080D9EE8:
     pop {r4, r6, r7, pc}
     .hword 0x0000
 _080D9F2C:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 _080D9F30:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080D9F34:
     .word 0x0000A000
 _080D9F38:
@@ -22269,7 +22269,7 @@ _080DAA10:
     bl sub_08012D9A
     pop {r4, r6, pc}
 _080DAA4C:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 _080DAA50:
     .word dat_080DAA54
     .global dat_080DAA54
@@ -40893,9 +40893,9 @@ sub_080E37D8:
 _080E37EE:
     pop {pc}
 _080E37F0:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080E37F4:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 
     .global sub_080E37F8
     .thumb_func

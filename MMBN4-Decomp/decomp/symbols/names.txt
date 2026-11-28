@@ -1518,3 +1518,6 @@
 08046D9C 08046DA4 code   CLAUDE       NaviCustGetProgram               r0 program -> r7 = BN4_NAVICUST_PROGRAMS + r0 * 16 (returns with mov pc, lr; keeps r0)
 0800A424 0800A424 rom    CLAUDE       BN4_FIELD_LAYOUTS                148 battle-field panel layouts: 3 words (rows) of 6 x 4-bit panels, column 0 in the low nibble; tools/emit_field_layouts.py
 080091BC 080091BC code   CLAUDE       BattleLoadFieldLayout            r0 layout: copies BN4_FIELD_LAYOUTS[r0] into the panel array 0x0203AD90 (0x20 per column, +0x40 per row)
+08005D98 08005D98 rom    CLAUDE       BN4_SIN_TABLE                    384 s16: int(256 * sin(2 pi i / 256)); +64 entries is BN4_COS_TABLE, +128 BN4_NEG_SIN_TABLE (tools/emit_sine_table.py)
+08005E18 08005E18 rom    CLAUDE       BN4_COS_TABLE                    BN4_SIN_TABLE + 64 entries: 256 * cos(2 pi i / 256), 256 entries used (PolarToCartesian x)
+08005E98 08005E98 rom    CLAUDE       BN4_NEG_SIN_TABLE                BN4_SIN_TABLE + 128 entries: -256 * sin(2 pi i / 256) (PolarToCartesian y, negated again there)

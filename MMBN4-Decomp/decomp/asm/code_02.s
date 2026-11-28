@@ -10116,9 +10116,9 @@ sub_08025CD6:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _08025D64:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 _08025D68:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 
     .global sub_08025D6C
     .thumb_func

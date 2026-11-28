@@ -33,6 +33,9 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - `BN4_CHARGE_TIMES` (`0x080180B8`): 108 rows of 5.
   - `BN4_DS_POWERS` (`0x08018B48`): **44** rows of 11, not 20 as the CE description says.
   - The 448 B after `BN4_DS_POWERS` are another structure: record-like, ending `0x01234567 0x89ABCDEF`. They stay `incrom` as `dat_08018F10`, not decoded.
+- **Sine table** (`code_00`, RS = BM `0x08005D98`–`0x08006098`; verified both compares):
+  - 384 `s16` = `int(256·sin(2πi/256))`, with three labels into it: `BN4_SIN_TABLE`, `BN4_COS_TABLE` (+64 entries), `BN4_NEG_SIN_TABLE` (+128).
+  - `tools/emit_sine_table.py` computes the values and asserts they equal both ROMs (in `regen.sh`).
 
 ## Key Decisions & Constraints
 
@@ -54,5 +57,6 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
    - `code_05` `0x0808C71A` (1,374 B);
    - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
    - `code_01` `dat_08018F10` (448 B after `BN4_DS_POWERS`).
-2. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
-3. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).
+2. `code_06` `0x080A481C` (956 B): 20-byte-ish records with pointers and event flags (`0x98A`, `0x98B`); BM differs by its pointers. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
+3. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
+4. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).

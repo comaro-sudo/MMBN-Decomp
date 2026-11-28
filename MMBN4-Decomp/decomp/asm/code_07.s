@@ -2171,9 +2171,9 @@ sub_080B1344:
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     pop {pc}
 _080B1388:
-    .word dat_08005D98
+    .word dat_08005D98   @ BN4_SIN_TABLE
 _080B138C:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080B1390:
     .word dat_080B1394
     .global dat_080B1394
@@ -3672,7 +3672,7 @@ _080B1EC2:
 _080B1EC4:
     .word 0x000001C0
 _080B1EC8:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080B1ECC:
     .word dat_080B1ED0
     .global dat_080B1ED0
@@ -4029,7 +4029,7 @@ _080B2128:
 _080B212C:
     .word 0x00000500
 _080B2130:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080B2134:
     .word dat_080B2140
 _080B2138:
@@ -4498,7 +4498,7 @@ _080B2470:
 _080B2474:
     .word 0x000001C0
 _080B2478:
-    .word dat_08005E18
+    .word dat_08005E18   @ BN4_COS_TABLE
 _080B247C:
     .word dat_080B2480
     .global dat_080B2480
