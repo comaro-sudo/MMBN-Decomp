@@ -42,7 +42,7 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 
 ## Immediate Next Steps
 
-1. ~~Space Center route~~: done (see above). Optional: fix the wrong CW group names in `ports/common/game.c` (`0x82` is the Meteor Comp, `0x94` Undernet/Black Earth; side finding in `docs/tests/duo-signal-route.md`).
+1. ~~Space Center route~~: done (see above). PET panel area names now come from the ROM (`ports/common/pet_model.c`; `mmbn4.exe --test` prints `place=`).
 2. Get the owner's decisions (public chip art **decided 2026-11-28: original emblems, built**; release SHA-1s refreshed in the checklist): the patch licence, whether Duo and GP Power appear in the Library (`docs/tests/library-flags.md`: a 3-part feature), the version scheme, the BN1/Principia questions.
 3. Then: the first public release (`docs/release-checklist.md` §1 and §3 leftovers: a full playthrough and credits), or decomp work (`decomp/notes/handoff-2026-11-27-claude-decomp.md`).
 

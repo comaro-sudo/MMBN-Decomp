@@ -25,4 +25,4 @@ Screenshots stay outside the repo. Blue Moon was not re-run (same `wp_d3_duo_rem
 
 - A player whose last pre-Duo save is *outside* the Meteor Comp would reach it again through the story route of progress `0x29`. That route wasn't traced.
 - The "white swirl" arrival marker from the task-7 report wasn't on screen at `(200,150)`, so the READMEs now say "near the spot where you first arrive".
-- **Side finding (ports, cosmetic):** `ports/common/game.c` names CW groups wrongly. It has `0x82` "Park Area" and `0x94` "Meteor Comp", but `0x82` is the Meteor Comp (`MeteorComp1–4`, `ControlArea`) and `0x94` holds Undernet / Black Earth (`decomp/notes/junkman-trash-can.md`, `bass-rematch.md`).
+- **Side finding (ports, cosmetic), fixed 2026-11-28:** the PET panel now reads the area name from the ROM's own `BN4_MAP_NAMES` (as the game's PLACE box does), so it matches the game in both versions. Before that, `ports/common/game.c` named the CW groups wrongly. It has `0x82` "Park Area" and `0x94` "Meteor Comp", but `0x82` is the Meteor Comp (`MeteorComp1–4`, `ControlArea`) and `0x94` holds Undernet / Black Earth (`decomp/notes/junkman-trash-can.md`, `bass-rematch.md`).

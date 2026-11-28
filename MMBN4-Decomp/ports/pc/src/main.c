@@ -154,6 +154,12 @@ static int run_test(const char* rom, int frames, const char* shot, const char* s
            game->name, (unsigned) emu_crc32(emu), (unsigned) emu_frame(emu), audio_frames, nonblack,
            ok ? shot : "(none)");
     if (game->ram_rng) printf("ram rng=%08X\n", (unsigned) emu_read32(emu, game->ram_rng));
+    {
+        static PetModel pm; /* the PET's view of the game, as the windowed PET panel would draw it */
+        pet_model_update(&pm, emu, game, code, NULL);
+        if (pm.save_valid)
+            printf("place=%02X,%02X %s\n", pm.map_group, pm.map_id, pm.map_name ? pm.map_name : "");
+    }
     if (x->dump) printf("dump=%s %s\n", x->dump, dump_ewram(emu, x->dump) ? "ok" : "FAILED");
     if (x->state_out) printf("state=%s %s\n", x->state_out, emu_save_state(emu, x->state_out) ? "ok" : "FAILED");
     SDL_DestroySurface(s);

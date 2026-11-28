@@ -29,12 +29,18 @@ typedef struct {
     uint32_t rom_chip_count;    /* entries in that table (ids 0..count-1). The patch only rewrites
                                    existing entries (Duo 0x137, GP Power 0x138 reuse unused slots),
                                    so the count is the same for patched and original ROMs. */
+    /* Area names, read from the player's ROM (no game text in this repo): the game draws the PET's
+       PLACE box with BN4_MAP_NAMES[base[group] + map] (sub_0802DEB0), base = u8 table per group,
+       one for real-world groups 0x00.. and one for Cyberworld groups 0x80.. */
+    uint32_t rom_map_names;     /* BN4_MAP_NAMES text archive: u16 offsets, then strings */
+    uint32_t rom_map_base_rw;   /* u8[6]  first name index per real-world group */
+    uint32_t rom_map_base_cw;   /* u8[21] first name index per Cyberworld group (0x80..0x94) */
 } GameInfo;
 
 /* code: mGBA's game code, e.g. "AGB-B4WE" or "AGB-B4BE". */
 const GameInfo* game_identify(const char* code);
 
-/* Human-readable area name for BN4 (map_group, map_id). */
+/* Generic fallback when the ROM's area name can't be read (pet_model.c reads the real one). */
 const char* game_map_name(uint8_t group, uint8_t id);
 
 #endif

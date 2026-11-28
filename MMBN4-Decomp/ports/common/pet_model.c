@@ -16,6 +16,41 @@ static void write_event_flag(Emu* emu, uint32_t flags_base, uint32_t flag, bool 
     emu_write8(emu, addr, v);
 }
 
+/* The area name as the PET's PLACE box shows it, read from the ROM's BN4_MAP_NAMES archive.
+ * Text encoding (BN4): 0x00 space, 0x01-0x0A digits, 0x0B-0x24 A-Z, 0x26-0x3F a-z, 0x51 apostrophe;
+ * 0x5D is right-alignment padding; 0x63 or 0xE5 ends the name. Returns false if anything looks wrong. */
+static bool read_map_name(Emu* emu, const GameInfo* g, uint8_t group, uint8_t id, char* out, size_t cap) {
+    if (!g->rom_map_names || cap < 2) return false;
+    uint32_t base;
+    if (group < 0x80) {
+        if (group >= 6) return false;
+        base = g->rom_map_base_rw + group;
+    } else {
+        if (group - 0x80u >= 21u) return false;
+        base = g->rom_map_base_cw + (group - 0x80u);
+    }
+    uint32_t idx = (uint32_t) emu_read8(emu, base) + id;
+    if (idx == 0 || idx >= 244) return false;
+    uint32_t p = g->rom_map_names + (uint32_t) emu_read16(emu, g->rom_map_names + idx * 2u);
+    size_t n = 0;
+    for (int guard = 0; guard < 32; ++guard) {
+        uint8_t c = (uint8_t) emu_read8(emu, p++);
+        char ch;
+        if (c == 0x63 || c == 0xE5) break;
+        if (c == 0x5D) continue;
+        if (c == 0x00) ch = ' ';
+        else if (c <= 0x0A) ch = (char) ('0' + c - 1);
+        else if (c <= 0x24) ch = (char) ('A' + c - 0x0B);
+        else if (c >= 0x26 && c <= 0x3F) ch = (char) ('a' + c - 0x26);
+        else if (c == 0x51) ch = '\'';
+        else return false;
+        if (n + 1 >= cap) break;
+        out[n++] = ch;
+    }
+    out[n] = '\0';
+    return n > 0;
+}
+
 void pet_model_update(PetModel* m, Emu* emu, const GameInfo* game, const char* code, const PetStatus* st) {
     memset(m, 0, sizeof(*m));
     if (code) {
@@ -48,7 +83,8 @@ void pet_model_update(PetModel* m, Emu* emu, const GameInfo* game, const char* c
         m->bugfrags = emu_read32(emu, sb + game->off_bugfrags);
         m->map_group = (uint8_t) emu_read8(emu, sb + game->off_map_group);
         m->map_id = (uint8_t) emu_read8(emu, sb + game->off_map_id);
-        m->map_name = game_map_name(m->map_group, m->map_id);
+        m->map_name = read_map_name(emu, game, m->map_group, m->map_id, m->map_name_buf, sizeof(m->map_name_buf))
+                          ? m->map_name_buf : game_map_name(m->map_group, m->map_id);
         m->playthrough = (uint8_t) ((emu_read8(emu, sb + game->off_playthrough) & 0xFFu) + 1u);
 
         uint32_t flags_base = sb + game->off_flags;

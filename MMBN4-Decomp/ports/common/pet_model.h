@@ -44,7 +44,8 @@ typedef struct {
     uint32_t bugfrags;
     uint8_t map_group;
     uint8_t map_id;
-    const char* map_name;
+    const char* map_name;  /* points at map_name_buf, or a generic fallback */
+    char map_name_buf[16];
     uint8_t playthrough;   /* 1-based display value (1..3+) */
     uint16_t souls_mask;   /* 12 bits for Double Soul flags 0x0017..0x0022 */
     uint8_t souls_count;   /* 0..12 */
