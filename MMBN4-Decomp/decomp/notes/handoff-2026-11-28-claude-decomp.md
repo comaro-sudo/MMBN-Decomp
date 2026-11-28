@@ -1,0 +1,43 @@
+# Claude decomp handoff (2026-11-28)
+
+Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" section first).
+
+## Goal & Current Status
+
+- **m4a sound data at the end of `code_10`** (verified: `make -B compare` OK for RS and BM):
+  - **What it is:** RS `0x08113CB8`–`0x08120000` (BM `+0x14`). This is the first part of the sound data, which continues into the incbin'd data region. It holds:
+    - the build-date string (RS `Apr 16 2004 14:40:18`, BM `14:36:29`);
+    - waveform samples;
+    - the track sequences and headers of 18 songs (`0x01`–`0x1B`).
+  - **Before:** one opaque `incrom` per version, under `.if VERSION_BM`.
+  - **Now:** one shared source.
+    - The 18 headers are labelled `song_NNN`, from the song table at RS `0x08155FF8`, and their tracks `song_NNN_K`.
+    - The 1,365 internal pointers (GOTO/PATT targets, header track lists) are `.4byte <label>`.
+    - The 18 voicegroup pointers are `.4byte 0x0815XXXX + SEG_BM_DELTA * VERSION_BM`.
+    - Waveform headers that the data region points to are labelled `wave_XXXXXXXX`; other targets `dat_XXXXXXXX`.
+  - **What stays `incrom`:** every other byte (samples and sequences are game audio data).
+  - **Tool:** `tools/emit_m4a_song_ptrs.py`. `code_10` is hand-maintained, so the tool is a no-op once it has run (a marker comment). It isn't in `regen.sh`: if `code_10` is ever regenerated, run it after.
+- **Coverage:** 86.5% → **87.0%** (`code_10` 40.3% → 46.5%). The rest of that block is audio bytes and stays `incrom` by rule.
+
+## Key Decisions & Constraints
+
+- **The delta is set in both builds.** `SEG_BM_DELTA` is set in both builds (`incrom` only applies it under `VERSION_BM`). Any constant that should shift in BM only must be written `X + SEG_BM_DELTA * VERSION_BM`. The first build missed this: RS failed at the 18 voicegroup words.
+- **How pointers were found.** An RS word that points into the block, whose BM copy points 0x14 further, is a pointer. The tool asserts there are no overlaps, and that every header track pointer is among them.
+
+## Modified & Relevant Files
+
+- `decomp/asm/code_10.s` (end of file); new `decomp/tools/emit_m4a_song_ptrs.py`.
+
+## Open Issues / Blockers
+
+- The song labels are named by number only. The game's own song ids (`BN4_PLAY_MUSIC`, `BN4_MAP_MUSIC`) could give them names later.
+- The voicegroups and the rest of the songs are in the data region (`rom.s` `.incbin 0x120000`), outside the decomp.
+
+## Immediate Next Steps
+
+1. Remaining single tables (from the 2026-11-27 handoff):
+   - `code_03` `0x0804620C` (2,952 B, byte grid);
+   - `code_05` `0x0808C71A` (1,374 B);
+   - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
+   - `code_00` `0x0800A424` (1,776 B) and `code_01` `0x08018B48` / `0x080180B8` (1,416 / 1,080 B): not looked at yet.
+2. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).

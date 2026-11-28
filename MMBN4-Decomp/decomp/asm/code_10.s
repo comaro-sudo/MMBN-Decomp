@@ -17399,12 +17399,4449 @@ _08113B8E:
     .hword 0x0000
     .if VERSION_BM
     .word 0x00004770
-    incrom 0x113CB8, 0xC348
     .else
 
     .global sub_08113CB4
     .thumb_func
 sub_08113CB4:
     bx lr
-    incrom 0x113CB6, 0xC34A
+    .hword 0x0000
     .endif
+
+    @ m4a sound data (tools/emit_m4a_song_ptrs.py)
+    @ RS 0x08113CB8-0x08120000, BM +SEG_BM_DELTA. Build date, waveform samples, song tracks and headers;
+    @ the bytes stay incrom, pointers are labels. Song headers song_NNN are named by the song number.
+    incrom 0x113CB8, 0x18
+    .global wave_08113CD0
+wave_08113CD0:
+    incrom 0x113CD0, 0x42C
+    .global wave_081140FC
+wave_081140FC:
+    incrom 0x1140FC, 0x8E0
+    .global song_011_1
+song_011_1:
+    incrom 0x1149DC, 0x21
+    .global dat_081149FD
+dat_081149FD:
+    incrom 0x1149FD, 0x24
+    .4byte dat_081149FD
+    incrom 0x114A25, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A2A, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A2F, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A34, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A39, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A3E, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A43, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A48, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A4D, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A52, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A57, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A5C, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A61, 0x1
+    .4byte dat_081149FD
+    incrom 0x114A66, 0x27
+    .global dat_08114A8D
+dat_08114A8D:
+    incrom 0x114A8D, 0x1E
+    .global dat_08114AAB
+dat_08114AAB:
+    incrom 0x114AAB, 0x1F
+    .4byte dat_08114A8D
+    incrom 0x114ACE, 0x1
+    .4byte dat_08114AAB
+    incrom 0x114AD3, 0x1
+    .4byte dat_08114A8D
+    incrom 0x114AD8, 0x1
+    .4byte dat_08114AAB
+    incrom 0x114ADD, 0x1
+    .4byte dat_08114A8D
+    incrom 0x114AE2, 0xEE
+    .4byte dat_081149FD
+    incrom 0x114BD4, 0x1
+    .global song_011_2
+song_011_2:
+    incrom 0x114BD5, 0xF
+    .global dat_08114BE4
+dat_08114BE4:
+    incrom 0x114BE4, 0x14
+    .global dat_08114BF8
+dat_08114BF8:
+    incrom 0x114BF8, 0x1B
+    .4byte dat_08114BF8
+    incrom 0x114C17, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C1C, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C21, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C26, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C2B, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C30, 0x18
+    .4byte dat_08114BF8
+    incrom 0x114C4C, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C51, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C56, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C5B, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C60, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C65, 0x1
+    .4byte dat_08114BF8
+    incrom 0x114C6A, 0x29
+    .global dat_08114C93
+dat_08114C93:
+    incrom 0x114C93, 0x33
+    .4byte dat_08114C93
+    incrom 0x114CCA, 0x1
+    .4byte dat_08114C93
+    incrom 0x114CCF, 0x1
+    .4byte dat_08114C93
+    incrom 0x114CD4, 0x1
+    .4byte dat_08114C93
+    incrom 0x114CD9, 0x1
+    .4byte dat_08114C93
+    incrom 0x114CDE, 0x1
+    .4byte dat_08114C93
+    .global dat_08114CE3
+dat_08114CE3:
+    incrom 0x114CE3, 0x9
+    .global dat_08114CEC
+dat_08114CEC:
+    incrom 0x114CEC, 0x11
+    .4byte dat_08114CE3
+    incrom 0x114D01, 0x1
+    .4byte dat_08114CEC
+    incrom 0x114D06, 0xB
+    .4byte dat_08114BE4
+    incrom 0x114D15, 0x3
+    .global song_011_3
+song_011_3:
+    incrom 0x114D18, 0x18
+    .global dat_08114D30
+dat_08114D30:
+    incrom 0x114D30, 0x1B
+    .4byte dat_08114D30
+    incrom 0x114D4F, 0x1
+    .4byte dat_08114D30
+    incrom 0x114D54, 0x1
+    .4byte dat_08114D30
+    .global dat_08114D59
+dat_08114D59:
+    incrom 0x114D59, 0x1B
+    .4byte dat_08114D59
+    incrom 0x114D78, 0x1
+    .4byte dat_08114D59
+    incrom 0x114D7D, 0x1A
+    .4byte dat_08114D30
+    incrom 0x114D9B, 0x1
+    .4byte dat_08114D30
+    incrom 0x114DA0, 0x1
+    .4byte dat_08114D30
+    incrom 0x114DA5, 0x1
+    .4byte dat_08114D30
+    incrom 0x114DAA, 0x1
+    .4byte dat_08114D59
+    incrom 0x114DAF, 0x1
+    .4byte dat_08114D59
+    incrom 0x114DB4, 0x1
+    .4byte dat_08114D59
+    incrom 0x114DB9, 0x19
+    .global dat_08114DD2
+dat_08114DD2:
+    incrom 0x114DD2, 0x14
+    .4byte dat_08114DD2
+    incrom 0x114DEA, 0x1
+    .4byte dat_08114DD2
+    incrom 0x114DEF, 0x1
+    .4byte dat_08114DD2
+    incrom 0x114DF4, 0x1
+    .4byte dat_08114DD2
+    incrom 0x114DF9, 0x1
+    .4byte dat_08114DD2
+    incrom 0x114DFE, 0x1
+    .4byte dat_08114DD2
+    incrom 0x114E03, 0x13
+    .global dat_08114E16
+dat_08114E16:
+    incrom 0x114E16, 0x11
+    .global dat_08114E27
+dat_08114E27:
+    incrom 0x114E27, 0x29
+    .4byte dat_08114E16
+    incrom 0x114E54, 0x1
+    .4byte dat_08114E27
+    incrom 0x114E59, 0x11
+    .4byte dat_08114D30
+    incrom 0x114E6E, 0x1
+    .global song_011_4
+song_011_4:
+    incrom 0x114E6F, 0x18
+    .global dat_08114E87
+dat_08114E87:
+    incrom 0x114E87, 0x7
+    .global dat_08114E8E
+dat_08114E8E:
+    incrom 0x114E8E, 0xC
+    .4byte dat_08114E87
+    incrom 0x114E9E, 0x1
+    .4byte dat_08114E8E
+    incrom 0x114EA3, 0x1
+    .4byte dat_08114E87
+    .global dat_08114EA8
+dat_08114EA8:
+    incrom 0x114EA8, 0xB
+    .global dat_08114EB3
+dat_08114EB3:
+    incrom 0x114EB3, 0x9
+    .global dat_08114EBC
+dat_08114EBC:
+    incrom 0x114EBC, 0xC
+    .4byte dat_08114E87
+    incrom 0x114ECC, 0x1
+    .4byte dat_08114E8E
+    incrom 0x114ED1, 0x1
+    .4byte dat_08114E87
+    incrom 0x114ED6, 0x1
+    .4byte dat_08114E8E
+    incrom 0x114EDB, 0x1
+    .4byte dat_08114E87
+    incrom 0x114EE0, 0x1
+    .4byte dat_08114EA8
+    incrom 0x114EE5, 0x1
+    .4byte dat_08114EB3
+    incrom 0x114EEA, 0x1
+    .4byte dat_08114EBC
+    incrom 0x114EEF, 0x14F
+    .4byte dat_08114E87
+    incrom 0x115042, 0x1
+    .global song_011_5
+song_011_5:
+    incrom 0x115043, 0x18
+    .global dat_0811505B
+dat_0811505B:
+    incrom 0x11505B, 0x4D
+    .global dat_081150A8
+dat_081150A8:
+    incrom 0x1150A8, 0x4D
+    .4byte dat_081150A8
+    incrom 0x1150F9, 0x1
+    .4byte dat_081150A8
+    incrom 0x1150FE, 0x1
+    .4byte dat_081150A8
+    incrom 0x115103, 0x1
+    .4byte dat_081150A8
+    incrom 0x115108, 0x1
+    .4byte dat_081150A8
+    incrom 0x11510D, 0x1
+    .4byte dat_081150A8
+    .global dat_08115112
+dat_08115112:
+    incrom 0x115112, 0x4D
+    .4byte dat_08115112
+    incrom 0x115163, 0x1
+    .4byte dat_08115112
+    incrom 0x115168, 0x1
+    .4byte dat_08115112
+    incrom 0x11516D, 0x1
+    .4byte dat_08115112
+    incrom 0x115172, 0x1
+    .4byte dat_08115112
+    incrom 0x115177, 0x1
+    .4byte dat_08115112
+    incrom 0x11517C, 0x1AC
+    .4byte dat_0811505B
+    incrom 0x11532C, 0x1
+    .global song_011_6
+song_011_6:
+    incrom 0x11532D, 0xC6
+    .global dat_081153F3
+dat_081153F3:
+    incrom 0x1153F3, 0x7
+    .global dat_081153FA
+dat_081153FA:
+    incrom 0x1153FA, 0xC
+    .4byte dat_081153F3
+    incrom 0x11540A, 0x1
+    .4byte dat_081153FA
+    incrom 0x11540F, 0x1
+    .4byte dat_081153F3
+    .global dat_08115414
+dat_08115414:
+    incrom 0x115414, 0xB
+    .global dat_0811541F
+dat_0811541F:
+    incrom 0x11541F, 0x9
+    .global dat_08115428
+dat_08115428:
+    incrom 0x115428, 0xC
+    .4byte dat_081153F3
+    incrom 0x115438, 0x1
+    .4byte dat_081153FA
+    incrom 0x11543D, 0x1
+    .4byte dat_081153F3
+    incrom 0x115442, 0x1
+    .4byte dat_081153FA
+    incrom 0x115447, 0x1
+    .4byte dat_081153F3
+    incrom 0x11544C, 0x1
+    .4byte dat_08115414
+    incrom 0x115451, 0x1
+    .4byte dat_0811541F
+    incrom 0x115456, 0x1
+    .4byte dat_08115428
+    .global dat_0811545B
+dat_0811545B:
+    incrom 0x11545B, 0x11
+    .global dat_0811546C
+dat_0811546C:
+    incrom 0x11546C, 0x30
+    .4byte dat_0811545B
+    incrom 0x1154A0, 0x1
+    .4byte dat_0811546C
+    incrom 0x1154A5, 0x52
+    .4byte dat_081153F3
+    incrom 0x1154FB, 0x1
+    .global song_011_7
+song_011_7:
+    incrom 0x1154FC, 0xC4
+    .global dat_081155C0
+dat_081155C0:
+    incrom 0x1155C0, 0x15
+    .global dat_081155D5
+dat_081155D5:
+    incrom 0x1155D5, 0xB
+    .4byte dat_081155D5
+    incrom 0x1155E4, 0x2
+    .4byte dat_081155D5
+    incrom 0x1155EA, 0x2
+    .4byte dat_081155D5
+    incrom 0x1155F0, 0xA
+    .4byte dat_081155C0
+    incrom 0x1155FE, 0x1
+    .global song_011_8
+song_011_8:
+    incrom 0x1155FF, 0xD0
+    .global dat_081156CF
+dat_081156CF:
+    incrom 0x1156CF, 0x9
+    .global dat_081156D8
+dat_081156D8:
+    incrom 0x1156D8, 0xC
+    .4byte dat_081156CF
+    incrom 0x1156E8, 0x1
+    .4byte dat_081156D8
+    incrom 0x1156ED, 0x1
+    .4byte dat_081156CF
+    .global dat_081156F2
+dat_081156F2:
+    incrom 0x1156F2, 0xB
+    .global dat_081156FD
+dat_081156FD:
+    incrom 0x1156FD, 0xA
+    .global dat_08115707
+dat_08115707:
+    incrom 0x115707, 0xC
+    .4byte dat_081156CF
+    incrom 0x115717, 0x1
+    .4byte dat_081156D8
+    incrom 0x11571C, 0x1
+    .4byte dat_081156CF
+    incrom 0x115721, 0x1
+    .4byte dat_081156D8
+    incrom 0x115726, 0x1
+    .4byte dat_081156CF
+    incrom 0x11572B, 0x1
+    .4byte dat_081156F2
+    incrom 0x115730, 0x1
+    .4byte dat_081156FD
+    incrom 0x115735, 0x1
+    .4byte dat_08115707
+    .global dat_0811573A
+dat_0811573A:
+    incrom 0x11573A, 0x7
+    .global dat_08115741
+dat_08115741:
+    incrom 0x115741, 0x17
+    .4byte dat_0811573A
+    incrom 0x11575C, 0x1
+    .4byte dat_08115741
+    incrom 0x115761, 0x16
+    .4byte dat_081156CF
+    incrom 0x11577B, 0x1
+    .global song_011
+song_011:
+    incrom 0x11577C, 0x4
+    .4byte 0x081545A4 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_011_1
+    .4byte song_011_2
+    .4byte song_011_3
+    .4byte song_011_4
+    .4byte song_011_5
+    .4byte song_011_6
+    .4byte song_011_7
+    .4byte song_011_8
+    .global song_015_1
+song_015_1:
+    incrom 0x1157A4, 0x26
+    .global dat_081157CA
+dat_081157CA:
+    incrom 0x1157CA, 0x1E
+    .global dat_081157E8
+dat_081157E8:
+    incrom 0x1157E8, 0x1E
+    .global dat_08115806
+dat_08115806:
+    incrom 0x115806, 0x1E
+    .4byte dat_081157E8
+    incrom 0x115828, 0x1
+    .4byte dat_08115806
+    incrom 0x11582D, 0x1
+    .4byte dat_081157E8
+    incrom 0x115832, 0x1
+    .4byte dat_08115806
+    incrom 0x115837, 0x1D
+    .global dat_08115854
+dat_08115854:
+    incrom 0x115854, 0x21
+    .global dat_08115875
+dat_08115875:
+    incrom 0x115875, 0x1F
+    .4byte dat_08115854
+    incrom 0x115898, 0x1
+    .4byte dat_08115875
+    incrom 0x11589D, 0x1
+    .4byte dat_08115854
+    incrom 0x1158A2, 0x1E
+    .4byte dat_08115854
+    incrom 0x1158C4, 0x1E
+    .global dat_081158E2
+dat_081158E2:
+    incrom 0x1158E2, 0x1A
+    .global dat_081158FC
+dat_081158FC:
+    incrom 0x1158FC, 0x1F
+    .4byte dat_081158E2
+    incrom 0x11591F, 0x19
+    .4byte dat_081158E2
+    incrom 0x11593C, 0x1
+    .4byte dat_081158FC
+    incrom 0x115941, 0x1
+    .4byte dat_081158E2
+    incrom 0x115946, 0x1
+    .4byte dat_081158FC
+    incrom 0x11594B, 0x51
+    .4byte dat_081157CA
+    incrom 0x1159A0, 0x1
+    .global song_015_2
+song_015_2:
+    incrom 0x1159A1, 0x11
+    .global dat_081159B2
+dat_081159B2:
+    incrom 0x1159B2, 0xD9
+    .global dat_08115A8B
+dat_08115A8B:
+    incrom 0x115A8B, 0x16
+    .global dat_08115AA1
+dat_08115AA1:
+    incrom 0x115AA1, 0x1E
+    .global dat_08115ABF
+dat_08115ABF:
+    incrom 0x115ABF, 0x34
+    .4byte dat_08115A8B
+    incrom 0x115AF7, 0x1
+    .4byte dat_08115AA1
+    incrom 0x115AFC, 0x1
+    .4byte dat_08115ABF
+    incrom 0x115B01, 0x3C
+    .global dat_08115B3D
+dat_08115B3D:
+    incrom 0x115B3D, 0x33
+    .4byte dat_08115B3D
+    incrom 0x115B74, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B79, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B7E, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B83, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B88, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B8D, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B92, 0x1
+    .4byte dat_08115B3D
+    incrom 0x115B97, 0x2
+    .4byte dat_081159B2
+    incrom 0x115B9D, 0x1
+    .global song_015_3
+song_015_3:
+    incrom 0x115B9E, 0x28
+    .global dat_08115BC6
+dat_08115BC6:
+    incrom 0x115BC6, 0xD
+    .global dat_08115BD3
+dat_08115BD3:
+    incrom 0x115BD3, 0xF
+    .4byte dat_08115BC6
+    .global dat_08115BE6
+dat_08115BE6:
+    incrom 0x115BE6, 0xE
+    .global dat_08115BF4
+dat_08115BF4:
+    incrom 0x115BF4, 0xD
+    .global dat_08115C01
+dat_08115C01:
+    incrom 0x115C01, 0xF
+    .4byte dat_08115BF4
+    incrom 0x115C14, 0x1
+    .4byte dat_08115C01
+    incrom 0x115C19, 0x1
+    .4byte dat_08115BC6
+    incrom 0x115C1E, 0x1
+    .4byte dat_08115BD3
+    incrom 0x115C23, 0x1
+    .4byte dat_08115BC6
+    incrom 0x115C28, 0x1
+    .4byte dat_08115BE6
+    incrom 0x115C2D, 0x1
+    .4byte dat_08115BF4
+    incrom 0x115C32, 0x1
+    .4byte dat_08115C01
+    incrom 0x115C37, 0x1
+    .4byte dat_08115BF4
+    incrom 0x115C3C, 0x1
+    .4byte dat_08115C01
+    incrom 0x115C41, 0x14
+    .global dat_08115C55
+dat_08115C55:
+    incrom 0x115C55, 0x14
+    .global dat_08115C69
+dat_08115C69:
+    incrom 0x115C69, 0x34
+    .4byte dat_08115C55
+    incrom 0x115CA1, 0x1
+    .4byte dat_08115C69
+    .global dat_08115CA6
+dat_08115CA6:
+    incrom 0x115CA6, 0xF
+    .4byte dat_08115CA6
+    incrom 0x115CB9, 0x1
+    .4byte dat_08115CA6
+    incrom 0x115CBE, 0xC
+    .4byte dat_08115BC6
+    incrom 0x115CCE, 0x1
+    .global song_015_4
+song_015_4:
+    incrom 0x115CCF, 0x84
+    .global dat_08115D53
+dat_08115D53:
+    incrom 0x115D53, 0x39
+    .global dat_08115D8C
+dat_08115D8C:
+    incrom 0x115D8C, 0x2B
+    .4byte dat_08115D53
+    incrom 0x115DBB, 0x1
+    .4byte dat_08115D8C
+    .global dat_08115DC0
+dat_08115DC0:
+    incrom 0x115DC0, 0x39
+    .global dat_08115DF9
+dat_08115DF9:
+    incrom 0x115DF9, 0x33
+    .4byte dat_08115DC0
+    incrom 0x115E30, 0x2A
+    .4byte dat_08115D53
+    incrom 0x115E5E, 0x1
+    .4byte dat_08115D8C
+    incrom 0x115E63, 0x1
+    .4byte dat_08115D53
+    incrom 0x115E68, 0x1
+    .4byte dat_08115D8C
+    incrom 0x115E6D, 0x1
+    .4byte dat_08115DC0
+    incrom 0x115E72, 0x1
+    .4byte dat_08115DF9
+    incrom 0x115E77, 0x76
+    .global dat_08115EED
+dat_08115EED:
+    incrom 0x115EED, 0x60
+    .4byte dat_08115EED
+    incrom 0x115F51, 0x59
+    .4byte dat_08115D53
+    incrom 0x115FAE, 0x1
+    .global song_015_5
+song_015_5:
+    incrom 0x115FAF, 0x84
+    .global dat_08116033
+dat_08116033:
+    incrom 0x116033, 0x39
+    .global dat_0811606C
+dat_0811606C:
+    incrom 0x11606C, 0x2B
+    .4byte dat_08116033
+    incrom 0x11609B, 0x1
+    .4byte dat_0811606C
+    incrom 0x1160A0, 0x1
+    .4byte dat_08116033
+    .global dat_081160A5
+dat_081160A5:
+    incrom 0x1160A5, 0x33
+    .4byte dat_08116033
+    incrom 0x1160DC, 0x2A
+    .4byte dat_08116033
+    incrom 0x11610A, 0x1
+    .4byte dat_0811606C
+    incrom 0x11610F, 0x1
+    .4byte dat_08116033
+    incrom 0x116114, 0x1
+    .4byte dat_0811606C
+    incrom 0x116119, 0x1
+    .4byte dat_08116033
+    incrom 0x11611E, 0x1
+    .4byte dat_081160A5
+    incrom 0x116123, 0x7A
+    .global dat_0811619D
+dat_0811619D:
+    incrom 0x11619D, 0x12
+    .global dat_081161AF
+dat_081161AF:
+    incrom 0x1161AF, 0x50
+    .4byte dat_0811619D
+    incrom 0x116203, 0x1
+    .4byte dat_081161AF
+    incrom 0x116208, 0x5D
+    .4byte dat_08116033
+    incrom 0x116269, 0x1
+    .global song_015_6
+song_015_6:
+    incrom 0x11626A, 0x59
+    .global dat_081162C3
+dat_081162C3:
+    incrom 0x1162C3, 0x32
+    .global dat_081162F5
+dat_081162F5:
+    incrom 0x1162F5, 0x33
+    .4byte dat_081162C3
+    incrom 0x11632C, 0x1
+    .4byte dat_081162F5
+    incrom 0x116331, 0x1
+    .4byte dat_081162C3
+    incrom 0x116336, 0x1
+    .4byte dat_081162F5
+    incrom 0x11633B, 0x1
+    .4byte dat_081162C3
+    incrom 0x116340, 0x1
+    .4byte dat_081162F5
+    incrom 0x116345, 0x1
+    .4byte dat_081162C3
+    incrom 0x11634A, 0x1
+    .4byte dat_081162F5
+    incrom 0x11634F, 0x1
+    .4byte dat_081162C3
+    incrom 0x116354, 0x1
+    .4byte dat_081162F5
+    incrom 0x116359, 0x1
+    .4byte dat_081162C3
+    incrom 0x11635E, 0x1
+    .4byte dat_081162F5
+    incrom 0x116363, 0x1
+    .4byte dat_081162C3
+    incrom 0x116368, 0x42
+    .4byte dat_081162C3
+    incrom 0x1163AE, 0x1
+    .global song_015_7
+song_015_7:
+    incrom 0x1163AF, 0x7A
+    .global dat_08116429
+dat_08116429:
+    incrom 0x116429, 0x11
+    .global dat_0811643A
+dat_0811643A:
+    incrom 0x11643A, 0x11
+    .global dat_0811644B
+dat_0811644B:
+    incrom 0x11644B, 0xF
+    .4byte dat_0811643A
+    incrom 0x11645E, 0x1
+    .4byte dat_0811644B
+    incrom 0x116463, 0x4C
+    .global dat_081164AF
+dat_081164AF:
+    incrom 0x1164AF, 0x8
+    .global dat_081164B7
+dat_081164B7:
+    incrom 0x1164B7, 0x14
+    .4byte dat_081164AF
+    incrom 0x1164CF, 0x1
+    .4byte dat_081164B7
+    incrom 0x1164D4, 0x1
+    .4byte dat_081164B7
+    incrom 0x1164D9, 0x3E
+    .4byte dat_08116429
+    incrom 0x11651B, 0x1
+    .global song_015_8
+song_015_8:
+    incrom 0x11651C, 0xB5
+    .global dat_081165D1
+dat_081165D1:
+    incrom 0x1165D1, 0x1D
+    .global dat_081165EE
+dat_081165EE:
+    incrom 0x1165EE, 0x15
+    .global dat_08116603
+dat_08116603:
+    incrom 0x116603, 0x11
+    .4byte dat_081165EE
+    incrom 0x116618, 0x1
+    .4byte dat_08116603
+    incrom 0x11661D, 0x53
+    .4byte dat_081165D1
+    incrom 0x116674, 0x4
+    .global song_015
+song_015:
+    incrom 0x116678, 0x4
+    .4byte 0x08154790 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_015_1
+    .4byte song_015_2
+    .4byte song_015_3
+    .4byte song_015_4
+    .4byte song_015_5
+    .4byte song_015_6
+    .4byte song_015_7
+    .4byte song_015_8
+    .global song_006_1
+song_006_1:
+    incrom 0x1166A0, 0xD
+    .global dat_081166AD
+dat_081166AD:
+    incrom 0x1166AD, 0x11
+    .4byte dat_081166AD
+    incrom 0x1166C2, 0x1
+    .4byte dat_081166AD
+    incrom 0x1166C7, 0x51
+    .global dat_08116718
+dat_08116718:
+    incrom 0x116718, 0x1
+    .4byte dat_081166AD
+    incrom 0x11671D, 0x1
+    .4byte dat_081166AD
+    incrom 0x116722, 0x1
+    .4byte dat_081166AD
+    .global dat_08116727
+dat_08116727:
+    incrom 0x116727, 0x10
+    .4byte dat_081166AD
+    incrom 0x11673B, 0x1
+    .4byte dat_08116727
+    incrom 0x116740, 0x1
+    .4byte dat_081166AD
+    .global dat_08116745
+dat_08116745:
+    incrom 0x116745, 0x27
+    .global dat_0811676C
+dat_0811676C:
+    incrom 0x11676C, 0x12
+    .4byte dat_0811676C
+    incrom 0x116782, 0x1
+    .4byte dat_0811676C
+    incrom 0x116787, 0x1
+    .4byte dat_0811676C
+    incrom 0x11678C, 0x1
+    .4byte dat_0811676C
+    incrom 0x116791, 0x1
+    .4byte dat_0811676C
+    incrom 0x116796, 0x1
+    .4byte dat_0811676C
+    incrom 0x11679B, 0x1
+    .4byte dat_08116745
+    incrom 0x1167A0, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167A5, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167AA, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167AF, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167B4, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167B9, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167BE, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167C3, 0x1
+    .4byte dat_08116745
+    incrom 0x1167C8, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167CD, 0x13
+    .4byte dat_0811676C
+    incrom 0x1167E4, 0x1
+    .4byte dat_0811676C
+    incrom 0x1167E9, 0x43
+    .4byte dat_08116718
+    incrom 0x116830, 0x1
+    .global song_006_2
+song_006_2:
+    incrom 0x116831, 0x29
+    .global dat_0811685A
+dat_0811685A:
+    incrom 0x11685A, 0x25
+    .4byte dat_0811685A
+    incrom 0x116883, 0x27
+    .global dat_081168AA
+dat_081168AA:
+    incrom 0x1168AA, 0x1A
+    .global dat_081168C4
+dat_081168C4:
+    incrom 0x1168C4, 0x25
+    .global dat_081168E9
+dat_081168E9:
+    incrom 0x1168E9, 0x2E
+    .global dat_08116917
+dat_08116917:
+    incrom 0x116917, 0x2F
+    .4byte dat_081168E9
+    incrom 0x11694A, 0x1
+    .4byte dat_08116917
+    incrom 0x11694F, 0x1
+    .4byte dat_081168E9
+    incrom 0x116954, 0x1
+    .4byte dat_08116917
+    incrom 0x116959, 0x1
+    .4byte dat_081168AA
+    .global dat_0811695E
+dat_0811695E:
+    incrom 0x11695E, 0x26
+    .global dat_08116984
+dat_08116984:
+    incrom 0x116984, 0x2E
+    .4byte dat_08116984
+    incrom 0x1169B6, 0x1
+    .4byte dat_08116984
+    incrom 0x1169BB, 0x1
+    .4byte dat_0811695E
+    incrom 0x1169C0, 0x1
+    .4byte dat_08116984
+    incrom 0x1169C5, 0x1
+    .4byte dat_08116984
+    incrom 0x1169CA, 0x1
+    .4byte dat_081168AA
+    incrom 0x1169CF, 0x1
+    .4byte dat_0811695E
+    incrom 0x1169D4, 0x1
+    .4byte dat_08116984
+    incrom 0x1169D9, 0x1
+    .4byte dat_08116984
+    incrom 0x1169DE, 0x1
+    .4byte dat_08116984
+    incrom 0x1169E3, 0x1
+    .4byte dat_08116984
+    incrom 0x1169E8, 0x1
+    .4byte dat_08116984
+    incrom 0x1169ED, 0x1
+    .4byte dat_08116984
+    incrom 0x1169F2, 0x1
+    .4byte dat_081168AA
+    incrom 0x1169F7, 0x22
+    .global dat_08116A19
+dat_08116A19:
+    incrom 0x116A19, 0x2B
+    .4byte dat_08116A19
+    incrom 0x116A48, 0x1
+    .4byte dat_08116A19
+    incrom 0x116A4D, 0x1
+    .4byte dat_081168AA
+    incrom 0x116A52, 0x5
+    .4byte dat_081168C4
+    incrom 0x116A5B, 0x1
+    .global song_006_3
+song_006_3:
+    incrom 0x116A5C, 0xB
+    .global dat_08116A67
+dat_08116A67:
+    incrom 0x116A67, 0x14
+    .4byte dat_08116A67
+    incrom 0x116A7F, 0x1
+    .4byte dat_08116A67
+    incrom 0x116A84, 0x1
+    .4byte dat_08116A67
+    incrom 0x116A89, 0x4
+    .global dat_08116A8D
+dat_08116A8D:
+    incrom 0x116A8D, 0x14
+    .4byte dat_08116A8D
+    incrom 0x116AA5, 0x1
+    .4byte dat_08116A8D
+    incrom 0x116AAA, 0x1
+    .4byte dat_08116A8D
+    .global dat_08116AAF
+dat_08116AAF:
+    incrom 0x116AAF, 0x14
+    .4byte dat_08116AAF
+    incrom 0x116AC7, 0x1
+    .4byte dat_08116AAF
+    incrom 0x116ACC, 0x1
+    .4byte dat_08116AAF
+    .global dat_08116AD1
+dat_08116AD1:
+    incrom 0x116AD1, 0x23
+    .4byte dat_08116AD1
+    incrom 0x116AF8, 0x1
+    .4byte dat_08116AD1
+    incrom 0x116AFD, 0x1
+    .4byte dat_08116AD1
+    .global dat_08116B02
+dat_08116B02:
+    incrom 0x116B02, 0x23
+    .4byte dat_08116B02
+    incrom 0x116B29, 0x1
+    .4byte dat_08116B02
+    incrom 0x116B2E, 0x1
+    .4byte dat_08116B02
+    incrom 0x116B33, 0xC2
+    .4byte dat_08116AD1
+    incrom 0x116BF9, 0x1
+    .4byte dat_08116AD1
+    incrom 0x116BFE, 0x1
+    .4byte dat_08116A67
+    incrom 0x116C03, 0x1
+    .4byte dat_08116A67
+    incrom 0x116C08, 0x1
+    .4byte dat_08116A67
+    incrom 0x116C0D, 0x1
+    .4byte dat_08116A67
+    incrom 0x116C12, 0x6
+    .4byte dat_08116A8D
+    incrom 0x116C1C, 0x1
+    .global song_006_4
+song_006_4:
+    incrom 0x116C1D, 0x17
+    .global dat_08116C34
+dat_08116C34:
+    incrom 0x116C34, 0x2B
+    .global dat_08116C5F
+dat_08116C5F:
+    incrom 0x116C5F, 0x2B
+    .global dat_08116C8A
+dat_08116C8A:
+    incrom 0x116C8A, 0x2B
+    .global dat_08116CB5
+dat_08116CB5:
+    incrom 0x116CB5, 0x3E
+    .global dat_08116CF3
+dat_08116CF3:
+    incrom 0x116CF3, 0x24
+    .global dat_08116D17
+dat_08116D17:
+    incrom 0x116D17, 0x20
+    .4byte dat_08116CF3
+    incrom 0x116D3B, 0x1
+    .4byte dat_08116D17
+    .global dat_08116D40
+dat_08116D40:
+    incrom 0x116D40, 0x24
+    .global dat_08116D64
+dat_08116D64:
+    incrom 0x116D64, 0x20
+    .4byte dat_08116D40
+    incrom 0x116D88, 0x1
+    .4byte dat_08116D64
+    .global dat_08116D8D
+dat_08116D8D:
+    incrom 0x116D8D, 0x29
+    .4byte dat_08116D17
+    incrom 0x116DBA, 0x1
+    .4byte dat_08116D8D
+    incrom 0x116DBF, 0x1
+    .4byte dat_08116D17
+    incrom 0x116DC4, 0x28
+    .4byte dat_08116D64
+    incrom 0x116DF0, 0x101
+    .4byte dat_08116C34
+    incrom 0x116EF5, 0x1
+    .4byte dat_08116C5F
+    incrom 0x116EFA, 0x1
+    .4byte dat_08116C8A
+    incrom 0x116EFF, 0x1
+    .4byte dat_08116CB5
+    incrom 0x116F04, 0xC
+    .4byte dat_08116CF3
+    incrom 0x116F14, 0x1
+    .global song_006_5
+song_006_5:
+    incrom 0x116F15, 0x17
+    .global dat_08116F2C
+dat_08116F2C:
+    incrom 0x116F2C, 0x2B
+    .global dat_08116F57
+dat_08116F57:
+    incrom 0x116F57, 0x2B
+    .global dat_08116F82
+dat_08116F82:
+    incrom 0x116F82, 0x2B
+    .global dat_08116FAD
+dat_08116FAD:
+    incrom 0x116FAD, 0x2F
+    .global dat_08116FDC
+dat_08116FDC:
+    incrom 0x116FDC, 0x9
+    .global dat_08116FE5
+dat_08116FE5:
+    incrom 0x116FE5, 0x21
+    .global dat_08117006
+dat_08117006:
+    incrom 0x117006, 0x1A
+    .4byte dat_08116FE5
+    incrom 0x117024, 0x1
+    .4byte dat_08117006
+    .global dat_08117029
+dat_08117029:
+    incrom 0x117029, 0x21
+    .global dat_0811704A
+dat_0811704A:
+    incrom 0x11704A, 0x1A
+    .4byte dat_08117029
+    incrom 0x117068, 0x1
+    .4byte dat_0811704A
+    .global dat_0811706D
+dat_0811706D:
+    incrom 0x11706D, 0x26
+    .4byte dat_08117006
+    incrom 0x117097, 0x1
+    .4byte dat_0811706D
+    incrom 0x11709C, 0x1
+    .4byte dat_08117006
+    incrom 0x1170A1, 0x25
+    .4byte dat_0811704A
+    incrom 0x1170CA, 0xFB
+    .4byte dat_08116F2C
+    incrom 0x1171C9, 0x1
+    .4byte dat_08116F57
+    incrom 0x1171CE, 0x1
+    .4byte dat_08116F82
+    incrom 0x1171D3, 0x1
+    .4byte dat_08116FAD
+    incrom 0x1171D8, 0x1
+    .4byte dat_08116FDC
+    incrom 0x1171DD, 0x2
+    .4byte dat_08116FE5
+    incrom 0x1171E3, 0x1
+    .global song_006_6
+song_006_6:
+    incrom 0x1171E4, 0x17
+    .global dat_081171FB
+dat_081171FB:
+    incrom 0x1171FB, 0xD
+    .global dat_08117208
+dat_08117208:
+    incrom 0x117208, 0xD
+    .global dat_08117215
+dat_08117215:
+    incrom 0x117215, 0xD
+    .global dat_08117222
+dat_08117222:
+    incrom 0x117222, 0x12
+    .global dat_08117234
+dat_08117234:
+    incrom 0x117234, 0x14
+    .global dat_08117248
+dat_08117248:
+    incrom 0x117248, 0x9
+    .4byte dat_08117234
+    incrom 0x117255, 0x1
+    .4byte dat_08117248
+    .global dat_0811725A
+dat_0811725A:
+    incrom 0x11725A, 0x1C
+    .4byte dat_0811725A
+    incrom 0x11727A, 0x7
+    .global dat_08117281
+dat_08117281:
+    incrom 0x117281, 0x15
+    .4byte dat_08117248
+    incrom 0x11729A, 0x1
+    .4byte dat_08117281
+    incrom 0x11729F, 0x1
+    .4byte dat_08117248
+    incrom 0x1172A4, 0x8B
+    .4byte dat_081171FB
+    incrom 0x117333, 0x1
+    .4byte dat_08117208
+    incrom 0x117338, 0x1
+    .4byte dat_08117215
+    incrom 0x11733D, 0x1
+    .4byte dat_08117222
+    incrom 0x117342, 0x8
+    .4byte dat_08117234
+    incrom 0x11734E, 0x2
+    .global song_006
+song_006:
+    incrom 0x117350, 0x4
+    .4byte 0x08154298 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_006_1
+    .4byte song_006_2
+    .4byte song_006_3
+    .4byte song_006_4
+    .4byte song_006_5
+    .4byte song_006_6
+    .global song_014_1
+song_014_1:
+    incrom 0x117370, 0x14
+    .global dat_08117384
+dat_08117384:
+    incrom 0x117384, 0x23
+    .4byte dat_08117384
+    incrom 0x1173AB, 0x1C
+    .global dat_081173C7
+dat_081173C7:
+    incrom 0x1173C7, 0x1E
+    .global dat_081173E5
+dat_081173E5:
+    incrom 0x1173E5, 0x22
+    .4byte dat_081173C7
+    incrom 0x11740B, 0x1
+    .4byte dat_081173E5
+    incrom 0x117410, 0x1
+    .4byte dat_081173C7
+    incrom 0x117415, 0x1
+    .4byte dat_081173E5
+    incrom 0x11741A, 0x1
+    .4byte dat_081173C7
+    incrom 0x11741F, 0x1F
+    .global dat_0811743E
+dat_0811743E:
+    incrom 0x11743E, 0x1E
+    .global dat_0811745C
+dat_0811745C:
+    incrom 0x11745C, 0x18
+    .4byte dat_0811743E
+    incrom 0x117478, 0x1
+    .4byte dat_0811745C
+    incrom 0x11747D, 0x1
+    .4byte dat_0811743E
+    .global dat_08117482
+dat_08117482:
+    incrom 0x117482, 0x1C
+    .4byte dat_08117482
+    incrom 0x1174A2, 0x25
+    .4byte dat_081173C7
+    incrom 0x1174CB, 0x2
+    .global song_014_2
+song_014_2:
+    incrom 0x1174CD, 0x33
+    .global dat_08117500
+dat_08117500:
+    incrom 0x117500, 0x33
+    .4byte dat_08117500
+    incrom 0x117537, 0x1
+    .4byte dat_08117500
+    .global dat_0811753C
+dat_0811753C:
+    incrom 0x11753C, 0x2A
+    .4byte dat_08117500
+    incrom 0x11756A, 0x1
+    .4byte dat_08117500
+    incrom 0x11756F, 0x1
+    .4byte dat_08117500
+    incrom 0x117574, 0x1
+    .4byte dat_08117500
+    incrom 0x117579, 0x1
+    .4byte dat_08117500
+    incrom 0x11757E, 0x1
+    .4byte dat_08117500
+    incrom 0x117583, 0x1
+    .4byte dat_08117500
+    incrom 0x117588, 0x1
+    .4byte dat_0811753C
+    incrom 0x11758D, 0x1
+    .4byte dat_08117500
+    incrom 0x117592, 0x1
+    .4byte dat_0811753C
+    incrom 0x117597, 0x1
+    .4byte dat_08117500
+    incrom 0x11759C, 0x1
+    .4byte dat_0811753C
+    incrom 0x1175A1, 0x1
+    .4byte dat_08117500
+    incrom 0x1175A6, 0x48
+    .4byte dat_0811753C
+    incrom 0x1175F2, 0x1
+    .global song_014_3
+song_014_3:
+    incrom 0x1175F3, 0x18
+    .global dat_0811760B
+dat_0811760B:
+    incrom 0x11760B, 0x2B
+    .4byte dat_0811760B
+    incrom 0x11763A, 0x1
+    .4byte dat_0811760B
+    incrom 0x11763F, 0x1
+    .4byte dat_0811760B
+    .global dat_08117644
+dat_08117644:
+    incrom 0x117644, 0x1
+    .4byte dat_0811760B
+    incrom 0x117649, 0x1
+    .4byte dat_0811760B
+    incrom 0x11764E, 0x1
+    .4byte dat_0811760B
+    incrom 0x117653, 0x1
+    .4byte dat_0811760B
+    .global dat_08117658
+dat_08117658:
+    incrom 0x117658, 0x2B
+    .4byte dat_08117658
+    incrom 0x117687, 0x1
+    .4byte dat_08117658
+    incrom 0x11768C, 0x1
+    .4byte dat_08117658
+    .global dat_08117691
+dat_08117691:
+    incrom 0x117691, 0x2B
+    .4byte dat_08117691
+    .global dat_081176C0
+dat_081176C0:
+    incrom 0x1176C0, 0x2B
+    .4byte dat_081176C0
+    .global dat_081176EF
+dat_081176EF:
+    incrom 0x1176EF, 0x2B
+    .4byte dat_081176EF
+    incrom 0x11771E, 0x1
+    .4byte dat_081176EF
+    incrom 0x117723, 0x40
+    .4byte dat_08117644
+    incrom 0x117767, 0x1
+    .global song_014_4
+song_014_4:
+    incrom 0x117768, 0xF
+    .global dat_08117777
+dat_08117777:
+    incrom 0x117777, 0x47
+    .global dat_081177BE
+dat_081177BE:
+    incrom 0x1177BE, 0x48
+    .4byte dat_08117777
+    incrom 0x11780A, 0x1
+    .4byte dat_081177BE
+    .global dat_0811780F
+dat_0811780F:
+    incrom 0x11780F, 0x8D
+    .4byte dat_0811780F
+    incrom 0x1178A0, 0xD9
+    .global dat_08117979
+dat_08117979:
+    incrom 0x117979, 0x92
+    .4byte dat_08117979
+    incrom 0x117A0F, 0x1
+    .4byte dat_08117979
+    incrom 0x117A14, 0x1
+    .4byte dat_08117979
+    incrom 0x117A19, 0x6
+    .4byte dat_08117777
+    incrom 0x117A23, 0x1
+    .global song_014_5
+song_014_5:
+    incrom 0x117A24, 0x20
+    .global dat_08117A44
+dat_08117A44:
+    incrom 0x117A44, 0x29
+    .global dat_08117A6D
+dat_08117A6D:
+    incrom 0x117A6D, 0x22
+    .4byte dat_08117A44
+    incrom 0x117A93, 0x1
+    .4byte dat_08117A6D
+    .global dat_08117A98
+dat_08117A98:
+    incrom 0x117A98, 0x4E
+    .4byte dat_08117A98
+    incrom 0x117AEA, 0x11A
+    .4byte dat_08117A44
+    incrom 0x117C08, 0x2
+    .global song_014_6
+song_014_6:
+    incrom 0x117C0A, 0x19
+    .global dat_08117C23
+dat_08117C23:
+    incrom 0x117C23, 0x8B
+    .4byte dat_08117C23
+    incrom 0x117CB2, 0x49
+    .global dat_08117CFB
+dat_08117CFB:
+    incrom 0x117CFB, 0x29
+    .global dat_08117D24
+dat_08117D24:
+    incrom 0x117D24, 0x22
+    .4byte dat_08117CFB
+    incrom 0x117D4A, 0x1
+    .4byte dat_08117D24
+    .global dat_08117D4F
+dat_08117D4F:
+    incrom 0x117D4F, 0x4D
+    .4byte dat_08117D4F
+    incrom 0x117DA0, 0x138
+    .4byte dat_08117CFB
+    incrom 0x117EDC, 0x2
+    .global song_014_7
+song_014_7:
+    incrom 0x117EDE, 0x2B
+    .global dat_08117F09
+dat_08117F09:
+    incrom 0x117F09, 0x11
+    .4byte dat_08117F09
+    incrom 0x117F1E, 0x1
+    .global song_014_8
+song_014_8:
+    incrom 0x117F1F, 0x10C
+    .global dat_0811802B
+dat_0811802B:
+    incrom 0x11802B, 0x11
+    .4byte dat_0811802B
+    incrom 0x118040, 0x4
+    .global song_014
+song_014:
+    incrom 0x118044, 0x4
+    .4byte 0x08154724 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_014_1
+    .4byte song_014_2
+    .4byte song_014_3
+    .4byte song_014_4
+    .4byte song_014_5
+    .4byte song_014_6
+    .4byte song_014_7
+    .4byte song_014_8
+    .global song_004_1
+song_004_1:
+    incrom 0x11806C, 0x17
+    .global dat_08118083
+dat_08118083:
+    incrom 0x118083, 0x1F
+    .4byte dat_08118083
+    incrom 0x1180A6, 0x1
+    .4byte dat_08118083
+    incrom 0x1180AB, 0x1C
+    .global dat_081180C7
+dat_081180C7:
+    incrom 0x1180C7, 0x2F
+    .global dat_081180F6
+dat_081180F6:
+    incrom 0x1180F6, 0x33
+    .4byte dat_081180C7
+    .global dat_0811812D
+dat_0811812D:
+    incrom 0x11812D, 0x36
+    .4byte dat_081180C7
+    incrom 0x118167, 0x1
+    .4byte dat_081180F6
+    incrom 0x11816C, 0x1
+    .4byte dat_081180C7
+    incrom 0x118171, 0x21
+    .global dat_08118192
+dat_08118192:
+    incrom 0x118192, 0x33
+    .4byte dat_0811812D
+    incrom 0x1181C9, 0x1
+    .4byte dat_08118192
+    incrom 0x1181CE, 0x1
+    .4byte dat_081180F6
+    incrom 0x1181D3, 0x1
+    .4byte dat_08118192
+    incrom 0x1181D8, 0x1
+    .4byte dat_0811812D
+    incrom 0x1181DD, 0x52
+    .4byte dat_081180C7
+    incrom 0x118233, 0x1
+    .global song_004_2
+song_004_2:
+    incrom 0x118234, 0xB
+    .global dat_0811823F
+dat_0811823F:
+    incrom 0x11823F, 0x18
+    .global dat_08118257
+dat_08118257:
+    incrom 0x118257, 0x1B
+    .4byte dat_08118257
+    incrom 0x118276, 0x1
+    .4byte dat_08118257
+    .global dat_0811827B
+dat_0811827B:
+    incrom 0x11827B, 0x15
+    .4byte dat_08118257
+    incrom 0x118294, 0x1
+    .4byte dat_08118257
+    incrom 0x118299, 0x1
+    .4byte dat_08118257
+    incrom 0x11829E, 0x1
+    .4byte dat_08118257
+    incrom 0x1182A3, 0x1
+    .4byte dat_08118257
+    incrom 0x1182A8, 0x1
+    .4byte dat_08118257
+    incrom 0x1182AD, 0x12
+    .4byte dat_0811823F
+    incrom 0x1182C3, 0x1
+    .4byte dat_08118257
+    incrom 0x1182C8, 0x1
+    .4byte dat_08118257
+    incrom 0x1182CD, 0x1
+    .4byte dat_08118257
+    incrom 0x1182D2, 0x1
+    .4byte dat_08118257
+    incrom 0x1182D7, 0x1
+    .4byte dat_08118257
+    incrom 0x1182DC, 0x14
+    .4byte dat_0811827B
+    incrom 0x1182F4, 0x1
+    .global song_004_3
+song_004_3:
+    incrom 0x1182F5, 0x7
+    .global dat_081182FC
+dat_081182FC:
+    incrom 0x1182FC, 0x16
+    .global dat_08118312
+dat_08118312:
+    incrom 0x118312, 0x17
+    .4byte dat_081182FC
+    incrom 0x11832D, 0x1
+    .4byte dat_08118312
+    .global dat_08118332
+dat_08118332:
+    incrom 0x118332, 0x1
+    .4byte dat_081182FC
+    incrom 0x118337, 0x1
+    .4byte dat_08118312
+    .global dat_0811833C
+dat_0811833C:
+    incrom 0x11833C, 0x16
+    .global dat_08118352
+dat_08118352:
+    incrom 0x118352, 0x17
+    .4byte dat_081182FC
+    incrom 0x11836D, 0x1
+    .4byte dat_08118312
+    incrom 0x118372, 0x1
+    .4byte dat_0811833C
+    incrom 0x118377, 0xB
+    .global dat_08118382
+dat_08118382:
+    incrom 0x118382, 0x17
+    .4byte dat_0811833C
+    incrom 0x11839D, 0x1
+    .4byte dat_08118352
+    incrom 0x1183A2, 0xD
+    .4byte dat_08118382
+    incrom 0x1183B3, 0x1
+    .4byte dat_0811833C
+    incrom 0x1183B8, 0x14
+    .4byte dat_08118332
+    incrom 0x1183D0, 0x1
+    .global song_004_4
+song_004_4:
+    incrom 0x1183D1, 0x9
+    .global dat_081183DA
+dat_081183DA:
+    incrom 0x1183DA, 0x1E
+    .global dat_081183F8
+dat_081183F8:
+    incrom 0x1183F8, 0x24
+    .4byte dat_081183DA
+    incrom 0x118420, 0x1
+    .4byte dat_081183F8
+    .global dat_08118425
+dat_08118425:
+    incrom 0x118425, 0x21
+    .4byte dat_081183F8
+    .global dat_0811844A
+dat_0811844A:
+    incrom 0x11844A, 0x24
+    .4byte dat_0811844A
+    incrom 0x118472, 0x1
+    .4byte dat_081183DA
+    incrom 0x118477, 0x1
+    .4byte dat_081183F8
+    incrom 0x11847C, 0x1
+    .4byte dat_0811844A
+    incrom 0x118481, 0x1A
+    .4byte dat_081183F8
+    incrom 0x11849F, 0x1
+    .4byte dat_0811844A
+    incrom 0x1184A4, 0x1
+    .4byte dat_0811844A
+    incrom 0x1184A9, 0x23
+    .4byte dat_081183F8
+    incrom 0x1184D0, 0x1
+    .4byte dat_0811844A
+    incrom 0x1184D5, 0x31
+    .4byte dat_08118425
+    incrom 0x11850A, 0x1
+    .global song_004_5
+song_004_5:
+    incrom 0x11850B, 0x1F
+    .global dat_0811852A
+dat_0811852A:
+    incrom 0x11852A, 0x3A
+    .4byte dat_0811852A
+    incrom 0x118568, 0x90
+    .4byte dat_0811852A
+    incrom 0x1185FC, 0x1
+    .global song_004_6
+song_004_6:
+    incrom 0x1185FD, 0x22
+    .global dat_0811861F
+dat_0811861F:
+    incrom 0x11861F, 0xBA
+    .4byte dat_0811861F
+    incrom 0x1186DD, 0x2
+    .global song_004_7
+song_004_7:
+    incrom 0x1186DF, 0xE
+    .global dat_081186ED
+dat_081186ED:
+    incrom 0x1186ED, 0x5D
+    .4byte dat_081186ED
+    incrom 0x11874E, 0x2D
+    .global dat_0811877B
+dat_0811877B:
+    incrom 0x11877B, 0x11
+    .4byte dat_0811877B
+    incrom 0x118790, 0x1
+    .global song_004_8
+song_004_8:
+    incrom 0x118791, 0x10
+    .global dat_081187A1
+dat_081187A1:
+    incrom 0x1187A1, 0x8
+    .global dat_081187A9
+dat_081187A9:
+    incrom 0x1187A9, 0x32
+    .4byte dat_081187A9
+    incrom 0x1187DF, 0x31
+    .4byte dat_081187A1
+    incrom 0x118814, 0x4
+    .global song_004
+song_004:
+    incrom 0x118818, 0x4
+    .4byte 0x081541CC + SEG_BM_DELTA * VERSION_BM
+    .4byte song_004_1
+    .4byte song_004_2
+    .4byte song_004_3
+    .4byte song_004_4
+    .4byte song_004_5
+    .4byte song_004_6
+    .4byte song_004_7
+    .4byte song_004_8
+    .global song_005_1
+song_005_1:
+    incrom 0x118840, 0x11
+    .global dat_08118851
+dat_08118851:
+    incrom 0x118851, 0x3D
+    .global dat_0811888E
+dat_0811888E:
+    incrom 0x11888E, 0x93
+    .4byte dat_0811888E
+    incrom 0x118925, 0x46
+    .global dat_0811896B
+dat_0811896B:
+    incrom 0x11896B, 0x50
+    .global dat_081189BB
+dat_081189BB:
+    incrom 0x1189BB, 0x52
+    .4byte dat_081189BB
+    incrom 0x118A11, 0x1
+    .4byte dat_081189BB
+    incrom 0x118A16, 0x1
+    .4byte dat_0811896B
+    incrom 0x118A1B, 0x1
+    .4byte dat_081189BB
+    incrom 0x118A20, 0x61
+    .global dat_08118A81
+dat_08118A81:
+    incrom 0x118A81, 0x4F
+    .global dat_08118AD0
+dat_08118AD0:
+    incrom 0x118AD0, 0x59
+    .4byte dat_08118A81
+    incrom 0x118B2D, 0x1
+    .4byte dat_08118AD0
+    incrom 0x118B32, 0x154
+    .4byte dat_08118851
+    incrom 0x118C8A, 0x3
+    .global song_005_2
+song_005_2:
+    incrom 0x118C8D, 0x7
+    .global dat_08118C94
+dat_08118C94:
+    incrom 0x118C94, 0x39
+    .global dat_08118CCD
+dat_08118CCD:
+    incrom 0x118CCD, 0x19
+    .global dat_08118CE6
+dat_08118CE6:
+    incrom 0x118CE6, 0x36
+    .global dat_08118D1C
+dat_08118D1C:
+    incrom 0x118D1C, 0x19
+    .4byte dat_08118CCD
+    incrom 0x118D39, 0x1
+    .4byte dat_08118CE6
+    incrom 0x118D3E, 0x1E
+    .4byte dat_08118D1C
+    incrom 0x118D60, 0x8E
+    .4byte dat_08118C94
+    incrom 0x118DF2, 0x1
+    .global song_005_3
+song_005_3:
+    incrom 0x118DF3, 0x9
+    .global dat_08118DFC
+dat_08118DFC:
+    incrom 0x118DFC, 0x1B
+    .global dat_08118E17
+dat_08118E17:
+    incrom 0x118E17, 0x1C
+    .4byte dat_08118DFC
+    incrom 0x118E37, 0x1
+    .4byte dat_08118E17
+    .global dat_08118E3C
+dat_08118E3C:
+    incrom 0x118E3C, 0x12
+    .global dat_08118E4E
+dat_08118E4E:
+    incrom 0x118E4E, 0x12
+    .global dat_08118E60
+dat_08118E60:
+    incrom 0x118E60, 0x12
+    .global dat_08118E72
+dat_08118E72:
+    incrom 0x118E72, 0x13
+    .4byte dat_08118E3C
+    incrom 0x118E89, 0x1
+    .4byte dat_08118E4E
+    incrom 0x118E8E, 0x1
+    .4byte dat_08118E60
+    incrom 0x118E93, 0x1
+    .4byte dat_08118E72
+    incrom 0x118E98, 0x1
+    .4byte dat_08118E60
+    incrom 0x118E9D, 0x22
+    .4byte dat_08118E4E
+    .global dat_08118EC3
+dat_08118EC3:
+    incrom 0x118EC3, 0x12
+    .global dat_08118ED5
+dat_08118ED5:
+    incrom 0x118ED5, 0x13
+    .4byte dat_08118EC3
+    incrom 0x118EEC, 0x1
+    .4byte dat_08118ED5
+    incrom 0x118EF1, 0x1
+    .4byte dat_08118DFC
+    incrom 0x118EF6, 0x1
+    .global song_005_4
+song_005_4:
+    incrom 0x118EF7, 0x9
+    .global dat_08118F00
+dat_08118F00:
+    incrom 0x118F00, 0x1C
+    .global dat_08118F1C
+dat_08118F1C:
+    incrom 0x118F1C, 0x1D
+    .4byte dat_08118F00
+    incrom 0x118F3D, 0x1
+    .4byte dat_08118F1C
+    incrom 0x118F42, 0x11
+    .4byte dat_08118F00
+    incrom 0x118F57, 0x1
+    .global song_005_5
+song_005_5:
+    incrom 0x118F58, 0x1B
+    .global dat_08118F73
+dat_08118F73:
+    incrom 0x118F73, 0x2B
+    .global dat_08118F9E
+dat_08118F9E:
+    incrom 0x118F9E, 0x24
+    .4byte dat_08118F9E
+    incrom 0x118FC6, 0x99
+    .4byte dat_08118F73
+    incrom 0x119063, 0x3
+    .global song_005_6
+song_005_6:
+    incrom 0x119066, 0x1B
+    .global dat_08119081
+dat_08119081:
+    incrom 0x119081, 0x46
+    .global dat_081190C7
+dat_081190C7:
+    incrom 0x1190C7, 0x28
+    .4byte dat_081190C7
+    incrom 0x1190F3, 0x7E
+    .4byte dat_08119081
+    incrom 0x119175, 0x2
+    .global song_005_7
+song_005_7:
+    incrom 0x119177, 0xF
+    .global dat_08119186
+dat_08119186:
+    incrom 0x119186, 0x1B
+    .4byte dat_08119186
+    incrom 0x1191A5, 0x1
+    .4byte dat_08119186
+    incrom 0x1191AA, 0x1
+    .4byte dat_08119186
+    incrom 0x1191AF, 0x15
+    .4byte dat_08119186
+    incrom 0x1191C8, 0x1
+    .global song_005_8
+song_005_8:
+    incrom 0x1191C9, 0x13
+    .global dat_081191DC
+dat_081191DC:
+    incrom 0x1191DC, 0x1C
+    .4byte dat_081191DC
+    incrom 0x1191FC, 0x1
+    .4byte dat_081191DC
+    incrom 0x119201, 0x1
+    .4byte dat_081191DC
+    incrom 0x119206, 0x16
+    .4byte dat_081191DC
+    incrom 0x119220, 0x4
+    .global song_005
+song_005:
+    incrom 0x119224, 0x4
+    .4byte 0x08154220 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_005_1
+    .4byte song_005_2
+    .4byte song_005_3
+    .4byte song_005_4
+    .4byte song_005_5
+    .4byte song_005_6
+    .4byte song_005_7
+    .4byte song_005_8
+    .global song_00B_1
+song_00B_1:
+    incrom 0x11924C, 0xE
+    .global dat_0811925A
+dat_0811925A:
+    incrom 0x11925A, 0x1E
+    .global dat_08119278
+dat_08119278:
+    incrom 0x119278, 0x4A
+    .4byte dat_0811925A
+    incrom 0x1192C6, 0x1
+    .4byte dat_08119278
+    incrom 0x1192CB, 0x1
+    .4byte dat_0811925A
+    incrom 0x1192D0, 0x1
+    .4byte dat_08119278
+    incrom 0x1192D5, 0x1
+    .4byte dat_0811925A
+    incrom 0x1192DA, 0x1
+    .4byte dat_08119278
+    incrom 0x1192DF, 0x1
+    .4byte dat_0811925A
+    incrom 0x1192E4, 0x1
+    .global song_00B_2
+song_00B_2:
+    incrom 0x1192E5, 0x2C
+    .global dat_08119311
+dat_08119311:
+    incrom 0x119311, 0xC
+    .global dat_0811931D
+dat_0811931D:
+    incrom 0x11931D, 0x20
+    .4byte dat_08119311
+    incrom 0x119341, 0xC
+    .4byte dat_08119311
+    incrom 0x119351, 0x1
+    .4byte dat_0811931D
+    incrom 0x119356, 0x1
+    .4byte dat_08119311
+    incrom 0x11935B, 0x1
+    .global song_00B_3
+song_00B_3:
+    incrom 0x11935C, 0x7
+    .global dat_08119363
+dat_08119363:
+    incrom 0x119363, 0x1B
+    .4byte dat_08119363
+    incrom 0x119382, 0x1
+    .4byte dat_08119363
+    incrom 0x119387, 0x1
+    .4byte dat_08119363
+    .global dat_0811938C
+dat_0811938C:
+    incrom 0x11938C, 0x1B
+    .4byte dat_0811938C
+    incrom 0x1193AB, 0x1
+    .4byte dat_0811938C
+    incrom 0x1193B0, 0x1A
+    .4byte dat_08119363
+    incrom 0x1193CE, 0x1
+    .global song_00B_4
+song_00B_4:
+    incrom 0x1193CF, 0x18
+    .global dat_081193E7
+dat_081193E7:
+    incrom 0x1193E7, 0xC
+    .global dat_081193F3
+dat_081193F3:
+    incrom 0x1193F3, 0x12
+    .4byte dat_081193E7
+    incrom 0x119409, 0x1
+    .4byte dat_081193F3
+    .global dat_0811940E
+dat_0811940E:
+    incrom 0x11940E, 0x1C
+    .4byte dat_0811940E
+    incrom 0x11942E, 0x11
+    .4byte dat_081193E7
+    incrom 0x119443, 0x1
+    .global song_00B_5
+song_00B_5:
+    incrom 0x119444, 0x7
+    .global dat_0811944B
+dat_0811944B:
+    incrom 0x11944B, 0x29
+    .global dat_08119474
+dat_08119474:
+    incrom 0x119474, 0x2A
+    .4byte dat_0811944B
+    incrom 0x1194A2, 0x1
+    .4byte dat_08119474
+    incrom 0x1194A7, 0xA1
+    .4byte dat_0811944B
+    incrom 0x11954C, 0x1
+    .global song_00B_6
+song_00B_6:
+    incrom 0x11954D, 0x18
+    .global dat_08119565
+dat_08119565:
+    incrom 0x119565, 0xE
+    .global dat_08119573
+dat_08119573:
+    incrom 0x119573, 0x12
+    .4byte dat_08119565
+    incrom 0x119589, 0x1
+    .4byte dat_08119573
+    .global dat_0811958E
+dat_0811958E:
+    incrom 0x11958E, 0x1D
+    .4byte dat_0811958E
+    incrom 0x1195AF, 0x11
+    .4byte dat_08119565
+    incrom 0x1195C4, 0x4
+    .global song_00B
+song_00B:
+    incrom 0x1195C8, 0x4
+    .4byte 0x08154430 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_00B_1
+    .4byte song_00B_2
+    .4byte song_00B_3
+    .4byte song_00B_4
+    .4byte song_00B_5
+    .4byte song_00B_6
+    .global song_00F_1
+song_00F_1:
+    incrom 0x1195E8, 0xD
+    .global dat_081195F5
+dat_081195F5:
+    incrom 0x1195F5, 0xC
+    .4byte dat_081195F5
+    incrom 0x119605, 0x1
+    .4byte dat_081195F5
+    incrom 0x11960A, 0x1
+    .4byte dat_081195F5
+    incrom 0x11960F, 0x1
+    .4byte dat_081195F5
+    incrom 0x119614, 0x1
+    .4byte dat_081195F5
+    incrom 0x119619, 0x1
+    .4byte dat_081195F5
+    incrom 0x11961E, 0x1
+    .4byte dat_081195F5
+    .global dat_08119623
+dat_08119623:
+    incrom 0x119623, 0x1C
+    .global dat_0811963F
+dat_0811963F:
+    incrom 0x11963F, 0x19
+    .4byte dat_08119623
+    incrom 0x11965C, 0x34
+    .4byte dat_0811963F
+    incrom 0x119694, 0x30
+    .4byte dat_081195F5
+    incrom 0x1196C8, 0x1
+    .global song_00F_2
+song_00F_2:
+    incrom 0x1196C9, 0xA
+    .global dat_081196D3
+dat_081196D3:
+    incrom 0x1196D3, 0x33
+    .4byte dat_081196D3
+    incrom 0x11970A, 0x1
+    .4byte dat_081196D3
+    incrom 0x11970F, 0x1
+    .4byte dat_081196D3
+    incrom 0x119714, 0x1
+    .4byte dat_081196D3
+    incrom 0x119719, 0x1
+    .4byte dat_081196D3
+    incrom 0x11971E, 0x1
+    .4byte dat_081196D3
+    incrom 0x119723, 0x1
+    .4byte dat_081196D3
+    incrom 0x119728, 0x1
+    .4byte dat_081196D3
+    incrom 0x11972D, 0x1
+    .4byte dat_081196D3
+    incrom 0x119732, 0x1
+    .4byte dat_081196D3
+    incrom 0x119737, 0x1
+    .4byte dat_081196D3
+    incrom 0x11973C, 0x1
+    .4byte dat_081196D3
+    incrom 0x119741, 0x1
+    .4byte dat_081196D3
+    incrom 0x119746, 0x1
+    .4byte dat_081196D3
+    incrom 0x11974B, 0x1
+    .4byte dat_081196D3
+    incrom 0x119750, 0x1
+    .4byte dat_081196D3
+    incrom 0x119755, 0x1
+    .global song_00F_3
+song_00F_3:
+    incrom 0x119756, 0xB
+    .global dat_08119761
+dat_08119761:
+    incrom 0x119761, 0x14
+    .4byte dat_08119761
+    .global dat_08119779
+dat_08119779:
+    incrom 0x119779, 0x14
+    .4byte dat_08119779
+    incrom 0x119791, 0x1
+    .4byte dat_08119761
+    incrom 0x119796, 0x1
+    .4byte dat_08119761
+    incrom 0x11979B, 0x1
+    .4byte dat_08119779
+    incrom 0x1197A0, 0x1
+    .4byte dat_08119779
+    .global dat_081197A5
+dat_081197A5:
+    incrom 0x1197A5, 0x13
+    .global dat_081197B8
+dat_081197B8:
+    incrom 0x1197B8, 0x14
+    .4byte dat_081197A5
+    incrom 0x1197D0, 0x13
+    .4byte dat_081197A5
+    incrom 0x1197E7, 0x1
+    .4byte dat_081197B8
+    incrom 0x1197EC, 0x1
+    .4byte dat_081197A5
+    incrom 0x1197F1, 0x13
+    .4byte dat_08119761
+    incrom 0x119808, 0x1
+    .global song_00F_4
+song_00F_4:
+    incrom 0x119809, 0x5
+    .global dat_0811980E
+dat_0811980E:
+    incrom 0x11980E, 0x4C2
+    .4byte dat_0811980E
+    incrom 0x119CD4, 0x1
+    .global song_00F_5
+song_00F_5:
+    incrom 0x119CD5, 0xB
+    .global dat_08119CE0
+dat_08119CE0:
+    incrom 0x119CE0, 0x19
+    .global dat_08119CF9
+dat_08119CF9:
+    incrom 0x119CF9, 0x18
+    .global dat_08119D11
+dat_08119D11:
+    incrom 0x119D11, 0x19
+    .global dat_08119D2A
+dat_08119D2A:
+    incrom 0x119D2A, 0x19
+    .4byte dat_08119CE0
+    incrom 0x119D47, 0x1
+    .4byte dat_08119CF9
+    incrom 0x119D4C, 0x1
+    .4byte dat_08119D11
+    incrom 0x119D51, 0x1
+    .4byte dat_08119D2A
+    incrom 0x119D56, 0x9
+    .4byte dat_08119CE0
+    incrom 0x119D63, 0x1
+    .global song_00F_6
+song_00F_6:
+    incrom 0x119D64, 0x1F
+    .global dat_08119D83
+dat_08119D83:
+    incrom 0x119D83, 0x3B
+    .global dat_08119DBE
+dat_08119DBE:
+    incrom 0x119DBE, 0x11
+    .global dat_08119DCF
+dat_08119DCF:
+    incrom 0x119DCF, 0x5B
+    .4byte dat_08119DBE
+    incrom 0x119E2E, 0x1
+    .4byte dat_08119DCF
+    incrom 0x119E33, 0xB9
+    .4byte dat_08119D83
+    incrom 0x119EF0, 0x1
+    .global song_00F_7
+song_00F_7:
+    incrom 0x119EF1, 0x1D
+    .global dat_08119F0E
+dat_08119F0E:
+    incrom 0x119F0E, 0x3B
+    .global dat_08119F49
+dat_08119F49:
+    incrom 0x119F49, 0x11
+    .global dat_08119F5A
+dat_08119F5A:
+    incrom 0x119F5A, 0x5C
+    .4byte dat_08119F49
+    incrom 0x119FBA, 0x1
+    .4byte dat_08119F5A
+    incrom 0x119FBF, 0x4D
+    .global dat_0811A00C
+dat_0811A00C:
+    incrom 0x11A00C, 0x22
+    .4byte dat_0811A00C
+    incrom 0x11A032, 0x18
+    .4byte dat_08119F0E
+    incrom 0x11A04E, 0x2
+    .global song_00F
+song_00F:
+    incrom 0x11A050, 0x4
+    .4byte 0x08154520 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_00F_1
+    .4byte song_00F_2
+    .4byte song_00F_3
+    .4byte song_00F_4
+    .4byte song_00F_5
+    .4byte song_00F_6
+    .4byte song_00F_7
+    .global song_008_1
+song_008_1:
+    incrom 0x11A074, 0xD
+    .global dat_0811A081
+dat_0811A081:
+    incrom 0x11A081, 0xF
+    .4byte dat_0811A081
+    incrom 0x11A094, 0x1
+    .4byte dat_0811A081
+    .global dat_0811A099
+dat_0811A099:
+    incrom 0x11A099, 0xF
+    .4byte dat_0811A081
+    incrom 0x11A0AC, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0B1, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0B6, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0BB, 0x1
+    .4byte dat_0811A081
+    .global dat_0811A0C0
+dat_0811A0C0:
+    incrom 0x11A0C0, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0C5, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0CA, 0x1
+    .4byte dat_0811A099
+    incrom 0x11A0CF, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0D4, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0D9, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0DE, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0E3, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0E8, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0ED, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0F2, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0F7, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A0FC, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A101, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A106, 0xE
+    .4byte dat_0811A081
+    incrom 0x11A118, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A11D, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A122, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A127, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A12C, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A131, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A136, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A13B, 0x1
+    .4byte dat_0811A081
+    incrom 0x11A140, 0x1
+    .4byte dat_0811A0C0
+    incrom 0x11A145, 0x1
+    .global song_008_2
+song_008_2:
+    incrom 0x11A146, 0xB
+    .global dat_0811A151
+dat_0811A151:
+    incrom 0x11A151, 0x24
+    .4byte dat_0811A151
+    incrom 0x11A179, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A17E, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A183, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A188, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A18D, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A192, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A197, 0x1
+    .4byte dat_0811A151
+    .global dat_0811A19C
+dat_0811A19C:
+    incrom 0x11A19C, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1A1, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1A6, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1AB, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1B0, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1B5, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A1BA, 0x1
+    .4byte dat_0811A151
+    .global dat_0811A1BF
+dat_0811A1BF:
+    incrom 0x11A1BF, 0x24
+    .4byte dat_0811A1BF
+    incrom 0x11A1E7, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A1EC, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A1F1, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A1F6, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A1FB, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A200, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A205, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A20A, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A20F, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A214, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A219, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A21E, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A223, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A228, 0x1
+    .4byte dat_0811A1BF
+    incrom 0x11A22D, 0x1
+    .4byte dat_0811A151
+    incrom 0x11A232, 0x1
+    .4byte dat_0811A19C
+    incrom 0x11A237, 0x1
+    .global song_008_3
+song_008_3:
+    incrom 0x11A238, 0x1BD
+    .global dat_0811A3F5
+dat_0811A3F5:
+    incrom 0x11A3F5, 0x483
+    .4byte dat_0811A3F5
+    incrom 0x11A87C, 0x1
+    .global song_008_4
+song_008_4:
+    incrom 0x11A87D, 0x1D6
+    .global dat_0811AA53
+dat_0811AA53:
+    incrom 0x11AA53, 0x49B
+    .4byte dat_0811AA53
+    incrom 0x11AEF2, 0x1
+    .global song_008_5
+song_008_5:
+    incrom 0x11AEF3, 0x17
+    .global dat_0811AF0A
+dat_0811AF0A:
+    incrom 0x11AF0A, 0x7
+    .global dat_0811AF11
+dat_0811AF11:
+    incrom 0x11AF11, 0x7
+    .global dat_0811AF18
+dat_0811AF18:
+    incrom 0x11AF18, 0xC
+    .4byte dat_0811AF0A
+    .global dat_0811AF28
+dat_0811AF28:
+    incrom 0x11AF28, 0x7
+    .global dat_0811AF2F
+dat_0811AF2F:
+    incrom 0x11AF2F, 0xC
+    .4byte dat_0811AF0A
+    .global dat_0811AF3F
+dat_0811AF3F:
+    incrom 0x11AF3F, 0x1
+    .4byte dat_0811AF11
+    incrom 0x11AF44, 0x1
+    .4byte dat_0811AF18
+    incrom 0x11AF49, 0x5
+    .4byte dat_0811AF0A
+    incrom 0x11AF52, 0x1
+    .4byte dat_0811AF28
+    incrom 0x11AF57, 0x1
+    .4byte dat_0811AF2F
+    incrom 0x11AF5C, 0x5
+    .4byte dat_0811AF28
+    incrom 0x11AF65, 0xE
+    .4byte dat_0811AF28
+    incrom 0x11AF77, 0x10
+    .global dat_0811AF87
+dat_0811AF87:
+    incrom 0x11AF87, 0x6
+    .global dat_0811AF8D
+dat_0811AF8D:
+    incrom 0x11AF8D, 0x37
+    .4byte dat_0811AF87
+    incrom 0x11AFC8, 0x1
+    .4byte dat_0811AF8D
+    incrom 0x11AFCD, 0x1
+    .4byte dat_0811AF87
+    incrom 0x11AFD2, 0x73
+    .4byte dat_0811AF3F
+    incrom 0x11B049, 0x1
+    .global song_008_6
+song_008_6:
+    incrom 0x11B04A, 0x17
+    .global dat_0811B061
+dat_0811B061:
+    incrom 0x11B061, 0x7
+    .global dat_0811B068
+dat_0811B068:
+    incrom 0x11B068, 0x7
+    .global dat_0811B06F
+dat_0811B06F:
+    incrom 0x11B06F, 0xC
+    .4byte dat_0811B061
+    .global dat_0811B07F
+dat_0811B07F:
+    incrom 0x11B07F, 0x7
+    .global dat_0811B086
+dat_0811B086:
+    incrom 0x11B086, 0xC
+    .4byte dat_0811B061
+    .global dat_0811B096
+dat_0811B096:
+    incrom 0x11B096, 0x1
+    .4byte dat_0811B068
+    incrom 0x11B09B, 0x1
+    .4byte dat_0811B06F
+    incrom 0x11B0A0, 0x5
+    .4byte dat_0811B061
+    incrom 0x11B0A9, 0x1
+    .4byte dat_0811B07F
+    incrom 0x11B0AE, 0x1
+    .4byte dat_0811B086
+    incrom 0x11B0B3, 0x4
+    .global dat_0811B0B7
+dat_0811B0B7:
+    incrom 0x11B0B7, 0x13
+    .4byte dat_0811B0B7
+    incrom 0x11B0CE, 0x10
+    .global dat_0811B0DE
+dat_0811B0DE:
+    incrom 0x11B0DE, 0x6
+    .global dat_0811B0E4
+dat_0811B0E4:
+    incrom 0x11B0E4, 0x37
+    .4byte dat_0811B0DE
+    incrom 0x11B11F, 0x1
+    .4byte dat_0811B0E4
+    incrom 0x11B124, 0x1
+    .4byte dat_0811B0DE
+    incrom 0x11B129, 0x73
+    .4byte dat_0811B096
+    incrom 0x11B1A0, 0x4
+    .global song_008
+song_008:
+    incrom 0x11B1A4, 0x4
+    .4byte 0x08154358 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_008_1
+    .4byte song_008_2
+    .4byte song_008_3
+    .4byte song_008_4
+    .4byte song_008_5
+    .4byte song_008_6
+    .global song_00A_1
+song_00A_1:
+    incrom 0x11B1C4, 0x13
+    .global dat_0811B1D7
+dat_0811B1D7:
+    incrom 0x11B1D7, 0x11
+    .global dat_0811B1E8
+dat_0811B1E8:
+    incrom 0x11B1E8, 0x39
+    .4byte dat_0811B1E8
+    incrom 0x11B225, 0x1
+    .4byte dat_0811B1D7
+    incrom 0x11B22A, 0x11
+    .4byte dat_0811B1E8
+    incrom 0x11B23F, 0x1
+    .4byte dat_0811B1D7
+    incrom 0x11B244, 0x1
+    .global song_00A_2
+song_00A_2:
+    incrom 0x11B245, 0x9
+    .global dat_0811B24E
+dat_0811B24E:
+    incrom 0x11B24E, 0xF9
+    .4byte dat_0811B24E
+    incrom 0x11B34B, 0x1
+    .global song_00A_3
+song_00A_3:
+    incrom 0x11B34C, 0x9
+    .global dat_0811B355
+dat_0811B355:
+    incrom 0x11B355, 0x12
+    .4byte dat_0811B355
+    incrom 0x11B36B, 0x26
+    .4byte dat_0811B355
+    incrom 0x11B395, 0x1
+    .global song_00A_4
+song_00A_4:
+    incrom 0x11B396, 0x18
+    .global dat_0811B3AE
+dat_0811B3AE:
+    incrom 0x11B3AE, 0x29
+    .4byte dat_0811B3AE
+    incrom 0x11B3DB, 0x1
+    .global song_00A_5
+song_00A_5:
+    incrom 0x11B3DC, 0x18
+    .global dat_0811B3F4
+dat_0811B3F4:
+    incrom 0x11B3F4, 0x2A
+    .4byte dat_0811B3F4
+    incrom 0x11B422, 0x1
+    .global song_00A_6
+song_00A_6:
+    incrom 0x11B423, 0x18
+    .global dat_0811B43B
+dat_0811B43B:
+    incrom 0x11B43B, 0x22
+    .4byte dat_0811B43B
+    incrom 0x11B461, 0x4E
+    .4byte dat_0811B43B
+    incrom 0x11B4B3, 0x1
+    .global song_00A_7
+song_00A_7:
+    incrom 0x11B4B4, 0x1B
+    .global dat_0811B4CF
+dat_0811B4CF:
+    incrom 0x11B4CF, 0x24
+    .4byte dat_0811B4CF
+    incrom 0x11B4F7, 0x4E
+    .4byte dat_0811B4CF
+    incrom 0x11B549, 0x3
+    .global song_00A
+song_00A:
+    incrom 0x11B54C, 0x4
+    .4byte 0x081543F4 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_00A_1
+    .4byte song_00A_2
+    .4byte song_00A_3
+    .4byte song_00A_4
+    .4byte song_00A_5
+    .4byte song_00A_6
+    .4byte song_00A_7
+    .global song_010_1
+song_010_1:
+    incrom 0x11B570, 0x36
+    .global dat_0811B5A6
+dat_0811B5A6:
+    incrom 0x11B5A6, 0x13
+    .global dat_0811B5B9
+dat_0811B5B9:
+    incrom 0x11B5B9, 0x18
+    .4byte dat_0811B5A6
+    incrom 0x11B5D5, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B5DA, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B5DF, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B5E4, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B5E9, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B5EE, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B5F3, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B5F8, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B5FD, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B602, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B607, 0x1
+    .4byte dat_0811B5B9
+    incrom 0x11B60C, 0x1
+    .4byte dat_0811B5A6
+    incrom 0x11B611, 0x30
+    .4byte dat_0811B5A6
+    incrom 0x11B645, 0x1
+    .global song_010_2
+song_010_2:
+    incrom 0x11B646, 0x10
+    .global dat_0811B656
+dat_0811B656:
+    incrom 0x11B656, 0x31
+    .global dat_0811B687
+dat_0811B687:
+    incrom 0x11B687, 0x33
+    .4byte dat_0811B687
+    incrom 0x11B6BE, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6C3, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6C8, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6CD, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6D2, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6D7, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6DC, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6E1, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6E6, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6EB, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6F0, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6F5, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6FA, 0x1
+    .4byte dat_0811B687
+    incrom 0x11B6FF, 0x1
+    .4byte dat_0811B656
+    incrom 0x11B704, 0x1
+    .global song_010_3
+song_010_3:
+    incrom 0x11B705, 0xC
+    .global dat_0811B711
+dat_0811B711:
+    incrom 0x11B711, 0x14
+    .4byte dat_0811B711
+    .global dat_0811B729
+dat_0811B729:
+    incrom 0x11B729, 0x14
+    .4byte dat_0811B729
+    incrom 0x11B741, 0x1
+    .4byte dat_0811B711
+    incrom 0x11B746, 0x1
+    .4byte dat_0811B711
+    .global dat_0811B74B
+dat_0811B74B:
+    incrom 0x11B74B, 0x14
+    .4byte dat_0811B74B
+    .global dat_0811B763
+dat_0811B763:
+    incrom 0x11B763, 0x14
+    .4byte dat_0811B763
+    .global dat_0811B77B
+dat_0811B77B:
+    incrom 0x11B77B, 0x14
+    .4byte dat_0811B77B
+    .global dat_0811B793
+dat_0811B793:
+    incrom 0x11B793, 0x14
+    .4byte dat_0811B793
+    .global dat_0811B7AB
+dat_0811B7AB:
+    incrom 0x11B7AB, 0x14
+    .4byte dat_0811B7AB
+    incrom 0x11B7C3, 0x1
+    .4byte dat_0811B711
+    incrom 0x11B7C8, 0x1
+    .global song_010_4
+song_010_4:
+    incrom 0x11B7C9, 0x12
+    .global dat_0811B7DB
+dat_0811B7DB:
+    incrom 0x11B7DB, 0x20
+    .global dat_0811B7FB
+dat_0811B7FB:
+    incrom 0x11B7FB, 0x1B
+    .global dat_0811B816
+dat_0811B816:
+    incrom 0x11B816, 0x1C
+    .4byte dat_0811B816
+    incrom 0x11B836, 0x1
+    .4byte dat_0811B7FB
+    incrom 0x11B83B, 0x1D
+    .global dat_0811B858
+dat_0811B858:
+    incrom 0x11B858, 0x1C
+    .4byte dat_0811B858
+    .global dat_0811B878
+dat_0811B878:
+    incrom 0x11B878, 0x33
+    .4byte dat_0811B878
+    incrom 0x11B8AF, 0x1
+    .4byte dat_0811B878
+    incrom 0x11B8B4, 0x1
+    .4byte dat_0811B878
+    incrom 0x11B8B9, 0x1
+    .4byte dat_0811B878
+    incrom 0x11B8BE, 0x1
+    .4byte dat_0811B878
+    incrom 0x11B8C3, 0x42
+    .4byte dat_0811B7DB
+    incrom 0x11B909, 0x1
+    .global song_010_5
+song_010_5:
+    incrom 0x11B90A, 0x12
+    .global dat_0811B91C
+dat_0811B91C:
+    incrom 0x11B91C, 0x20
+    .global dat_0811B93C
+dat_0811B93C:
+    incrom 0x11B93C, 0x1B
+    .global dat_0811B957
+dat_0811B957:
+    incrom 0x11B957, 0x1C
+    .4byte dat_0811B957
+    incrom 0x11B977, 0x1
+    .4byte dat_0811B93C
+    incrom 0x11B97C, 0x1D
+    .global dat_0811B999
+dat_0811B999:
+    incrom 0x11B999, 0x1C
+    .4byte dat_0811B999
+    .global dat_0811B9B9
+dat_0811B9B9:
+    incrom 0x11B9B9, 0x33
+    .4byte dat_0811B9B9
+    .global dat_0811B9F0
+dat_0811B9F0:
+    incrom 0x11B9F0, 0x33
+    .4byte dat_0811B9F0
+    incrom 0x11BA27, 0x1
+    .4byte dat_0811B9F0
+    incrom 0x11BA2C, 0x1
+    .4byte dat_0811B9F0
+    incrom 0x11BA31, 0x42
+    .4byte dat_0811B91C
+    incrom 0x11BA77, 0x1
+    .global song_010_6
+song_010_6:
+    incrom 0x11BA78, 0xB
+    .global dat_0811BA83
+dat_0811BA83:
+    incrom 0x11BA83, 0x12
+    .global dat_0811BA95
+dat_0811BA95:
+    incrom 0x11BA95, 0x29
+    .4byte dat_0811BA83
+    incrom 0x11BAC2, 0x1
+    .4byte dat_0811BA95
+    incrom 0x11BAC7, 0x1C
+    .global dat_0811BAE3
+dat_0811BAE3:
+    incrom 0x11BAE3, 0x13
+    .4byte dat_0811BAE3
+    .global dat_0811BAFA
+dat_0811BAFA:
+    incrom 0x11BAFA, 0x13
+    .4byte dat_0811BAFA
+    .global dat_0811BB11
+dat_0811BB11:
+    incrom 0x11BB11, 0x13
+    .4byte dat_0811BB11
+    incrom 0x11BB28, 0x15
+    .4byte dat_0811BA83
+    incrom 0x11BB41, 0x1
+    .global song_010_7
+song_010_7:
+    incrom 0x11BB42, 0xC
+    .global dat_0811BB4E
+dat_0811BB4E:
+    incrom 0x11BB4E, 0xB
+    .global dat_0811BB59
+dat_0811BB59:
+    incrom 0x11BB59, 0xA
+    .4byte dat_0811BB4E
+    incrom 0x11BB67, 0x1
+    .4byte dat_0811BB59
+    incrom 0x11BB6C, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB71, 0x1
+    .4byte dat_0811BB59
+    incrom 0x11BB76, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB7B, 0x1
+    .4byte dat_0811BB59
+    incrom 0x11BB80, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB85, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB8A, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB8F, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB94, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB99, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BB9E, 0x1
+    .4byte dat_0811BB4E
+    incrom 0x11BBA3, 0x1A
+    .4byte dat_0811BB4E
+    incrom 0x11BBC1, 0x1
+    .global song_010_8
+song_010_8:
+    incrom 0x11BBC2, 0xF
+    .global dat_0811BBD1
+dat_0811BBD1:
+    incrom 0x11BBD1, 0x11
+    .global dat_0811BBE2
+dat_0811BBE2:
+    incrom 0x11BBE2, 0x2D
+    .4byte dat_0811BBD1
+    incrom 0x11BC13, 0x1
+    .4byte dat_0811BBE2
+    incrom 0x11BC18, 0x5C
+    .global dat_0811BC74
+dat_0811BC74:
+    incrom 0x11BC74, 0x14
+    .4byte dat_0811BC74
+    incrom 0x11BC8C, 0x18
+    .4byte dat_0811BBD1
+    incrom 0x11BCA8, 0x4
+    .global song_010
+song_010:
+    incrom 0x11BCAC, 0x4
+    .4byte 0x08154568 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_010_1
+    .4byte song_010_2
+    .4byte song_010_3
+    .4byte song_010_4
+    .4byte song_010_5
+    .4byte song_010_6
+    .4byte song_010_7
+    .4byte song_010_8
+    .global song_007_1
+song_007_1:
+    incrom 0x11BCD4, 0x57
+    .global dat_0811BD2B
+dat_0811BD2B:
+    incrom 0x11BD2B, 0x3B
+    .global dat_0811BD66
+dat_0811BD66:
+    incrom 0x11BD66, 0x42
+    .global dat_0811BDA8
+dat_0811BDA8:
+    incrom 0x11BDA8, 0x8B
+    .4byte dat_0811BDA8
+    incrom 0x11BE37, 0x1
+    .4byte dat_0811BD66
+    incrom 0x11BE3C, 0x1
+    .4byte dat_0811BDA8
+    incrom 0x11BE41, 0x9B
+    .global dat_0811BEDC
+dat_0811BEDC:
+    incrom 0x11BEDC, 0x68
+    .4byte dat_0811BEDC
+    incrom 0x11BF48, 0x33
+    .4byte dat_0811BEDC
+    incrom 0x11BF7F, 0x2F
+    .4byte dat_0811BD2B
+    incrom 0x11BFB2, 0x1
+    .global song_007_2
+song_007_2:
+    incrom 0x11BFB3, 0xC
+    .global dat_0811BFBF
+dat_0811BFBF:
+    incrom 0x11BFBF, 0x24
+    .4byte dat_0811BFBF
+    incrom 0x11BFE7, 0x52
+    .global dat_0811C039
+dat_0811C039:
+    incrom 0x11C039, 0x14
+    .global dat_0811C04D
+dat_0811C04D:
+    incrom 0x11C04D, 0x13
+    .4byte dat_0811C039
+    incrom 0x11C064, 0x1
+    .4byte dat_0811C04D
+    incrom 0x11C069, 0x42
+    .4byte dat_0811BFBF
+    incrom 0x11C0AF, 0x1
+    .global song_007_3
+song_007_3:
+    incrom 0x11C0B0, 0x18
+    .global dat_0811C0C8
+dat_0811C0C8:
+    incrom 0x11C0C8, 0x12
+    .global dat_0811C0DA
+dat_0811C0DA:
+    incrom 0x11C0DA, 0x13
+    .4byte dat_0811C0C8
+    incrom 0x11C0F1, 0x1
+    .4byte dat_0811C0DA
+    incrom 0x11C0F6, 0x34
+    .global dat_0811C12A
+dat_0811C12A:
+    incrom 0x11C12A, 0x1F
+    .global dat_0811C149
+dat_0811C149:
+    incrom 0x11C149, 0x20
+    .4byte dat_0811C12A
+    incrom 0x11C16D, 0x1
+    .4byte dat_0811C149
+    incrom 0x11C172, 0x69
+    .4byte dat_0811C0C8
+    incrom 0x11C1DF, 0x1
+    .global song_007_4
+song_007_4:
+    incrom 0x11C1E0, 0x18
+    .global dat_0811C1F8
+dat_0811C1F8:
+    incrom 0x11C1F8, 0xE
+    .global dat_0811C206
+dat_0811C206:
+    incrom 0x11C206, 0xF
+    .4byte dat_0811C1F8
+    incrom 0x11C219, 0x1
+    .4byte dat_0811C206
+    incrom 0x11C21E, 0x3E
+    .global dat_0811C25C
+dat_0811C25C:
+    incrom 0x11C25C, 0x1E
+    .global dat_0811C27A
+dat_0811C27A:
+    incrom 0x11C27A, 0x1F
+    .4byte dat_0811C25C
+    incrom 0x11C29D, 0x1
+    .4byte dat_0811C27A
+    incrom 0x11C2A2, 0x6B
+    .4byte dat_0811C1F8
+    incrom 0x11C311, 0x1
+    .global song_007_5
+song_007_5:
+    incrom 0x11C312, 0xC
+    .global dat_0811C31E
+dat_0811C31E:
+    incrom 0x11C31E, 0x48
+    .global dat_0811C366
+dat_0811C366:
+    incrom 0x11C366, 0x4A
+    .4byte dat_0811C31E
+    incrom 0x11C3B4, 0x1
+    .4byte dat_0811C366
+    incrom 0x11C3B9, 0x13C
+    .global dat_0811C4F5
+dat_0811C4F5:
+    incrom 0x11C4F5, 0x1D
+    .4byte dat_0811C4F5
+    incrom 0x11C516, 0x27
+    .4byte dat_0811C31E
+    incrom 0x11C541, 0x1
+    .global song_007_6
+song_007_6:
+    incrom 0x11C542, 0x10
+    .global dat_0811C552
+dat_0811C552:
+    incrom 0x11C552, 0x13
+    .global dat_0811C565
+dat_0811C565:
+    incrom 0x11C565, 0x1B
+    .4byte dat_0811C565
+    incrom 0x11C584, 0x1E
+    .4byte dat_0811C552
+    incrom 0x11C5A6, 0x1
+    .global song_007_7
+song_007_7:
+    incrom 0x11C5A7, 0x1B
+    .global dat_0811C5C2
+dat_0811C5C2:
+    incrom 0x11C5C2, 0x173
+    .4byte dat_0811C5C2
+    incrom 0x11C739, 0x1
+    .global song_007_8
+song_007_8:
+    incrom 0x11C73A, 0x1B
+    .global dat_0811C755
+dat_0811C755:
+    incrom 0x11C755, 0x13
+    .4byte dat_0811C755
+    incrom 0x11C76C, 0x32
+    .global dat_0811C79E
+dat_0811C79E:
+    incrom 0x11C79E, 0x17
+    .4byte dat_0811C79E
+    incrom 0x11C7B9, 0x49
+    .4byte dat_0811C755
+    incrom 0x11C806, 0x2
+    .global song_007
+song_007:
+    incrom 0x11C808, 0x4
+    .4byte 0x081542EC + SEG_BM_DELTA * VERSION_BM
+    .4byte song_007_1
+    .4byte song_007_2
+    .4byte song_007_3
+    .4byte song_007_4
+    .4byte song_007_5
+    .4byte song_007_6
+    .4byte song_007_7
+    .4byte song_007_8
+    .global song_013_1
+song_013_1:
+    incrom 0x11C830, 0x109
+    .global dat_0811C939
+dat_0811C939:
+    incrom 0x11C939, 0x42
+    .global dat_0811C97B
+dat_0811C97B:
+    incrom 0x11C97B, 0x43
+    .4byte dat_0811C939
+    .global dat_0811C9C2
+dat_0811C9C2:
+    incrom 0x11C9C2, 0x49
+    .4byte dat_0811C939
+    incrom 0x11CA0F, 0x1
+    .4byte dat_0811C97B
+    incrom 0x11CA14, 0x1
+    .4byte dat_0811C939
+    incrom 0x11CA19, 0x1
+    .4byte dat_0811C9C2
+    incrom 0x11CA1E, 0x1
+    .4byte dat_0811C939
+    incrom 0x11CA23, 0x1
+    .4byte dat_0811C97B
+    incrom 0x11CA28, 0x1
+    .4byte dat_0811C939
+    incrom 0x11CA2D, 0x1
+    .4byte dat_0811C9C2
+    incrom 0x11CA32, 0x12E
+    .4byte dat_0811C97B
+    incrom 0x11CB64, 0x1
+    .global song_013_2
+song_013_2:
+    incrom 0x11CB65, 0x3D
+    .global dat_0811CBA2
+dat_0811CBA2:
+    incrom 0x11CBA2, 0x13
+    .global dat_0811CBB5
+dat_0811CBB5:
+    incrom 0x11CBB5, 0x14
+    .4byte dat_0811CBA2
+    incrom 0x11CBCD, 0x1
+    .4byte dat_0811CBB5
+    .global dat_0811CBD2
+dat_0811CBD2:
+    incrom 0x11CBD2, 0xF
+    .4byte dat_0811CBD2
+    incrom 0x11CBE5, 0xA
+    .4byte dat_0811CBA2
+    incrom 0x11CBF3, 0x1
+    .4byte dat_0811CBB5
+    incrom 0x11CBF8, 0x1
+    .4byte dat_0811CBA2
+    incrom 0x11CBFD, 0x1
+    .4byte dat_0811CBB5
+    .global dat_0811CC02
+dat_0811CC02:
+    incrom 0x11CC02, 0x13
+    .global dat_0811CC15
+dat_0811CC15:
+    incrom 0x11CC15, 0x11
+    .4byte dat_0811CC02
+    incrom 0x11CC2A, 0x1
+    .4byte dat_0811CC15
+    incrom 0x11CC2F, 0x1
+    .4byte dat_0811CBA2
+    incrom 0x11CC34, 0x1
+    .4byte dat_0811CBB5
+    incrom 0x11CC39, 0x1
+    .global song_013_3
+song_013_3:
+    incrom 0x11CC3A, 0x7C
+    .global dat_0811CCB6
+dat_0811CCB6:
+    incrom 0x11CCB6, 0x38
+    .global dat_0811CCEE
+dat_0811CCEE:
+    incrom 0x11CCEE, 0x39
+    .4byte dat_0811CCB6
+    incrom 0x11CD2B, 0x33
+    .global dat_0811CD5E
+dat_0811CD5E:
+    incrom 0x11CD5E, 0x2D
+    .4byte dat_0811CD5E
+    incrom 0x11CD8F, 0x1
+    .4byte dat_0811CD5E
+    incrom 0x11CD94, 0x40
+    .4byte dat_0811CCB6
+    incrom 0x11CDD8, 0x1
+    .4byte dat_0811CCEE
+    incrom 0x11CDDD, 0x3A
+    .global dat_0811CE17
+dat_0811CE17:
+    incrom 0x11CE17, 0x37
+    .global dat_0811CE4E
+dat_0811CE4E:
+    incrom 0x11CE4E, 0x25
+    .4byte dat_0811CE17
+    incrom 0x11CE77, 0x1
+    .4byte dat_0811CE4E
+    incrom 0x11CE7C, 0x3B
+    .4byte dat_0811CCB6
+    incrom 0x11CEBB, 0x1
+    .global song_013_4
+song_013_4:
+    incrom 0x11CEBC, 0x80
+    .global dat_0811CF3C
+dat_0811CF3C:
+    incrom 0x11CF3C, 0x38
+    .global dat_0811CF74
+dat_0811CF74:
+    incrom 0x11CF74, 0x39
+    .4byte dat_0811CF3C
+    incrom 0x11CFB1, 0x36
+    .global dat_0811CFE7
+dat_0811CFE7:
+    incrom 0x11CFE7, 0x2D
+    .4byte dat_0811CFE7
+    incrom 0x11D018, 0x1
+    .4byte dat_0811CFE7
+    incrom 0x11D01D, 0x44
+    .4byte dat_0811CF3C
+    incrom 0x11D065, 0x1
+    .4byte dat_0811CF74
+    incrom 0x11D06A, 0x3D
+    .global dat_0811D0A7
+dat_0811D0A7:
+    incrom 0x11D0A7, 0x37
+    .global dat_0811D0DE
+dat_0811D0DE:
+    incrom 0x11D0DE, 0x25
+    .4byte dat_0811D0A7
+    incrom 0x11D107, 0x1
+    .4byte dat_0811D0DE
+    incrom 0x11D10C, 0x3D
+    .4byte dat_0811CF3C
+    incrom 0x11D14D, 0x1
+    .global song_013_5
+song_013_5:
+    incrom 0x11D14E, 0x1A
+    .global dat_0811D168
+dat_0811D168:
+    incrom 0x11D168, 0x7
+    .global dat_0811D16F
+dat_0811D16F:
+    incrom 0x11D16F, 0xB
+    .4byte dat_0811D16F
+    incrom 0x11D17E, 0x15
+    .4byte dat_0811D168
+    incrom 0x11D197, 0x1
+    .global song_013_6
+song_013_6:
+    incrom 0x11D198, 0x61
+    .global dat_0811D1F9
+dat_0811D1F9:
+    incrom 0x11D1F9, 0xA
+    .global dat_0811D203
+dat_0811D203:
+    incrom 0x11D203, 0xB
+    .4byte dat_0811D1F9
+    incrom 0x11D212, 0x1C
+    .4byte dat_0811D1F9
+    incrom 0x11D232, 0x1
+    .4byte dat_0811D203
+    incrom 0x11D237, 0x2A
+    .4byte dat_0811D1F9
+    incrom 0x11D265, 0x1
+    .4byte dat_0811D203
+    incrom 0x11D26A, 0x1
+    .global song_013_7
+song_013_7:
+    incrom 0x11D26B, 0x11
+    .global dat_0811D27C
+dat_0811D27C:
+    incrom 0x11D27C, 0x67
+    .4byte dat_0811D27C
+    incrom 0x11D2E7, 0x1
+    .global song_013_8
+song_013_8:
+    incrom 0x11D2E8, 0x1B
+    .global dat_0811D303
+dat_0811D303:
+    incrom 0x11D303, 0x9
+    .global dat_0811D30C
+dat_0811D30C:
+    incrom 0x11D30C, 0x9
+    .4byte dat_0811D303
+    .global dat_0811D319
+dat_0811D319:
+    incrom 0x11D319, 0xF
+    .4byte dat_0811D303
+    incrom 0x11D32C, 0x1
+    .4byte dat_0811D319
+    incrom 0x11D331, 0xD
+    .4byte dat_0811D303
+    incrom 0x11D342, 0x1
+    .4byte dat_0811D30C
+    incrom 0x11D347, 0x5
+    .global song_013
+song_013:
+    incrom 0x11D34C, 0x4
+    .4byte 0x081546AC + SEG_BM_DELTA * VERSION_BM
+    .4byte song_013_1
+    .4byte song_013_2
+    .4byte song_013_3
+    .4byte song_013_4
+    .4byte song_013_5
+    .4byte song_013_6
+    .4byte song_013_7
+    .4byte song_013_8
+    .global song_009_1
+song_009_1:
+    incrom 0x11D374, 0xD
+    .global dat_0811D381
+dat_0811D381:
+    incrom 0x11D381, 0xC
+    .global dat_0811D38D
+dat_0811D38D:
+    incrom 0x11D38D, 0xD
+    .global dat_0811D39A
+dat_0811D39A:
+    incrom 0x11D39A, 0x22
+    .4byte dat_0811D381
+    incrom 0x11D3C0, 0x1
+    .4byte dat_0811D38D
+    incrom 0x11D3C5, 0x1
+    .4byte dat_0811D39A
+    incrom 0x11D3CA, 0x12
+    .4byte dat_0811D381
+    incrom 0x11D3E0, 0x1
+    .global song_009_2
+song_009_2:
+    incrom 0x11D3E1, 0xB
+    .global dat_0811D3EC
+dat_0811D3EC:
+    incrom 0x11D3EC, 0x26
+    .global dat_0811D412
+dat_0811D412:
+    incrom 0x11D412, 0x2D
+    .global dat_0811D43F
+dat_0811D43F:
+    incrom 0x11D43F, 0x2E
+    .4byte dat_0811D3EC
+    incrom 0x11D471, 0x1
+    .4byte dat_0811D412
+    incrom 0x11D476, 0x1
+    .4byte dat_0811D43F
+    incrom 0x11D47B, 0x2
+    .4byte dat_0811D3EC
+    incrom 0x11D481, 0x1
+    .global song_009_3
+song_009_3:
+    incrom 0x11D482, 0xB
+    .global dat_0811D48D
+dat_0811D48D:
+    incrom 0x11D48D, 0xC
+    .4byte dat_0811D48D
+    incrom 0x11D49D, 0x1
+    .4byte dat_0811D48D
+    incrom 0x11D4A2, 0x9
+    .4byte dat_0811D48D
+    incrom 0x11D4AF, 0x1
+    .4byte dat_0811D48D
+    incrom 0x11D4B4, 0x1
+    .4byte dat_0811D48D
+    incrom 0x11D4B9, 0xC
+    .4byte dat_0811D48D
+    incrom 0x11D4C9, 0x1
+    .global song_009_4
+song_009_4:
+    incrom 0x11D4CA, 0x17
+    .global dat_0811D4E1
+dat_0811D4E1:
+    incrom 0x11D4E1, 0x20
+    .global dat_0811D501
+dat_0811D501:
+    incrom 0x11D501, 0x2D
+    .global dat_0811D52E
+dat_0811D52E:
+    incrom 0x11D52E, 0x36
+    .4byte dat_0811D4E1
+    incrom 0x11D568, 0x1
+    .4byte dat_0811D501
+    incrom 0x11D56D, 0x1
+    .4byte dat_0811D52E
+    incrom 0x11D572, 0x11
+    .4byte dat_0811D4E1
+    incrom 0x11D587, 0x1
+    .global song_009_5
+song_009_5:
+    incrom 0x11D588, 0x17
+    .global dat_0811D59F
+dat_0811D59F:
+    incrom 0x11D59F, 0x20
+    .global dat_0811D5BF
+dat_0811D5BF:
+    incrom 0x11D5BF, 0x2D
+    .global dat_0811D5EC
+dat_0811D5EC:
+    incrom 0x11D5EC, 0x36
+    .4byte dat_0811D59F
+    incrom 0x11D626, 0x1
+    .4byte dat_0811D5BF
+    incrom 0x11D62B, 0x1
+    .4byte dat_0811D5EC
+    incrom 0x11D630, 0x11
+    .4byte dat_0811D59F
+    incrom 0x11D645, 0x1
+    .global song_009_6
+song_009_6:
+    incrom 0x11D646, 0x17
+    .global dat_0811D65D
+dat_0811D65D:
+    incrom 0x11D65D, 0x34
+    .global dat_0811D691
+dat_0811D691:
+    incrom 0x11D691, 0x42
+    .global dat_0811D6D3
+dat_0811D6D3:
+    incrom 0x11D6D3, 0x46
+    .4byte dat_0811D65D
+    incrom 0x11D71D, 0x1
+    .4byte dat_0811D691
+    incrom 0x11D722, 0x1
+    .4byte dat_0811D6D3
+    incrom 0x11D727, 0x19
+    .4byte dat_0811D65D
+    incrom 0x11D744, 0x1
+    .global song_009_7
+song_009_7:
+    incrom 0x11D745, 0xB
+    .global dat_0811D750
+dat_0811D750:
+    incrom 0x11D750, 0x1A
+    .global dat_0811D76A
+dat_0811D76A:
+    incrom 0x11D76A, 0x19
+    .global dat_0811D783
+dat_0811D783:
+    incrom 0x11D783, 0x1C
+    .4byte dat_0811D750
+    incrom 0x11D7A3, 0x1
+    .4byte dat_0811D76A
+    incrom 0x11D7A8, 0x1
+    .4byte dat_0811D783
+    incrom 0x11D7AD, 0x2
+    .4byte dat_0811D750
+    incrom 0x11D7B3, 0x1
+    .global song_009
+song_009:
+    incrom 0x11D7B4, 0x4
+    .4byte 0x08154394 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_009_1
+    .4byte song_009_2
+    .4byte song_009_3
+    .4byte song_009_4
+    .4byte song_009_5
+    .4byte song_009_6
+    .4byte song_009_7
+    .global song_01B_1
+song_01B_1:
+    incrom 0x11D7D8, 0x3F
+    .global dat_0811D817
+dat_0811D817:
+    incrom 0x11D817, 0xA
+    .4byte dat_0811D817
+    incrom 0x11D825, 0x1
+    .4byte dat_0811D817
+    incrom 0x11D82A, 0x13
+    .4byte dat_0811D817
+    incrom 0x11D841, 0x1
+    .4byte dat_0811D817
+    incrom 0x11D846, 0x3B
+    .4byte dat_0811D817
+    incrom 0x11D885, 0x1
+    .global song_01B_2
+song_01B_2:
+    incrom 0x11D886, 0xC
+    .global dat_0811D892
+dat_0811D892:
+    incrom 0x11D892, 0x33
+    .4byte dat_0811D892
+    incrom 0x11D8C9, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8CE, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8D3, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8D8, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8DD, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8E2, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8E7, 0x1
+    .4byte dat_0811D892
+    incrom 0x11D8EC, 0x1
+    .global song_01B_3
+song_01B_3:
+    incrom 0x11D8ED, 0xB
+    .global dat_0811D8F8
+dat_0811D8F8:
+    incrom 0x11D8F8, 0xB
+    .global dat_0811D903
+dat_0811D903:
+    incrom 0x11D903, 0x14
+    .global dat_0811D917
+dat_0811D917:
+    incrom 0x11D917, 0x33
+    .4byte dat_0811D903
+    incrom 0x11D94E, 0x1
+    .4byte dat_0811D917
+    incrom 0x11D953, 0x12
+    .4byte dat_0811D8F8
+    incrom 0x11D969, 0x1
+    .4byte dat_0811D903
+    incrom 0x11D96E, 0x1
+    .global song_01B_4
+song_01B_4:
+    incrom 0x11D96F, 0x17
+    .global dat_0811D986
+dat_0811D986:
+    incrom 0x11D986, 0x13
+    .global dat_0811D999
+dat_0811D999:
+    incrom 0x11D999, 0x11
+    .global dat_0811D9AA
+dat_0811D9AA:
+    incrom 0x11D9AA, 0xA
+    .4byte dat_0811D999
+    incrom 0x11D9B8, 0x1
+    .4byte dat_0811D9AA
+    incrom 0x11D9BD, 0x2
+    .4byte dat_0811D986
+    incrom 0x11D9C3, 0x1
+    .4byte dat_0811D999
+    incrom 0x11D9C8, 0x1
+    .global song_01B_5
+song_01B_5:
+    incrom 0x11D9C9, 0x17
+    .global dat_0811D9E0
+dat_0811D9E0:
+    incrom 0x11D9E0, 0xB
+    .global dat_0811D9EB
+dat_0811D9EB:
+    incrom 0x11D9EB, 0x59
+    .global dat_0811DA44
+dat_0811DA44:
+    incrom 0x11DA44, 0x1C
+    .4byte dat_0811D9EB
+    incrom 0x11DA64, 0x1F
+    .4byte dat_0811DA44
+    incrom 0x11DA87, 0x1
+    .4byte dat_0811D9E0
+    incrom 0x11DA8C, 0x1
+    .4byte dat_0811D9EB
+    incrom 0x11DA91, 0x1
+    .global song_01B_6
+song_01B_6:
+    incrom 0x11DA92, 0x26
+    .global dat_0811DAB8
+dat_0811DAB8:
+    incrom 0x11DAB8, 0x9
+    .4byte dat_0811DAB8
+    incrom 0x11DAC5, 0x1
+    .global song_01B_7
+song_01B_7:
+    incrom 0x11DAC6, 0xC
+    .global dat_0811DAD2
+dat_0811DAD2:
+    incrom 0x11DAD2, 0x2E
+    .global dat_0811DB00
+dat_0811DB00:
+    incrom 0x11DB00, 0x8F
+    .4byte dat_0811DAD2
+    incrom 0x11DB93, 0x1
+    .4byte dat_0811DB00
+    incrom 0x11DB98, 0x6A
+    .4byte dat_0811DAD2
+    incrom 0x11DC06, 0x2
+    .global song_01B
+song_01B:
+    incrom 0x11DC08, 0x4
+    .4byte 0x081549DC + SEG_BM_DELTA * VERSION_BM
+    .4byte song_01B_1
+    .4byte song_01B_2
+    .4byte song_01B_3
+    .4byte song_01B_4
+    .4byte song_01B_5
+    .4byte song_01B_6
+    .4byte song_01B_7
+    .global song_002_1
+song_002_1:
+    incrom 0x11DC2C, 0xD
+    .global dat_0811DC39
+dat_0811DC39:
+    incrom 0x11DC39, 0x2A
+    .global dat_0811DC63
+dat_0811DC63:
+    incrom 0x11DC63, 0x37
+    .global dat_0811DC9A
+dat_0811DC9A:
+    incrom 0x11DC9A, 0x65
+    .global dat_0811DCFF
+dat_0811DCFF:
+    incrom 0x11DCFF, 0x38
+    .4byte dat_0811DC63
+    .global dat_0811DD3B
+dat_0811DD3B:
+    incrom 0x11DD3B, 0x5F
+    .4byte dat_0811DC39
+    incrom 0x11DD9E, 0x96
+    .4byte dat_0811DD3B
+    incrom 0x11DE38, 0x37
+    .4byte dat_0811DC9A
+    incrom 0x11DE73, 0x1
+    .4byte dat_0811DD3B
+    incrom 0x11DE78, 0x79
+    .global dat_0811DEF1
+dat_0811DEF1:
+    incrom 0x11DEF1, 0x53
+    .4byte dat_0811DEF1
+    incrom 0x11DF48, 0x1
+    .4byte dat_0811DEF1
+    incrom 0x11DF4D, 0x1
+    .4byte dat_0811DEF1
+    incrom 0x11DF52, 0x29
+    .4byte dat_0811DEF1
+    incrom 0x11DF7F, 0x8A
+    .4byte dat_0811DCFF
+    incrom 0x11E00D, 0x67
+    .4byte dat_0811DD3B
+    incrom 0x11E078, 0x1
+    .4byte dat_0811DD3B
+    incrom 0x11E07D, 0x29
+    .4byte dat_0811DC39
+    incrom 0x11E0AA, 0x1
+    .global song_002_2
+song_002_2:
+    incrom 0x11E0AB, 0x8
+    .global dat_0811E0B3
+dat_0811E0B3:
+    incrom 0x11E0B3, 0x1E
+    .global dat_0811E0D1
+dat_0811E0D1:
+    incrom 0x11E0D1, 0x1F
+    .4byte dat_0811E0B3
+    incrom 0x11E0F4, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E0F9, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E0FE, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E103, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E108, 0x1
+    .4byte dat_0811E0D1
+    .global dat_0811E10D
+dat_0811E10D:
+    incrom 0x11E10D, 0x1E
+    .global dat_0811E12B
+dat_0811E12B:
+    incrom 0x11E12B, 0x1E
+    .global dat_0811E149
+dat_0811E149:
+    incrom 0x11E149, 0x38
+    .4byte dat_0811E10D
+    incrom 0x11E185, 0x1
+    .4byte dat_0811E12B
+    incrom 0x11E18A, 0x1
+    .4byte dat_0811E149
+    incrom 0x11E18F, 0x36
+    .4byte dat_0811E0D1
+    incrom 0x11E1C9, 0x53
+    .4byte dat_0811E0D1
+    incrom 0x11E220, 0x1D
+    .4byte dat_0811E149
+    incrom 0x11E241, 0x1E
+    .4byte dat_0811E0B3
+    incrom 0x11E263, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E268, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E26D, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E272, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E277, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E27C, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E281, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E286, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E28B, 0x1
+    .4byte dat_0811E0D1
+    incrom 0x11E290, 0x1
+    .4byte dat_0811E0B3
+    incrom 0x11E295, 0x1
+    .global song_002_3
+song_002_3:
+    incrom 0x11E296, 0x11
+    .global dat_0811E2A7
+dat_0811E2A7:
+    incrom 0x11E2A7, 0x17
+    .global dat_0811E2BE
+dat_0811E2BE:
+    incrom 0x11E2BE, 0x3F
+    .4byte dat_0811E2BE
+    incrom 0x11E301, 0x74
+    .global dat_0811E375
+dat_0811E375:
+    incrom 0x11E375, 0x3A
+    .4byte dat_0811E375
+    incrom 0x11E3B3, 0x34
+    .4byte dat_0811E375
+    incrom 0x11E3EB, 0x46
+    .global dat_0811E431
+dat_0811E431:
+    incrom 0x11E431, 0xC
+    .global dat_0811E43D
+dat_0811E43D:
+    incrom 0x11E43D, 0xD
+    .4byte dat_0811E431
+    incrom 0x11E44E, 0x1
+    .4byte dat_0811E43D
+    incrom 0x11E453, 0x1
+    .4byte dat_0811E431
+    incrom 0x11E458, 0x1
+    .4byte dat_0811E43D
+    incrom 0x11E45D, 0x10
+    .4byte dat_0811E2A7
+    incrom 0x11E471, 0x1
+    .global song_002_4
+song_002_4:
+    incrom 0x11E472, 0x15
+    .global dat_0811E487
+dat_0811E487:
+    incrom 0x11E487, 0x15
+    .global dat_0811E49C
+dat_0811E49C:
+    incrom 0x11E49C, 0x39
+    .4byte dat_0811E49C
+    incrom 0x11E4D9, 0x1A
+    .global dat_0811E4F3
+dat_0811E4F3:
+    incrom 0x11E4F3, 0x2F
+    .4byte dat_0811E4F3
+    incrom 0x11E526, 0xC7
+    .4byte dat_0811E487
+    incrom 0x11E5F1, 0x1
+    .global song_002_5
+song_002_5:
+    incrom 0x11E5F2, 0x14
+    .global dat_0811E606
+dat_0811E606:
+    incrom 0x11E606, 0xC
+    .global dat_0811E612
+dat_0811E612:
+    incrom 0x11E612, 0xC
+    .global dat_0811E61E
+dat_0811E61E:
+    incrom 0x11E61E, 0x23
+    .4byte dat_0811E612
+    incrom 0x11E645, 0x1
+    .4byte dat_0811E61E
+    incrom 0x11E64A, 0x52
+    .global dat_0811E69C
+dat_0811E69C:
+    incrom 0x11E69C, 0xE
+    .global dat_0811E6AA
+dat_0811E6AA:
+    incrom 0x11E6AA, 0xF
+    .4byte dat_0811E69C
+    incrom 0x11E6BD, 0x1
+    .4byte dat_0811E6AA
+    incrom 0x11E6C2, 0x1
+    .4byte dat_0811E69C
+    incrom 0x11E6C7, 0x1
+    .4byte dat_0811E6AA
+    incrom 0x11E6CC, 0x1
+    .4byte dat_0811E69C
+    incrom 0x11E6D1, 0x1
+    .4byte dat_0811E606
+    incrom 0x11E6D6, 0x1
+    .global song_002_6
+song_002_6:
+    incrom 0x11E6D7, 0x17
+    .global dat_0811E6EE
+dat_0811E6EE:
+    incrom 0x11E6EE, 0x6C
+    .4byte dat_0811E6EE
+    incrom 0x11E75E, 0x1
+    .global song_002_7
+song_002_7:
+    incrom 0x11E75F, 0xB
+    .global dat_0811E76A
+dat_0811E76A:
+    incrom 0x11E76A, 0xE
+    .global dat_0811E778
+dat_0811E778:
+    incrom 0x11E778, 0xF
+    .4byte dat_0811E76A
+    incrom 0x11E78B, 0x15
+    .4byte dat_0811E76A
+    incrom 0x11E7A4, 0x1
+    .4byte dat_0811E778
+    incrom 0x11E7A9, 0x1
+    .4byte dat_0811E76A
+    incrom 0x11E7AE, 0x15
+    .global dat_0811E7C3
+dat_0811E7C3:
+    incrom 0x11E7C3, 0x13
+    .global dat_0811E7D6
+dat_0811E7D6:
+    incrom 0x11E7D6, 0x2B
+    .4byte dat_0811E7C3
+    incrom 0x11E805, 0x1
+    .4byte dat_0811E7D6
+    incrom 0x11E80A, 0x1D
+    .global dat_0811E827
+dat_0811E827:
+    incrom 0x11E827, 0x29
+    .4byte dat_0811E827
+    incrom 0x11E854, 0x57
+    .global dat_0811E8AB
+dat_0811E8AB:
+    incrom 0x11E8AB, 0x12
+    .global dat_0811E8BD
+dat_0811E8BD:
+    incrom 0x11E8BD, 0x13
+    .4byte dat_0811E8AB
+    incrom 0x11E8D4, 0x15
+    .4byte dat_0811E8AB
+    incrom 0x11E8ED, 0x1
+    .4byte dat_0811E8BD
+    incrom 0x11E8F2, 0x23
+    .4byte dat_0811E76A
+    incrom 0x11E919, 0x1
+    .global song_002_8
+song_002_8:
+    incrom 0x11E91A, 0xB
+    .global dat_0811E925
+dat_0811E925:
+    incrom 0x11E925, 0xA
+    .global dat_0811E92F
+dat_0811E92F:
+    incrom 0x11E92F, 0xB
+    .4byte dat_0811E925
+    incrom 0x11E93E, 0x9
+    .4byte dat_0811E925
+    incrom 0x11E94B, 0x1
+    .4byte dat_0811E92F
+    incrom 0x11E950, 0x1
+    .4byte dat_0811E925
+    incrom 0x11E955, 0xD
+    .global dat_0811E962
+dat_0811E962:
+    incrom 0x11E962, 0xE
+    .4byte dat_0811E962
+    incrom 0x11E974, 0x1
+    .4byte dat_0811E92F
+    incrom 0x11E979, 0x7
+    .4byte dat_0811E962
+    incrom 0x11E984, 0x1
+    .4byte dat_0811E962
+    incrom 0x11E989, 0x15
+    .global dat_0811E99E
+dat_0811E99E:
+    incrom 0x11E99E, 0x29
+    .4byte dat_0811E99E
+    incrom 0x11E9CB, 0x62
+    .global dat_0811EA2D
+dat_0811EA2D:
+    incrom 0x11EA2D, 0xC
+    .global dat_0811EA39
+dat_0811EA39:
+    incrom 0x11EA39, 0x14
+    .4byte dat_0811EA39
+    incrom 0x11EA51, 0x1
+    .4byte dat_0811EA2D
+    incrom 0x11EA56, 0x17
+    .4byte dat_0811E925
+    incrom 0x11EA71, 0x3
+    .global song_002
+song_002:
+    incrom 0x11EA74, 0x4
+    .4byte 0x081540E8 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_002_1
+    .4byte song_002_2
+    .4byte song_002_3
+    .4byte song_002_4
+    .4byte song_002_5
+    .4byte song_002_6
+    .4byte song_002_7
+    .4byte song_002_8
+    .global song_001_1
+song_001_1:
+    incrom 0x11EA9C, 0xD
+    .global dat_0811EAA9
+dat_0811EAA9:
+    incrom 0x11EAA9, 0x1B
+    .global dat_0811EAC4
+dat_0811EAC4:
+    incrom 0x11EAC4, 0x1B
+    .4byte dat_0811EAC4
+    incrom 0x11EAE3, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EAE8, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EAED, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EAF2, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EAF7, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EAFC, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB01, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB06, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB0B, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB10, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB15, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB1A, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB1F, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB24, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB29, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB2E, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB33, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB38, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB3D, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB42, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB47, 0x1
+    .4byte dat_0811EAC4
+    incrom 0x11EB4C, 0x1
+    .4byte dat_0811EAA9
+    incrom 0x11EB51, 0x1
+    .global song_001_2
+song_001_2:
+    incrom 0x11EB52, 0xB
+    .global dat_0811EB5D
+dat_0811EB5D:
+    incrom 0x11EB5D, 0x33
+    .4byte dat_0811EB5D
+    incrom 0x11EB94, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EB99, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EB9E, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBA3, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBA8, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBAD, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBB2, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBB7, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBBC, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBC1, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBC6, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBCB, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBD0, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBD5, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBDA, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBDF, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBE4, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBE9, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBEE, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBF3, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBF8, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EBFD, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EC02, 0x1
+    .4byte dat_0811EB5D
+    incrom 0x11EC07, 0x1
+    .global song_001_3
+song_001_3:
+    incrom 0x11EC08, 0x14
+    .global dat_0811EC1C
+dat_0811EC1C:
+    incrom 0x11EC1C, 0x1A
+    .global dat_0811EC36
+dat_0811EC36:
+    incrom 0x11EC36, 0x46
+    .global dat_0811EC7C
+dat_0811EC7C:
+    incrom 0x11EC7C, 0x18
+    .global dat_0811EC94
+dat_0811EC94:
+    incrom 0x11EC94, 0x47
+    .global dat_0811ECDB
+dat_0811ECDB:
+    incrom 0x11ECDB, 0x1A
+    .global dat_0811ECF5
+dat_0811ECF5:
+    incrom 0x11ECF5, 0x49
+    .4byte dat_0811EC1C
+    incrom 0x11ED42, 0x1
+    .4byte dat_0811EC36
+    incrom 0x11ED47, 0x31
+    .4byte dat_0811EC7C
+    incrom 0x11ED7C, 0x1
+    .4byte dat_0811EC94
+    incrom 0x11ED81, 0x30
+    .4byte dat_0811ECDB
+    incrom 0x11EDB5, 0x1
+    .4byte dat_0811ECF5
+    incrom 0x11EDBA, 0x30
+    .4byte dat_0811EC1C
+    incrom 0x11EDEE, 0x3
+    .global song_001_4
+song_001_4:
+    incrom 0x11EDF1, 0x17
+    .global dat_0811EE08
+dat_0811EE08:
+    incrom 0x11EE08, 0x15
+    .global dat_0811EE1D
+dat_0811EE1D:
+    incrom 0x11EE1D, 0x16
+    .global dat_0811EE33
+dat_0811EE33:
+    incrom 0x11EE33, 0x15
+    .global dat_0811EE48
+dat_0811EE48:
+    incrom 0x11EE48, 0x16
+    .4byte dat_0811EE08
+    incrom 0x11EE62, 0x1
+    .4byte dat_0811EE1D
+    incrom 0x11EE67, 0x26
+    .4byte dat_0811EE08
+    incrom 0x11EE91, 0x1
+    .4byte dat_0811EE1D
+    incrom 0x11EE96, 0x1
+    .4byte dat_0811EE33
+    incrom 0x11EE9B, 0x1
+    .4byte dat_0811EE48
+    incrom 0x11EEA0, 0x1
+    .4byte dat_0811EE08
+    incrom 0x11EEA5, 0x1
+    .4byte dat_0811EE1D
+    incrom 0x11EEAA, 0x2D
+    .4byte dat_0811EE08
+    incrom 0x11EEDB, 0x1
+    .global song_001_5
+song_001_5:
+    incrom 0x11EEDC, 0x18
+    .global dat_0811EEF4
+dat_0811EEF4:
+    incrom 0x11EEF4, 0x15
+    .4byte dat_0811EEF4
+    .global dat_0811EF0D
+dat_0811EF0D:
+    incrom 0x11EF0D, 0x15
+    .4byte dat_0811EF0D
+    incrom 0x11EF26, 0x1
+    .4byte dat_0811EEF4
+    incrom 0x11EF2B, 0x1
+    .4byte dat_0811EEF4
+    incrom 0x11EF30, 0x19
+    .4byte dat_0811EEF4
+    incrom 0x11EF4D, 0x1
+    .4byte dat_0811EEF4
+    incrom 0x11EF52, 0x1
+    .4byte dat_0811EF0D
+    incrom 0x11EF57, 0x1
+    .4byte dat_0811EF0D
+    incrom 0x11EF5C, 0x1
+    .4byte dat_0811EEF4
+    incrom 0x11EF61, 0x1
+    .4byte dat_0811EEF4
+    incrom 0x11EF66, 0x1C
+    .4byte dat_0811EEF4
+    incrom 0x11EF86, 0x1
+    .global song_001_6
+song_001_6:
+    incrom 0x11EF87, 0xE
+    .global dat_0811EF95
+dat_0811EF95:
+    incrom 0x11EF95, 0x4F
+    .global dat_0811EFE4
+dat_0811EFE4:
+    incrom 0x11EFE4, 0x45
+    .global dat_0811F029
+dat_0811F029:
+    incrom 0x11F029, 0x4C
+    .global dat_0811F075
+dat_0811F075:
+    incrom 0x11F075, 0x49
+    .4byte dat_0811EF95
+    incrom 0x11F0C2, 0x1
+    .4byte dat_0811EFE4
+    incrom 0x11F0C7, 0x2
+    .global dat_0811F0C9
+dat_0811F0C9:
+    incrom 0x11F0C9, 0x4D
+    .4byte dat_0811F075
+    incrom 0x11F11A, 0x3
+    .4byte dat_0811EF95
+    incrom 0x11F121, 0x1
+    .4byte dat_0811EFE4
+    incrom 0x11F126, 0x3
+    .4byte dat_0811F029
+    incrom 0x11F12D, 0x1
+    .4byte dat_0811F075
+    incrom 0x11F132, 0x3
+    .4byte dat_0811EF95
+    incrom 0x11F139, 0x1
+    .4byte dat_0811EFE4
+    incrom 0x11F13E, 0x3
+    .4byte dat_0811F0C9
+    incrom 0x11F145, 0x1
+    .4byte dat_0811F075
+    incrom 0x11F14A, 0x3
+    .4byte dat_0811EF95
+    incrom 0x11F151, 0x1
+    .4byte dat_0811EFE4
+    incrom 0x11F156, 0x3
+    .4byte dat_0811F029
+    incrom 0x11F15D, 0x1
+    .4byte dat_0811F075
+    incrom 0x11F162, 0x3
+    .4byte dat_0811EF95
+    incrom 0x11F169, 0x1
+    .4byte dat_0811EFE4
+    incrom 0x11F16E, 0x3
+    .4byte dat_0811F0C9
+    incrom 0x11F175, 0x1
+    .4byte dat_0811F075
+    incrom 0x11F17A, 0x3
+    .4byte dat_0811EF95
+    incrom 0x11F181, 0x3
+    .global song_001
+song_001:
+    incrom 0x11F184, 0x4
+    .4byte 0x081540AC + SEG_BM_DELTA * VERSION_BM
+    .4byte song_001_1
+    .4byte song_001_2
+    .4byte song_001_3
+    .4byte song_001_4
+    .4byte song_001_5
+    .4byte song_001_6
+    .global song_016_1
+song_016_1:
+    incrom 0x11F1A4, 0x5C
+    .global dat_0811F200
+dat_0811F200:
+    incrom 0x11F200, 0x16
+    .4byte dat_0811F200
+    incrom 0x11F21A, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F21F, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F224, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F229, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F22E, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F233, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F238, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F23D, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F242, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F247, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F24C, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F251, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F256, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F25B, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F260, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F265, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F26A, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F26F, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F274, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F279, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F27E, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F283, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F288, 0x1
+    .4byte dat_0811F200
+    .global dat_0811F28D
+dat_0811F28D:
+    incrom 0x11F28D, 0x17
+    .4byte dat_0811F28D
+    incrom 0x11F2A8, 0x1
+    .4byte dat_0811F28D
+    incrom 0x11F2AD, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F2B2, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F2B7, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F2BC, 0x1
+    .4byte dat_0811F200
+    incrom 0x11F2C1, 0x1
+    .4byte dat_0811F200
+    .global dat_0811F2C6
+dat_0811F2C6:
+    incrom 0x11F2C6, 0x15
+    .4byte dat_0811F2C6
+    incrom 0x11F2DF, 0xD9
+    .4byte dat_0811F200
+    incrom 0x11F3BC, 0x1
+    .global song_016_2
+song_016_2:
+    incrom 0x11F3BD, 0x21
+    .global dat_0811F3DE
+dat_0811F3DE:
+    incrom 0x11F3DE, 0x25
+    .global dat_0811F403
+dat_0811F403:
+    incrom 0x11F403, 0x27
+    .4byte dat_0811F403
+    incrom 0x11F42E, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F433, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F438, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F43D, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F442, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F447, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F44C, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F451, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F456, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F45B, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F460, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F465, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F46A, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F46F, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F474, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F479, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F47E, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F483, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F488, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F48D, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F492, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F497, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F49C, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4A1, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4A6, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4AB, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4B0, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4B5, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4BA, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4BF, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4C4, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4C9, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4CE, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4D3, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4D8, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4DD, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4E2, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4E7, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4EC, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4F1, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4F6, 0x1
+    .4byte dat_0811F403
+    incrom 0x11F4FB, 0x2
+    .4byte dat_0811F3DE
+    incrom 0x11F501, 0x1
+    .global song_016_3
+song_016_3:
+    incrom 0x11F502, 0x6D
+    .global dat_0811F56F
+dat_0811F56F:
+    incrom 0x11F56F, 0x1B
+    .4byte dat_0811F56F
+    incrom 0x11F58E, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F593, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F598, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F59D, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F5A2, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F5A7, 0x1
+    .4byte dat_0811F56F
+    .global dat_0811F5AC
+dat_0811F5AC:
+    incrom 0x11F5AC, 0x1B
+    .4byte dat_0811F5AC
+    incrom 0x11F5CB, 0x1
+    .4byte dat_0811F5AC
+    incrom 0x11F5D0, 0x1
+    .4byte dat_0811F5AC
+    .global dat_0811F5D5
+dat_0811F5D5:
+    incrom 0x11F5D5, 0x1B
+    .4byte dat_0811F5D5
+    incrom 0x11F5F4, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F5F9, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F5FE, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F603, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F608, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F60D, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F612, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F617, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F61C, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F621, 0x1
+    .4byte dat_0811F56F
+    incrom 0x11F626, 0x1
+    .4byte dat_0811F5AC
+    incrom 0x11F62B, 0x1
+    .4byte dat_0811F5AC
+    incrom 0x11F630, 0x1
+    .4byte dat_0811F5AC
+    incrom 0x11F635, 0x1
+    .4byte dat_0811F5AC
+    incrom 0x11F63A, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F63F, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F644, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F649, 0x1
+    .4byte dat_0811F5D5
+    incrom 0x11F64E, 0x1C
+    .global dat_0811F66A
+dat_0811F66A:
+    incrom 0x11F66A, 0x15
+    .4byte dat_0811F66A
+    .global dat_0811F683
+dat_0811F683:
+    incrom 0x11F683, 0x15
+    .4byte dat_0811F683
+    incrom 0x11F69C, 0x1
+    .4byte dat_0811F66A
+    incrom 0x11F6A1, 0x1
+    .4byte dat_0811F683
+    incrom 0x11F6A6, 0x1
+    .4byte dat_0811F683
+    .global dat_0811F6AB
+dat_0811F6AB:
+    incrom 0x11F6AB, 0x15
+    .4byte dat_0811F683
+    incrom 0x11F6C4, 0x1
+    .4byte dat_0811F6AB
+    incrom 0x11F6C9, 0x2D
+    .4byte dat_0811F56F
+    incrom 0x11F6FA, 0x1
+    .global song_016_4
+song_016_4:
+    incrom 0x11F6FB, 0x1B
+    .global dat_0811F716
+dat_0811F716:
+    incrom 0x11F716, 0x27
+    .global dat_0811F73D
+dat_0811F73D:
+    incrom 0x11F73D, 0x2D
+    .4byte dat_0811F716
+    incrom 0x11F76E, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F773, 0x1
+    .4byte dat_0811F716
+    incrom 0x11F778, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F77D, 0x1
+    .4byte dat_0811F716
+    incrom 0x11F782, 0x1
+    .4byte dat_0811F73D
+    .global dat_0811F787
+dat_0811F787:
+    incrom 0x11F787, 0x27
+    .global dat_0811F7AE
+dat_0811F7AE:
+    incrom 0x11F7AE, 0x2D
+    .4byte dat_0811F787
+    incrom 0x11F7DF, 0x1
+    .4byte dat_0811F7AE
+    .global dat_0811F7E4
+dat_0811F7E4:
+    incrom 0x11F7E4, 0x27
+    .global dat_0811F80B
+dat_0811F80B:
+    incrom 0x11F80B, 0x2D
+    .4byte dat_0811F7E4
+    incrom 0x11F83C, 0x35
+    .4byte dat_0811F716
+    incrom 0x11F875, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F87A, 0x1
+    .4byte dat_0811F716
+    incrom 0x11F87F, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F884, 0x1
+    .4byte dat_0811F716
+    incrom 0x11F889, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F88E, 0x1
+    .4byte dat_0811F716
+    incrom 0x11F893, 0x1
+    .4byte dat_0811F73D
+    incrom 0x11F898, 0x1
+    .4byte dat_0811F787
+    incrom 0x11F89D, 0x1
+    .4byte dat_0811F7AE
+    incrom 0x11F8A2, 0x1
+    .4byte dat_0811F787
+    incrom 0x11F8A7, 0x1
+    .4byte dat_0811F7AE
+    incrom 0x11F8AC, 0x1
+    .4byte dat_0811F7E4
+    incrom 0x11F8B1, 0x1
+    .4byte dat_0811F80B
+    incrom 0x11F8B6, 0x1
+    .4byte dat_0811F7E4
+    incrom 0x11F8BB, 0x1
+    .4byte dat_0811F80B
+    incrom 0x11F8C0, 0x2E
+    .global dat_0811F8EE
+dat_0811F8EE:
+    incrom 0x11F8EE, 0x21
+    .4byte dat_0811F8EE
+    .global dat_0811F913
+dat_0811F913:
+    incrom 0x11F913, 0x21
+    .4byte dat_0811F913
+    incrom 0x11F938, 0x1
+    .4byte dat_0811F8EE
+    incrom 0x11F93D, 0x1
+    .4byte dat_0811F913
+    incrom 0x11F942, 0x1
+    .4byte dat_0811F913
+    .global dat_0811F947
+dat_0811F947:
+    incrom 0x11F947, 0x21
+    .4byte dat_0811F913
+    incrom 0x11F96C, 0x1
+    .4byte dat_0811F947
+    incrom 0x11F971, 0x4E
+    .4byte dat_0811F716
+    incrom 0x11F9C3, 0x1
+    .global song_016_5
+song_016_5:
+    incrom 0x11F9C4, 0x14
+    .global dat_0811F9D8
+dat_0811F9D8:
+    incrom 0x11F9D8, 0x5E
+    .4byte dat_0811F9D8
+    incrom 0x11FA3A, 0x1
+    .global song_016_6
+song_016_6:
+    incrom 0x11FA3B, 0x23
+    .global dat_0811FA5E
+dat_0811FA5E:
+    incrom 0x11FA5E, 0xC
+    .global dat_0811FA6A
+dat_0811FA6A:
+    incrom 0x11FA6A, 0x12
+    .global dat_0811FA7C
+dat_0811FA7C:
+    incrom 0x11FA7C, 0x34
+    .global dat_0811FAB0
+dat_0811FAB0:
+    incrom 0x11FAB0, 0x23
+    .global dat_0811FAD3
+dat_0811FAD3:
+    incrom 0x11FAD3, 0xC
+    .4byte dat_0811FAD3
+    incrom 0x11FAE3, 0x24
+    .global dat_0811FB07
+dat_0811FB07:
+    incrom 0x11FB07, 0x9
+    .global dat_0811FB10
+dat_0811FB10:
+    incrom 0x11FB10, 0x36
+    .4byte dat_0811FA5E
+    incrom 0x11FB4A, 0x1
+    .4byte dat_0811FA6A
+    incrom 0x11FB4F, 0x1
+    .4byte dat_0811FA7C
+    incrom 0x11FB54, 0x1F
+    .4byte dat_0811FAB0
+    incrom 0x11FB77, 0xD
+    .4byte dat_0811FAD3
+    incrom 0x11FB88, 0x2E
+    .4byte dat_0811FB07
+    incrom 0x11FBBA, 0x1
+    .4byte dat_0811FB10
+    incrom 0x11FBBF, 0x99
+    .global dat_0811FC58
+dat_0811FC58:
+    incrom 0x11FC58, 0x10
+    .4byte dat_0811FC58
+    .global dat_0811FC6C
+dat_0811FC6C:
+    incrom 0x11FC6C, 0x10
+    .4byte dat_0811FC58
+    incrom 0x11FC80, 0x1
+    .4byte dat_0811FC6C
+    incrom 0x11FC85, 0x1E
+    .4byte dat_0811FA5E
+    incrom 0x11FCA7, 0x1
+    .global song_016_7
+song_016_7:
+    incrom 0x11FCA8, 0x25
+    .global dat_0811FCCD
+dat_0811FCCD:
+    incrom 0x11FCCD, 0xD
+    .global dat_0811FCDA
+dat_0811FCDA:
+    incrom 0x11FCDA, 0x13
+    .global dat_0811FCED
+dat_0811FCED:
+    incrom 0x11FCED, 0x4C
+    .global dat_0811FD39
+dat_0811FD39:
+    incrom 0x11FD39, 0xC
+    .global dat_0811FD45
+dat_0811FD45:
+    incrom 0x11FD45, 0x14
+    .global dat_0811FD59
+dat_0811FD59:
+    incrom 0x11FD59, 0x2A
+    .global dat_0811FD83
+dat_0811FD83:
+    incrom 0x11FD83, 0xB
+    .global dat_0811FD8E
+dat_0811FD8E:
+    incrom 0x11FD8E, 0x2C
+    .4byte dat_0811FCCD
+    incrom 0x11FDBE, 0x1
+    .4byte dat_0811FCDA
+    incrom 0x11FDC3, 0x1
+    .4byte dat_0811FCED
+    incrom 0x11FDC8, 0x35
+    .4byte dat_0811FD39
+    incrom 0x11FE01, 0x1
+    .4byte dat_0811FD45
+    incrom 0x11FE06, 0xC
+    .4byte dat_0811FD59
+    incrom 0x11FE16, 0x12
+    .4byte dat_0811FD83
+    incrom 0x11FE2C, 0x1
+    .4byte dat_0811FD8E
+    incrom 0x11FE31, 0x89
+    .global dat_0811FEBA
+dat_0811FEBA:
+    incrom 0x11FEBA, 0x11
+    .4byte dat_0811FEBA
+    .global dat_0811FECF
+dat_0811FECF:
+    incrom 0x11FECF, 0x11
+    .4byte dat_0811FEBA
+    incrom 0x11FEE4, 0x1
+    .4byte dat_0811FECF
+    incrom 0x11FEE9, 0x1F
+    .4byte dat_0811FCCD
+    incrom 0x11FF0C, 0x4
+    .global song_016
+song_016:
+    incrom 0x11FF10, 0x4
+    .4byte 0x08154808 + SEG_BM_DELTA * VERSION_BM
+    .4byte song_016_1
+    .4byte song_016_2
+    .4byte song_016_3
+    .4byte song_016_4
+    .4byte song_016_5
+    .4byte song_016_6
+    .4byte song_016_7
+    .global wave_0811FF34
+wave_0811FF34:
+    incrom 0x11FF34, 0xD
+    .global wave_0811FF41
+wave_0811FF41:
+    incrom 0x11FF41, 0xC
+    .4byte wave_0811FF41
+    incrom 0x11FF51, 0x1
+    .4byte wave_0811FF41
+    incrom 0x11FF56, 0x1
+    .4byte wave_0811FF41
+    incrom 0x11FF5B, 0x1
+    .4byte wave_0811FF41
+    incrom 0x11FF60, 0x1
+    .4byte wave_0811FF41
+    incrom 0x11FF65, 0x1
+    .4byte wave_0811FF41
+    incrom 0x11FF6A, 0x1
+    .4byte wave_0811FF41
+    .global dat_0811FF6F
+dat_0811FF6F:
+    incrom 0x11FF6F, 0x8
+    .4byte dat_0811FF6F
+    incrom 0x11FF7B, 0x1
+    .4byte dat_0811FF6F
+    incrom 0x11FF80, 0x1
+    .4byte dat_0811FF6F
+    incrom 0x11FF85, 0x11
+    .global dat_0811FF96
+dat_0811FF96:
+    incrom 0x11FF96, 0x16
+    .global wave_0811FFAC
+wave_0811FFAC:
+    incrom 0x11FFAC, 0x1F
+    .4byte dat_0811FF96
+    incrom 0x11FFCF, 0x1
+    .4byte dat_0811FF96
+    incrom 0x11FFD4, 0x1
+    .4byte wave_0811FFAC
+    incrom 0x11FFD9, 0x27
