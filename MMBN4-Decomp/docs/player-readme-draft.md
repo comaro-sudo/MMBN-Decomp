@@ -26,7 +26,7 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 - Drops that differ between versions now come from either version's table, 50/50.
 - Bass gives both versions' Bass chips (the results screen names only one; the other is added silently).
 - The Free Tournament fields all 12 Soul Navis without link trades, so all 36 secret chips can be won.
-- **Duo** and **Grand Prix Power**, once event-only chips, are now in the game with names and descriptions. Public builds have no picture for them, see "Known issues".
+- **Duo** and **Grand Prix Power**, once event-only chips, are now in the game with names and descriptions. The public patch gives them original placeholder pictures, see "Known issues".
 - **Z-Saver** and **Grand Prix Power** each wait in a Blue Mystery Data in an out-of-the-way corner.
 
 **Every boss, as often as you like**
@@ -59,7 +59,7 @@ Existing saves from the same version work. Shop prices update when you load one.
 
 ## Known issues
 
-- **Public builds:** the Duo and Grand Prix Power chips have names and descriptions but no picture.
+- **Public builds:** the Duo and Grand Prix Power chips use original placeholder pictures (an emblem each), not the official art.
 - **Chip Library:** Duo and Grand Prix Power can be obtained and used in battle, but they do not appear in the Chip Library (they are not required for any completion star).
 - **Bass drops:** beating Bass awards both versions' Bass chips, though the results screen only names one (the other is added silently).
 

@@ -6,7 +6,7 @@ Player-visible issues, limits, and items waiting on an owner decision across the
 
 | Issue | Kind | Source |
 |---|---|---|
-| **Public builds (`--public`): Duo and Grand Prix Power have no chip picture.** Names and descriptions are present, but the picture/icon slots are left blank to avoid shipping Capcom art. | Waiting on owner | `docs/pending/public-chip-art.md`, `patch/README.md` |
+| **Public builds (`--public`): Duo and Grand Prix Power show original placeholder emblems,** not the official chip art (which isn't in any ROM and can't be shipped). | Limit (owner decision 2026-11-28) | `docs/pending/public-chip-art.md`, `patch/README.md` |
 | **Duo and Grand Prix Power do not appear in the Chip Library (all builds).** Both chips can be obtained and used in battle, but vanilla omits e-Reader chips from the Library and listing them safely requires new slot-table entries and updated completion-star count checks. | Waiting on owner / limit | `docs/pending/findings-2026-11-27.md` §1, `docs/tests/library-flags.md` |
 | **Bass dual-chip drop names only one chip on the results screen.** Both versions' Bass chips are added to the pack; the second is added silently. | Limit | `patch/README.md` (WP-D3) |
 | **Duo Soul reuses MetalSoul's status icon and sprite** (drawn with a custom Duo palette in battle). | Limit | `patch/README.md` (WP-D4) |

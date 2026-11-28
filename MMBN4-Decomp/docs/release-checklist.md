@@ -5,7 +5,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 ## 1. Content and legal
 
 - [ ] **No Capcom data in the release.** Build with `python patch/build.py --public`, which leaves out the Duo / Grand Prix Power art from `ref/chip-art/`. Check that the `.bps` contains no copied ROM data beyond what BPS needs to describe the changes.
-- [ ] ⚠ **Duo and Grand Prix Power art for public builds:** original placeholder art, or blank chips (today's `--public` result).
+- [x] **Duo and Grand Prix Power art for public builds:** owner chose original placeholder art (2026-11-28). `--public` now draws two emblems with `patch/tools/chipart_emblem.py` (no Capcom data).
 - [ ] **Credits:**
   - Prof. 9 (the WoodMan scenario fix, WP-A1, byte-identical to his IPS);
   - the authors of the tools the build uses: armips, TextPet, Flips;
@@ -17,9 +17,9 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 ## 2. Build and verification
 
 - [x] `python patch/build.py --public` and `--check` PASS for both versions. (2026-11-27: `python patch/tools/release.py` built `--public` for both and ran the identity tests; all PASS.)
-- [x] Record each output's SHA-1 in the release notes. (2026-11-27, refreshed after `d12` Tuner & status page-3 fixes in `build/release/RELEASE-SHA1.txt`; the release notes still have to copy them.)
-  - Red Sun: `.bps` `97cdc51ff52c914652ac3f40044f6911875f178c`, patched ROM `283f41ccb29d90dd24abc550488542f30220da52`
-  - Blue Moon: `.bps` `c73b2cc87786d5bfaa4d4d8d124d9c70ea8b9e7a`, patched ROM `9ad4d39bdf6076f98c00b314a1cff14dba7d5100`
+- [x] Record each output's SHA-1 in the release notes. (2026-11-28, refreshed after the placeholder chip art, in `build/release/RELEASE-SHA1.txt`; the release notes still have to copy them.)
+  - Red Sun: `.bps` `95fd128ed9b65f5fc9dfffce4722e040ed7dbe8e`, patched ROM `52184af84afc245480fa163c865513ed24ad423e`
+  - Blue Moon: `.bps` `5830b4cd1baeed3ae878040f57242cea342dcdd0`, patched ROM `bccea25c6a539c36ff939b18b040d8b02e420ad8`
 - [x] Input ROMs (`build.py` checks them; both verified 2026-11-27):
   - Red Sun (USA): `a97e96a7da03abd70f7953328e511b9fa29179f1`
   - Blue Moon (USA): `5e017c803ddc768efb8010314b46bc17e9757f71`

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""PROTOTYPE (not used by build.py): original placeholder chip art for Duo and Grand Prix Power.
+"""Original placeholder chip art for Duo and Grand Prix Power, used by `build.py --public` (owner, 2026-11-28).
 
     python patch/tools/chipart_emblem.py <rom.gba> <icon_pal_addr> <out_dir>      # same args as chipart.py minus the PNGs
     python patch/tools/chipart_emblem.py --preview <out_dir>                      # PNGs only, no ROM needed
 
-Draws two simple geometric emblems from code (no Capcom art, nothing read from a ROM except the standard icon
-frame/palette that chipart.py already uses for icons) and writes, per name (duo, gpp), the same files as
-chipart.py: <name>_image.bin (56 x 48, 7 x 6 tiles 4bpp, 0x540), <name>_pal.bin (16 x BGR555, 0x20) and
-<name>_icon.bin (16 x 16, 0x80). Palette index 0 is the background (transparent in BN4 chip pictures).
+Draws two simple geometric emblems from code and writes, per name (duo, gpp), the same files as chipart.py:
+<name>_image.bin (56 x 48, 7 x 6 tiles 4bpp, 0x540), <name>_pal.bin (16 x BGR555, 0x20) and <name>_icon.bin
+(16 x 16, 0x80). Palette index 0 is the background (transparent in BN4 chip pictures).
+No Capcom data is copied: the icon frame (index 9 border, index 5 ring, the same flat pattern as the game's
+Mega-chip icons) is drawn here too, and the only ROM read is the shared icon palette, used to match colours.
 Docs: docs/pending/public-chip-art.md.
 """
 from __future__ import annotations
@@ -77,21 +78,53 @@ def gpp() -> Image.Image:
     return im
 
 
-def to_files(im: Image.Image, rom: bytes | None, icon_pal_off: int | None) -> tuple:
+# 12 x 12 icons drawn by hand on the frame's fill, mapped to the shared icon palette (a downscaled emblem reads as
+# a dark blob). Duo: blue and red rings around a gold diamond. GP Power: a gold star on a red ring.
+ICON_COLOURS = {"k": (40, 40, 40), "b": (88, 128, 248), "r": (248, 48, 32), "y": (248, 240, 40),
+                "o": (248, 168, 40), "w": (248, 248, 248)}
+ICONS = {
+    "duo": ["............",
+            ".kkk....kkk.",
+            "kbbbk..krrrk",
+            "kb..kkkk..rk",
+            "kb..kyyk..rk",
+            "kb.kywyok.rk",
+            "kb.kyyook.rk",
+            "kb..kook..rk",
+            "kb..kkkk..rk",
+            "kbbbk..krrrk",
+            ".kkk....kkk.",
+            "............"],
+    "gpp": ["...kkkkkk...",
+            "..krrrrrrk..",
+            ".krr.kk.rrk.",
+            "krr.kyyk.rrk",
+            "krkkkyykkkrk",
+            "krkywyyyokrk",
+            "kr.kyyyok.rk",
+            "kr.kyookk.rk",
+            "krkyok.kokrk",
+            ".krkk...kkk.",
+            "..krrrrrrk..",
+            "...kkkkkk..."],
+}
+
+
+def to_files(name: str, im: Image.Image, rom: bytes | None, icon_pal_off: int | None) -> tuple:
     idx = list(im.tobytes())
     image_bin = ca.to_tiles(idx, W, H)
     pal_bin = struct.pack("<16H", *(ca.bgr555(p) for p in PAL))
     icon_bin = b""
     if rom is not None:
         ipal = [ca.from555(c) for c in struct.unpack_from("<16H", rom, icon_pal_off)]
-        ptr = struct.unpack_from("<I", rom, ca.CHIP_TABLE + ca.FRAME_CHIP * ca.CHIP_ENTRY + 0x20)[0] - 0x08000000
-        icon = ca.from_tiles(rom[ptr:ptr + 0x80], 16, 16)
-        rgb = Image.new("RGB", (W, H), (0, 0, 0))
-        rgb.putdata([PAL[i] for i in idx])
-        inner = rgb.crop((8, 0, 48, 48)).resize((12, 12), Image.LANCZOS)
-        for y in range(12):
-            for x in range(12):
-                icon[(y + 2) * 16 + x + 2] = ca.nearest(ipal, inner.getpixel((x, y)))
+        # flat icon frame: index 9 border, index 5 ring, index 8 fill (the emblem covers the 12 x 12 inside)
+        icon = [9 if x in (0, 15) or y in (0, 15) else 5 if x in (1, 14) or y in (1, 14) else 8
+                for y in range(16) for x in range(16)]
+        art = ICONS[name]
+        for y, row in enumerate(art):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    icon[(y + 2) * 16 + x + 2] = ca.nearest(ipal, ICON_COLOURS[ch])
         icon_bin = ca.to_tiles(icon, 16, 16)
     return image_bin, pal_bin, icon_bin
 
@@ -106,7 +139,7 @@ def main() -> None:
     rom = None if preview else Path(args[0]).read_bytes()
     off = None if preview else int(args[1], 16) - 0x08000000
     for name, im in (("duo", duo()), ("gpp", gpp())):
-        image_bin, pal_bin, icon_bin = to_files(im, rom, off)
+        image_bin, pal_bin, icon_bin = to_files(name, im, rom, off)
         if preview:
             flat = Image.new("RGB", (W, H), (0, 128, 128))   # teal stands in for the transparent index 0
             flat.putdata([PAL[i] if i else (0, 128, 128) for i in im.tobytes()])

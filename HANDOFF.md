@@ -20,7 +20,6 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - **Owner decisions:** `docs/pending/*.md`, including `owner-decisions-2026-11-24.md` and `findings-2026-11-27.md`.
 - **Still open for the owner:**
   - the patch licence (`docs/pending/patch-licence.md`);
-  - the public chip art (`docs/pending/public-chip-art.md`);
   - whether Duo and GP Power appear in the Library;
   - the version scheme (`docs/release-notes-template.md`);
   - the BN1 and Principia questions.
@@ -44,9 +43,15 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 ## Immediate Next Steps
 
 1. ~~Space Center route~~: done (see above). Optional: fix the wrong CW group names in `ports/common/game.c` (`0x82` is the Meteor Comp, `0x94` Undernet/Black Earth; side finding in `docs/tests/duo-signal-route.md`).
-2. Get the owner's decisions: the patch licence, the public chip art, whether Duo and GP Power appear in the Library (`docs/tests/library-flags.md`: a 3-part feature), the version scheme, the BN1/Principia questions.
+2. Get the owner's decisions (public chip art **decided 2026-11-28: original emblems, built**; release SHA-1s refreshed in the checklist): the patch licence, whether Duo and GP Power appear in the Library (`docs/tests/library-flags.md`: a 3-part feature), the version scheme, the BN1/Principia questions.
 3. Then: the first public release (`docs/release-checklist.md` §1 and §3 leftovers: a full playthrough and credits), or decomp work (`decomp/notes/handoff-2026-11-27-claude-decomp.md`).
 
 ## Resolved 2026-11-28: the page-3 fill and `0x0201D010` (Claude)
 
 - **Not a problem.** On the status screen, `0x0201D000`–`0x0201D01F` is one 32-byte status buffer: `sub_08035A7C` (`code_03.s` ~line 1162, next to the status code) restores it as a block with `CopyByEightWords(0x0201D020 -> 0x0201D000, 0x20)`. The `0x0201D000`/`0x0201D010` pointer pair in `dat_0803D4AC` belongs to another screen, which reuses this scratch RAM at another time. The `0x18`-byte fill (`1d1be30`) stays inside the status buffer and before the page byte at `+0x18`.
+
+## Done 2026-11-28: placeholder chip art for `--public` (Claude)
+
+- Owner chose option A. `patch/build.py --public` (or a build without `ref/chip-art/`) now runs `patch/tools/chipart_emblem.py`: original Duo and GP Power emblems, hand-drawn 12×12 icons, and the icon frame drawn in code (only the icon palette is read from the ROM).
+- **Verified:** build, `--check` and the smoke test pass; picture, palette and icon rendered from both built ROMs through the chip records look right; `release.py` re-run, new SHA-1s in `docs/release-checklist.md` §2.
+- **Not verified:** the art on an in-game Folder screen. Headless menu driving got as far as the Chip Folder "Use folder" prompt; the cursor wouldn't move to Edit.

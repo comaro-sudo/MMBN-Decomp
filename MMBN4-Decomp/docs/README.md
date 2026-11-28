@@ -45,7 +45,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 |---|---|---|
 | [pending/owner-decisions-2026-11-24.md](pending/owner-decisions-2026-11-24.md) | Table of decisions: Duo climb, key-item prices, Waiting Room, hardware, ports licence, Principia, Option C | **Decided** (the record of those decisions) |
 | [pending/patch-licence.md](pending/patch-licence.md) | Licence options for the patch sources and `.bps` (GPL-3.0, MIT, CC0) | **Open** |
-| [pending/public-chip-art.md](pending/public-chip-art.md) | Duo and Grand Prix Power art for `--public` builds | **Open** |
+| [pending/public-chip-art.md](pending/public-chip-art.md) | Duo and Grand Prix Power art for `--public` builds | **Decided 2026-11-28:** option A, original emblems (built) |
 | [pending/tier-a-leftovers-and-qol.md](pending/tier-a-leftovers-and-qol.md) | Story-battle rewards, ToyRobo, cutscene skip, other boss rematches | **Open** (saved for later) |
 | [pending/free-tournament-secret-chips.md](pending/free-tournament-secret-chips.md) | The Free Tournament fix for the 36 secret chips | Historical: built (WP-D4, PASS in-game); read for the reasoning |
 | [pending/duo-soul.md](pending/duo-soul.md) | Plan for a 13th Soul | Historical: built (WP-D4 Duo, PASS in-game) |

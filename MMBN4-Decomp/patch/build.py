@@ -65,25 +65,24 @@ CHIP_ART = {"DUO": "duo_image.png", "GPP": "gpp_image.png"}
 
 
 def chip_art(key: str, public: bool) -> list:
-    """Duo and Grand Prix Power chip art (docs/completion/chips.md section 3). Their art is in no ROM, so it
-    comes from the owner's local ref/chip-art/ PNGs, converted by patch/tools/chipart.py. A --public build
-    (or a missing PNG) leaves it out: the chips then keep their original (blank) art."""
+    """Duo and Grand Prix Power chip art (docs/completion/chips.md section 3). Their art is in no ROM. A private
+    build uses the owner's local ref/chip-art/ PNGs (official art), converted by patch/tools/chipart.py. A
+    --public build, or one without the PNGs, uses original placeholder emblems drawn by
+    patch/tools/chipart_emblem.py (owner, 2026-11-28; docs/pending/public-chip-art.md option A)."""
     pngs = {k: CHIP_ART_DIR / f for k, f in CHIP_ART.items()}
     out = BUILD / "chipart" / key
     out.mkdir(parents=True, exist_ok=True)
-    enabled = not public and all(p.exists() for p in pngs.values())
-    if enabled:
-        v = VERSIONS[key]
+    v = VERSIONS[key]
+    official = not public and all(p.exists() for p in pngs.values())
+    if official:
         run([sys.executable, PATCH / "tools" / "chipart.py", v["rom"], f"0x{v['icon_pal']:08X}", out,
              *(f"{k.lower()}={p}" for k, p in pngs.items())])
     else:
-        # armips resolves .incbin names even inside a false .if, so they still need a file to name
-        (out / "none.bin").write_bytes(b"")
-    args = ["-definelabel", "CHIP_ART", "1" if enabled else "0"]
+        run([sys.executable, PATCH / "tools" / "chipart_emblem.py", v["rom"], f"0x{v['icon_pal']:08X}", out])
+    args = ["-definelabel", "CHIP_ART", "1"]
     for k in pngs:
         for part in ("image", "pal", "icon"):
-            f = out / (f"{k.lower()}_{part}.bin" if enabled else "none.bin")
-            args += ["-strequ", f"{k}_{part.upper()}_BIN", f.as_posix()]
+            args += ["-strequ", f"{k}_{part.upper()}_BIN", (out / f"{k.lower()}_{part}.bin").as_posix()]
     return args
 
 

@@ -11,7 +11,7 @@ Copy the block below into the release page or `docs/release-notes-<version>.md`.
 
 Released: <YYYY-MM-DD>
 Release commit: <git short id> (tag `<tag>`)
-Builds: public (`--public`), so the Duo and Grand Prix Power chips have names and descriptions but no picture. <Change this line if the chip-art decision changes.>
+Builds: public (`--public`), so the Duo and Grand Prix Power chips use original placeholder emblems instead of the official art.
 
 ## Files
 
@@ -61,7 +61,7 @@ Use the "Player sees" wording from `patch/README.md`. List only the packages tou
 ## Known issues
 
 - <issue, how to notice it, workaround if any>
-- Public builds: no picture for the Duo and Grand Prix Power chips.
+- Public builds: Duo and Grand Prix Power show placeholder emblems, not the official art.
 
 ## Upgrading and saves
 

@@ -4,7 +4,8 @@
 ; only); no US or JP ROM has their art (decomp/notes/duo-gpp-research.md). The owner supplied the official
 ; 56 x 48 pictures, kept local in ref/chip-art/ (gitignored); build.py converts them with
 ; patch/tools/chipart.py (icons made from the pictures on the standard icon frame) and passes the files in.
-; With --public, or without the PNGs, CHIP_ART = 0 and nothing here is assembled.
+; With --public, or without the PNGs, build.py passes original placeholder emblems instead, drawn from code by
+; patch/tools/chipart_emblem.py (owner, 2026-11-28). CHIP_ART is always 1 now; the switch is kept for tests.
 ; Chip record: 0x20 data bytes, then +0x20 icon, +0x24 picture, +0x28 palette pointers (same table in RS/BM).
 ; ============================================================
 
