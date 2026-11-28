@@ -53,6 +53,9 @@ python patch/test/smoke/smoke.py           # all checks; -k NAME for one, --list
 | `shop-migrate` | An existing save loaded in the patched ROM gets its HP Memory prices at 40% (the `SaveLoad` hook) |
 | `status-pages` | On the MegaMan status screen R shows page 2, a second R page 3, L goes back, a third R wraps; vanilla ignores R |
 | `tuner` | Talking to the Frequency Tuner in Higsby's sets flag `0x0E58` (Auto → Tier 1); vanilla sets nothing. Red Sun only: the Blue Moon save edit that moves Lan into Higsby's loads an empty room |
+| `mystery-data` | A save placed next to each WP-D2 Blue Mystery Data (Z-Saver in Undernet 1, GP Power in ACDC Area 2): walking onto it and opening it sets its taken flag (`0x0E04` / `0x0D0B`); vanilla doesn't. Red Sun and Blue Moon. Checks the flag, not the chip in the pack |
+| `chip-art` | In both built ROMs, Duo's and GP Power's icon, picture and palette pointers lead into the WP-D2 art block and the art there isn't blank (vanilla: EWRAM pointers). ROM files only |
+| `pet-place` | The PC port's `--test` `place=` line (the PET panel's area name, read from the ROM's map-name table): Meteor Comp 1 for the RS "early" save, WaterComp for the BM "souls" save |
 
 It reads the ROMs from `roms/` and `build/`, and the saves from the gitignored `ref/saves/*.sps`; a check whose save is missing is skipped. Everything it makes (converted and edited saves, dumps, screenshots) lives in a temporary folder that is deleted at the end. Nothing from a ROM is committed. Not covered yet: a Mystery Data pickup (it needs a scripted route through a net map). The inputs are frame-timed, so a check can fail on a very different boot speed.
 

@@ -51,7 +51,7 @@ FS_FREQ_TUNER             equ 0x087FA930    ; WP-B2 Frequency Tuner (BN4_ID_RAIS
 FS_FREQ_TUNER_SIZE        equ 0x100
 FS_GRANT_SOUL             equ 0x087FAA30    ; WP-D4: FC 0C <idx> grant-Soul handler
 FS_GRANT_SOUL_SIZE        equ 0x40
-FS_CHIP_ART               equ 0x087FAA70    ; WP-D2: Duo/GP Power pictures, palettes, icons (0xBC0; private builds only)
+FS_CHIP_ART               equ 0x087FAA70    ; WP-D2: Duo/GP Power pictures, palettes, icons (0xBC0; official art or --public emblems)
 FS_CHIP_ART_SIZE          equ 0xC00
 ; 0x087FB670-0x087FB6B0 free (0x40): remainder of the first Duo grant slot
 FS_DUO_REMATCH            equ 0x087FB6B0    ; WP-D3 Duo rematch (FC 0D, 4 battle records, Meteor Comp 1 NPC list + NPC)

@@ -23,6 +23,10 @@ and screenshots never reach the repo. Checks:
 - mystery-data: the Blue Mystery Data of WP-D2 (Z-Saver in Undernet 1, GP Power in ACDC Area 2): a save placed
   next to each one, walk onto it, open it; its taken flag (0x0E04 / 0x0D0B) is set (vanilla: not); RS and BM.
   It checks the flag only, not the chip that goes into the pack.
+- chip-art: in each built ROM, Duo and GP Power's icon, picture and palette pointers point into the WP-D2 art
+  block (0x087FAA70) and the art there is not blank (ROM files only; vanilla: EWRAM pointers);
+- pet-place: the PC port's `--test` prints the area name the PET panel shows (`place=`), read from the ROM's
+  map-name table: Meteor Comp 1 for the Red Sun "early" save (82,00), WaterComp for the Blue Moon "souls" save.
 
 The inputs are frame-timed (`--input`), so a check can fail when the ROM boots at a different speed; the
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
@@ -327,12 +331,52 @@ def check_mystery_data(s):
     return "; ".join(msg)
 
 
+CHIP_TABLE, CHIP_ENTRY = 0x197EC, 0x2C                   # same in RS and BM
+CHIP_ART_START, CHIP_ART_SIZE = 0x087FAA70, 0xC00        # FS_CHIP_ART (patch/src/common/defines.asm)
+
+
+def check_chip_art(s):
+    """Duo / GP Power art pointers lead to non-blank art in the WP-D2 block (vanilla: EWRAM pointers)."""
+    msg = []
+    for ver in VERSIONS:
+        pat, van = s.rom(ver, True).read_bytes(), s.rom(ver, False).read_bytes()
+        for cid, name in ((0x137, "Duo"), (0x138, "GP Power")):
+            rec = CHIP_TABLE + cid * CHIP_ENTRY + 0x20
+            icon, img, pal = struct.unpack_from("<III", pat, rec)
+            if struct.unpack_from("<I", van, rec + 4)[0] >> 24 != 0x02:
+                raise AssertionError(f"{ver}: vanilla {name} picture pointer is not in EWRAM")
+            for what, ptr, size in (("icon", icon, 0x80), ("picture", img, 0x540), ("palette", pal, 0x20)):
+                if not CHIP_ART_START <= ptr < CHIP_ART_START + CHIP_ART_SIZE:
+                    raise AssertionError(f"{ver}: {name} {what} pointer 0x{ptr:08X} is outside the art block")
+                data = pat[ptr - 0x08000000:ptr - 0x08000000 + size]
+                if len(set(data)) < 2:
+                    raise AssertionError(f"{ver}: {name} {what} is blank")
+        msg.append(f"{ver.upper()} Duo and GP Power art present")
+    return "; ".join(msg)
+
+
+def check_pet_place(s):
+    """The PC port's PET area name (read from the ROM) for two saves."""
+    msg = []
+    for ver, kind, want in (("rs", "early", "82,00 MeteorComp1"), ("bm", "souls", "8D,01 WaterComp")):
+        sav = s.save(ver, kind)
+        r = subprocess.run([str(s.exe), str(s.rom(ver, True)), "--save", str(sav), "--test", str(BOOT_FRAMES),
+                            "--input", BOOT], capture_output=True, text=True, timeout=300)
+        got = next((l[6:] for l in r.stdout.splitlines() if l.startswith("place=")), None)
+        if got != want:
+            raise AssertionError(f"{ver}: expected place={want}, got {got}")
+        msg.append(f"{ver.upper()} {want}")
+    return "; ".join(msg)
+
+
 CHECKS = [
     ("shop-table", check_shop_table),
     ("shop-migrate", check_shop_migrate),
     ("status-pages", check_status_pages),
     ("tuner", check_tuner),
     ("mystery-data", check_mystery_data),
+    ("chip-art", check_chip_art),
+    ("pet-place", check_pet_place),
 ]
 
 
