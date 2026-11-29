@@ -1529,3 +1529,13 @@
 0804DAF0 0804DAF8 code   CLAUDE       ChipTraderRollPrize              rolls the Chip Trader's prize: 75% seen chips, a class by weight, duplicate throttle for class >= 3, then a code
 080AE050 080AE05C rom    CLAUDE       BN4_PROP_SPRITES                 74 overworld prop sprites, 12 B: list, sprite, anim, priority (0xFF from position), OAM mask, palette, alt palette (flag 0x117C), show flag; tools/emit_prop_sprites.py
 080AE3C8 080AE3D4 code   CLAUDE       PropSprite_Update                object kind 5 type 0: a static prop drawn from BN4_PROP_SPRITES[obj+4], hidden while its flag is clear
+0804DB6C 0804DB74 code   CLAUDE       WeightedPick                     picks an index from a weight list (Chip Trader class roll); docs/re/chip-code-lists.md
+0804DBA4 0804DBAC code   CLAUDE       ChipTraderPoolSeen               the pool's chips already in the Library (flag 0x16C0 + id), for the 75% roll
+0804DC0C 0804DC14 code   CLAUDE       ChipTraderPoolUnseen             the pool's chips not yet in the Library, for the 25% roll
+0804DC78 0804DC80 code   CLAUDE       ChipTraderPickByClass            picks a chip of the rolled class from the chosen subset
+0804DCDC 0804DCE4 code   CLAUDE       ChipTraderDupThrottle            rejects class >= 3 chips more often the more copies are owned (0/25/50/62.5/75%)
+0804DD08 0804DD10 code   CLAUDE       ChipTraderPickCode               picks the prize's code; 75% one the player owns none of
+0804DD84 0804DD8C code   CLAUDE       ChipTraderPickAny                fallback: a uniform pick from the whole pool
+0804C680 0804C688 code   CLAUDE       ChipTraderTakeOffered            removes the offered chips from the pack and restocks them in shop 16 (chip order)
+080191E2 080191E2 code   CLAUDE       ChipPackTake                     removes chips from the pack (used by the Chip Trader)
+08019214 08019214 code   CLAUDE       ChipPackCount                    the pack's count of a chip/code (used by the Chip Trader)
