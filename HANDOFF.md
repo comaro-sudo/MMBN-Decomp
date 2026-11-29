@@ -64,3 +64,11 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - **Research:** in `docs/re/`: chip keys (BM key `0x47`), the Chip Trader pools, NaviCust programs, panel types, map event points, songs.
 - **3DS:** the toolchain is missing; installing `3ds-dev` needs the owner's OK.
 - All worktrees and `claude-agent/*` branches are removed.
+
+## Batch 6 (2026-11-29): 20 parallel agents, `MMBN4-Decomp/docs/tasks-claude-agent-2026-11-29.md`
+
+- **Done and merged (5):** 10 (fire event = FireBstr, from its text), 16 (Spanish README review), 17 (PC guide verified), 19 (BN5 resources), 20 (BN3 resources).
+- **Paused on the usage limit (15), resets 7:10 am America/Mexico_City:** 1-9, 11-15, 18. Worktrees `C:\proyectos\MMBN-wt\<task>` keep any partial work.
+  - **To resume:** message each agent, or start a new one on the same worktree and task number.
+  - **Then:** merge as before and remove each worktree with junction-safe cleanup.
+- **Decomp:** the regeneration with version-specific map-script flags is merged (`63454bd`, 87.9%). The fire-event and map-music names are in `names.txt` (`4527728`).
