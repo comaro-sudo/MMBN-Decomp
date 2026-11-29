@@ -6,7 +6,7 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 
 ## Qué necesitas
 
-- Una ROM estadounidense (USA) del juego, obtenida legalmente de tu propio cartucho. El parche la comprueba:
+- Una ROM estadounidense (USA) del juego, volcada legalmente. El parche la comprueba:
 
   | Parche | ROM | SHA-1 |
   |---|---|---|
@@ -48,7 +48,7 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 |---|---|
 | Operadores de revancha (9) y el Frequency Tuner | Dentro de la tienda de Higsby, ACDC Town |
 | 2 operadores más (Raika, Raoul) y el cubo de basura (JunkMan) | La calle de ACDC Town, justo fuera de la tienda de Higsby: los dos operadores están en el camino a la derecha del frente de la tienda, y el cubo de basura (un pequeño contenedor morado) está junto a ellos, en la esquina de la plaza de la estatua rosa |
-| Combates amistosos (9: tres por torneo) | DenDome Hall (Den Battle), la sala de espera del Castillo (Eagle/Hawk) y el patio de piedra al aire libre con estatuas de esfinge donde espera el torneo Red Sun/Blue Moon (las notas del parche lo llaman el vestíbulo del Colosseum). Están allí desde que empieza un torneo hasta que ganas tu segundo combate en él (para la Final ya no están), y cada uno desaparece cuando posees el Soul de ese Navi. Dos tienen una ventana más estrecha: Dex (Den Battle) solo aparece después de ganar tu primer combate, y Raika (Red Sun/Blue Moon) solo antes de él |
+| Combates amistosos (9: tres por torneo) | DenDome Hall (Den Battle), la sala de espera del Castillo (Eagle/Hawk) y el patio de piedra al aire libre con estatuas de esfinge donde espera el torneo Red Sun/Blue Moon (las notas del parche lo llaman el vestíbulo del Colosseum). Están allí desde que empieza un torneo hasta que ganas tu segundo combate en él (para la final ya no están), y cada uno desaparece cuando posees el Soul de ese Navi. Dos tienen una ventana más estrecha: Dex (Den Battle) solo aparece después de ganar tu primer combate, y Raika (Red Sun/Blue Moon) solo antes de él |
 | La señal de Duo, un cubo verde con marcas X rosas (revanchas) | Meteor Comp 1, cerca del punto donde llegas por primera vez. Tras los créditos, elige Continue (no New Game+): vuelves a la última partida que guardaste antes del combate final, normalmente dentro del Meteor Comp, y desde entonces la señal está ahí. Vuelve a estar al final de cada partida posterior |
 | Z-Saver | Un Blue Mystery Data (un diamante azul pálido) en una pequeña plataforma redonda en el extremo oeste del largo puente amarillo, en la parte occidental de Undernet 1 |
 | Grand Prix Power | Un Blue Mystery Data (un diamante azul pálido) en un camino lateral blanco y estrecho, en el sur de ACDC Area 2, justo al lado de un Mystery Data verde sobre una pequeña plataforma redonda |

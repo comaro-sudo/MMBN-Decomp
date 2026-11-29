@@ -20,7 +20,7 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
 - **Souls:** all 12 + the **Duo Soul**: unite, MetalSoul sprite with a Duo palette, AirShoes/FloatShoes + Reflect passive, a 3-page status screen. The completion star needs 12.
 - **Tournaments:** fixed canon pairs; the Free Tournament fields all 12 Soul Navis; **9 friendly matches** (`FC 0E`).
 - **Rematches:** a lobby with 11 operators and the trash can to JunkMan, climbing V1 → V2 → V3 → SP → **SP+**. **Duo rematches** in Meteor Comp 1 climb V1 → α → β → Ω → SP+ on S ranks. The Duo story/rematch grant gives the Duo Soul and Duo D.
-- **SP+:** 4,095 HP, ATK ×1.5, speed ×1.25, reward 80% 15,000Z / 20% 50 BugFrags.
+- **SP+:** 4,095 HP, ATK ×1.5, speed ×1.25, reward 80% 15,000Z base (22,500Z paid, with the WP-A2 ×1.5 battle-Zenny bonus) / 20% 50 BugFrags.
 - **Chips & Mystery Data:**
   - Z-Saver and GP Power Blue Mystery Data;
   - Duo and GP Power names and descriptions, plus local chip art (`--public` leaves it out);
