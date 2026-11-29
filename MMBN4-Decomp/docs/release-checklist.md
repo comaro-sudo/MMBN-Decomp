@@ -34,14 +34,14 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 
 ## 4. Player documentation
 
-- [ ] A player README:
+- [x] A player README: (2026-11-29: `docs/player-readme-draft.md` and the Spanish copy have all six parts. Two blanks wait on the owner: the patch licence, and the version number for the release notes.)
   - what Violet Eclipse changes (the package list in plain words);
   - which ROM to use and its SHA-1;
   - how to apply the patch (Flips);
   - save compatibility;
   - known issues;
   - credits.
-- [ ] A short list of where the new content is: the lobby operators, the trash can to JunkMan, the Frequency Tuner, the Duo signal in Meteor Comp 1, the Z-Saver and GP Power Mystery Data, the friendly matches.
+- [x] A short list of where the new content is (2026-11-29: the README's "Where to find the new content" table covers all seven, each checked in-game: `docs/tests/duo-signal-route.md` and the batch-4 task-7 checks): the lobby operators, the trash can to JunkMan, the Frequency Tuner, the Duo signal in Meteor Comp 1, the Z-Saver and GP Power Mystery Data, the friendly matches.
 
 ## 5. After release
 
