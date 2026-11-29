@@ -91,3 +91,16 @@ Trk = number of m4a tracks in the header (verified-code).
 - Recipe: with `patch/test/smoke/smoke.py`, `s.save(ver, kind, state=((4, group), (5, map)))`, run 1700 frames with `BOOT`,
   read `ram[0x11AA0:0x11AA4]` and look it up in the song table. A map that does not exist for the save's mode (real vs
   net) hangs the port: use a 20 s timeout.
+
+**Follow-up 2026-11-29 (`docs/re/songs-followup.md`):** scripts play songs with **cutscene command `0x4A`** (`csc_b2 0x4A, lo, hi`; `FFFF` = the map's own song), not `FD 01`.
+- **Now placed:**
+  - `0x0A`: VampirManor.
+  - `0x06`: group 3, which is Netopia (maps 0-4).
+  - `0x1B`: boss-introduction cutscenes.
+  - `0x16`: the Duo final battle.
+  - `0x21`: tutorial battles.
+  - `0x15`: ShadeMan, LaserMan, Bass and the tournament opponents.
+  - `0x01`, `0x0C` and `0x0D` are cutscene themes; the scripts are known, the scenes aren't.
+- **Probably unused:** `0x20` (no site found).
+
+The follow-up doc has replacement rows for this table.
