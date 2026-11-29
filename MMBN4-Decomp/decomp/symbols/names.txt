@@ -1551,3 +1551,5 @@
 080A255C 080A2568 rom    CLAUDE       BN4_SPAWN_SPOTS                  4 sets (Meteor Comp maps 82,00-03) of 32 (x, y) s16 random spawn spots, via dat_080A2538, read by sub_080A2B04; docs/re/code06-tables.md
 080A45AC 080A45B8 rom    CLAUDE       BN4_FIRE_EVENT_PARAMS            17 x 32 B per fire cluster: 6 bytes, a halfword, camera and player (x, y, z) 16.16 (names tentative); docs/re/code06-tables.md
 08049B08 08049B10 rom    CLAUDE       BN4_SHOP_ROW_MAPS                5 shop item-row BG maps (18 x 2 tiles, palette 7/9), copied to 0x0202DE00 by sub_0804AD04; docs/re/misc-tables.md
+08018F10 08018F10 rom    CLAUDE       BN4_BATTLE_FOLDER_TEMPLATE_A     0xE0 battle-folder struct template (33 chip ids, count, 8 records, magic), unreferenced; docs/re/ds-tail.md
+08018FF0 08018FF0 rom    CLAUDE       BN4_BATTLE_FOLDER_TEMPLATE_B     the second template (33 x chip 0x0133), unreferenced
