@@ -33,7 +33,7 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 - **Rematches in Higsby's shop:** the operators of all 12 Soul Navis wait in and outside Higsby's. Each one appears once you own that Navi's Soul. JunkMan has no operator: jack into the trash can on the ACDC street.
   - Each Navi climbs V1 → V2 → V3 → SP → **SP+** as you beat it with an S rank.
 - **Duo rematches:** after the ending, choose Continue on the title screen and go to Meteor Comp 1, where Duo's signal now stands. It climbs Duo → α → β → Ω → SP+ with S ranks.
-- **SP+**, the new top difficulty, after an S rank on the SP (or Duo Ω) fight: 4,095 HP, damage to you ×1.5, speed ×1.25. It also covers the roaming SP bosses. Winning pays 15,000 Zenny (80%) or 50 BugFrags (20%).
+- **SP+**, the new top difficulty, after an S rank on the SP (or Duo Ω) fight: 4,095 HP, damage to you ×1.5, speed ×1.25. It also covers the roaming SP bosses. Winning pays 22,500 Zenny (80%; 15,000 with the 1.5× battle-Zenny bonus) or 50 BugFrags (20%).
 
 **Quality of life**
 - A **Frequency Tuner** in Higsby's sets the virus tier (Auto / V1 / V2 / V3). Green Mystery Data follow the same setting, so every reward is reachable on any playthrough.

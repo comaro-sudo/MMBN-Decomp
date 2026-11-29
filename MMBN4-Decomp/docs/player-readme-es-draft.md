@@ -33,7 +33,7 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 - **Revanchas en la tienda de Higsby:** los operadores de los 12 Navis de Soul esperan dentro y fuera de la tienda de Higsby. Cada uno aparece cuando posees el Soul de ese Navi. JunkMan no tiene operador: conéctate (jack in) al cubo de basura de la calle de ACDC.
   - Cada Navi sube V1 → V2 → V3 → SP → **SP+** a medida que lo vences con rango S.
 - **Revanchas de Duo:** tras el final, elige Continue en la pantalla de título y ve a Meteor Comp 1, donde ahora está la señal de Duo. Sube Duo → α → β → Ω → SP+ con rangos S.
-- **SP+**, la nueva dificultad máxima, tras un rango S contra el SP (o Duo Ω): 4.095 HP, el daño que recibes ×1,5, velocidad ×1,25. También cubre a los jefes SP errantes. Ganar da 15.000 Zenny (80 %) o 50 BugFrags (20 %).
+- **SP+**, la nueva dificultad máxima, tras un rango S contra el SP (o Duo Ω): 4.095 HP, el daño que recibes ×1,5, velocidad ×1,25. También cubre a los jefes SP errantes. Ganar da 22.500 Zenny (80 %; 15.000 con la bonificación de Zenny de combate ×1,5) o 50 BugFrags (20 %).
 
 **Mejoras de calidad de vida**
 - Un **Frequency Tuner** en la tienda de Higsby fija el nivel de virus (Auto / V1 / V2 / V3). Los Green Mystery Data siguen el mismo ajuste, así que todas las recompensas son alcanzables en cualquier partida.
