@@ -17,7 +17,7 @@ This is a plan only. No ROM is needed to read it, and nothing here creates `roms
 
 | Version | Name (as commonly listed) | Status |
 |---|---|---|
-| US Falzar | *Mega Man Battle Network 6: Cybeast Falzar (USA)* | Primary target (bn6f's target; unconfirmed whether bn6f also builds Gregar). **SHA-1, game code: to record** |
+| US Falzar | *Mega Man Battle Network 6: Cybeast Falzar (USA)* | Primary target. bn6f builds **Falzar only** (verified 2026-11-29, [bn6f-survey.md](bn6f-survey.md)); its ROM SHA-1 is `0676ecd4d58a976af3346caebb44b9b6489ad099`, US or JP unconfirmed. **Our dump's SHA-1 and game code: to record** |
 | US Gregar | *Mega Man Battle Network 6: Cybeast Gregar (USA)* | Second version, merged into the same tree. **SHA-1, game code: to record** |
 | JP | *Rockman EXE 6: Dennoujuu Falzer / Glaga* | Later, only if the owner wants it |
 | EU | PAL releases exist for BN4-6 in general; BN6 specifics unconfirmed | Not planned |
@@ -35,7 +35,13 @@ How to record: the owner dumps their cartridges and runs `sha1sum`, as for BN4 (
 | [nettaisen/nettai](https://github.com/nettaisen/nettai) | Engine docs, BN4-6 | MPL-2.0 |
 | BN4's own work | Tools, macros, emitters, `names.txt` with `BN6F` tags | Ours |
 
-**First action of B6-0:** read bn6f fully: what it builds (Falzar only? Gregar?), how many symbols it names, how its build works. Then ask its authors about a licence. The owner then chooses one of three routes:
+**bn6f survey done (2026-11-29, [bn6f-survey.md](bn6f-survey.md)):**
+- it builds Falzar only, so Gregar is new work;
+- it needs agbcc and a custom GNU as fork, not stock binutils, which weighs against route A;
+- it has no licence;
+- Lan (LanHikari22) is the active maintainer and the likely contact.
+
+**First action of B6-0 (remaining):** read bn6f fully: what it builds (Falzar only? Gregar?), how many symbols it names, how its build works. Then ask its authors about a licence. The owner then chooses one of three routes:
 - **A.** Import bn6f (needs a licence).
 - **B.** Start from our own pipeline and use bn6f as a reference.
 - **C.** Contribute upstream and track it.
