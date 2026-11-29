@@ -66,13 +66,18 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - `BN4_NAVI_WAIT` (`emit_navi_wait.py`);
   - the drop-pick block (`emit_drop_picks.py`);
   - `BN4_SPAWN_SPOTS` (`emit_spawn_spots.py`). It replaces a bogus cutscene decode; it is a no-op if that decode changes.
+- **Also done (2026-11-29):**
+  - `BN4_FIRE_EVENT_PARAMS`;
+  - `BN4_SHOP_ROW_MAPS` (built from their formula);
+  - the battle-folder templates;
+  - follower paths 0-22;
+  - the 8 roam scripts (parsed and boundary-checked);
+  - `BN4_MARKER_PATHS`.
+
+  Each has its own `emit_*.py` in `regen.sh`. A full `regen.sh` reproduced the tree after the first 11 of these emitters (`8ef65a5`); coverage is now 88.7%.
 - **Still to do from `docs/re/`:**
-  - the follower paths and the roam scripts (`code06-tables.md`, need the `dat_080A3D68` and `dat_080AFDC8` fixes);
-  - the fire-event parameter table (`0x080A45AC`, `0x220` B, after a bogus `csc_ptr2`);
-  - the marker paths (`misc-tables.md` C);
-  - the shop row maps (`misc-tables.md` D);
-  - the slide script and drift speeds (`m4a-tables.md`);
-  - the battle-folder templates (`ds-tail.md`).
+  - the slide script and drift speeds in `code_10` (`m4a-tables.md`; `code_10` is hand-maintained, so run the tool once);
+  - follower paths 23-26 and the `{ptr, weight}` pick lists of `dat_080A3D68`, which the generic decoders read as cutscene/anim lines.
 
 ## Key Decisions & Constraints
 
