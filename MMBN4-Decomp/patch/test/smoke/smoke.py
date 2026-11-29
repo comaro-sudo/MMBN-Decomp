@@ -27,6 +27,9 @@ and screenshots never reach the repo. Checks:
   block (0x087FAA70) and the art there is not blank (ROM files only; vanilla: EWRAM pointers);
 - pet-place: the PC port's `--test` prints the area name the PET panel shows (`place=`), read from the ROM's
   map-name table: Meteor Comp 1 for the Red Sun "early" save (82,00), WaterComp for the Blue Moon "souls" save.
+- duo-signal: Red Sun save 4440 (Meteor Comp 1) with MegaMan at (200,150), with and without flag 0x0500: the
+  "Duo's signal" NPC (an active slot in the NPC pool at 0x02006140 whose script pointer is the idle-talk loop)
+  exists only with the flag and only on the patched ROM (Red Sun only; Blue Moon uses the same code);
 
 The inputs are frame-timed (`--input`), so a check can fail when the ROM boots at a different speed; the
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
@@ -368,6 +371,39 @@ def check_pet_place(s):
         msg.append(f"{ver.upper()} {want}")
     return "; ".join(msg)
 
+NPC_POOL, NPC_SLOT_SIZE, NPC_SLOTS = 0x6140, 0xD8, 16    # EWRAM 0x02006140 (offset in the dump)
+NPC_IDLE_TALK_LOOP_RS = 0x080A8EE8                       # patch/src/rs/version.asm; slot +0x50 holds it (+2 once running)
+
+
+def signal_npcs(ram):
+    """Active NPC-pool slots whose script pointer (+0x50) is the idle-talk loop: only Duo's signal in Meteor Comp 1
+    (the three vanilla NPCs there run their own scripts; the hidden signal sits on its hide script)."""
+    n = 0
+    for i in range(NPC_SLOTS):
+        o = NPC_POOL + i * NPC_SLOT_SIZE
+        ptr = struct.unpack_from("<I", ram, o + 0x50)[0]
+        if ram[o] != 0 and NPC_IDLE_TALK_LOOP_RS <= ptr < NPC_IDLE_TALK_LOOP_RS + 0x10:
+            n += 1
+    return n
+
+
+def check_duo_signal(s):
+    """Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM."""
+    state = tuple((0x38 + i, b) for i, b in enumerate(struct.pack("<ii", 200 * 65536, 150 * 65536)))
+    got = {}
+    for patched in (True, False):
+        for fl in ((), (0x0500,)):
+            sav = s.save("rs", "early", flags=fl, state=state)
+            ram, _ = s.run(s.rom("rs", patched), sav, 1500, BOOT)
+            if flag(ram, 0x0500) != bool(fl):
+                raise AssertionError(f"flag 0x0500 is {flag(ram, 0x0500)} (expected {bool(fl)})")
+            got[(patched, bool(fl))] = signal_npcs(ram)
+    want = {(True, False): 0, (True, True): 1, (False, False): 0, (False, True): 0}
+    if got != want:
+        raise AssertionError("signal NPC count (patched/vanilla, flag clear/set) expected "
+                             f"{want}, got {got}")
+    return "RS signal NPC only with flag 0x0500 on the patched ROM (not without it, not on vanilla)"
+
 
 CHECKS = [
     ("shop-table", check_shop_table),
@@ -377,6 +413,7 @@ CHECKS = [
     ("mystery-data", check_mystery_data),
     ("chip-art", check_chip_art),
     ("pet-place", check_pet_place),
+    ("duo-signal", check_duo_signal),
 ]
 
 
