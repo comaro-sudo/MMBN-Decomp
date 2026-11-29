@@ -7,6 +7,8 @@ story-record table are byte-identical at the same addresses in Blue Moon US.
 **Verified** = seen in code (address given) or computed from the tables. **Tentative** = inferred; no in-game
 screenshot was taken (see Open questions).
 
+> **Update 2026-11-29 (`docs/tests/panel-types-ingame.md`):** types 4-10 seen in game by forcing layouts. **7 is Ice and 8 is Lava** (the code-based guesses below had them swapped); 5 Metal, 6 Grass, 9 Holy, 0xA Sand. The name `BN4_REGION_SPAWN_FROZEN` (panel-changer kind 1, which makes type 8) is therefore probably wrong: kind 1 makes lava.
+
 ## How a layout is stored and loaded (verified)
 
 - `BN4_FIELD_LAYOUTS` (`0x0800A424`): 148 layouts x 12 bytes = 3 words, one word per row (rows 1, 2, 3).
@@ -34,12 +36,12 @@ screenshot was taken (see Open questions).
 | 2 | Normal | the reset value (`movs r2,#2; bl SET_PANEL_TYPE`, about 20 callers); flags `0x10010` | verified |
 | 3 | Cracked | `PANEL_STEP` (`0x080097AC`): once something that stood on it has left (flags test `0x0F800000`) it becomes 1 with sound `0x95`; flags `0x10050` | verified |
 | 4 | Poison | `BN4_POISON_STEP` (`0x08013010`) is entered on `cmp r0,#4`; panel-changer kinds 8 and 13 make it; flags `0x10110` | verified |
-| 5 | Special terrain, unbreakable (probably Metal) | the only type with flag `0x20000` (word `0x30010`), which `BN4_PANEL_BREAK_FREE` (`0x08009BAC`) tests; panel-changer kind 5 makes it; no step of its own; the all-5 stages use it | flag verified, name tentative |
-| 6 | Grass | the burn code `0x08013058` turns a 6 into 2 when the hitter's element byte is 1; panel-changer kind 3; flags `0x10410` | element link verified, name tentative |
-| 7 | Special terrain with an elemental effect (Lava or Sea/Sand-like) | `0x08013370`: a Navi on a 7 hit by an element other than 2 gets a bit ORed into its `+0xD` from the 5-byte table `dat_080133B4`; panel-changer kind 2; flags `0x10810` | behaviour verified, name tentative |
-| 8 | Ice | `PANEL_STEP` (`0x080097E0`) turns it back into 2 after `0x3C0` = 960 frames (blinking in the last 60); panel-changer kind 1's routine spawns the frozen region (`BN4_REGION_SPAWN_FROZEN`); `0x08013088` turns an 8 into 2 for element 2; flags `0x11010` | timer verified, name tentative |
-| 9 | Holy | `0x080132E6`: a 9 under a Navi whose side's karma (`0x0800F5A6`) is at most `0x1F3` (499) becomes 2, the mirror of `BN4_HOLE_CLEANSE` (`0x08013318`, same call, karma above 499, on type 0xB); panel-changer kinds 6 (one panel) and 7 (whole side); flags `0x12010` | karma link verified, name tentative |
-| 0xA | Holding (sticky) | `BN4_CAN_MOVE` (`0x0800AD2A`): an occupant cannot leave it unless it floats; `PANEL_STEP` (`0x0800980E`) counts `+0x12` (`BN4_PANEL_TIMER`) down and then makes it 2; panel-changer kind 4; flags `0x10210` | behaviour verified; in-game name tentative (acts like the Sand panel) |
+| 5 | **Metal** (seen in game, layout 48) | the only type with flag `0x20000` (word `0x30010`), which `BN4_PANEL_BREAK_FREE` (`0x08009BAC`) tests; panel-changer kind 5 makes it; no step of its own; the all-5 stages use it | flag verified, name verified in game |
+| 6 | **Grass** (seen in game, layouts 32 and 64) | the burn code `0x08013058` turns a 6 into 2 when the hitter's element byte is 1; panel-changer kind 3; flags `0x10410` | element link verified, name tentative |
+| 7 | **Ice** (seen in game, layout 80 all ice; was guessed Lava/Sand-like here) | `0x08013370`: a Navi on a 7 hit by an element other than 2 gets a bit ORed into its `+0xD` from the 5-byte table `dat_080133B4`; panel-changer kind 2; flags `0x10810` | behaviour verified, name verified in game |
+| 8 | **Lava** (seen in game, layouts 112 and 145 row 1; was guessed Ice here, the 960-frame revert and the element-2 reset fit lava cooling) | `PANEL_STEP` (`0x080097E0`) turns it back into 2 after `0x3C0` = 960 frames (blinking in the last 60); panel-changer kind 1's routine spawns the frozen region (`BN4_REGION_SPAWN_FROZEN`); `0x08013088` turns an 8 into 2 for element 2; flags `0x11010` | timer verified, name tentative |
+| 9 | **Holy** (seen in game, layout 128) | `0x080132E6`: a 9 under a Navi whose side's karma (`0x0800F5A6`) is at most `0x1F3` (499) becomes 2, the mirror of `BN4_HOLE_CLEANSE` (`0x08013318`, same call, karma above 499, on type 0xB); panel-changer kinds 6 (one panel) and 7 (whole side); flags `0x12010` | karma link verified, name tentative |
+| 0xA | **Sand** (seen in game as orange quicksand, layout 64; holds the occupant) | `BN4_CAN_MOVE` (`0x0800AD2A`): an occupant cannot leave it unless it floats; `PANEL_STEP` (`0x0800980E`) counts `+0x12` (`BN4_PANEL_TIMER`) down and then makes it 2; panel-changer kind 4; flags `0x10210` | behaviour verified; in-game name tentative (acts like the Sand panel) |
 | 0xB | Hole (the DS "dark hole") | `BN4_DS_POWER` counts them by `BN4_PANEL_COUNT`; DS chips set it (`movs r2,#0xb`, e.g. `code_07` 59492, `code_08` 11059, 26310, 51210); panel-changer kinds 9, 10, 12; flags `0x10010`; pulsing palette | verified |
 | 0xC, 0xD | unused | the tile table `BN4_PANEL_TILES_REF` (`0x0800944C`) has 14 types but the flags table only 12; no layout uses them | verified |
 
@@ -59,11 +61,11 @@ Panel counts over all 148 layouts: 2 = 1006, 5 = 410, 6 = 409, 7 = 232, 3 = 147,
 | 32-47 | grass (6): 32 all 6, 33-42 patterned with 2, 43-47 grass + cracked |
 | 48-63, 79, 95, 111, 119-127 | type 5 (48, 62, 63, 79, 95, 111, 119-127 are all 5; 49-61 mix it with 2, 3 and 0) |
 | 64-78 | grass (6) with holding (A) panels |
-| 80-94 | type 7 (80 all 7; 81-89 mixed with 2; 90-94 with a gap, 0) |
-| 96-101 | poison (4) with normal; 102-105 grass + poison; 106-110 poison + type 7 |
+| 80-94 | ice (7) (80 all ice; 81-89 mixed with 2; 90-94 with a gap, 0) |
+| 96-101 | poison (4) with normal; 102-105 grass + poison; 106-110 poison + ice |
 | 112-118 | ice (8) with grass (112-114) or normal (115-118) |
 | 128-143 | holy (9): 128 all 9, the rest patterned with 2 |
-| 145 | row 1 all ice (8), row 2 normal, row 3 all type 7 (a special arena) |
+| 145 | row 1 all lava (8), row 2 normal, row 3 all ice (7) (a special arena; seen in game) |
 
 ## Layout ids used by story battles (verified, same in Red Sun and Blue Moon)
 

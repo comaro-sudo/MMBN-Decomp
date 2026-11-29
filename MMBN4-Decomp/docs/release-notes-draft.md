@@ -83,7 +83,7 @@ Full list: `docs/known-issues.md`.
 - Saves from the same version (Red Sun to Red Sun) load, and shop prices sync on load (checked: `docs/tests/existing-saves.md`). Back up the `.sav` first.
 - First release: there is no previous release to upgrade from.
 - Moving a save between Red Sun and Blue Moon is not supported.
-- A save made on the patched game and opened in the original ROM: untested. Don't rely on it.
+- A save made on the patched game also loads and saves in the original ROM (checked in Red Sun and Blue Moon after Tuner changes, a lobby rematch win and Soul-flag edits): the patch's NPCs and features are just absent there, and the lowered shop prices stay. Not tested with Duo or Grand Prix Power in your folder or pack, so don't take those back to the original. Keep a backup.
 
 ## Verification
 
