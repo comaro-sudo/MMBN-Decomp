@@ -32274,762 +32274,195 @@ _08045638:
     .word dat_08045610
     .global dat_0804563C
 dat_0804563C:   @ BN4_NAVICUST_PROGRAMS
-    .word 0x01000000
-    .word 0xFFFFFF00
-    .word dat_0804620C
-    .word dat_0804620C
-    .word 0x04000000
-    .word 0xFFFFFF00
-    .word dat_0804620C
-    .word dat_0804620C
-    .word 0x05000000
-    .word 0xFFFFFF00
-    .word dat_0804620C
-    .word dat_0804620C
-    .word 0x03000000
-    .word 0xFFFFFF00
-    .word dat_0804620C
-    .word dat_0804620C
-    .word 0x00010001
-    .word 0xFFFFFF01
-    .word dat_08046225
-    .word dat_0804623E
-    .word 0x00010001
-    .word 0xFFFFFF01
-    .word dat_08046225
-    .word dat_0804623E
-    .word 0x00010001
-    .word 0xFFFFFF01
-    .word dat_08046225
-    .word dat_0804623E
-    .word 0x04010001
-    .word 0xFFFFFF01
-    .word dat_08046225
-    .word dat_0804623E
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046257
-    .word dat_08046270
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046257
-    .word dat_08046270
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046257
-    .word dat_08046270
-    .word 0x05010000
-    .word 0xFFFFFF03
-    .word dat_08046257
-    .word dat_08046270
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046289
-    .word dat_080462A2
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046289
-    .word dat_080462A2
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_08046289
-    .word dat_080462A2
-    .word 0x03010000
-    .word 0xFFFFFF03
-    .word dat_08046289
-    .word dat_080462A2
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_080462BB
-    .word dat_080462D4
-    .word 0x02010000
-    .word 0xFFFFFF03
-    .word dat_080462BB
-    .word dat_080462D4
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_080462BB
-    .word dat_080462D4
-    .word 0x06010000
-    .word 0xFFFFFF03
-    .word dat_080462BB
-    .word dat_080462D4
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_080462ED
-    .word dat_08046306
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_080462ED
-    .word dat_08046306
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_080462ED
-    .word dat_08046306
-    .word 0x06010000
-    .word 0xFFFFFF03
-    .word dat_080462ED
-    .word dat_08046306
-    .word 0x04010000
-    .word 0xFFFFFF03
-    .word dat_0804631F
-    .word dat_08046338
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_0804631F
-    .word dat_08046338
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_0804631F
-    .word dat_08046338
-    .word 0x00010000
-    .word 0xFFFFFF03
-    .word dat_0804631F
-    .word dat_08046338
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_08046351
-    .word dat_0804636A
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_08046351
-    .word dat_0804636A
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_08046351
-    .word dat_0804636A
-    .word 0x01010000
-    .word 0xFFFFFF01
-    .word dat_08046351
-    .word dat_0804636A
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_08046383
-    .word dat_0804639C
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_08046383
-    .word dat_0804639C
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_08046383
-    .word dat_0804639C
-    .word 0x05010005
-    .word 0xFFFFFF01
-    .word dat_08046383
-    .word dat_0804639C
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463B5
-    .word dat_080463CE
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463B5
-    .word dat_080463CE
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463B5
-    .word dat_080463CE
-    .word 0x05010005
-    .word 0xFFFFFF01
-    .word dat_080463B5
-    .word dat_080463CE
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463E7
-    .word dat_08046400
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463E7
-    .word dat_08046400
-    .word 0x00010005
-    .word 0xFFFFFF01
-    .word dat_080463E7
-    .word dat_08046400
-    .word 0x04010005
-    .word 0xFFFFFF01
-    .word dat_080463E7
-    .word dat_08046400
-    .word 0x00010006
-    .word 0xFFFFFF04
-    .word dat_08046419
-    .word dat_08046432
-    .word 0x00010006
-    .word 0xFFFFFF04
-    .word dat_08046419
-    .word dat_08046432
-    .word 0x00010006
-    .word 0xFFFFFF04
-    .word dat_08046419
-    .word dat_08046432
-    .word 0x06010006
-    .word 0xFFFFFF04
-    .word dat_08046419
-    .word dat_08046432
-    .word 0x0501000D
-    .word 0xFFFFFF04
-    .word dat_0804644B
-    .word dat_08046464
-    .word 0x0001000D
-    .word 0xFFFFFF04
-    .word dat_0804644B
-    .word dat_08046464
-    .word 0x0001000D
-    .word 0xFFFFFF04
-    .word dat_0804644B
-    .word dat_08046464
-    .word 0x0001000D
-    .word 0xFFFFFF04
-    .word dat_0804644B
-    .word dat_08046464
-    .word 0x0101000E
-    .word 0xFFFFFF01
-    .word dat_0804647D
-    .word dat_08046464
-    .word 0x0001000E
-    .word 0xFFFFFF01
-    .word dat_0804647D
-    .word dat_08046464
-    .word 0x0001000E
-    .word 0xFFFFFF01
-    .word dat_0804647D
-    .word dat_08046464
-    .word 0x0001000E
-    .word 0xFFFFFF01
-    .word dat_0804647D
-    .word dat_08046464
-    .word 0x0001000A
-    .word 0xFFFFFF05
-    .word dat_080464AF
-    .word dat_080464C8
-    .word 0x0001000A
-    .word 0xFFFFFF05
-    .word dat_080464AF
-    .word dat_080464C8
-    .word 0x0301000A
-    .word 0xFFFFFF05
-    .word dat_080464AF
-    .word dat_080464C8
-    .word 0x0001000A
-    .word 0xFFFFFF05
-    .word dat_080464AF
-    .word dat_080464C8
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_080464E1
-    .word dat_080464FA
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_080464E1
-    .word dat_080464FA
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_080464E1
-    .word dat_080464FA
-    .word 0x0401000B
-    .word 0xFFFFFF05
-    .word dat_080464E1
-    .word dat_080464FA
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046513
-    .word dat_0804652C
-    .word 0x0501000B
-    .word 0xFFFFFF05
-    .word dat_08046513
-    .word dat_0804652C
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046513
-    .word dat_0804652C
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046513
-    .word dat_0804652C
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046545
-    .word dat_0804655E
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046545
-    .word dat_0804655E
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046545
-    .word dat_0804655E
-    .word 0x0301000B
-    .word 0xFFFFFF05
-    .word dat_08046545
-    .word dat_0804655E
-    .word 0x0601000B
-    .word 0xFFFFFF05
-    .word dat_08046577
-    .word dat_08046590
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046577
-    .word dat_08046590
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046577
-    .word dat_08046590
-    .word 0x0001000B
-    .word 0xFFFFFF05
-    .word dat_08046577
-    .word dat_08046590
-    .word 0x0001000C
-    .word 0xFFFFFF09
-    .word dat_080465A9
-    .word dat_080465C2
-    .word 0x0101000C
-    .word 0xFFFFFF09
-    .word dat_080465A9
-    .word dat_080465C2
-    .word 0x0001000C
-    .word 0xFFFFFF09
-    .word dat_080465A9
-    .word dat_080465C2
-    .word 0x0001000C
-    .word 0xFFFFFF09
-    .word dat_080465A9
-    .word dat_080465C2
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_080465DB
-    .word dat_080465F4
-    .word 0x02010000
-    .word 0xFFFFFF01
-    .word dat_080465DB
-    .word dat_080465F4
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_080465DB
-    .word dat_080465F4
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_080465DB
-    .word dat_080465F4
-    .word 0x04010000
-    .word 0xFFFFFF06
-    .word dat_0804660D
-    .word dat_08046626
-    .word 0x00010000
-    .word 0xFFFFFF06
-    .word dat_0804660D
-    .word dat_08046626
-    .word 0x00010000
-    .word 0xFFFFFF06
-    .word dat_0804660D
-    .word dat_08046626
-    .word 0x00010000
-    .word 0xFFFFFF06
-    .word dat_0804660D
-    .word dat_08046626
-    .word 0x05010000
-    .word 0xFFFFFF01
-    .word dat_0804663F
-    .word dat_08046658
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_0804663F
-    .word dat_08046658
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_0804663F
-    .word dat_08046658
-    .word 0x00010000
-    .word 0xFFFFFF01
-    .word dat_0804663F
-    .word dat_08046658
-    .word 0x01010012
-    .word 0xFFFFFF0A
-    .word dat_08046671
-    .word dat_0804668A
-    .word 0x00010012
-    .word 0xFFFFFF0A
-    .word dat_08046671
-    .word dat_0804668A
-    .word 0x00010012
-    .word 0xFFFFFF0A
-    .word dat_08046671
-    .word dat_0804668A
-    .word 0x00010012
-    .word 0xFFFFFF0A
-    .word dat_08046671
-    .word dat_0804668A
-    .word 0x01010000
-    .word 0xFFFFFF00
-    .word dat_080466A3
-    .word dat_080466BC
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466A3
-    .word dat_080466BC
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466A3
-    .word dat_080466BC
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466A3
-    .word dat_080466BC
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466D5
-    .word dat_080466EE
-    .word 0x01010000
-    .word 0xFFFFFF00
-    .word dat_080466D5
-    .word dat_080466EE
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466D5
-    .word dat_080466EE
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080466D5
-    .word dat_080466EE
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046707
-    .word dat_08046720
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046707
-    .word dat_08046720
-    .word 0x03010010
-    .word 0xFFFFFF07
-    .word dat_08046707
-    .word dat_08046720
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046707
-    .word dat_08046720
-    .word 0x05010010
-    .word 0xFFFFFF07
-    .word dat_08046739
-    .word dat_08046752
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046739
-    .word dat_08046752
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046739
-    .word dat_08046752
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_08046739
-    .word dat_08046752
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_0804676B
-    .word dat_08046784
-    .word 0x06010010
-    .word 0xFFFFFF07
-    .word dat_0804676B
-    .word dat_08046784
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_0804676B
-    .word dat_08046784
-    .word 0x00010010
-    .word 0xFFFFFF07
-    .word dat_0804676B
-    .word dat_08046784
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_0804679D
-    .word dat_080467B6
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_0804679D
-    .word dat_080467B6
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_0804679D
-    .word dat_080467B6
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_0804679D
-    .word dat_080467B6
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080467CF
-    .word dat_080467E8
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080467CF
-    .word dat_080467E8
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080467CF
-    .word dat_080467E8
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_080467CF
-    .word dat_080467E8
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046801
-    .word dat_0804681A
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046801
-    .word dat_0804681A
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046801
-    .word dat_0804681A
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046801
-    .word dat_0804681A
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046833
-    .word dat_0804684C
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046833
-    .word dat_0804684C
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046833
-    .word dat_0804684C
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046833
-    .word dat_0804684C
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x00010000
-    .word 0xFFFFFF00
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_08046865
-    .word dat_0804687E
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_08046897
-    .word dat_080468B0
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_08046897
-    .word dat_080468B0
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_08046897
-    .word dat_080468B0
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_08046897
-    .word dat_080468B0
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_080468C9
-    .word dat_080468E2
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_080468C9
-    .word dat_080468E2
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_080468C9
-    .word dat_080468E2
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_080468C9
-    .word dat_080468E2
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_080468FB
-    .word dat_08046914
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_080468FB
-    .word dat_08046914
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_080468FB
-    .word dat_08046914
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_080468FB
-    .word dat_08046914
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_0804692D
-    .word dat_08046946
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_0804692D
-    .word dat_08046946
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_0804692D
-    .word dat_08046946
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_0804692D
-    .word dat_08046946
-    .word 0x01010100
-    .word 0xFFFFFF06
-    .word dat_0804695F
-    .word dat_08046978
-    .word 0x02010100
-    .word 0xFFFFFF06
-    .word dat_0804695F
-    .word dat_08046978
-    .word 0x03010100
-    .word 0xFFFFFF06
-    .word dat_0804695F
-    .word dat_08046978
-    .word 0x00010100
-    .word 0xFFFFFF06
-    .word dat_0804695F
-    .word dat_08046978
-    .word 0x00010100
-    .word 0xFFFFFF08
-    .word dat_08046991
-    .word dat_080469AA
-    .word 0x00010100
-    .word 0xFFFFFF08
-    .word dat_08046991
-    .word dat_080469AA
-    .word 0x00010100
-    .word 0xFFFFFF08
-    .word dat_08046991
-    .word dat_080469AA
-    .word 0x00010100
-    .word 0xFFFFFF08
-    .word dat_08046991
-    .word dat_080469AA
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_080469C3
-    .word dat_080469DC
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_080469C3
-    .word dat_080469DC
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_080469C3
-    .word dat_080469DC
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_080469C3
-    .word dat_080469DC
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_080469F5
-    .word dat_08046A0E
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_080469F5
-    .word dat_08046A0E
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_080469F5
-    .word dat_08046A0E
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_080469F5
-    .word dat_08046A0E
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_08046A27
-    .word dat_08046A40
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_08046A27
-    .word dat_08046A40
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_08046A27
-    .word dat_08046A40
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_08046A27
-    .word dat_08046A40
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_08046A59
-    .word dat_08046A72
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_08046A59
-    .word dat_08046A72
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_08046A59
-    .word dat_08046A72
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_08046A59
-    .word dat_08046A72
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_08046A8B
-    .word dat_08046AA4
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_08046A8B
-    .word dat_08046AA4
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_08046A8B
-    .word dat_08046AA4
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_08046A8B
-    .word dat_08046AA4
-    .word 0x01010100
-    .word 0xFFFFFF02
-    .word dat_08046ABD
-    .word dat_08046AD6
-    .word 0x02010100
-    .word 0xFFFFFF02
-    .word dat_08046ABD
-    .word dat_08046AD6
-    .word 0x03010100
-    .word 0xFFFFFF02
-    .word dat_08046ABD
-    .word dat_08046AD6
-    .word 0x00010100
-    .word 0xFFFFFF02
-    .word dat_08046ABD
-    .word dat_08046AD6
-    .word 0x01000000
-    .word 0xFFFFFF00
-    .word dat_0804620C
-    .word dat_0804620C
+    ncp_program 0, 0, 0, 1, 0, dat_0804620C, dat_0804620C   @ 0: group 0
+    ncp_program 0, 0, 0, 4, 0, dat_0804620C, dat_0804620C   @ 1: group 0
+    ncp_program 0, 0, 0, 5, 0, dat_0804620C, dat_0804620C   @ 2: group 0
+    ncp_program 0, 0, 0, 3, 0, dat_0804620C, dat_0804620C   @ 3: group 0
+    ncp_program 1, 0, 1, 0, 1, dat_08046225, dat_0804623E   @ 4: group 1
+    ncp_program 1, 0, 1, 0, 1, dat_08046225, dat_0804623E   @ 5: group 1
+    ncp_program 1, 0, 1, 0, 1, dat_08046225, dat_0804623E   @ 6: group 1
+    ncp_program 1, 0, 1, 4, 1, dat_08046225, dat_0804623E   @ 7: group 1
+    ncp_program 0, 0, 1, 0, 3, dat_08046257, dat_08046270   @ 8: group 2
+    ncp_program 0, 0, 1, 0, 3, dat_08046257, dat_08046270   @ 9: group 2
+    ncp_program 0, 0, 1, 0, 3, dat_08046257, dat_08046270   @ 10: group 2
+    ncp_program 0, 0, 1, 5, 3, dat_08046257, dat_08046270   @ 11: group 2
+    ncp_program 0, 0, 1, 0, 3, dat_08046289, dat_080462A2   @ 12: group 3
+    ncp_program 0, 0, 1, 0, 3, dat_08046289, dat_080462A2   @ 13: group 3
+    ncp_program 0, 0, 1, 0, 3, dat_08046289, dat_080462A2   @ 14: group 3
+    ncp_program 0, 0, 1, 3, 3, dat_08046289, dat_080462A2   @ 15: group 3
+    ncp_program 0, 0, 1, 0, 3, dat_080462BB, dat_080462D4   @ 16: group 4
+    ncp_program 0, 0, 1, 2, 3, dat_080462BB, dat_080462D4   @ 17: group 4
+    ncp_program 0, 0, 1, 0, 3, dat_080462BB, dat_080462D4   @ 18: group 4
+    ncp_program 0, 0, 1, 6, 3, dat_080462BB, dat_080462D4   @ 19: group 4
+    ncp_program 0, 0, 1, 0, 3, dat_080462ED, dat_08046306   @ 20: group 5
+    ncp_program 0, 0, 1, 0, 3, dat_080462ED, dat_08046306   @ 21: group 5
+    ncp_program 0, 0, 1, 0, 3, dat_080462ED, dat_08046306   @ 22: group 5
+    ncp_program 0, 0, 1, 6, 3, dat_080462ED, dat_08046306   @ 23: group 5
+    ncp_program 0, 0, 1, 4, 3, dat_0804631F, dat_08046338   @ 24: group 6
+    ncp_program 0, 0, 1, 0, 3, dat_0804631F, dat_08046338   @ 25: group 6
+    ncp_program 0, 0, 1, 0, 3, dat_0804631F, dat_08046338   @ 26: group 6
+    ncp_program 0, 0, 1, 0, 3, dat_0804631F, dat_08046338   @ 27: group 6
+    ncp_program 0, 0, 1, 0, 1, dat_08046351, dat_0804636A   @ 28: group 7
+    ncp_program 0, 0, 1, 0, 1, dat_08046351, dat_0804636A   @ 29: group 7
+    ncp_program 0, 0, 1, 0, 1, dat_08046351, dat_0804636A   @ 30: group 7
+    ncp_program 0, 0, 1, 1, 1, dat_08046351, dat_0804636A   @ 31: group 7
+    ncp_program 5, 0, 1, 0, 1, dat_08046383, dat_0804639C   @ 32: group 8
+    ncp_program 5, 0, 1, 0, 1, dat_08046383, dat_0804639C   @ 33: group 8
+    ncp_program 5, 0, 1, 0, 1, dat_08046383, dat_0804639C   @ 34: group 8
+    ncp_program 5, 0, 1, 5, 1, dat_08046383, dat_0804639C   @ 35: group 8
+    ncp_program 5, 0, 1, 0, 1, dat_080463B5, dat_080463CE   @ 36: group 9
+    ncp_program 5, 0, 1, 0, 1, dat_080463B5, dat_080463CE   @ 37: group 9
+    ncp_program 5, 0, 1, 0, 1, dat_080463B5, dat_080463CE   @ 38: group 9
+    ncp_program 5, 0, 1, 5, 1, dat_080463B5, dat_080463CE   @ 39: group 9
+    ncp_program 5, 0, 1, 0, 1, dat_080463E7, dat_08046400   @ 40: group 10
+    ncp_program 5, 0, 1, 0, 1, dat_080463E7, dat_08046400   @ 41: group 10
+    ncp_program 5, 0, 1, 0, 1, dat_080463E7, dat_08046400   @ 42: group 10
+    ncp_program 5, 0, 1, 4, 1, dat_080463E7, dat_08046400   @ 43: group 10
+    ncp_program 6, 0, 1, 0, 4, dat_08046419, dat_08046432   @ 44: group 11
+    ncp_program 6, 0, 1, 0, 4, dat_08046419, dat_08046432   @ 45: group 11
+    ncp_program 6, 0, 1, 0, 4, dat_08046419, dat_08046432   @ 46: group 11
+    ncp_program 6, 0, 1, 6, 4, dat_08046419, dat_08046432   @ 47: group 11
+    ncp_program 13, 0, 1, 5, 4, dat_0804644B, dat_08046464   @ 48: group 12
+    ncp_program 13, 0, 1, 0, 4, dat_0804644B, dat_08046464   @ 49: group 12
+    ncp_program 13, 0, 1, 0, 4, dat_0804644B, dat_08046464   @ 50: group 12
+    ncp_program 13, 0, 1, 0, 4, dat_0804644B, dat_08046464   @ 51: group 12
+    ncp_program 14, 0, 1, 1, 1, dat_0804647D, dat_08046464   @ 52: group 13
+    ncp_program 14, 0, 1, 0, 1, dat_0804647D, dat_08046464   @ 53: group 13
+    ncp_program 14, 0, 1, 0, 1, dat_0804647D, dat_08046464   @ 54: group 13
+    ncp_program 14, 0, 1, 0, 1, dat_0804647D, dat_08046464   @ 55: group 13
+    ncp_program 10, 0, 1, 0, 5, dat_080464AF, dat_080464C8   @ 56: group 14
+    ncp_program 10, 0, 1, 0, 5, dat_080464AF, dat_080464C8   @ 57: group 14
+    ncp_program 10, 0, 1, 3, 5, dat_080464AF, dat_080464C8   @ 58: group 14
+    ncp_program 10, 0, 1, 0, 5, dat_080464AF, dat_080464C8   @ 59: group 14
+    ncp_program 11, 0, 1, 0, 5, dat_080464E1, dat_080464FA   @ 60: group 15
+    ncp_program 11, 0, 1, 0, 5, dat_080464E1, dat_080464FA   @ 61: group 15
+    ncp_program 11, 0, 1, 0, 5, dat_080464E1, dat_080464FA   @ 62: group 15
+    ncp_program 11, 0, 1, 4, 5, dat_080464E1, dat_080464FA   @ 63: group 15
+    ncp_program 11, 0, 1, 0, 5, dat_08046513, dat_0804652C   @ 64: group 16
+    ncp_program 11, 0, 1, 5, 5, dat_08046513, dat_0804652C   @ 65: group 16
+    ncp_program 11, 0, 1, 0, 5, dat_08046513, dat_0804652C   @ 66: group 16
+    ncp_program 11, 0, 1, 0, 5, dat_08046513, dat_0804652C   @ 67: group 16
+    ncp_program 11, 0, 1, 0, 5, dat_08046545, dat_0804655E   @ 68: group 17
+    ncp_program 11, 0, 1, 0, 5, dat_08046545, dat_0804655E   @ 69: group 17
+    ncp_program 11, 0, 1, 0, 5, dat_08046545, dat_0804655E   @ 70: group 17
+    ncp_program 11, 0, 1, 3, 5, dat_08046545, dat_0804655E   @ 71: group 17
+    ncp_program 11, 0, 1, 6, 5, dat_08046577, dat_08046590   @ 72: group 18
+    ncp_program 11, 0, 1, 0, 5, dat_08046577, dat_08046590   @ 73: group 18
+    ncp_program 11, 0, 1, 0, 5, dat_08046577, dat_08046590   @ 74: group 18
+    ncp_program 11, 0, 1, 0, 5, dat_08046577, dat_08046590   @ 75: group 18
+    ncp_program 12, 0, 1, 0, 9, dat_080465A9, dat_080465C2   @ 76: group 19
+    ncp_program 12, 0, 1, 1, 9, dat_080465A9, dat_080465C2   @ 77: group 19
+    ncp_program 12, 0, 1, 0, 9, dat_080465A9, dat_080465C2   @ 78: group 19
+    ncp_program 12, 0, 1, 0, 9, dat_080465A9, dat_080465C2   @ 79: group 19
+    ncp_program 0, 0, 1, 0, 1, dat_080465DB, dat_080465F4   @ 80: group 20
+    ncp_program 0, 0, 1, 2, 1, dat_080465DB, dat_080465F4   @ 81: group 20
+    ncp_program 0, 0, 1, 0, 1, dat_080465DB, dat_080465F4   @ 82: group 20
+    ncp_program 0, 0, 1, 0, 1, dat_080465DB, dat_080465F4   @ 83: group 20
+    ncp_program 0, 0, 1, 4, 6, dat_0804660D, dat_08046626   @ 84: group 21
+    ncp_program 0, 0, 1, 0, 6, dat_0804660D, dat_08046626   @ 85: group 21
+    ncp_program 0, 0, 1, 0, 6, dat_0804660D, dat_08046626   @ 86: group 21
+    ncp_program 0, 0, 1, 0, 6, dat_0804660D, dat_08046626   @ 87: group 21
+    ncp_program 0, 0, 1, 5, 1, dat_0804663F, dat_08046658   @ 88: group 22
+    ncp_program 0, 0, 1, 0, 1, dat_0804663F, dat_08046658   @ 89: group 22
+    ncp_program 0, 0, 1, 0, 1, dat_0804663F, dat_08046658   @ 90: group 22
+    ncp_program 0, 0, 1, 0, 1, dat_0804663F, dat_08046658   @ 91: group 22
+    ncp_program 18, 0, 1, 1, 10, dat_08046671, dat_0804668A   @ 92: group 23
+    ncp_program 18, 0, 1, 0, 10, dat_08046671, dat_0804668A   @ 93: group 23
+    ncp_program 18, 0, 1, 0, 10, dat_08046671, dat_0804668A   @ 94: group 23
+    ncp_program 18, 0, 1, 0, 10, dat_08046671, dat_0804668A   @ 95: group 23
+    ncp_program 0, 0, 1, 1, 0, dat_080466A3, dat_080466BC   @ 96: group 24
+    ncp_program 0, 0, 1, 0, 0, dat_080466A3, dat_080466BC   @ 97: group 24
+    ncp_program 0, 0, 1, 0, 0, dat_080466A3, dat_080466BC   @ 98: group 24
+    ncp_program 0, 0, 1, 0, 0, dat_080466A3, dat_080466BC   @ 99: group 24
+    ncp_program 0, 0, 1, 0, 0, dat_080466D5, dat_080466EE   @ 100: group 25
+    ncp_program 0, 0, 1, 1, 0, dat_080466D5, dat_080466EE   @ 101: group 25
+    ncp_program 0, 0, 1, 0, 0, dat_080466D5, dat_080466EE   @ 102: group 25
+    ncp_program 0, 0, 1, 0, 0, dat_080466D5, dat_080466EE   @ 103: group 25
+    ncp_program 16, 0, 1, 0, 7, dat_08046707, dat_08046720   @ 104: group 26
+    ncp_program 16, 0, 1, 0, 7, dat_08046707, dat_08046720   @ 105: group 26
+    ncp_program 16, 0, 1, 3, 7, dat_08046707, dat_08046720   @ 106: group 26
+    ncp_program 16, 0, 1, 0, 7, dat_08046707, dat_08046720   @ 107: group 26
+    ncp_program 16, 0, 1, 5, 7, dat_08046739, dat_08046752   @ 108: group 27
+    ncp_program 16, 0, 1, 0, 7, dat_08046739, dat_08046752   @ 109: group 27
+    ncp_program 16, 0, 1, 0, 7, dat_08046739, dat_08046752   @ 110: group 27
+    ncp_program 16, 0, 1, 0, 7, dat_08046739, dat_08046752   @ 111: group 27
+    ncp_program 16, 0, 1, 0, 7, dat_0804676B, dat_08046784   @ 112: group 28
+    ncp_program 16, 0, 1, 6, 7, dat_0804676B, dat_08046784   @ 113: group 28
+    ncp_program 16, 0, 1, 0, 7, dat_0804676B, dat_08046784   @ 114: group 28
+    ncp_program 16, 0, 1, 0, 7, dat_0804676B, dat_08046784   @ 115: group 28
+    ncp_program 0, 0, 1, 0, 0, dat_0804679D, dat_080467B6   @ 116: group 29
+    ncp_program 0, 0, 1, 0, 0, dat_0804679D, dat_080467B6   @ 117: group 29
+    ncp_program 0, 0, 1, 0, 0, dat_0804679D, dat_080467B6   @ 118: group 29
+    ncp_program 0, 0, 1, 0, 0, dat_0804679D, dat_080467B6   @ 119: group 29
+    ncp_program 0, 0, 1, 0, 0, dat_080467CF, dat_080467E8   @ 120: group 30
+    ncp_program 0, 0, 1, 0, 0, dat_080467CF, dat_080467E8   @ 121: group 30
+    ncp_program 0, 0, 1, 0, 0, dat_080467CF, dat_080467E8   @ 122: group 30
+    ncp_program 0, 0, 1, 0, 0, dat_080467CF, dat_080467E8   @ 123: group 30
+    ncp_program 0, 0, 1, 0, 0, dat_08046801, dat_0804681A   @ 124: group 31
+    ncp_program 0, 0, 1, 0, 0, dat_08046801, dat_0804681A   @ 125: group 31
+    ncp_program 0, 0, 1, 0, 0, dat_08046801, dat_0804681A   @ 126: group 31
+    ncp_program 0, 0, 1, 0, 0, dat_08046801, dat_0804681A   @ 127: group 31
+    ncp_program 0, 0, 1, 0, 0, dat_08046833, dat_0804684C   @ 128: group 32
+    ncp_program 0, 0, 1, 0, 0, dat_08046833, dat_0804684C   @ 129: group 32
+    ncp_program 0, 0, 1, 0, 0, dat_08046833, dat_0804684C   @ 130: group 32
+    ncp_program 0, 0, 1, 0, 0, dat_08046833, dat_0804684C   @ 131: group 32
+    ncp_program 0, 0, 1, 0, 0, dat_08046865, dat_0804687E   @ 132: group 33
+    ncp_program 0, 0, 1, 0, 0, dat_08046865, dat_0804687E   @ 133: group 33
+    ncp_program 0, 0, 1, 0, 0, dat_08046865, dat_0804687E   @ 134: group 33
+    ncp_program 0, 0, 1, 0, 0, dat_08046865, dat_0804687E   @ 135: group 33
+    ncp_program 0, 1, 1, 1, 6, dat_08046865, dat_0804687E   @ 136: group 34
+    ncp_program 0, 1, 1, 2, 6, dat_08046865, dat_0804687E   @ 137: group 34
+    ncp_program 0, 1, 1, 3, 6, dat_08046865, dat_0804687E   @ 138: group 34
+    ncp_program 0, 1, 1, 0, 6, dat_08046865, dat_0804687E   @ 139: group 34
+    ncp_program 0, 1, 1, 1, 6, dat_08046897, dat_080468B0   @ 140: group 35
+    ncp_program 0, 1, 1, 2, 6, dat_08046897, dat_080468B0   @ 141: group 35
+    ncp_program 0, 1, 1, 3, 6, dat_08046897, dat_080468B0   @ 142: group 35
+    ncp_program 0, 1, 1, 0, 6, dat_08046897, dat_080468B0   @ 143: group 35
+    ncp_program 0, 1, 1, 1, 6, dat_080468C9, dat_080468E2   @ 144: group 36
+    ncp_program 0, 1, 1, 2, 6, dat_080468C9, dat_080468E2   @ 145: group 36
+    ncp_program 0, 1, 1, 3, 6, dat_080468C9, dat_080468E2   @ 146: group 36
+    ncp_program 0, 1, 1, 0, 6, dat_080468C9, dat_080468E2   @ 147: group 36
+    ncp_program 0, 1, 1, 1, 6, dat_080468FB, dat_08046914   @ 148: group 37
+    ncp_program 0, 1, 1, 2, 6, dat_080468FB, dat_08046914   @ 149: group 37
+    ncp_program 0, 1, 1, 3, 6, dat_080468FB, dat_08046914   @ 150: group 37
+    ncp_program 0, 1, 1, 0, 6, dat_080468FB, dat_08046914   @ 151: group 37
+    ncp_program 0, 1, 1, 1, 6, dat_0804692D, dat_08046946   @ 152: group 38
+    ncp_program 0, 1, 1, 2, 6, dat_0804692D, dat_08046946   @ 153: group 38
+    ncp_program 0, 1, 1, 3, 6, dat_0804692D, dat_08046946   @ 154: group 38
+    ncp_program 0, 1, 1, 0, 6, dat_0804692D, dat_08046946   @ 155: group 38
+    ncp_program 0, 1, 1, 1, 6, dat_0804695F, dat_08046978   @ 156: group 39
+    ncp_program 0, 1, 1, 2, 6, dat_0804695F, dat_08046978   @ 157: group 39
+    ncp_program 0, 1, 1, 3, 6, dat_0804695F, dat_08046978   @ 158: group 39
+    ncp_program 0, 1, 1, 0, 6, dat_0804695F, dat_08046978   @ 159: group 39
+    ncp_program 0, 1, 1, 0, 8, dat_08046991, dat_080469AA   @ 160: group 40
+    ncp_program 0, 1, 1, 0, 8, dat_08046991, dat_080469AA   @ 161: group 40
+    ncp_program 0, 1, 1, 0, 8, dat_08046991, dat_080469AA   @ 162: group 40
+    ncp_program 0, 1, 1, 0, 8, dat_08046991, dat_080469AA   @ 163: group 40
+    ncp_program 0, 1, 1, 1, 2, dat_080469C3, dat_080469DC   @ 164: group 41
+    ncp_program 0, 1, 1, 2, 2, dat_080469C3, dat_080469DC   @ 165: group 41
+    ncp_program 0, 1, 1, 3, 2, dat_080469C3, dat_080469DC   @ 166: group 41
+    ncp_program 0, 1, 1, 0, 2, dat_080469C3, dat_080469DC   @ 167: group 41
+    ncp_program 0, 1, 1, 1, 2, dat_080469F5, dat_08046A0E   @ 168: group 42
+    ncp_program 0, 1, 1, 2, 2, dat_080469F5, dat_08046A0E   @ 169: group 42
+    ncp_program 0, 1, 1, 3, 2, dat_080469F5, dat_08046A0E   @ 170: group 42
+    ncp_program 0, 1, 1, 0, 2, dat_080469F5, dat_08046A0E   @ 171: group 42
+    ncp_program 0, 1, 1, 1, 2, dat_08046A27, dat_08046A40   @ 172: group 43
+    ncp_program 0, 1, 1, 2, 2, dat_08046A27, dat_08046A40   @ 173: group 43
+    ncp_program 0, 1, 1, 3, 2, dat_08046A27, dat_08046A40   @ 174: group 43
+    ncp_program 0, 1, 1, 0, 2, dat_08046A27, dat_08046A40   @ 175: group 43
+    ncp_program 0, 1, 1, 1, 2, dat_08046A59, dat_08046A72   @ 176: group 44
+    ncp_program 0, 1, 1, 2, 2, dat_08046A59, dat_08046A72   @ 177: group 44
+    ncp_program 0, 1, 1, 3, 2, dat_08046A59, dat_08046A72   @ 178: group 44
+    ncp_program 0, 1, 1, 0, 2, dat_08046A59, dat_08046A72   @ 179: group 44
+    ncp_program 0, 1, 1, 1, 2, dat_08046A8B, dat_08046AA4   @ 180: group 45
+    ncp_program 0, 1, 1, 2, 2, dat_08046A8B, dat_08046AA4   @ 181: group 45
+    ncp_program 0, 1, 1, 3, 2, dat_08046A8B, dat_08046AA4   @ 182: group 45
+    ncp_program 0, 1, 1, 0, 2, dat_08046A8B, dat_08046AA4   @ 183: group 45
+    ncp_program 0, 1, 1, 1, 2, dat_08046ABD, dat_08046AD6   @ 184: group 46
+    ncp_program 0, 1, 1, 2, 2, dat_08046ABD, dat_08046AD6   @ 185: group 46
+    ncp_program 0, 1, 1, 3, 2, dat_08046ABD, dat_08046AD6   @ 186: group 46
+    ncp_program 0, 1, 1, 0, 2, dat_08046ABD, dat_08046AD6   @ 187: group 46
+    ncp_program 0, 0, 0, 1, 0, dat_0804620C, dat_0804620C   @ 188: group 47
     .global dat_0804620C
 dat_0804620C:
     ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 0

@@ -46,6 +46,10 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - Tool: `tools/emit_prop_sprites.py` (in `regen.sh`).
 - **Full `regen.sh` run with every new emitter** reproduces the committed tree; both compares OK (`1dc3586`).
 - **Batch-5 research merged** (`docs/re/`): chip keys, the Chip Trader pools (`BN4_CHIP_CODE_LISTS`), NaviCust program records, panel types, map event points. These are inputs for the next tables and names.
+- **`BN4_NAVICUST_PROGRAMS` as `ncp_program` records** (189; fields from `docs/re/navicust-programs.md`; verified both compares, 2026-11-29). Tool: `tools/emit_ncp_programs.py`.
+  - **Exception to the incrom-only rule:** `disasm.py` emits this table as 756 plain `.word` lines.
+  - The tool finds them by label, checks every word against both ROMs, and rewrites them. A second run is a no-op.
+- `names.txt`: the Chip Trader routines (`docs/re/chip-code-lists.md`).
 
 ## Key Decisions & Constraints
 
@@ -67,5 +71,5 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
    - `code_05` `0x0808C71A` (1,374 B);
    - `code_01` `dat_08018F10` (448 B after `BN4_DS_POWERS`).
 2. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
-3. Decode `BN4_NAVICUST_PROGRAMS` with an `ncp_program` macro using `docs/re/navicust-programs.md`'s fields (excl_group, is_plus, flag2, colour, effect_class, shape, shape_alt).
+3. `code_05` `0x0808C71A` (1,374 B): cutscene bytecode with no seed label. It needs a seed for `emit_cutscene_scripts.py`, not a table emitter.
 4. ~~`BN4_CHIP_CODE_LISTS`~~: the Chip Trader's prize pools (`docs/re/chip-code-lists.md`); add the remaining proposed names from that doc to `names.txt`.

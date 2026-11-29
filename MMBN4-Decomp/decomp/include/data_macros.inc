@@ -98,3 +98,13 @@
     .byte \pal, \pal_alt
     .hword \flag
 .endm
+
+@ NaviCust program record (BN4_NAVICUST_PROGRAMS, 16 B; docs/re/navicust-programs.md, tools/emit_ncp_programs.py).
+@ Groups of 4 records = one program in up to 4 colours. excl_group: programs sharing a non-zero value bug
+@ when placed together; is_plus: plus part; colour: 1 White, 2 Pink, 3 Yellow, 4 Red, 5 Blue, 6 Green
+@ (0 = this variant doesn't exist; Red/Blue order tentative); effect: effect class 0-10.
+.macro ncp_program excl_group, is_plus, flag2, colour, effect, shape, shape_alt
+    .byte \excl_group, \is_plus, \flag2, \colour
+    .byte \effect, 0xFF, 0xFF, 0xFF
+    .word \shape, \shape_alt
+.endm
