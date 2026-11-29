@@ -46,3 +46,13 @@ Needs: play the real-world map that carries script `0x0807760B` (progress `0x56`
 ## Proposed names
 
 `BN4_MAP_EVENT_POINTS` -> `BN4_NET_CLUSTER_POINTS`; `MapEventPoints_Init` -> `NetClusters_Spawn`; `MapEventPoints_CountGroup` -> `NetClusters_CountLeft`; `sub_080A4CCC` -> `NetClusterEvent_Reset`; `sub_080A4CEE` -> `NetClusterEvent_Run`; `dat_080A45AC` -> `BN4_NET_CLUSTER_PARAMS`; `dat_080A4D10` -> `BN4_NET_CLUSTER_STATES`; `dat_080A5064` -> `BN4_NET_CLUSTER_HP_COST`.
+
+## Main-session note (2026-11-29, tentative)
+
+The clues fit a "put out the fires in the net with the Water Gun" event:
+- the gate item `0x69` decodes like "WaterGun";
+- each point costs HP (`{1, 3, 6}` by tier);
+- it has a timing gauge;
+- the spots come in clusters, one cluster per story step, on ACDC and Park Areas.
+
+To confirm, play the story step at progress `0x56`/`0x57` or read the cutscene text. The symbols keep their neutral names until then.
