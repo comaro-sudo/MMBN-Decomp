@@ -63,3 +63,5 @@ To confirm, play the story step at progress `0x56`/`0x57` or read the cutscene t
 - The points are fires, and each cluster is one fire site.
 - Still not seen on screen.
 - Proposed names (for `names.txt` once the regeneration is merged): `BN4_FIRE_EVENT_POINTS`, `FireEvent_SpawnFires`, `FireEvent_CountLeft`, `FireEvent_Reset`, `FireEvent_Run`, `cs_FireEvent`.
+
+**Correction (2026-11-29, `docs/re/code06-tables.md`):** the fire-event parameter table `dat_080A45AC` is 17 records × `0x20` = `0x220` bytes, starting at `0x080A45AC`. The `0x216`-byte `incrom` at `0x080A45B6` is the same table minus its first 10 bytes, which the cutscene decoder mis-read as a `csc_ptr2`.

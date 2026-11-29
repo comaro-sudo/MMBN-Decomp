@@ -94,3 +94,5 @@ Observations (T unless noted):
 2. What battle vars `0xD, 0xE, 0xF, 0x1B, 0x15, 0x8, 0x18, 0xA, 0x19` are (the handlers write `sub_0800D78A(var, value)`; values 0xFF/0xA/6/3/1/4/0xFF/0x1F/1).
 3. Who reads `+2` and `+12`, if anyone (maybe only the Wii U / debug code).
 4. Placed-program bytes 1-7 (rotation, x, y, compressed?) were not decoded here.
+
+**Update 2026-11-29 (`docs/tests/navicust-colours.md`):** colour order confirmed in-game: 4 = Red, 5 = Blue. About 25 programs were checked on the Navi Customizer list, and all match `+3`. The colour names are now verified. Correction: the NaviCust inventory counts are at save block `+0x14B8 + item id`, not `+0x54`.
