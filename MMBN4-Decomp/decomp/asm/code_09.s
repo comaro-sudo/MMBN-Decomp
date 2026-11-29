@@ -12112,7 +12112,7 @@ _080F5760:
 _080F5764:
     .word dat_080189E8   @ BN4_ENCOUNTER_RATES
 _080F5768:
-    .word dat_08018960
+    .word dat_08018960   @ BN4_ENCOUNTER_CHANCE
 
     .global sub_080F576C
     .thumb_func

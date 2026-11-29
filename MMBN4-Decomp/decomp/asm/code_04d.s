@@ -8499,7 +8499,7 @@ dat_0806E770:   @ BN4_HP_LINK_LISTS
     .4byte dat_0806E910
     .4byte dat_0806E940
     .global dat_0806E790
-dat_0806E790:   @ BN4_HP_LINKS, homepage (88,00)
+dat_0806E790:   @ homepage (88,00)
     hp_link 0x90, 0x00, 0x08, 7, (156 << 16), (276 << 16), (0 << 16)
     hp_link 0x00, 0x00, 0x10, 4, (0 << 16), (0 << 16), (0 << 16)
     hp_link 0x88, 0x01, 0x08, 3, (52 << 16), (-180 << 16), (0 << 16)

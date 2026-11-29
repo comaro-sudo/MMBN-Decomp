@@ -24599,9 +24599,9 @@ _0800C232:
     ldrb r0, [r0, r4]
     pop {r4, pc}
 _0800C238:
-    .word dat_0800C240
+    .word dat_0800C240   @ BN4_NAVI_WAIT
 _0800C23C:
-    .word dat_0800C3ED
+    .word dat_0800C3ED   @ BN4_NAVI_WAIT_FLAT
     .global dat_0800C240
 dat_0800C240:   @ BN4_NAVI_WAIT
     .byte  4,  4,  4,  4,  4,  4,  4,  4,  4,  4,  4   @ table 0, Navi 0

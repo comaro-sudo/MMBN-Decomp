@@ -11402,7 +11402,7 @@ dat_08026634:   @ BN4_MAP_ENTERS
     .word sub_080266E4
     .word sub_080266E4
     .word sub_080266E4
-    .word sub_0806FA4C
+    .word sub_0806FA4C   @ HomepageMap_Init
     .word sub_080266E4
     .word sub_080266E4
     .word sub_080266E4

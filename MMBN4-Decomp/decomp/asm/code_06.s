@@ -21382,7 +21382,7 @@ dat_080A4D10:
     .word sub_080A5068
     .word sub_080A50A0
 _080A4D48:
-    .word dat_080A45AC
+    .word dat_080A45AC   @ BN4_FIRE_EVENT_PARAMS
 _080A4D4C:
     .word 0x0200AA10
 
