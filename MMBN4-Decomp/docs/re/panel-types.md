@@ -13,9 +13,10 @@ screenshot was taken (see Open questions).
 - `BattleLoadFieldLayout` (`0x080091BC`, r0 = layout id) takes the three words at `table + 12*id` and, for each
   row, peels the word **from the low nibble up**: the nibble is stored as byte +0 (the panel type) of the next
   panel record, stepping `0x20` per column, starting at `0x0203AD90` (= `BN4_FIELD_PANELS 0x0203AC70 + (1*8+1)<<5`,
-  row 1 column 1), then `+0x40` to skip to the next row. So the nibbles are **columns 1 to 6 from the right-most
-  hex digit to the left-most**: in `field_layout 0x232322` the right-most `2` is column 1 (the player's side is
-  columns 1-3, the enemy's 4-6). Only rows 1-3 and columns 1-6 are written; the border stays type 0.
+  row 1 column 1), then `+0x40` to skip to the next row. So the stored word's nibbles are **columns 1 to 6 from
+  the low nibble up**. The `field_layout` macro already writes each row in column order (it reverses the nibbles,
+  `include/data_macros.inc`), so in the source the **left-most** digit is column 1: `field_layout 0x232322` reads
+  2, 3, 2, 3, 2, 2 from column 1 to 6 (the player's side is columns 1-3, the enemy's 4-6; main-session correction). Only rows 1-3 and columns 1-6 are written; the border stays type 0.
 - Per-type flags: `0x0800A368` builds a panel's flag word at `panel+4` as
   `type | BN4_PANEL_FLAGS_OF[type] | side<<5 | 0x80 (if +0x14) | occupants`. `BN4_PANEL_FLAGS_OF` is
   `0x0800A3A8`, 12 words for types 0-0xB.
