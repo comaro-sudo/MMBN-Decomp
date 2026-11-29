@@ -1553,3 +1553,4 @@
 08049B08 08049B10 rom    CLAUDE       BN4_SHOP_ROW_MAPS                5 shop item-row BG maps (18 x 2 tiles, palette 7/9), copied to 0x0202DE00 by sub_0804AD04; docs/re/misc-tables.md
 08018F10 08018F10 rom    CLAUDE       BN4_BATTLE_FOLDER_TEMPLATE_A     0xE0 battle-folder struct template (33 chip ids, count, 8 records, magic), unreferenced; docs/re/ds-tail.md
 08018FF0 08018FF0 rom    CLAUDE       BN4_BATTLE_FOLDER_TEMPLATE_B     the second template (33 x chip 0x0133), unreferenced
+080AFDC8 080AFDD4 rom    CLAUDE       BN4_FOLLOWER_PATHS               27 pointers to lists of 14-byte follower-sprite steps (read by sub_080B0350, called from sub_0809F2FC); docs/re/code06-tables.md

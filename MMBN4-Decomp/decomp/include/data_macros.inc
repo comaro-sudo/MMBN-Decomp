@@ -159,3 +159,9 @@
     shop_row_half \pal, \base, 0
     shop_row_half \pal, \base, 1
 .endm
+
+@ Follower-sprite path step (BN4_FOLLOWER_PATHS, 7 s16; tools/emit_follower_paths.py,
+@ docs/re/code06-tables.md block 1): dx0, dy0, dx4, dy6, turn, ox, oy (field names tentative).
+.macro follower_step dx0, dy0, dx4, dy6, turn, ox, oy
+    .hword \dx0, \dy0, \dx4, \dy6, \turn, \ox, \oy
+.endm

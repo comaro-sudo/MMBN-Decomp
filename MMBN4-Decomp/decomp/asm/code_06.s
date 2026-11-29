@@ -36141,7 +36141,7 @@ _080AFDC0:
 _080AFDC4:
     .word 0x0200AAB0
     .global dat_080AFDC8
-dat_080AFDC8:
+dat_080AFDC8:   @ BN4_FOLLOWER_PATHS
     @ ptr table 0x080AFDC8..0x080AFE34 (27 entries)
     .4byte dat_080AFE34
     .4byte dat_080AFE50
@@ -36170,7 +36170,111 @@ dat_080AFDC8:
     .4byte dat_080B017C
     .4byte dat_080B018A
     .4byte dat_080B01C2
-    incrom 0xAFE34, 0x33A
+    .global dat_080AFE34
+dat_080AFE34:   @ path 0
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step -3, -3, -4, -3, 1, -12, 0
+    .global dat_080AFE50
+dat_080AFE50:   @ path 1
+    follower_step 0, 0, 0, 0, 1, -12, 0
+    .global dat_080AFE5E
+dat_080AFE5E:   @ path 2
+    follower_step 0, 0, 0, 0, 1, -12, 0
+    .global dat_080AFE6C
+dat_080AFE6C:   @ path 3
+    follower_step 0, 0, 0, 0, 1, -12, 0
+    follower_step 2, -3, 3, -1, 1, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    .global dat_080AFEA4
+dat_080AFEA4:   @ path 4
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    .global dat_080AFEB2
+dat_080AFEB2:   @ path 5
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step -3, -3, -4, -3, 1, -12, 0
+    follower_step 3, 3, 4, 3, -1, 0, 12
+    .global dat_080AFEDC
+dat_080AFEDC:   @ path 6
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    .global dat_080AFEEA
+dat_080AFEEA:   @ path 7
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step 2, -3, 3, -3, -1, 12, 0
+    follower_step -2, -4, -3, -3, -1, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    .global dat_080AFF30
+dat_080AFF30:   @ path 8
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    .global dat_080AFF5A
+dat_080AFF5A:   @ path 9
+    follower_step 0, 0, 0, 0, 1, 0, -12
+    follower_step 2, 4, 3, 4, 1, 12, 0
+    follower_step -2, 4, -3, 4, 1, 0, 12
+    .global dat_080AFF84
+dat_080AFF84:   @ path 10
+    follower_step 0, 0, 0, 0, 1, 0, -12
+    follower_step 2, 4, 3, 4, 1, 12, 0
+    follower_step -2, 4, -3, 4, 1, 0, 12
+    .global dat_080AFFAE
+dat_080AFFAE:   @ path 11
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step -2, -2, -3, -2, 1, -12, 0
+    .global dat_080AFFCA
+dat_080AFFCA:   @ path 12
+    follower_step 0, 0, 0, 0, 1, -12, 0
+    follower_step 3, 3, 3, 2, -1, 0, 12
+    follower_step -2, -3, -3, -3, 1, -12, 0
+    .global dat_080AFFF4
+dat_080AFFF4:   @ path 13
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step -2, -3, -3, -3, 1, -12, 0
+    .global dat_080B0010
+dat_080B0010:   @ path 14
+    follower_step 0, 0, 0, 0, 0, -12, 0
+    follower_step 3, -3, 3, -3, 1, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    .global dat_080B0048
+dat_080B0048:   @ path 15
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step -3, -3, -4, -3, 1, -12, 0
+    follower_step 3, 3, 3, 2, -1, 0, 12
+    .global dat_080B0072
+dat_080B0072:   @ path 16
+    follower_step 0, 0, 0, 0, 1, -12, 0
+    follower_step 3, 3, 3, 2, -1, 0, 12
+    .global dat_080B008E
+dat_080B008E:   @ path 17
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    .global dat_080B009C
+dat_080B009C:   @ path 18
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    .global dat_080B00AA
+dat_080B00AA:   @ path 19
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step 2, -3, 3, -3, -1, 12, 0
+    follower_step -2, -4, -3, -3, -1, 0, -12
+    follower_step 2, 2, 3, 4, 1, 12, 0
+    follower_step 0, 0, 0, 0, 0, 0, 12
+    .global dat_080B00F0
+dat_080B00F0:   @ path 20
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step 2, 2, 3, 4, 1, 12, 0
+    follower_step 0, 0, 0, 0, 0, 0, 12
+    .global dat_080B011A
+dat_080B011A:   @ path 21
+    follower_step 0, 0, 0, 0, 0, 0, 12
+    follower_step -2, -2, -3, -2, 1, -12, 0
+    follower_step 3, -3, 3, -3, 1, 0, -12
+    follower_step 2, 4, 3, 4, 1, 12, 0
+    follower_step 0, 0, 0, 0, 0, 0, 12
+    .global dat_080B0160
+dat_080B0160:   @ path 22
+    follower_step 0, 0, 0, 0, 0, 0, 12
     @ cutscene script 0x080B016E..0x080B0172
     csc_b2 0x02, 0x00, 0x04
     csc_end
