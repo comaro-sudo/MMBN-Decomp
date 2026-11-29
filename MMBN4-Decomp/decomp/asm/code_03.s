@@ -10061,7 +10061,7 @@ sub_0803AABC:
     ble _0803AB34
     ldr r0, _0803AB48
     movs r1, #6
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     mov r1, r8
     adds r1, r1, r0
     mov r8, r1
@@ -14213,7 +14213,7 @@ _0803CBA8:
     beq _0803CBD4
     ldrh r1, [r5, #0x32]
     movs r2, #1
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
 _0803CBD4:
     ldrh r0, [r5, #0x34]
     tst r0, r0
@@ -15639,7 +15639,7 @@ _0803D6B0:
     ldrh r0, [r7]
     ldrb r1, [r7, #2]
     movs r2, #1
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
     adds r7, #4
     adds r4, #1
     cmp r4, r6
@@ -40338,7 +40338,7 @@ _0804AD2C:
     adds r6, r0, #0
     adds r0, r1, #0
     adds r1, r2, #0
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     tst r0, r0
     bne _0804AD7A
     adds r0, r6, #0
@@ -43630,7 +43630,7 @@ _0804C67C:
 
     .global sub_0804C680
     .thumb_func
-sub_0804C680:
+sub_0804C680:   @ ChipTraderTakeOffered
     push {lr}
     ldr r7, _0804C6A4
     ldrh r6, [r5, #0x12]
@@ -43639,7 +43639,7 @@ _0804C688:
     ldrh r0, [r7]
     ldrb r1, [r7, #2]
     movs r2, #1
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
     movs r0, #0x10
     ldrh r1, [r7]
     bl sub_0804BBFC
@@ -45468,7 +45468,7 @@ dat_0804D796:
 
     .global sub_0804DAF0
     .thumb_func
-sub_0804DAF0:
+sub_0804DAF0:   @ ChipTraderRollPrize
     push {r4, r5, r6, r7, lr}
     ldr r5, _0804DB60
     bl sub_0804DDE0
@@ -45529,7 +45529,7 @@ _0804DB68:
 
     .global sub_0804DB6C
     .thumb_func
-sub_0804DB6C:
+sub_0804DB6C:   @ WeightedPick
     push {r5, lr}
     push {r0, r1}
     bl sub_08001B00   @ GetRNG
@@ -45563,7 +45563,7 @@ _0804DBA0:
 
     .global sub_0804DBA4
     .thumb_func
-sub_0804DBA4:
+sub_0804DBA4:   @ ChipTraderPoolSeen
     push {r5, lr}
     mov r2, r8
     mov r3, sb
@@ -45619,7 +45619,7 @@ _0804DBFC:
 
     .global sub_0804DC0C
     .thumb_func
-sub_0804DC0C:
+sub_0804DC0C:   @ ChipTraderPoolUnseen
     push {r5, lr}
     mov r2, r8
     mov r7, sb
@@ -45677,7 +45677,7 @@ _0804DC74:
 
     .global sub_0804DC78
     .thumb_func
-sub_0804DC78:
+sub_0804DC78:   @ ChipTraderPickByClass
     push {r5, lr}
     mov r7, r8
     push {r7}
@@ -45733,7 +45733,7 @@ _0804DCD8:
 
     .global sub_0804DCDC
     .thumb_func
-sub_0804DCDC:
+sub_0804DCDC:   @ ChipTraderDupThrottle
     push {r5, lr}
     cmp r2, #3
     blt _0804DD00
@@ -45759,7 +45759,7 @@ _0804DD04:
 
     .global sub_0804DD08
     .thumb_func
-sub_0804DD08:
+sub_0804DD08:   @ ChipTraderPickCode
     push {r0, r5, lr}
 _0804DD0A:
     ldrh r7, [r2]
@@ -45777,7 +45777,7 @@ _0804DD1C:
     cmp r1, #0xff
     beq _0804DD46
     push {r0, r1, r2, r3, r4, r7}
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     tst r0, r0
     pop {r0, r1, r2, r3, r4, r7}
     beq _0804DD38
@@ -45831,7 +45831,7 @@ _0804DD80:
 
     .global sub_0804DD84
     .thumb_func
-sub_0804DD84:
+sub_0804DD84:   @ ChipTraderPickAny
     push {r5, lr}
     mov r7, r8
     push {r7}
@@ -45883,7 +45883,7 @@ _0804DDDC:
 
     .global sub_0804DDE0
     .thumb_func
-sub_0804DDE0:
+sub_0804DDE0:   @ ChipTraderFindPool
     mov r3, sl
     ldr r3, [r3, #0x40]
     ldrb r1, [r3, #4]
@@ -45908,9 +45908,9 @@ _0804DE04:
     mov pc, lr
     .hword 0x0000
 _0804DE08:
-    .word dat_0804DE0C
+    .word dat_0804DE0C   @ BN4_CHIP_TRADER_POOLS
     .global dat_0804DE0C
-dat_0804DE0C:
+dat_0804DE0C:   @ BN4_CHIP_TRADER_POOLS
     incrom 0x4DE0C, 0x4
     .4byte dat_0804CFF8
     .4byte dat_0804CF94

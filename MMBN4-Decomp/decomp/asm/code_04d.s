@@ -385,7 +385,15 @@ dat_08067CF0:
     ms_clear_flag 0xFF, 0x01EA
     ms_start_cutscene dat_0808BFE0, 0x00000000
     ms_jump dat_08067F6E
-    incrom 0x67F16, 0x2C
+    @ map script 0x08067F16..0x08067F42
+    ms_jump_if_flag2_set 0xFF, 0x0523+0x5*VERSION_BM, dat_08067F42
+    ms_jump_if_flag_set 0xFF, 0x0529, dat_08067F42
+    ms_set_flag 0xFF, 0x0529
+    ms_u8x2 0x1B, 0x0C, 0xFF
+    ms_u8x2 0x28, 0x05, 0x0B
+    ms_clear_flag 0xFF, 0x01EA
+    ms_start_cutscene dat_0808CB0C, 0x00000000
+    ms_jump dat_08067F6E
     @ map script 0x08067F42..0x08067F6E
     ms_jump_if_flag2_set 0xFF, 0x052A, dat_08067F6E
     ms_jump_if_flag_set 0xFF, 0x052B, dat_08067F6E

@@ -1054,7 +1054,7 @@ _080216DE:
     pop {r0}
     b _080216EE
 _080216EA:
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
 _080216EE:
     pop {r0, r1}
     bl sub_08021CA8
@@ -18047,7 +18047,7 @@ _0802AA74:
     movs r6, #1
     bl sub_0802AF94
     adds r0, r4, #0
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
 _0802AA82:
     movs r6, #4
     bl sub_0802AF80
@@ -36779,7 +36779,7 @@ sub_0803495C:
     lsls r2, r2, #9
     bics r0, r2
     push {r0, r1}
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     tst r0, r0
     pop {r0, r1}
     bne _0803498C

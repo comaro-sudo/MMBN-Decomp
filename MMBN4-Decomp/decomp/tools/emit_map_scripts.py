@@ -94,6 +94,9 @@ OP_SPEC: dict[int, tuple[int | None, list[int], list[int], bool]] = {
 }
 
 
+FLAG_OPS = {0x03, 0x04, 0x05, 0x06, 0x1C, 0x1D, 0x1E, 0x1F}   # u16 flag at +2
+
+
 def in_target(addr: int) -> tuple[str, int] | None:
     for name, s0, s1, d in TARGET_SEGS:
         if s0 <= addr < s1:
@@ -148,9 +151,20 @@ def format_instr(rs: bytes, bm: bytes, addr: int, d: int) -> tuple[int, str] | N
     if bm[bo] != op:
         return None
     ptr_bytes = {po + k for po in ptrs for k in range(4)}
+    # Flag ops (jump-if-flag 0x03-0x06, set/clear 0x1C-0x1F) may use a different flag per version
+    # (e.g. post-game events: RS 0x0520 / BM 0x0525). Allowed: the u16 flag at +2 becomes
+    # `RS+(BM-RS)*VERSION_BM` (written without spaces, so it stays one macro argument), so the shared source still needs no .if VERSION_BM block.
+    flag_bytes = {2, 3} if op in FLAG_OPS else set()
     for i in range(sz):
-        if i not in ptr_bytes and rs[ro + i] != bm[bo + i]:
+        if i not in ptr_bytes and i not in flag_bytes and rs[ro + i] != bm[bo + i]:
             return None
+    fl = None
+    if flag_bytes:
+        rf = struct.unpack_from("<H", rs, ro + 2)[0]
+        bf = struct.unpack_from("<H", bm, bo + 2)[0]
+        fl = f"0x{rf:04X}" if rf == bf else f"0x{rf:04X}+0x{(bf - rf) & 0xFFFF:X}*VERSION_BM"   # no spaces: one macro argument
+        if bf < rf:
+            fl = f"0x{rf:04X}-0x{rf - bf:X}*VERSION_BM"
 
     # Format all 32-bit pointer/value operands
     p_strs: dict[int, str] = {}
@@ -172,13 +186,13 @@ def format_instr(rs: bytes, bm: bytes, addr: int, d: int) -> tuple[int, str] | N
     elif op == 0x02:
         line = f"    cs_range 0x{b(1):02X}, 0x{b(2):02X}, {p_strs[3]}"
     elif op == 0x03:
-        line = f"    ms_jump_if_flag_set 0x{b(1):02X}, 0x{h(2):04X}, {p_strs[4]}"
+        line = f"    ms_jump_if_flag_set 0x{b(1):02X}, {fl}, {p_strs[4]}"
     elif op == 0x04:
-        line = f"    ms_jump_if_flag_clear 0x{b(1):02X}, 0x{h(2):04X}, {p_strs[4]}"
+        line = f"    ms_jump_if_flag_clear 0x{b(1):02X}, {fl}, {p_strs[4]}"
     elif op == 0x05:
-        line = f"    ms_jump_if_flag2_set 0x{b(1):02X}, 0x{h(2):04X}, {p_strs[4]}"
+        line = f"    ms_jump_if_flag2_set 0x{b(1):02X}, {fl}, {p_strs[4]}"
     elif op == 0x06:
-        line = f"    ms_jump_if_flag2_clear 0x{b(1):02X}, 0x{h(2):04X}, {p_strs[4]}"
+        line = f"    ms_jump_if_flag2_clear 0x{b(1):02X}, {fl}, {p_strs[4]}"
     elif op == 0x08:
         line = f"    ms_jump_if_item 0x{b(1):02X}, 0x{b(2):02X}, 0x{b(3):02X}, {p_strs[4]}"
     elif op == 0x09:
@@ -196,13 +210,13 @@ def format_instr(rs: bytes, bm: bytes, addr: int, d: int) -> tuple[int, str] | N
     elif op in (0x1B, 0x27, 0x28, 0x2F, 0x32):
         line = f"    ms_u8x2 0x{op:02X}, 0x{b(1):02X}, 0x{b(2):02X}"
     elif op == 0x1C:
-        line = f"    ms_set_flag 0x{b(1):02X}, 0x{h(2):04X}"
+        line = f"    ms_set_flag 0x{b(1):02X}, {fl}"
     elif op == 0x1D:
-        line = f"    ms_clear_flag 0x{b(1):02X}, 0x{h(2):04X}"
+        line = f"    ms_clear_flag 0x{b(1):02X}, {fl}"
     elif op == 0x1E:
-        line = f"    ms_set_flag2 0x{b(1):02X}, 0x{h(2):04X}"
+        line = f"    ms_set_flag2 0x{b(1):02X}, {fl}"
     elif op == 0x1F:
-        line = f"    ms_clear_flag2 0x{b(1):02X}, 0x{h(2):04X}"
+        line = f"    ms_clear_flag2 0x{b(1):02X}, {fl}"
     elif op == 0x22:
         line = f"    ms_set_ptr_pair {p_strs[1]}, {p_strs[5]}"
     elif op == 0x23:

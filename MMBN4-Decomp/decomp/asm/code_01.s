@@ -15258,7 +15258,7 @@ _080191D4:
 
     .global sub_080191E2
     .thumb_func
-sub_080191E2:
+sub_080191E2:   @ ChipPackTake
     push {r4, lr}
     push {r2}
     bl sub_080192BC
@@ -15287,7 +15287,7 @@ _08019210:
 
     .global sub_08019214
     .thumb_func
-sub_08019214:
+sub_08019214:   @ ChipPackCount
     push {r4, lr}
     push {r0, r1}
     bl sub_080063E8

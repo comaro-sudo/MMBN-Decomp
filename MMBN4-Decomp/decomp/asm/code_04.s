@@ -80,7 +80,7 @@ sub_0804F27C:   @ ScriptCmd_checkChipCode
     lsls r1, r1, #8
     orrs r0, r1
     ldrb r1, [r4, #4]
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     pop {r4, r5}
     ldrb r1, [r4, #5]
     movs r2, #0
@@ -101,7 +101,7 @@ _0804F2B0:
     lsls r1, r1, #8
     orrs r0, r1
     ldrb r1, [r4, #4]
-    bl sub_08019214
+    bl sub_08019214   @ ChipPackCount
     pop {r4, r5}
     push {r0, r4, r5}
     ldrb r0, [r4, #2]
@@ -981,7 +981,7 @@ _0804F8DC:
     orrs r0, r1
     ldrb r1, [r4, #4]
     ldrb r2, [r4, #5]
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
     pop {r4, r5}
     adds r4, #6
     movs r0, #1
@@ -10832,7 +10832,14 @@ dat_08056F74:
     @ map-init dispatch 0x0805731C..0x08057328
     cs_range 0x2A, 0x2A, dat_08057328
     cs_jump dat_080573E4
-    incrom 0x57328, 0x28
+    @ map script 0x08057328..0x08057350
+    ms_jump_if_flag2_set 0xFF, 0x051E, dat_080573E4
+    ms_jump_if_flag_set 0xFF, 0x051F+0x5*VERSION_BM, dat_080573E4
+    ms_set_flag 0xFF, 0x051F+0x5*VERSION_BM
+    ms_u8x2 0x1B, 0x24, 0xFF
+    ms_u8x2 0x28, 0x05, 0xFF
+    ms_start_cutscene dat_0808C730, 0x00000000
+    ms_jump dat_080573E4
     @ map-init dispatch 0x08057350..0x0805735C
     cs_range 0x32, 0x32, dat_0805735C
     cs_jump dat_080573E4

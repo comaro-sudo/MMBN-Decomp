@@ -12709,7 +12709,7 @@ _080F5B9E:
     lsls r0, r0, #0x17
     lsrs r0, r0, #0x17
     movs r2, #1
-    bl sub_080191E2
+    bl sub_080191E2   @ ChipPackTake
     adds r7, #2
     subs r4, #1
     bne _080F5B9E

@@ -1950,7 +1950,14 @@ dat_08062C28:
     cs_range 0x70, 0x7F, dat_08062EA1
     cs_range 0x2A, 0x2A, dat_08062E79
     cs_jump dat_08062EC7
-    incrom 0x62E79, 0x28
+    @ map script 0x08062E79..0x08062EA1
+    ms_jump_if_flag2_set 0xFF, 0x051E, dat_08062EC7
+    ms_jump_if_flag_set 0xFF, 0x0520+0x5*VERSION_BM, dat_08062EC7
+    ms_set_flag 0xFF, 0x0520+0x5*VERSION_BM
+    ms_u8x2 0x1B, 0x1C, 0xFF
+    ms_u8x2 0x28, 0x05, 0x0D
+    ms_start_cutscene dat_0808C888, 0x00000000
+    ms_jump dat_08062EC7
     @ map-init dispatch 0x08062EA1..0x08062EAD
     cs_range 0x75, 0x77, dat_08062EAD
     cs_jump dat_08062EC7
@@ -2388,7 +2395,14 @@ _0806368C:
     @ map-init dispatch 0x0806369C..0x080636A8
     cs_range 0x2A, 0x2A, dat_080636A8
     cs_jump dat_080636D0
-    incrom 0x636A8, 0x28
+    @ map script 0x080636A8..0x080636D0
+    ms_jump_if_flag2_set 0xFF, 0x051E, dat_080636D0
+    ms_jump_if_flag_set 0xFF, 0x0521+0x5*VERSION_BM, dat_080636D0
+    ms_set_flag 0xFF, 0x0521+0x5*VERSION_BM
+    ms_u8x2 0x1B, 0x1C, 0xFF
+    ms_u8x2 0x28, 0x05, 0x0D
+    ms_start_cutscene dat_0808C934, 0x00000000
+    ms_jump dat_080636D0
     @ map script 0x080636D0..0x080636D1
     ms_end
     @ map script 0x080636D1..0x080636F8
@@ -2428,7 +2442,14 @@ _0806368C:
     @ map-init dispatch 0x080637B5..0x080637C1
     cs_range 0x2A, 0x2A, dat_080637C1
     cs_jump dat_080638D0
-    incrom 0x637C1, 0x28
+    @ map script 0x080637C1..0x080637E9
+    ms_jump_if_flag2_set 0xFF, 0x051E, dat_080638D0
+    ms_jump_if_flag_set 0xFF, 0x0522+0x5*VERSION_BM, dat_080638D0
+    ms_set_flag 0xFF, 0x0522+0x5*VERSION_BM
+    ms_u8x2 0x1B, 0x1C, 0xFF
+    ms_u8x2 0x28, 0x05, 0x0D
+    ms_start_cutscene dat_0808C9B8, 0x00000000
+    ms_jump dat_080638D0
     @ map-init dispatch 0x080637E9..0x080637F5
     cs_range 0x6B, 0x6B, dat_080637F5
     cs_jump dat_080638D0
@@ -2510,7 +2531,14 @@ _0806368C:
     @ map-init dispatch 0x08063960..0x0806396C
     cs_range 0x2A, 0x2A, dat_0806396C
     cs_jump dat_080639BA
-    incrom 0x6396C, 0x28
+    @ map script 0x0806396C..0x08063994
+    ms_jump_if_flag2_set 0xFF, 0x051E, dat_080639BA
+    ms_jump_if_flag_set 0xFF, 0x0523+0x5*VERSION_BM, dat_080639BA
+    ms_set_flag 0xFF, 0x0523+0x5*VERSION_BM
+    ms_u8x2 0x1B, 0x1C, 0xFF
+    ms_u8x2 0x28, 0x05, 0x0D
+    ms_start_cutscene dat_0808CA3C, 0x00000000
+    ms_jump dat_080639BA
     @ map-init dispatch 0x08063994..0x080639A0
     cs_range 0x75, 0x76, dat_080639A0
     cs_jump dat_080639BA

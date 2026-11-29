@@ -10978,7 +10978,7 @@ sub_0809DC48:
     bne _0809DCB4
     bl sub_0804BEF4
     ldr r7, _0809DCC0
-    bl sub_0804DAF0
+    bl sub_0804DAF0   @ ChipTraderRollPrize
     strh r0, [r7, #4]
     strh r1, [r7, #6]
     movs r2, #1
