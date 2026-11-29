@@ -1545,3 +1545,5 @@
 0806FA4C 0806FA58 code   CLAUDE       HomepageMap_Init                 homepage (group 0x88) map setup: link list, map graphics, sprites
 08018960 08018960 rom    CLAUDE       BN4_ENCOUNTER_CHANCE             17 rows (counter >> 6) x 8 classes: a battle when (RNG & 0x1F) < value; docs/re/encounter-rates.md
 08012848 08012848 rom    CLAUDE       BN4_COLL_TAIL_BYTES              24 bytes (values 0-9) after BN4_COLL_MASKS, unreferenced; docs/re/coll-masks.md
+0800C240 0800C240 rom    CLAUDE       BN4_NAVI_WAIT                    [obj+4 (0-2)][Navi 0-12][level 0-10] bytes, read by sub_0800C208 into AI +0x88 (a delay, tentative); docs/re/misc-tables.md
+0800C3ED 0800C3ED rom    CLAUDE       BN4_NAVI_WAIT_FLAT               13 bytes (all 4) used instead of BN4_NAVI_WAIT while flag (0x11, 0x87) is set
