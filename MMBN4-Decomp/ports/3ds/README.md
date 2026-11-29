@@ -17,6 +17,8 @@ python3 ports/3ds/build_3ds.py
 
 Output: `build/3ds/mmbn4.3dsx`. The first run also builds a static GBA-only `build/mgba-3ds/libmgba.a`.
 
+**Build attempt 2026-11-28:** WSL has no devkitARM, libctru or citro2d (only devkitPPC and wut), so the port still hasn't been compiled. A syntax-only check against stub `3ds.h`/`citro2d.h` headers was clean. Install with `dkp-pacman -S 3ds-dev` (about 1 GB, needs the owner's OK; see `docs/tests/3ds-build.md`).
+
 ## SD Card Layout & Hardware Benchmark
 
 ```text
