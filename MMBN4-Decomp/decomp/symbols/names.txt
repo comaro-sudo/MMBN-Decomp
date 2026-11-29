@@ -1556,3 +1556,4 @@
 080AFDC8 080AFDD4 rom    CLAUDE       BN4_FOLLOWER_PATHS               27 pointers to lists of 14-byte follower-sprite steps (read by sub_080B0350, called from sub_0809F2FC); docs/re/code06-tables.md
 080A3FF8 080A4004 code   CLAUDE       RoamScript_Run                   interpreter of the roaming-sprite scripts (ops via dat_080A402C); docs/re/code06-tables.md
 080A3D68 080A3D74 rom    CLAUDE       BN4_ROAM_SETS                    4 pointers to {script, weight} pick lists of roaming-sprite scripts
+0810379C 081037A8 rom    CLAUDE       BN4_MARKER_PATHS                 walking paths of a map-screen marker (game mode 8): node lists ending 0xFF, 51 paths; docs/re/misc-tables.md

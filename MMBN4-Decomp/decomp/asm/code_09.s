@@ -24606,7 +24606,159 @@ dat_08103648:
     .word dat_081038E8
     .word dat_081038EC
     .word dat_0810379C
-    incrom 0x10379C, 0x154
+    .global dat_0810379C
+dat_0810379C:   @ BN4_MARKER_PATHS
+    .byte 0xFF, 0, 0, 0   @ path 0
+    .global dat_081037A0
+dat_081037A0:
+    .byte 0, 5, 6, 7, 8, 12, 1, 0xFF   @ path 1
+    .global dat_081037A8
+dat_081037A8:
+    .byte 0, 5, 6, 7, 8, 9, 13, 2, 0xFF, 0, 0, 0   @ path 2
+    .global dat_081037B4
+dat_081037B4:
+    .byte 0, 5, 6, 10, 14, 15, 16, 3, 0xFF, 0, 0, 0   @ path 3
+    .global dat_081037C0
+dat_081037C0:
+    .byte 0, 5, 6, 10, 17, 18, 11, 4, 0xFF, 0, 0, 0   @ path 4
+    .global dat_081037CC
+dat_081037CC:
+    .byte 1, 12, 8, 7, 6, 5, 0, 0xFF   @ path 5
+    .global dat_081037D4
+dat_081037D4:
+    .byte 1, 12, 8, 9, 13, 2, 0xFF, 0   @ path 6
+    .global dat_081037DC
+dat_081037DC:
+    .byte 1, 12, 8, 9, 17, 10, 14, 15, 16, 3, 0xFF, 0   @ path 7
+    .global dat_081037E8
+dat_081037E8:
+    .byte 1, 12, 8, 9, 17, 18, 11, 4, 0xFF, 0, 0, 0   @ path 8
+    .global dat_081037F4
+dat_081037F4:
+    .byte 2, 13, 9, 8, 7, 6, 5, 0, 0xFF, 0, 0, 0   @ path 9
+    .global dat_08103800
+dat_08103800:
+    .byte 2, 13, 9, 8, 12, 1, 0xFF, 0   @ path 10
+    .global dat_08103808
+dat_08103808:
+    .byte 2, 13, 9, 17, 10, 14, 15, 16, 3, 0xFF, 0, 0   @ path 11
+    .global dat_08103814
+dat_08103814:
+    .byte 2, 13, 9, 17, 18, 11, 4, 0xFF   @ path 12
+    .global dat_0810381C
+dat_0810381C:
+    .byte 3, 16, 15, 14, 10, 6, 5, 0, 0xFF, 0, 0, 0   @ path 13
+    .global dat_08103828
+dat_08103828:
+    .byte 3, 16, 15, 14, 10, 17, 9, 8, 12, 1, 0xFF, 0   @ path 14
+    .global dat_08103834
+dat_08103834:
+    .byte 3, 16, 15, 14, 10, 17, 9, 13, 2, 0xFF, 0, 0   @ path 15
+    .global dat_08103840
+dat_08103840:
+    .byte 3, 16, 15, 14, 10, 17, 18, 11, 4, 0xFF, 0, 0   @ path 16
+    .global dat_0810384C
+dat_0810384C:
+    .byte 4, 11, 18, 17, 10, 6, 5, 0, 0xFF, 0, 0, 0   @ path 17
+    .global dat_08103858
+dat_08103858:
+    .byte 4, 11, 18, 17, 9, 8, 12, 1, 0xFF, 0, 0, 0   @ path 18
+    .global dat_08103864
+dat_08103864:
+    .byte 4, 11, 18, 17, 9, 13, 2, 0xFF   @ path 19
+    .global dat_0810386C
+dat_0810386C:
+    .byte 4, 11, 18, 17, 10, 14, 15, 16, 3, 0xFF, 0, 0   @ path 20
+    .global dat_08103878
+dat_08103878:
+    .byte 0, 1, 0xFF, 0   @ path 21
+    .global dat_0810387C
+dat_0810387C:
+    .byte 0, 2, 0xFF, 0   @ path 22
+    .global dat_08103880
+dat_08103880:
+    .byte 0, 3, 0xFF, 0   @ path 23
+    .global dat_08103884
+dat_08103884:
+    .byte 0, 4, 0xFF, 0   @ path 24
+    .global dat_08103888
+dat_08103888:
+    .byte 0, 5, 0xFF, 0   @ path 25
+    .global dat_0810388C
+dat_0810388C:
+    .byte 1, 0, 0xFF, 0   @ path 26
+    .global dat_08103890
+dat_08103890:
+    .byte 1, 2, 0xFF, 0   @ path 27
+    .global dat_08103894
+dat_08103894:
+    .byte 1, 3, 0xFF, 0   @ path 28
+    .global dat_08103898
+dat_08103898:
+    .byte 1, 4, 0xFF, 0   @ path 29
+    .global dat_0810389C
+dat_0810389C:
+    .byte 1, 5, 0xFF, 0   @ path 30
+    .global dat_081038A0
+dat_081038A0:
+    .byte 2, 0, 0xFF, 0   @ path 31
+    .global dat_081038A4
+dat_081038A4:
+    .byte 2, 1, 0xFF, 0   @ path 32
+    .global dat_081038A8
+dat_081038A8:
+    .byte 2, 3, 0xFF, 0   @ path 33
+    .global dat_081038AC
+dat_081038AC:
+    .byte 2, 4, 0xFF, 0   @ path 34
+    .global dat_081038B0
+dat_081038B0:
+    .byte 2, 5, 0xFF, 0   @ path 35
+    .global dat_081038B4
+dat_081038B4:
+    .byte 3, 0, 0xFF, 0   @ path 36
+    .global dat_081038B8
+dat_081038B8:
+    .byte 3, 1, 0xFF, 0   @ path 37
+    .global dat_081038BC
+dat_081038BC:
+    .byte 3, 2, 0xFF, 0   @ path 38
+    .global dat_081038C0
+dat_081038C0:
+    .byte 3, 4, 0xFF, 0   @ path 39
+    .global dat_081038C4
+dat_081038C4:
+    .byte 3, 5, 0xFF, 0   @ path 40
+    .global dat_081038C8
+dat_081038C8:
+    .byte 4, 0, 0xFF, 0   @ path 41
+    .global dat_081038CC
+dat_081038CC:
+    .byte 4, 1, 0xFF, 0   @ path 42
+    .global dat_081038D0
+dat_081038D0:
+    .byte 4, 2, 0xFF, 0   @ path 43
+    .global dat_081038D4
+dat_081038D4:
+    .byte 4, 3, 0xFF, 0   @ path 44
+    .global dat_081038D8
+dat_081038D8:
+    .byte 4, 5, 0xFF, 0   @ path 45
+    .global dat_081038DC
+dat_081038DC:
+    .byte 5, 0, 0xFF, 0   @ path 46
+    .global dat_081038E0
+dat_081038E0:
+    .byte 5, 1, 0xFF, 0   @ path 47
+    .global dat_081038E4
+dat_081038E4:
+    .byte 5, 2, 0xFF, 0   @ path 48
+    .global dat_081038E8
+dat_081038E8:
+    .byte 5, 3, 0xFF, 0   @ path 49
+    .global dat_081038EC
+dat_081038EC:
+    .byte 5, 4, 0xFF, 0   @ path 50
 _081038F0:
     .word dat_081038F4
     .global dat_081038F4
