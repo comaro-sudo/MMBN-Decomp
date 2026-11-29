@@ -20,7 +20,7 @@ They are **not** shop stock (that is `BN4_SHOP_STOCK_INIT`), not the Number Trad
 | 2 | `0x0401` | (04,01) ColosseumAve | `0x0804D160` | 108 | `0x0804CF99` |
 | 3 | `0x0101` | (01,01) Elec Town2 | `0x0804D3E8` | 157 | `0x0804CF99` |
 
-Entry layout: `{u32 key, u32 list ptr, u32 weights ptr}`. If no key matches the routine returns garbage, so the machine only works on these four maps (T: the script that opens it is only placed there). Each list is `chip_codes id, c0..c3` records, 6 bytes, ended by a record with id 0. The lists are not in id order of the table: the file order is Higsby's, ColosseumAve, Elec Town2, BlackEarth2 (smallest to largest pool, with the biggest pool at the end of the game).
+Entry layout: `{u32 key, u32 list ptr, u32 weights ptr}`. If no key matches the routine returns garbage, so the machine only works on these four maps (T: the script that opens it is only placed there). Each list is `chip_codes id, c0..c3` records, 6 bytes, ended by a record with id 0. In the ROM the lists are stored Higsby's, ColosseumAve, Elec Town2, BlackEarth2 (smallest to largest pool, the biggest at the end of the game), while the descriptor table lists them Higsby's, BlackEarth2, ColosseumAve, Elec Town2.
 
 Chip `+5` ("class", 0-4; V it is read, T what it means: 0 = plain, 4 = strongest) of the records: Higsby's 0-2 (28/22/9 chips), ColosseumAve 0-3, Elec Town2 0-3, BlackEarth2 0-4. So later spots can give better chips.
 
