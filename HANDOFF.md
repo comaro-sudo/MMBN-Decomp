@@ -65,10 +65,19 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - **3DS:** the toolchain is missing; installing `3ds-dev` needs the owner's OK.
 - All worktrees and `claude-agent/*` branches are removed.
 
-## Batch 6 (2026-11-29): 20 parallel agents, `MMBN4-Decomp/docs/tasks-claude-agent-2026-11-29.md`
+## Batch 6 (2026-11-29): 20 parallel agents, `MMBN4-Decomp/docs/tasks-claude-agent-2026-11-29.md`: all done and merged
 
-- **Done and merged (5):** 10 (fire event = FireBstr, from its text), 16 (Spanish README review), 17 (PC guide verified), 19 (BN5 resources), 20 (BN3 resources).
-- **Paused on the usage limit (15), resets 7:10 am America/Mexico_City:** 1-9, 11-15, 18. Worktrees `C:\proyectos\MMBN-wt\<task>` keep any partial work.
-  - **To resume:** message each agent, or start a new one on the same worktree and task number.
-  - **Then:** merge as before and remove each worktree with junction-safe cleanup.
-- **Decomp:** the regeneration with version-specific map-script flags is merged (`63454bd`, 87.9%). The fire-event and map-music names are in `names.txt` (`4527728`).
+- **Release tests:**
+  - Tuner "No" passes, RS and BM.
+  - A patched save loads in the original ROM; the release notes are updated.
+  - SP+ split 80/20 confirmed; non-S wins climb no tier.
+  - PC guide items verified.
+  - Spanish README reviewed.
+- **In-game:**
+  - Panel types: 7 is Ice, 8 is Lava, 5 Metal, 0xA Sand.
+  - NaviCust colours: 4 is Red, 5 is Blue.
+  - Chip Trader seen in Elec Town2 (10 chips for 1); the other three maps were not found.
+  - The fire event is the FireBstr event, identified from its text.
+- **Research (`docs/re/`):** songs follow-up, encounter rates, collision masks, DS tail (battle-folder templates), m4a-tables (not m4a), and the `code_05`/`code_06`/misc blocks.
+- **BN6/BN5/BN3:** bn6f survey (Falzar only, no licence); resources for BN5 and BN3.
+- **Decomp, alongside:** `BN4_HP_LINKS` and the warp tables of 16 map groups (`emit_warps.py`); coverage 88.3%.
