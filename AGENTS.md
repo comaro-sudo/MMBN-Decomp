@@ -9,7 +9,7 @@ This repo (`C:\proyectos\MMBN-Decomp`) collects decomps of the *Mega Man Battle 
 | Folder | Game | Status |
 |---|---|---|
 | `MMBN4-Decomp/` | Battle Network 4 (Red Sun / Blue Moon) | Active: the first game |
-| `MMBN1-Decomp/`, `MMBN2-Decomp/`, `MMBN3-Decomp/`, `MMBN5-Decomp/`, `MMBN6-Decomp/` | BN1, BN2, BN3, BN5, BN6 | Planned, in that order after BN4 |
+| `MMBN6-Decomp/`, `MMBN5-Decomp/`, `MMBN3-Decomp/`, `MMBN2-Decomp/`, `MMBN1-Decomp/` | BN6, BN5, BN3, BN2, BN1 | Planned, in that order after BN4 (owner, 2026-11-29: easiest first) |
 
 - The repo root holds only what all the games share: this file, `CLAUDE.md`, `GEMINI.md`, `.gitignore`, `.gitattributes` and the collection `README.md`.
 - A game folder holds everything about that game, including its gitignored `roms/`, `tools/`, `ext/` and `build/`. Paths inside a game folder are relative to that folder, so its docs, scripts and Makefiles work unchanged no matter where the repo sits.
@@ -83,6 +83,6 @@ Write a handoff when your context is nearly full (Claude: the status-line hook w
 ## 4. Owner decisions
 
 - ~~Rename the repo folder `C:\proyectos\MMBN4` → `C:\proyectos\MMBN-Decomp`~~: **done 2026-11-22**.
-- ~~Turn the repo into a collection, BN4 work in `MMBN4-Decomp/`~~: **done 2026-11-22**. Order of games: BN4, then BN1, 2, 3, 5, 6.
+- ~~Turn the repo into a collection, BN4 work in `MMBN4-Decomp/`~~: **done 2026-11-22**. Order of games: BN4, then BN1, 2, 3, 5, 6. **Changed 2026-11-29 (owner): BN4, then BN6, BN5, BN3, BN2, BN1**, easiest first by how much of BN4's tooling carries over (BN5/BN6 share BN4's engine; BN1-3 are an older one). Plan: `MMBN6-Decomp/plan/README.md`; roadmap in the collection `README.md`.
 - ~~Who owns the next game folders~~: **decided 2026-11-22**. Claude owns them by default, and Gemini and Codex work only on tasks the owner assigns (see §1). The BN4 split in §1 is unchanged.
 - ~~Shared tools~~: **decided 2026-11-22**. When work on the second game starts, the third-party tools and emulators (`tools/`: armips, TextPet, flips, mGBA, SDL3, Cemu, Dolphin, PPSSPP, Vita3K) and their shared sources (`ext/`: armips, mgba, cemu) move from `MMBN4-Decomp/` to a shared `tools/` and `ext/` at the repo root. Clones that only serve one game stay in that game's `ext/`. When the move happens, point BN4's paths at the root: `MMBN4-Decomp/patch/build.py`, `ports/pc/build_pc.py`, `ports/pc/CMakeLists.txt` and `docs/reference/toolchain.md`, then re-run the BN4 checks. Until then everything stays in `MMBN4-Decomp/`. The `.gitignore` already ignores both locations.
