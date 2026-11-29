@@ -27,7 +27,7 @@ and screenshots never reach the repo. Checks:
   block (0x087FAA70) and the art there is not blank (ROM files only; vanilla: EWRAM pointers);
 - pet-place: the PC port's `--test` prints the area name the PET panel shows (`place=`), read from the ROM's
   map-name table: Meteor Comp 1 for the Red Sun "early" save (82,00), WaterComp for the Blue Moon "souls" save.
-- duo-signal: Red Sun save 4440 (Meteor Comp 1) with MegaMan at (200,150), with and without flag 0x0500: the
+- duo-signal: Red Sun save 4440 (Meteor Comp 1) and the Blue Moon "souls" save moved there with MegaMan at (200,150), with and without flag 0x0500: the
   "Duo's signal" NPC (an active slot in the NPC pool at 0x02006140 whose script pointer is the idle-talk loop)
   exists only with the flag and only on the patched ROM (Red Sun only; Blue Moon uses the same code);
 
@@ -93,16 +93,16 @@ class Smoke:
             raise Skip(f"missing {p.relative_to(ROOT)}")
         return p
 
-    def save(self, ver, kind, flags=(), state=()):
-        """A temporary .sav made from a community save, optionally with event flags set and game-state bytes
-        changed (checksum fixed). Returns the path of a fresh copy for each call."""
+    def save(self, ver, kind, flags=(), state=(), clear=()):
+        """A temporary .sav made from a community save, optionally with event flags set (`flags`) or cleared
+        (`clear`) and game-state bytes changed (checksum fixed). Returns the path of a fresh copy for each call."""
         src = ROOT / "ref" / "saves" / SAVE_FILES[(ver, kind)]
         if not src.exists():
             raise Skip(f"missing ref/saves/{src.name}")
         sram, _ = savetool.read_sram(src)
         sram = bytearray(sram[:0x8000])
-        if flags or state:
-            sram = bytearray(edit_save(bytes(sram), flags, state))
+        if flags or state or clear:
+            sram = bytearray(edit_save(bytes(sram), flags, state, clear))
         self.n += 1
         dst = self.work / f"s{self.n}.sav"
         dst.write_bytes(sram)
@@ -124,8 +124,8 @@ class Smoke:
 
 
 # ---------- save editing ----------
-def edit_save(sram, flags, state):
-    """Set event flags and game-state bytes in a decoded save image, fix the checksum, re-scramble.
+def edit_save(sram, flags, state, clear=()):
+    """Set (or clear) event flags and game-state bytes in a decoded save image, fix the checksum, re-scramble.
     Format: docs/re/save-and-flags.md §1.2 (same code path as savetool.decode)."""
     dec, blk, ver, _ = savetool.decode(sram)
     if not ver:
@@ -133,6 +133,8 @@ def edit_save(sram, flags, state):
     dec = bytearray(dec)
     for f in flags:
         dec[blk + 0x118 + (f >> 3)] |= 0x80 >> (f & 7)
+    for f in clear:
+        dec[blk + 0x118 + (f >> 3)] &= ~(0x80 >> (f & 7)) & 0xFF
     for off, val in state:
         dec[blk + off] = val
     prog = blk + savetool.PROGRESS
@@ -372,37 +374,41 @@ def check_pet_place(s):
     return "; ".join(msg)
 
 NPC_POOL, NPC_SLOT_SIZE, NPC_SLOTS = 0x6140, 0xD8, 16    # EWRAM 0x02006140 (offset in the dump)
-NPC_IDLE_TALK_LOOP_RS = 0x080A8EE8                       # patch/src/rs/version.asm; slot +0x50 holds it (+2 once running)
+NPC_IDLE_TALK_LOOP = {"rs": 0x080A8EE8, "bm": 0x080A8EF4}  # patch/src/*/version.asm; slot +0x50 holds it (+2 once running)
 
 
-def signal_npcs(ram):
+def signal_npcs(ram, ver):
     """Active NPC-pool slots whose script pointer (+0x50) is the idle-talk loop: only Duo's signal in Meteor Comp 1
     (the three vanilla NPCs there run their own scripts; the hidden signal sits on its hide script)."""
     n = 0
     for i in range(NPC_SLOTS):
         o = NPC_POOL + i * NPC_SLOT_SIZE
         ptr = struct.unpack_from("<I", ram, o + 0x50)[0]
-        if ram[o] != 0 and NPC_IDLE_TALK_LOOP_RS <= ptr < NPC_IDLE_TALK_LOOP_RS + 0x10:
+        loop = NPC_IDLE_TALK_LOOP[ver]
+        if ram[o] != 0 and loop <= ptr < loop + 0x10:
             n += 1
     return n
 
 
 def check_duo_signal(s):
     """Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM."""
-    state = tuple((0x38 + i, b) for i, b in enumerate(struct.pack("<ii", 200 * 65536, 150 * 65536)))
-    got = {}
-    for patched in (True, False):
-        for fl in ((), (0x0500,)):
-            sav = s.save("rs", "early", flags=fl, state=state)
-            ram, _ = s.run(s.rom("rs", patched), sav, 1500, BOOT)
-            if flag(ram, 0x0500) != bool(fl):
-                raise AssertionError(f"flag 0x0500 is {flag(ram, 0x0500)} (expected {bool(fl)})")
-            got[(patched, bool(fl))] = signal_npcs(ram)
+    pos = tuple((0x38 + i, b) for i, b in enumerate(struct.pack("<ii", 200 * 65536, 150 * 65536)))
+    # RS: save 4440 is already in Meteor Comp 1 (82,00), not cleared. BM: the "souls" save (cleared, in the net)
+    # moved to (82,00); flag 0x0500 is cleared for the "without" case.
+    setups = {"rs": ("early", pos), "bm": ("souls", ((4, 0x82), (5, 0x00)) + pos)}
     want = {(True, False): 0, (True, True): 1, (False, False): 0, (False, True): 0}
-    if got != want:
-        raise AssertionError("signal NPC count (patched/vanilla, flag clear/set) expected "
-                             f"{want}, got {got}")
-    return "RS signal NPC only with flag 0x0500 on the patched ROM (not without it, not on vanilla)"
+    for ver, (kind, state) in setups.items():
+        got = {}
+        for patched in (True, False):
+            for on in (False, True):
+                sav = s.save(ver, kind, flags=(0x0500,) if on else (), clear=() if on else (0x0500,), state=state)
+                ram, _ = s.run(s.rom(ver, patched), sav, 1500, BOOT)
+                if flag(ram, 0x0500) != on:
+                    raise AssertionError(f"{ver}: flag 0x0500 is {flag(ram, 0x0500)} (expected {on})")
+                got[(patched, on)] = signal_npcs(ram, ver)
+        if got != want:
+            raise AssertionError(f"{ver}: signal NPC count (patched/vanilla, flag clear/set) expected {want}, got {got}")
+    return "RS and BM: signal NPC only with flag 0x0500 on the patched ROM (not without it, not on vanilla)"
 
 
 CHECKS = [
