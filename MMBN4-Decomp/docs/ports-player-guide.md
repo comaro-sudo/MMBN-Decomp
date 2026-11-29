@@ -89,12 +89,15 @@ key_ff=Tab
 off_tv=0
 ```
 
-(The values written are what SDL calls each key, so the file on your PC may show slightly different spellings of the same keys, for example `Return` for Enter; the above is the list the code produces by default.)
+The names written are exactly the ones above (checked 2026-11-29, `docs/tests/pc-guide-verify.md`); SDL accepts them in any letter case.
 
 - Each `key_*` line takes an **SDL key name**: `X`, `Z`, `Space`, `Return`, `Tab`, `Left Shift`, `Keypad 1`, ... Names that SDL does not recognise are ignored and the default stays.
+- Write the Enter key as `Return` (the name `Enter` is not recognised), and Left Shift in full as `Left Shift`, not `LShift`.
+- Write each line as `key=Name`, with no spaces around the `=`.
+- Pressing F2 in the game rewrites the whole file, so edit it only while the game is closed.
 - Blank lines and lines starting with `#` or `;` are ignored.
 - `off_tv` is 0 or 1.
-- Only the keyboard is remappable. The gamepad buttons, and the fixed keys F1, F2, F5, F7, F11 and Esc, are not (unverified: none of these appear in the config code).
+- Only the keyboard is remappable. The gamepad buttons, and the fixed keys F1, F2, F5, F7, F11 and Esc, are not (checked in the code: they are fixed).
 - Delete `mmbn4.ini` to get the defaults back.
 - Wii U and 3DS have no remapping.
 
@@ -108,7 +111,7 @@ All ports use the same save format: a 32 KB `.sav` named after the game's code (
 | Wii U | `sd:/wiiu/apps/mmbn4/saves/<code>.sav` |
 | 3DS | `sdmc:/3ds/mmbn4/saves/<code>.sav` |
 
-The `<code>` example above (`B4WE`) is the usual US Red Sun game code; the actual name is read from your ROM's header, so check the folder for the file name (unverified for Blue Moon: expected `B4BE`).
+The `<code>` example above (`B4WE`) is the usual US Red Sun game code; the actual name is read from your ROM's header, so check the folder for the file name. Blue Moon US reads `B4BE`, so its save is `B4BE.sav`; the patched and original ROMs share it.
 
 Back up the save folder before the first run with a patched ROM. If you want a fresh game, move the `.sav` away.
 
@@ -117,7 +120,7 @@ Back up the save folder before the first run with a patched ROM. If you want a f
 First make the patched ROM with the patcher (see `docs/player-readme-draft.md`): apply `bn4_rs_overhaul.bps` or `bn4_bm_overhaul.bps` to your own US ROM. The port needs the `.gba`, not the `.bps`.
 
 **PC.**
-- Pass the path: `mmbn4.exe C:\path\to\bn4_rs_overhaul.gba` (you can also drag the `.gba` onto `mmbn4.exe`; unverified).
+- Pass the path: `mmbn4.exe C:\path\to\bn4_rs_overhaul.gba` (you can also drag the `.gba` onto `mmbn4.exe`: Windows passes the path to the program as its first argument. Dropping onto the open window does nothing).
 - With no argument, it looks in the working folder for `build\bn4_rs_overhaul.gba`, then `roms\bn4_rs_us.gba`. Blue Moon always needs the explicit path.
 - Run from the folder you intend as the working folder; the zip builds have no ROM in them.
 
@@ -125,7 +128,7 @@ First make the patched ROM with the patcher (see `docs/player-readme-draft.md`):
 
 **3DS.** The same, in `sdmc:/3ds/mmbn4/`, with the same file order and the same `rom.gba` fallback.
 
-Wrong or missing ROM: the PC port shows "No ROM found" or "Could not load the ROM"; the Wii U and 3DS builds report a missing ROM on screen/log (wording unverified).
+Wrong or missing ROM, PC: with no path and no ROM in the folder you start it from, the port shows a box "No ROM found." with a usage line. A file mGBA can't read (for example the `.bps` patch itself) gives "Could not load the ROM." The default ROM lookup uses the folder you start from, not the folder of the exe. Wii U and 3DS: they report a missing ROM on screen or in the log (wording unverified).
 
 ## 8. Things to know
 
@@ -140,5 +143,5 @@ Wrong or missing ROM: the PC port shows "No ROM found" or "Could not load the RO
 1. Everything for the 3DS port (never compiled or run).
 2. Wii U: Home-button / quit behaviour; whether Off-TV is remembered; other controllers; error wording for a missing ROM.
 3. Wii U and 3DS: no fast-forward and no save states were found in the code (could be intentional).
-4. PC: drag-and-drop of a ROM onto the exe; the exact spelling SDL writes for keys in `mmbn4.ini`; the non-remappable gamepad/function keys; Blue Moon's save file name (`B4BE`).
+4. PC: nothing left except seeing a drag-and-drop and the message boxes in a real window (checked in code and in headless runs, `docs/tests/pc-guide-verify.md`).
 5. PET behaviour on an unpatched ROM.
