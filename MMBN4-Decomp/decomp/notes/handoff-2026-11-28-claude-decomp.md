@@ -56,6 +56,10 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 - **Names** (2026-11-29):
   - `BN4_MAP_MUSIC` re-described: indexed by the story stage, 26 lists (`docs/re/songs.md`).
   - The map event points are the **FireBstr fire event**, verified from its cutscene text: `BN4_FIRE_EVENT_POINTS`, `FireEvent_SpawnFires`, `FireEvent_CountLeft`, `cs_FireEvent`.
+- **Warp tables of 16 map groups** (`tools/emit_warps.py`, in `regen.sh`; both compares OK, 2026-11-29). There are 230 `warp` records in per-map lists, found from the 18 group-setup routines that store `table[map]` at `[[sl+0x14]+0x14]`.
+  - The tool takes over the bogus one-byte `ms_end` decodes the map-script emitter makes at each list start.
+  - Left alone: root `0x0805CF5C` (`code_04b`), which differs between versions, and the homepages (`emit_hp_links.py`).
+  - Record layout: `docs/re/code05-tables.md`.
 
 ## Key Decisions & Constraints
 

@@ -115,3 +115,11 @@
     .byte \group, \map, \kind, \facing
     .word \x, \y, \z
 .endm
+
+@ Map warp record (16 B; docs/re/code05-tables.md, tools/emit_warps.py): destination group (bit 7 = net), map,
+@ flags (0x08 position, 0x0C same map, 0x10 null/transition, ...), facing on arrival, then x, y, z in 16.16.
+@ Each map group's setup routine stores table[map] at [[sl+0x14]+0x14]; ScriptCmd_startWarp picks record n.
+.macro warp group, map, flags, facing, x, y, z
+    .byte \group, \map, \flags, \facing
+    .word \x, \y, \z
+.endm
