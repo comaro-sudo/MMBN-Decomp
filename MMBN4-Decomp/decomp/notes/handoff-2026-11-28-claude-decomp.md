@@ -40,6 +40,12 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - 7 per-map records `{map, point list, 3 flags}` plus a terminator, then 5 lists of `{x, y, z, group, index}` points.
   - Readers: `MapEventPoints_Init` (`0x080A4BD8`) and `MapEventPoints_CountGroup` (`0x080A5184`). Probably a collect-the-items net event; not traced further.
   - Tool: `tools/emit_map_event_points.py`, with macros.
+- **`BN4_PROP_SPRITES`** (`code_06`, RS `0x080AE050`, BM `+0xC`, 888 B; verified both compares, 2026-11-29):
+  - 74 static overworld props, emitted as `prop_sprite`: sprite, animation, priority, OAM mask, palettes, and the flag that shows them.
+  - Read by `PropSprite_Update` (`0x080AE3C8`, object kind 5, type 0).
+  - Tool: `tools/emit_prop_sprites.py` (in `regen.sh`).
+- **Full `regen.sh` run with every new emitter** reproduces the committed tree; both compares OK (`1dc3586`).
+- **Batch-5 research merged** (`docs/re/`): chip keys, the Chip Trader pools (`BN4_CHIP_CODE_LISTS`), NaviCust program records, panel types, map event points. These are inputs for the next tables and names.
 
 ## Key Decisions & Constraints
 
@@ -59,8 +65,7 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 
 1. Remaining single tables (from the 2026-11-27 handoff):
    - `code_05` `0x0808C71A` (1,374 B);
-   - `code_06` `0x080A481C` (956 B) and `0x080AE050` (888 B);
    - `code_01` `dat_08018F10` (448 B after `BN4_DS_POWERS`).
 2. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
-3. Decode `BN4_NAVICUST_PROGRAMS`' records (the 4 parameter bytes and the `0xFFFFFFxx` word; `[3]` is used by `sub_080359F8`), maybe with a macro.
-4. Trace what `BN4_CHIP_CODE_LISTS`' four lists are for (the readers of `dat_0804DE0C`).
+3. Decode `BN4_NAVICUST_PROGRAMS` with an `ncp_program` macro using `docs/re/navicust-programs.md`'s fields (excl_group, is_plus, flag2, colour, effect_class, shape, shape_alt).
+4. ~~`BN4_CHIP_CODE_LISTS`~~: the Chip Trader's prize pools (`docs/re/chip-code-lists.md`); add the remaining proposed names from that doc to `names.txt`.

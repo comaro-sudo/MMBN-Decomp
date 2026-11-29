@@ -1527,3 +1527,5 @@
 0804DE0C 0804DE14 rom    CLAUDE       BN4_CHIP_TRADER_POOLS            4 x {u32 map key (group << 8 | map), pool list, class weights}: the Chip Trader's prize pool per map; docs/re/chip-code-lists.md
 0804DDE0 0804DDE8 code   CLAUDE       ChipTraderFindPool               finds the current map's entry in BN4_CHIP_TRADER_POOLS
 0804DAF0 0804DAF8 code   CLAUDE       ChipTraderRollPrize              rolls the Chip Trader's prize: 75% seen chips, a class by weight, duplicate throttle for class >= 3, then a code
+080AE050 080AE05C rom    CLAUDE       BN4_PROP_SPRITES                 74 overworld prop sprites, 12 B: list, sprite, anim, priority (0xFF from position), OAM mask, palette, alt palette (flag 0x117C), show flag; tools/emit_prop_sprites.py
+080AE3C8 080AE3D4 code   CLAUDE       PropSprite_Update                object kind 5 type 0: a static prop drawn from BN4_PROP_SPRITES[obj+4], hidden while its flag is clear

@@ -8673,7 +8673,7 @@ _08004398:
     .word 0x02006EC0
     .global dat_0800439C
 dat_0800439C:   @ gObjectKind5Types
-    .word sub_080AE3C8
+    .word sub_080AE3C8   @ PropSprite_Update
     .word sub_080AE48C
     .word sub_080AE5AC
     .word sub_080AE684

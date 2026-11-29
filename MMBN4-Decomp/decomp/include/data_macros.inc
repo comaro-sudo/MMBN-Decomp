@@ -88,3 +88,13 @@
     .hword 0, 0, 0
     .byte 0xFF, 0
 .endm
+
+@ Overworld prop sprite (BN4_PROP_SPRITES, object kind 5 type 0; tools/emit_prop_sprites.py).
+@ priority 0xFF = computed from the position; flag < 0 = always shown, else shown while the flag is set;
+@ pal_alt replaces pal while flag 0x117C is set.
+.macro prop_sprite list, sprite, anim, priority, oam_mask, pal, pal_alt, flag
+    .byte \list, \sprite, \anim, \priority
+    .word \oam_mask
+    .byte \pal, \pal_alt
+    .hword \flag
+.endm
