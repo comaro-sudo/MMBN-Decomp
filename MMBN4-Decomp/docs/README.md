@@ -37,7 +37,26 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/free-space.md](re/free-space.md) | Free ROM space | Historical: the live allocation table is `patch/src/common/defines.asm` |
 | [re/soul-merge-experiment.md](re/soul-merge-experiment.md) | The other version's Souls run in each ROM (12-byte table) | Historical: it led to WP-D4 |
 | [re/community-saves.md](re/community-saves.md) | What the 15 community GameShark saves show (kept local in `ref/saves/`) | Current |
+| [re/chip-keys.md](re/chip-keys.md) | How the game checks a chip is owned (chip keys); a save-edit recipe that works in both versions | Current (2026-11-29) |
+| [re/chip-code-lists.md](re/chip-code-lists.md) | The Chip Trader: its four prize pools and how a prize is rolled | Current (2026-11-29) |
+| [re/navicust-programs.md](re/navicust-programs.md) | NaviCust program records: groups, colours, effect classes, shapes | Current; some fields tentative |
+| [re/panel-types.md](re/panel-types.md) | Battle-field panel values and the layouts story battles use | Current; types 5-10 tentative |
+| [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |
+| [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |
 | [re/proposed-names.txt](re/proposed-names.txt) | Symbol names proposed for Gemini's `names.txt` | Merge queue (Gemini deletes merged lines) |
+
+## Test reports: tests/
+
+| File | Contents |
+|---|---|
+| [tests/c1-c5-release.md](tests/c1-c5-release.md), [tests/c3c4-release.md](tests/c3c4-release.md) | The C1-C5 matrix on the `--public` builds: 10 non-battle and 6 battle checks, all PASS |
+| [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
+| [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
+| [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
+| [tests/duo-signal-route.md](tests/duo-signal-route.md) | How the player reaches Duo's signal after the ending |
+| [tests/tuner-bm.md](tests/tuner-bm.md) | The Frequency Tuner's full cycle in Blue Moon |
+| [tests/pc-folder-tab.md](tests/pc-folder-tab.md) | PC port: the PET's Folder tab |
+| [tests/3ds-build.md](tests/3ds-build.md) | 3DS build attempt (toolchain missing) |
 
 ## Owner decisions: [pending/](pending/)
 
@@ -74,4 +93,6 @@ All are static reading of the decomp, checked against the ROMs and the community
 |---|---|---|
 | [handoff-re.md](handoff-re.md) | Handoff for the RE lane (2026-11-22) | Historical: superseded by `handoff-violet-eclipse.md` |
 | [tasks-claude-agent-2026-11-27.md](tasks-claude-agent-2026-11-27.md) | Task list for a second Claude agent, batch 1 | Historical (done and merged) |
-| [tasks-claude-agent-2026-11-27b.md](tasks-claude-agent-2026-11-27b.md) | Task list, batch 2 | In progress on 2026-11-27 |
+| [tasks-claude-agent-2026-11-27b.md](tasks-claude-agent-2026-11-27b.md) | Task list, batch 2 | Historical (done and merged) |
+| [tasks-claude-agent-2026-11-27c.md](tasks-claude-agent-2026-11-27c.md), [tasks-claude-agent-2026-11-27d.md](tasks-claude-agent-2026-11-27d.md) | Task lists, batches 3 and 4 | Historical (done and merged) |
+| [tasks-claude-agent-2026-11-28.md](tasks-claude-agent-2026-11-28.md) | Task list, batch 5 (10 parallel agents) | Historical (all 10 done and merged, 2026-11-29) |

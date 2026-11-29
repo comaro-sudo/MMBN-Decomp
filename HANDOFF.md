@@ -58,10 +58,9 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - Release checklist §1 "No Capcom data" ticked: new `patch/tools/bps_audit.py` (no literal run of either `.bps` occurs in a US ROM). Re-run before release.
 - Blue Moon chip art in-game: **GP Power and Duo seen** (GP Power after a real pickup; Duo with the corrected chip-key recipe, `docs/re/chip-keys.md`: `K1` is `0x47` in BM, `0x670+id` is absolute). The chip-key recipe in `docs/pending/public-chip-art.md` (save `+0x37CC+id` = `EWRAM[0x670+id] ^ 0x64`, `+0x39D0+id` = `EWRAM[0x19A0+id] ^ 0x38`) doesn't hold for real owned chips: in RS 4462 the first rule matches some chips only, the second none; in BM 4891 neither matches at any save offset. A hand-edited Folder with Duo/GP Power drew blank in BM. Picking GP Power up legitimately (smoke `mystery-data` setup) works: it shows at the top of the Pack. Wii U port rebuilt OK with the `ports/common` PET-name change (2026-11-28).
 
-## Batch 5 (2026-11-28): 10 parallel agents, `MMBN4-Decomp/docs/tasks-claude-agent-2026-11-28.md`
+## Batch 5 (2026-11-28/29): 10 parallel agents, `MMBN4-Decomp/docs/tasks-claude-agent-2026-11-28.md`: all done and merged
 
-- **Task 3 (3ds-build) done and merged** (`ea3c9fd`, README note `243bc72`): the WSL toolchain is missing; installing `3ds-dev` needs the owner's OK.
-- **Tasks 1, 2, 4–10 stopped early on the 5-hour usage limit** (resets 7:40 pm America/Mexico_City). Their worktrees stay in `C:\proyectos\MMBN-wt\<task>` (branches `claude-agent/<task>`), with any partial work uncommitted.
-  - **To resume:** message each agent to continue, or start fresh agents on the same worktree and task number.
-  - **Then:** cherry-pick their commits, apply the README/checklist text they suggest, and remove each worktree after removing its junctions (`tools`, `ext`, and `ref\chip-art`/`guides`/`maps`/`saves`: `cmd /c rmdir`; the ROMs are hard links).
-- The decomp regeneration with all new emitters reproduced the tree; both compares OK (`1dc3586`).
+- **Release tests:** Tuner PASS in BM; C3a/C3b/C4 PASS on `--public` (the C1-C5 checklist item is ticked; the SP+ reward is 22,500Z with the 1.5x bonus). There's a new `duo-signal` smoke check, now covering RS and BM.
+- **Research:** in `docs/re/`: chip keys (BM key `0x47`), the Chip Trader pools, NaviCust programs, panel types, map event points, songs.
+- **3DS:** the toolchain is missing; installing `3ds-dev` needs the owner's OK.
+- All worktrees and `claude-agent/*` branches are removed.
