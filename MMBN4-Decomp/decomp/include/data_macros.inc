@@ -165,3 +165,27 @@
 .macro follower_step dx0, dy0, dx4, dy6, turn, ox, oy
     .hword \dx0, \dy0, \dx4, \dy6, \turn, \ox, \oy
 .endm
+
+@ Roaming-sprite movement script (BN4_ROAM_SCRIPTS; tools/emit_roam_scripts.py, docs/re/code06-tables.md
+@ block 4). Interpreter sub_080A3FF8; the opcode is a byte offset into dat_080A402C.
+.macro rm_set x, y
+    .2byte 0x00, \x, \y
+.endm
+.macro rm_glide x, y, frames
+    .2byte 0x04, \x, \y, \frames
+.endm
+.macro rm_chase n, frames
+    .2byte 0x08, \n, \frames
+.endm
+.macro rm_end
+    .2byte 0x0C
+.endm
+.macro rm_idle
+    .2byte 0x10
+.endm
+.macro rm_wait frames
+    .2byte 0x14, \frames
+.endm
+.macro rm_face2
+    .2byte 0x18
+.endm

@@ -20179,7 +20179,84 @@ dat_080A3D68:
     anim_frame 0x00000020, dat_080A3EB2
     anim_frame 0x00000020, dat_080A3EF2
     anim_frame 0x00000020, dat_080A3F1A
-    incrom 0xA3DCC, 0x190
+    .word 0x20   @ the last pick entry's weight (dat_080A3DA8 list)
+    .word 0x0, 0x0   @ pick-list terminator
+    .global dat_080A3DD8
+dat_080A3DD8:   @ roam script 0
+    rm_set 0, 0
+    rm_glide 16, 16, 16
+    rm_glide 224, 16, 32
+    rm_glide 16, 48, 8
+    rm_glide 120, 144, 48
+    rm_glide 224, 96, 16
+    rm_glide 120, 72, 8
+    rm_end
+    .global dat_080A3E10
+dat_080A3E10:   @ roam script 1
+    rm_set 240, 16
+    rm_chase 5, 4
+    rm_wait 8
+    rm_chase 3, 4
+    rm_wait 8
+    rm_chase 2, 4
+    rm_wait 8
+    rm_chase 4, 4
+    rm_end
+    .global dat_080A3E3C
+dat_080A3E3C:   @ roam script 2
+    rm_set 240, 16
+    rm_chase 1, 16
+    rm_idle
+    .global dat_080A3E4A
+dat_080A3E4A:   @ roam script 3
+    rm_set -32, -32
+    rm_glide 16, 16, 16
+    rm_glide 224, 16, 32
+    rm_glide 224, 144, 16
+    rm_glide 16, 144, 32
+    rm_glide 16, 32, 16
+    rm_glide 120, 72, 8
+    rm_idle
+    .global dat_080A3E82
+dat_080A3E82:   @ roam script 4
+    rm_set 240, 144
+    rm_glide 16, 144, 24
+    rm_glide 120, 16, 24
+    rm_glide 208, 128, 24
+    rm_glide 32, 128, 24
+    rm_glide 120, 72, 8
+    rm_idle
+    .global dat_080A3EB2
+dat_080A3EB2:   @ roam script 5
+    rm_set 240, -32
+    rm_glide 120, 192, 16
+    rm_glide 32, -32, 16
+    rm_glide 272, 32, 16
+    rm_glide 272, 192, 16
+    rm_glide -32, 192, 16
+    rm_glide -32, 72, 16
+    rm_glide 120, 72, 8
+    rm_idle
+    .global dat_080A3EF2
+dat_080A3EF2:   @ roam script 6
+    rm_set -32, 160
+    rm_glide 208, 144, 16
+    rm_glide 16, 72, 16
+    rm_glide 192, 32, 16
+    rm_glide 120, 72, 8
+    rm_idle
+    .global dat_080A3F1A
+dat_080A3F1A:   @ roam script 7
+    rm_set 144, -32
+    rm_glide 144, 192, 16
+    rm_glide -32, 192, 16
+    rm_glide -32, 32, 16
+    rm_glide 272, 32, 16
+    rm_glide 272, 104, 16
+    rm_glide 88, 104, 16
+    rm_glide 88, -32, 16
+    rm_face2
+    rm_end
 
     .global sub_080A3F5C
     .thumb_func
