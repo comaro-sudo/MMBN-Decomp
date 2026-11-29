@@ -73,3 +73,24 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
 2. Several other mid-size blocks are BG tilemaps (`0x08022660`, `0x0802E810`, `0x08048CAC`): graphics, they stay `incrom`.
 3. `code_05` `0x0808C71A` (1,374 B): cutscene bytecode with no seed label. It needs a seed for `emit_cutscene_scripts.py`, not a table emitter.
 4. ~~`BN4_CHIP_CODE_LISTS`~~: the Chip Trader's prize pools (`docs/re/chip-code-lists.md`); add the remaining proposed names from that doc to `names.txt`.
+
+## Remaining opaque blocks, ranked (survey of HEAD, 2026-11-29)
+
+1. **Pointer-rich bytecode the script emitters missed:**
+   - `code_05` `0x0808C71A` (1,374 B) and `0x080892C3` (865 B);
+   - `code_04d` `0x0806A645` (491 B) and `0x0806CE2C` (405 B);
+   - `code_05` `0x08072E50` (388 B);
+   - `code_06` `0x0809E47F` (337 B).
+
+   **Status:** the first is reached from two post-game map scripts that differ per version only in their flags (RS `0x0520`/`0x0522`, BM `0x0525`/`0x0527`). `emit_map_scripts.py` now writes such flags as `0xRS+0xD*VERSION_BM`. A full `regen.sh` with that change was running at the time of writing: check its result and which of these blocks it decoded.
+2. **Known tables with a clear shape:**
+   - `code_01` `BN4_ENCOUNTER_RATES` (`0x080189E8`, 352 B = 22 net groups × 16, one byte per map);
+   - `BN4_COLL_MASKS` (`0x08012660`, 512 B);
+   - `dat_08018F10` (448 B, after `BN4_DS_POWERS`).
+3. **Probably tilemaps** (graphics, they stay `incrom`): `0x08039004`, `0x08038B54`, `0x08022660`, `0x0802E810`, `0x08048CAC`, `0x080E1698`, `0x08017DDC`.
+4. **Unclassified** (`other`, 400–830 B):
+   - `code_06` `0x080AFE34`, `0x080A45B6`, `0x080A2564`, `0x080A3DCC`;
+   - `code_05` `0x08075559`, `0x080820D0`;
+   - `code_10` `0x081105C4`, `0x0810FA34` (504 B each, near the m4a code: possibly m4a tables);
+   - `code_01` `0x0801EB58`;
+   - `code_00` `0x0800C240`.
