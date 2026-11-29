@@ -15046,11 +15046,48 @@ dat_0801881D:   @ BN4_BUSTING_TABLE
 dat_080188E0:
     incrom 0x188E0, 0x80
     .global dat_08018960
-dat_08018960:
-    incrom 0x18960, 0x88
+dat_08018960:   @ BN4_ENCOUNTER_CHANCE
+    .byte  0,  0,  0,  0,  0,  0,  0,  0   @ row 0 (counter >> 6)
+    .byte  0,  0,  0,  0,  0,  0,  0,  0   @ row 1 (counter >> 6)
+    .byte  6,  0,  0,  0,  0,  0,  0,  0   @ row 2 (counter >> 6)
+    .byte  7,  1,  0,  0,  0,  0,  0,  0   @ row 3 (counter >> 6)
+    .byte  8,  2,  1,  0,  0,  0,  0,  0   @ row 4 (counter >> 6)
+    .byte  9,  3,  2,  1,  0,  0,  0,  0   @ row 5 (counter >> 6)
+    .byte 10,  4,  3,  2,  1,  0,  0,  0   @ row 6 (counter >> 6)
+    .byte 11,  5,  4,  3,  2,  0,  0,  0   @ row 7 (counter >> 6)
+    .byte 12,  6,  5,  4,  3,  1,  0,  0   @ row 8 (counter >> 6)
+    .byte 13,  8,  6,  5,  4,  2,  0,  0   @ row 9 (counter >> 6)
+    .byte 14, 10,  8,  6,  5,  3,  0,  0   @ row 10 (counter >> 6)
+    .byte 15, 12, 10,  8,  6,  4,  0,  0   @ row 11 (counter >> 6)
+    .byte 16, 14, 12, 10,  8,  5,  0,  0   @ row 12 (counter >> 6)
+    .byte 18, 16, 14, 12, 10,  6,  0,  0   @ row 13 (counter >> 6)
+    .byte 20, 18, 16, 14, 12,  8,  2,  0   @ row 14 (counter >> 6)
+    .byte 26, 20, 18, 16, 14, 10,  6,  0   @ row 15 (counter >> 6)
+    .byte 28, 26, 20, 18, 16, 12, 12,  0   @ row 16 (counter >> 6)
     .global dat_080189E8
 dat_080189E8:   @ BN4_ENCOUNTER_RATES
-    incrom 0x189E8, 0x160
+    .byte  6,  6,  5,  5,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x80, maps 0-15
+    .byte  6,  6,  6,  6,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x81, maps 0-15
+    .byte  6,  6,  6,  6,  6,  5,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x82, maps 0-15
+    .byte  6,  6,  6,  6,  4,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x83, maps 0-15
+    .byte  6,  6,  6,  6,  6,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x84, maps 0-15
+    .byte  6,  6,  6,  6,  6,  6,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x85, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x86, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x87, maps 0-15
+    .byte  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7,  7   @ group 0x88, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x89, maps 0-15
+    .byte  5,  5,  5,  5,  5,  5,  5,  5,  5,  3,  3,  3,  3,  3,  3,  3   @ group 0x8A, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x8B, maps 0-15
+    .byte  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  3,  3,  3   @ group 0x8C, maps 0-15
+    .byte  5,  5,  5,  5,  5,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x8D, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x8E, maps 0-15
+    .byte  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3   @ group 0x8F, maps 0-15
+    .byte  5,  5,  5,  7,  7,  7,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5   @ group 0x90, maps 0-15
+    .byte  6,  6,  6,  6,  7,  7,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5   @ group 0x91, maps 0-15
+    .byte  6,  6,  6,  7,  7,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5   @ group 0x92, maps 0-15
+    .byte  6,  6,  6,  6,  7,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5   @ group 0x93, maps 0-15
+    .byte  6,  6,  6,  6,  6,  6,  6,  6,  7,  7,  7,  7,  7,  5,  5,  5   @ group 0x94, maps 0-15
+    .byte  6,  6,  6,  7,  7,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5   @ group 0x95, maps 0-15
     .global dat_08018B48
 dat_08018B48:   @ BN4_DS_POWERS
     .hword    80,    75,    70,    65,    60,    55,    50,    45,    40,    35,    30   @ row 0

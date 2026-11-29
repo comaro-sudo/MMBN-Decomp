@@ -349,7 +349,7 @@
 080184F0 080184F0 rom    CE           BN4_FORM_LOADOUTS                by form (0-15), 4 bytes: +1 the plain shot's power attack, +2 the chip charge's, +3 the charged shot's (0xFF none; BN5's 6 bytes at 0x0801CA18) ... a form's bytes
 080185E0 080185E0 rom    CE           BN4_BARRIER_KINDS                three u16 a kind, as BN6_BARRIER_KINDS: 1 Barrier's 10, 2 100, 3 200, 4 150, 6 LifeAura's, 7 BlakBarr's
 0801881D 0801881D data   CE           BN4_BUSTING_TABLE                the busting levels' rows of 16 entries' offsets (BN6's 0x08020B9C), read at 0x080F59D6
-080189E8 080189E8 rom    CE           BN4_ENCOUNTER_RATES              16 bytes per net group (group - 0x80), one per map: its rate's class, 7 none
+080189E8 080189E8 rom    CE           BN4_ENCOUNTER_RATES              16 bytes per net group (group - 0x80), one per map: its rate class 0-6 (0 most frequent), 7 none; docs/re/encounter-rates.md
 08018B48 08018B48 data   CE           BN4_DS_POWERS                    a DS Navi chip's power (r0 its id): the field's Holes, both sides' by BN4_PANEL_COUNT, 10 at most; the record's power less BN4_DS_POWER_FIRST its row of BN4_DS_POWERS, 10 less the Holes its column ... 20 rows of 11 u16, RollDS (1023) to VideMnDS (1042): the first column ten Holes' power, the last none's (RollDS 80 to 30, GutsMnDS 200 to 100, MetlMnDS 300 to 200), a step a Hole ... the first DS chip's computed power's number (a record's +0x1A)
 080190D0 080190D0 code   CE           BN4_GET_CHIP                     getChip: BN6's (0x08021AA4) found by its bytes, its literal BN4_CHIP_RECORDS
 08019348 08019348 code   CE           BN4_CHIP_POWER                   a chip's power (r0 its id, r1 the side): 1000 and up the routine of BN4_CHIP_POWERS by power less 1000, through mov lr,pc; bx (BN6_CHIP_POWERS' reader 0x080109A4 instruction for instruction)
@@ -1543,3 +1543,4 @@
 0806E770 0806E77C rom    CLAUDE       BN4_HP_LINK_LISTS                8 pointers, one per homepage map (group 0x88): its BN4_HP_LINKS list (read by sub_0806FA4C)
 0806E790 0806E79C rom    CLAUDE       BN4_HP_LINKS                     homepage link destinations, 16 B {group, map, kind 0x08/0x10, facing, x, y, z 16.16}: Lan's HP 9, others 3; tools/emit_hp_links.py
 0806FA4C 0806FA58 code   CLAUDE       HomepageMap_Init                 homepage (group 0x88) map setup: link list, map graphics, sprites
+08018960 08018960 rom    CLAUDE       BN4_ENCOUNTER_CHANCE             17 rows (counter >> 6) x 8 classes: a battle when (RNG & 0x1F) < value; docs/re/encounter-rates.md
