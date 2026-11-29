@@ -142,3 +142,20 @@
     .hword \h6
     .word \cx, \cy, \cz, \px, \py, \pz
 .endm
+
+@ Shop item-row BG map (BN4_SHOP_ROW_MAPS, tools/emit_shop_rows.py): 18 x 2 tiles, palette `pal`, tiles
+@ base, base+2, ... on the top row and base+1, base+3, ... below; columns 8 and 10 are blank (0).
+.macro shop_row_half pal, base, lo
+    .irp k, 0, 1, 2, 3, 4, 5, 6, 7
+        .hword (\pal << 12) | (\base + 2 * \k + \lo)
+    .endr
+    .hword 0, (\pal << 12) | (\base + 16 + \lo), 0
+    .irp k, 9, 10, 11, 12, 13, 14, 15
+        .hword (\pal << 12) | (\base + 2 * \k + \lo)
+    .endr
+.endm
+
+.macro shop_row_map pal, base
+    shop_row_half \pal, \base, 0
+    shop_row_half \pal, \base, 1
+.endm

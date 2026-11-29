@@ -38270,8 +38270,12 @@ _08049B00:
 _08049B04:
     .word 0x0201A000
     .global dat_08049B08
-dat_08049B08:
-    incrom 0x49B08, 0x168
+dat_08049B08:   @ BN4_SHOP_ROW_MAPS
+    shop_row_map 7, 0x20   @ row 0
+    shop_row_map 9, 0x40   @ row 1
+    shop_row_map 7, 0x60   @ row 2
+    shop_row_map 9, 0x80   @ row 3
+    shop_row_map 7, 0xA0   @ row 4
     .global dat_08049C70
 dat_08049C70:
     incrom 0x49C70, 0x1C
