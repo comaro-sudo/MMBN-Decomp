@@ -123,3 +123,8 @@
     .byte \group, \map, \flags, \facing
     .word \x, \y, \z
 .endm
+
+@ Collision region (BN4_COLL_MASKS, tools/emit_coll_masks.py): the u32 mask for side 0 and for side 1.
+.macro coll_region side0, side1
+    .word \side0, \side1
+.endm

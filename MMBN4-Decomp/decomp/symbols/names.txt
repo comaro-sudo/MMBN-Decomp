@@ -1544,3 +1544,4 @@
 0806E790 0806E79C rom    CLAUDE       BN4_HP_LINKS                     homepage link destinations, 16 B {group, map, kind 0x08/0x10, facing, x, y, z 16.16}: Lan's HP 9, others 3; tools/emit_hp_links.py
 0806FA4C 0806FA58 code   CLAUDE       HomepageMap_Init                 homepage (group 0x88) map setup: link list, map graphics, sprites
 08018960 08018960 rom    CLAUDE       BN4_ENCOUNTER_CHANCE             17 rows (counter >> 6) x 8 classes: a battle when (RNG & 0x1F) < value; docs/re/encounter-rates.md
+08012848 08012848 rom    CLAUDE       BN4_COLL_TAIL_BYTES              24 bytes (values 0-9) after BN4_COLL_MASKS, unreferenced; docs/re/coll-masks.md

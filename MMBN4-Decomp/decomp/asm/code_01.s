@@ -4750,7 +4750,70 @@ dat_08012618:   @ BN4_PANEL_MASKS
     incrom 0x12618, 0x48
     .global dat_08012660
 dat_08012660:   @ BN4_COLL_MASKS
-    incrom 0x12660, 0x200
+    coll_region 0x00000000, 0x00000000   @ region 0
+    coll_region 0x08410000, 0x04210000   @ region 1
+    coll_region 0x55800200, 0xAA800200   @ region 2
+    coll_region 0x51800100, 0xA2800100   @ region 3
+    coll_region 0x80000000, 0x40000000   @ region 4
+    coll_region 0x15800000, 0x2A800000   @ region 5
+    coll_region 0x80000002, 0x40000002   @ region 6
+    coll_region 0x80002000, 0x40002000   @ region 7
+    coll_region 0x80000010, 0x40000010   @ region 8
+    coll_region 0x80000100, 0x40000100   @ region 9
+    coll_region 0x80000008, 0x40000008   @ region 10
+    coll_region 0x80000004, 0x40000004   @ region 11
+    coll_region 0x20010000, 0x10010000   @ region 12
+    coll_region 0x55840000, 0xAA840000   @ region 13
+    coll_region 0x00810002, 0x00810002   @ region 14
+    coll_region 0xFF800002, 0xFF800002   @ region 15
+    coll_region 0x08510000, 0x04310000   @ region 16
+    coll_region 0x80002400, 0x40002400   @ region 17
+    coll_region 0x80000800, 0x40000800   @ region 18
+    coll_region 0x02010000, 0x01010000   @ region 19
+    coll_region 0x55800000, 0xAA800000   @ region 20
+    coll_region 0x8000000A, 0x4000000A   @ region 21
+    coll_region 0x80000006, 0x40000006   @ region 22
+    coll_region 0x8000000E, 0x4000000E   @ region 23
+    coll_region 0x50000000, 0xA0000000   @ region 24
+    coll_region 0x8000000C, 0x4000000C   @ region 25
+    coll_region 0x8000001E, 0x4000001E   @ region 26
+    coll_region 0x80004020, 0x40004020   @ region 27
+    coll_region 0x80002008, 0x40002008   @ region 28
+    coll_region 0x8000001C, 0x4000001C   @ region 29
+    coll_region 0x00004200, 0x00004200   @ region 30
+    coll_region 0x80040002, 0x40040002   @ region 31
+    coll_region 0x80000808, 0x40000808   @ region 32
+    coll_region 0x8004000A, 0x4004000A   @ region 33
+    coll_region 0xC004800E, 0xC004800E   @ region 34
+    coll_region 0x00080000, 0x00080000   @ region 35
+    coll_region 0x80000C08, 0x40000C08   @ region 36
+    coll_region 0x80000400, 0x40000400   @ region 37
+    coll_region 0xC0040008, 0xC0040008   @ region 38
+    coll_region 0xC0048002, 0xC0048002   @ region 39
+    coll_region 0x80002006, 0x40002006   @ region 40
+    coll_region 0x02010002, 0x01010002   @ region 41
+    coll_region 0x3D800000, 0x3E800000   @ region 42
+    coll_region 0x80000408, 0x40000408   @ region 43
+    coll_region 0x8000400C, 0x4000400C   @ region 44
+    coll_region 0x8000400A, 0x4000400A   @ region 45
+    coll_region 0x80004006, 0x40004006   @ region 46
+    coll_region 0x80004008, 0x40004008   @ region 47
+    coll_region 0x8000400E, 0x4000400E   @ region 48
+    coll_region 0x80005004, 0x40005004   @ region 49
+    coll_region 0x80005000, 0x40005000   @ region 50
+    coll_region 0xC004000E, 0xC004000E   @ region 51
+    coll_region 0x80004004, 0x40004004   @ region 52
+    coll_region 0x08410002, 0x04210002   @ region 53
+    coll_region 0x80004002, 0x40004002   @ region 54
+    coll_region 0x0201000A, 0x0101000A   @ region 55
+    coll_region 0x0F800000, 0x0F800000   @ region 56
+    coll_region 0x08510002, 0x04310002   @ region 57
+    coll_region 0x0841000A, 0x0421000A   @ region 58
+    coll_region 0x20010002, 0x10010002   @ region 59
+    coll_region 0x8000400A, 0x4000400A   @ region 60
+    .global dat_08012848
+dat_08012848:
+    incrom 0x12848, 0x18
 
     .global sub_08012860
     .thumb_func
