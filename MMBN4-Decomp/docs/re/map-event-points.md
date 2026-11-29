@@ -56,3 +56,10 @@ The clues fit a "put out the fires in the net with the Water Gun" event:
 - the spots come in clusters, one cluster per story step, on ACDC and Park Areas.
 
 To confirm, play the story step at progress `0x56`/`0x57` or read the cutscene text. The symbols keep their neutral names until then.
+
+**Update 2026-11-29: a FireBstr fire event, verified from text** (`docs/tests/fire-event.md`).
+- Cutscene `dat_080971F8` shows Lan telling MegaMan to put the fire out with the "FireBstr" and to press B when the water-power gauge is full.
+- So the item is FireBstr (`0x6A`), not the Water Gun (`0x69`).
+- The points are fires, and each cluster is one fire site.
+- Still not seen on screen.
+- Proposed names (for `names.txt` once the regeneration is merged): `BN4_FIRE_EVENT_POINTS`, `FireEvent_SpawnFires`, `FireEvent_CountLeft`, `FireEvent_Reset`, `FireEvent_Run`, `cs_FireEvent`.
