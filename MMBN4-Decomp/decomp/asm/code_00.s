@@ -18419,7 +18419,7 @@ _0800913A:
     movs r1, #0xd8
     bl sub_0800090C
     adds r0, r6, #0
-    bl sub_080091BC   @ BattleLoadFieldLayout
+    bl sub_080091BC
     ldr r7, _08009198
     movs r0, #0
     strb r0, [r7, #2]

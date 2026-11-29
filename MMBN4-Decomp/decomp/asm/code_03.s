@@ -1084,7 +1084,7 @@ sub_080359F8:
     ldrb r0, [r7]
     tst r0, r0
     beq _08035A0A
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
 _08035A0A:
     ldr r4, _08035A68
@@ -1112,7 +1112,7 @@ sub_08035A24:
     ldrb r0, [r7]
     tst r0, r0
     beq _08035A36
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
 _08035A36:
     ldr r4, _08035A68
@@ -1263,7 +1263,7 @@ _08035B3A:
     push {r0, r7}
     adds r0, r7, #0
     subs r0, #0xc0
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r1, [r7, #3]
     pop {r0, r7}
     cmp r1, #0
@@ -2164,7 +2164,7 @@ sub_08036218:
     bl sub_08035B98
     ldrh r0, [r0]
     subs r0, #0xc0
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
     adds r0, #0x7f
     bl sub_0802D4A8
@@ -2562,7 +2562,7 @@ sub_08036504:
     adds r6, r1, #0
     adds r0, r1, #0
     subs r0, #0xc0
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     lsrs r6, r6, #2
     lsls r0, r6, #2
     ldrb r1, [r7, #3]
@@ -16325,7 +16325,7 @@ _0803DD8E:
     push {r0, r1}
     movs r1, #0xc0
     subs r0, r0, r1
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     pop {r0, r1}
     movs r2, #0x10
     muls r1, r2, r1
@@ -16344,7 +16344,7 @@ _0803DDBE:
     push {r0, r1}
     movs r1, #0xc0
     subs r0, r0, r1
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     pop {r0, r1}
     movs r2, #0x10
     muls r1, r2, r1
@@ -17046,7 +17046,7 @@ _0803E308:
     push {r0, r7}
     adds r0, r7, #0
     subs r0, #0xc0
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r1, [r7, #3]
     pop {r0, r7}
     cmp r1, #0
@@ -24105,7 +24105,7 @@ _0804198A:
     tst r0, r0
     beq _080419D8
     push {r0}
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     pop {r0}
     ldrb r4, [r7]
     tst r4, r4
@@ -33031,7 +33031,7 @@ dat_0804563C:   @ BN4_NAVICUST_PROGRAMS
     .word dat_0804620C
     .word dat_0804620C
     .global dat_0804620C
-dat_0804620C:   @ BN4_NAVICUST_SHAPES
+dat_0804620C:
     ncp_shape 0b00000, 0b00000, 0b00000, 0b00000, 0b00000   @ shape 0
     .global dat_08046225
 dat_08046225:
@@ -33343,7 +33343,7 @@ sub_08046D9C:   @ NaviCustGetProgram
     mov pc, lr
     .hword 0x0000
 _08046DA8:
-    .word dat_0804563C
+    .word dat_0804563C   @ BN4_NAVICUST_PROGRAMS
 
     .global sub_08046DAC
     .thumb_func
@@ -33400,7 +33400,7 @@ _08046DF6:
     ldrb r0, [r7]
     tst r0, r0
     beq _08046E0E
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
 _08046E0E:
     lsls r0, r0, #1
@@ -33471,7 +33471,7 @@ _08046EBE:
     subs r0, #1
     bl sub_08046DAC
     ldrb r0, [r7]
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
     lsls r0, r0, #1
     ldrh r1, [r5, r0]
@@ -33708,7 +33708,7 @@ _08047072:
     blt _08047070
     pop {pc}
 _08047088:
-    .word dat_0804563C
+    .word dat_0804563C   @ BN4_NAVICUST_PROGRAMS
 _0804708C:
     .word dat_08047090
     .global dat_08047090
@@ -34162,7 +34162,7 @@ _08047384:
     ldrb r0, [r7]
     tst r0, r0
     beq _080473CA
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r4, [r7]
     tst r4, r4
     beq _080473CA
@@ -34175,7 +34175,7 @@ _0804739C:
     ldrb r0, [r7]
     tst r0, r0
     beq _080473C4
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7]
     tst r0, r0
     beq _080473C4
@@ -34237,7 +34237,7 @@ _080473FC:
     ldrb r0, [r7]
     tst r0, r0
     beq _08047444
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #1]
     cmp r0, #1
     bne _0804743C
@@ -34304,7 +34304,7 @@ _0804747E:
     ldrb r0, [r7]
     tst r0, r0
     beq _080474B8
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #1]
     cmp r0, #0
     bne _080474AE
@@ -34393,7 +34393,7 @@ sub_0804753C:
     push {r4, r5, r6, r7, lr}
     sub sp, #4
     str r6, [sp]
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r4, [r7, #3]
     movs r6, #0
     ldr r5, _08047584
@@ -34409,7 +34409,7 @@ _0804754C:
     ldrb r0, [r7]
     tst r0, r0
     beq _08047578
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     ldrb r0, [r7, #3]
     cmp r0, r4
     bne _08047578
@@ -34524,7 +34524,7 @@ _08047618:
     beq _0804762E
     b _0804763C
 _0804762E:
-    bl sub_08046D9C   @ NaviCustGetProgram
+    bl sub_08046D9C
     mov r0, ip
     ldrb r1, [r7, #4]
     ldrb r2, [r1, r0]
@@ -34830,7 +34830,7 @@ _0804780C:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _08047820:
-    .word dat_0804563C
+    .word dat_0804563C   @ BN4_NAVICUST_PROGRAMS
 _08047824:
     .word 0x0000017C
 
