@@ -60,6 +60,19 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - The tool takes over the bogus one-byte `ms_end` decodes the map-script emitter makes at each list start.
   - Left alone: root `0x0805CF5C` (`code_04b`), which differs between versions, and the homepages (`emit_hp_links.py`).
   - Record layout: `docs/re/code05-tables.md`.
+- **More tables from the batch-6 research** (each tool is in `regen.sh`; both compares OK, 2026-11-29):
+  - `BN4_ENCOUNTER_CHANCE` / `BN4_ENCOUNTER_RATES` (`emit_encounters.py`);
+  - `BN4_COLL_MASKS` (`emit_coll_masks.py`, `coll_region`);
+  - `BN4_NAVI_WAIT` (`emit_navi_wait.py`);
+  - the drop-pick block (`emit_drop_picks.py`);
+  - `BN4_SPAWN_SPOTS` (`emit_spawn_spots.py`). It replaces a bogus cutscene decode; it is a no-op if that decode changes.
+- **Still to do from `docs/re/`:**
+  - the follower paths and the roam scripts (`code06-tables.md`, need the `dat_080A3D68` and `dat_080AFDC8` fixes);
+  - the fire-event parameter table (`0x080A45AC`, `0x220` B, after a bogus `csc_ptr2`);
+  - the marker paths (`misc-tables.md` C);
+  - the shop row maps (`misc-tables.md` D);
+  - the slide script and drift speeds (`m4a-tables.md`);
+  - the battle-folder templates (`ds-tail.md`).
 
 ## Key Decisions & Constraints
 

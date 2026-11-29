@@ -128,3 +128,8 @@
 .macro coll_region side0, side1
     .word \side0, \side1
 .endm
+
+@ Random spawn spot (BN4_SPAWN_SPOTS, tools/emit_spawn_spots.py): an (x, y) s16 pair.
+.macro spawn_spot x, y
+    .hword \x, \y
+.endm

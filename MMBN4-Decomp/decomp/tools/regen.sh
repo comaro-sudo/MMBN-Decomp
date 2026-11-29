@@ -66,7 +66,7 @@ if [ $EMIT -eq 1 ]; then
              emit_flag_props emit_u16_curves emit_spawn_records emit_font_widths emit_ncp_shapes \
              emit_field_layouts emit_u16_rows emit_sine_table emit_map_event_points \
              emit_prop_sprites emit_ncp_programs emit_hp_links emit_warps emit_encounters \
-             emit_coll_masks emit_navi_wait emit_drop_picks; do
+             emit_coll_masks emit_navi_wait emit_drop_picks emit_spawn_spots; do
         [ -f "tools/$t.py" ] || continue
         echo "== $t"
         $PY "tools/$t.py" || echo "   ($t: table not in its incrom form, skipped)"

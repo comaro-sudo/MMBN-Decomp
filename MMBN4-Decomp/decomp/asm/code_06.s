@@ -17317,10 +17317,46 @@ dat_080A2538:
     anim_frame 0x00000282, dat_080A265C
     anim_frame 0x00000382, dat_080A26DC
     incrom 0xA2558, 0x4
-    @ cutscene script 0x080A255C..0x080A2564
-    csc_b2_ptr 0x48, 0x00, 0x7A, 0x68000E01
-    csc_end_alt
-    incrom 0xA2564, 0x1F8
+    .global dat_080A255C
+dat_080A255C:   @ BN4_SPAWN_SPOTS: map (82,00)
+    spawn_spot 72, 378; spawn_spot 14, 360; spawn_spot 52, 314; spawn_spot 38, 208
+    spawn_spot 76, 140; spawn_spot 170, 124; spawn_spot 198, 170; spawn_spot 8, 28
+    spawn_spot 40, 88; spawn_spot 70, 32; spawn_spot 156, 42; spawn_spot 254, 34
+    spawn_spot 334, 42; spawn_spot 210, -94; spawn_spot 268, -162; spawn_spot 136, -162
+    spawn_spot 36, -154; spawn_spot 52, -84; spawn_spot -20, -202; spawn_spot -22, -286
+    spawn_spot 92, -280; spawn_spot -86, -220; spawn_spot -80, -104; spawn_spot -88, -26
+    spawn_spot -84, 72; spawn_spot -188, 62; spawn_spot -218, 142; spawn_spot -124, 124
+    spawn_spot -34, 140; spawn_spot -210, -72; spawn_spot -170, -160; spawn_spot -208, -226
+    .global dat_080A25DC
+dat_080A25DC:   @ BN4_SPAWN_SPOTS: map (82,01)
+    spawn_spot -374, 54; spawn_spot -346, -10; spawn_spot -298, 26; spawn_spot -196, 64
+    spawn_spot -172, 146; spawn_spot -106, 44; spawn_spot -78, -14; spawn_spot -36, 54
+    spawn_spot -192, -80; spawn_spot -98, -112; spawn_spot -168, -170; spawn_spot -208, -248
+    spawn_spot -12, -176; spawn_spot 24, -104; spawn_spot 94, -168; spawn_spot 124, -242
+    spawn_spot 234, -244; spawn_spot 290, -168; spawn_spot 212, -132; spawn_spot 120, -72
+    spawn_spot 70, -2; spawn_spot 32, 56; spawn_spot 188, 50; spawn_spot 284, -90
+    spawn_spot 286, 82; spawn_spot 190, 186; spawn_spot 88, 240; spawn_spot -2, 214
+    spawn_spot -94, 186; spawn_spot 218, 220; spawn_spot 224, -34; spawn_spot -40, -234
+    .global dat_080A265C
+dat_080A265C:   @ BN4_SPAWN_SPOTS: map (82,02)
+    spawn_spot -354, 96; spawn_spot -344, 32; spawn_spot -228, 66; spawn_spot -150, 150
+    spawn_spot -54, 160; spawn_spot -100, 32; spawn_spot -128, 222; spawn_spot -164, 342
+    spawn_spot 32, 224; spawn_spot 198, 224; spawn_spot 122, 152; spawn_spot 74, 96
+    spawn_spot 34, 26; spawn_spot 224, 62; spawn_spot 156, -30; spawn_spot 294, -32
+    spawn_spot 284, -138; spawn_spot 320, 96; spawn_spot 332, 24; spawn_spot 72, -96
+    spawn_spot -22, -76; spawn_spot -88, -160; spawn_spot -158, -94; spawn_spot -160, -224
+    spawn_spot 38, -198; spawn_spot 162, -200; spawn_spot 188, -320; spawn_spot 204, -128
+    spawn_spot -160, 24; spawn_spot -22, -124; spawn_spot 202, -126; spawn_spot -152, -298
+    .global dat_080A26DC
+dat_080A26DC:   @ BN4_SPAWN_SPOTS: map (82,03)
+    spawn_spot -378, 8; spawn_spot -406, -64; spawn_spot -254, -34; spawn_spot -208, 92
+    spawn_spot -120, -24; spawn_spot -154, -146; spawn_spot -90, 44; spawn_spot -158, 168
+    spawn_spot -212, 260; spawn_spot -314, 298; spawn_spot -118, 290; spawn_spot -78, 188
+    spawn_spot -4, 364; spawn_spot 184, 360; spawn_spot 102, 294; spawn_spot 170, 362
+    spawn_spot 244, 224; spawn_spot 300, 104; spawn_spot 230, 94; spawn_spot 108, 132
+    spawn_spot -26, 94; spawn_spot -22, -118; spawn_spot 76, -154; spawn_spot 76, -28
+    spawn_spot 174, -152; spawn_spot 194, -250; spawn_spot 200, -26; spawn_spot 270, 32
+    spawn_spot 298, -54; spawn_spot 390, -4; spawn_spot 402, -100; spawn_spot 468, -34
 
     .global sub_080A275C
     .thumb_func

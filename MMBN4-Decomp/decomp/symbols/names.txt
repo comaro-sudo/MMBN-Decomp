@@ -1548,3 +1548,4 @@
 0800C240 0800C240 rom    CLAUDE       BN4_NAVI_WAIT                    [obj+4 (0-2)][Navi 0-12][level 0-10] bytes, read by sub_0800C208 into AI +0x88 (a delay, tentative); docs/re/misc-tables.md
 0800C3ED 0800C3ED rom    CLAUDE       BN4_NAVI_WAIT_FLAT               13 bytes (all 4) used instead of BN4_NAVI_WAIT while flag (0x11, 0x87) is set
 0801EBB0 0801EBB0 rom    CLAUDE       BN4_DROP_PICK_TABLES             six 64-byte weighted chip-id pick tables (via dat_0801DF9C[2*category + lowHP], RNG & 0x3F); docs/re/misc-tables.md
+080A255C 080A2568 rom    CLAUDE       BN4_SPAWN_SPOTS                  4 sets (Meteor Comp maps 82,00-03) of 32 (x, y) s16 random spawn spots, via dat_080A2538, read by sub_080A2B04; docs/re/code06-tables.md
