@@ -50,6 +50,12 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - **Exception to the incrom-only rule:** `disasm.py` emits this table as 756 plain `.word` lines.
   - The tool finds them by label, checks every word against both ROMs, and rewrites them. A second run is a no-op.
 - `names.txt`: the Chip Trader routines (`docs/re/chip-code-lists.md`).
+- **Map scripts with version-specific flags** (`63454bd`, full `regen.sh`, both compares OK, 87.9%). `emit_map_scripts.py` writes a flag that differs per version as `0xRS+0xD*VERSION_BM`.
+  - That decodes the post-game group-04 scripts (flags `0x0520`–`0x0523`, BM +5) and others in `code_05`.
+  - Through them it decodes the `0x0808C888` cutscene block. Small `incrom` gaps remain.
+- **Names** (2026-11-29):
+  - `BN4_MAP_MUSIC` re-described: indexed by the story stage, 26 lists (`docs/re/songs.md`).
+  - The map event points are the **FireBstr fire event**, verified from its cutscene text: `BN4_FIRE_EVENT_POINTS`, `FireEvent_SpawnFires`, `FireEvent_CountLeft`, `cs_FireEvent`.
 
 ## Key Decisions & Constraints
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit BN4_MAP_EVENT_POINTS (code_06 RS 0x080A481C, BM +0xC, 956 B) in place of its incrom.
+"""Emit BN4_FIRE_EVENT_POINTS (the FireBstr fire event; was BN4_MAP_EVENT_POINTS) (code_06 RS 0x080A481C, BM +0xC, 956 B) in place of its incrom.
 
 Header: 20-byte records {u32 map (the game state's u16 at +4: group | id << 8), u32 list pointer,
 u32 flag_a, u32 flag_b, u32 flag_c}, ended by a 16-byte zero record. Then the lists: 8-byte points

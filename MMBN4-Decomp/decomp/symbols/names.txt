@@ -410,7 +410,7 @@
 08029C4C 08029C50 data   CE           where_bn4_plays.each_map_group_scripts Where BN4 plays its songs: Battle Network 4 Red Sun (USA): each map group's scripts
 08029CC4 08029CC8 data   CE           where_bn4_plays.each_map_group_scripts_2 Where BN4 plays its songs: Battle Network 4 Red Sun (USA): each map group's scripts
 0802A7D0 0802A7D4 data   CE           map_scripts_commands             Where BN4 plays its songs: Battle Network 4 Red Sun (USA): map scripts' commands
-0802AFD0 0802AFD4 data   CE           BN4_MAP_MUSIC                    four lists by the game state's +7, 8 bytes an entry (the group, a pointer to a song per map), 0xFF ending them, as BN5's (0x080361C8); read at 0x0802BCCC
+0802AFD0 0802AFD4 data   CE           BN4_MAP_MUSIC                    per-map songs, indexed by the story-stage byte (save block +7): ~123 pointer slots, 26 distinct lists of {map group, ptr to one song byte per map}, 0xFF-ended; read at 0x0802BCCC (docs/re/songs.md; was 'four lists by +7')
 0802BD10 0802BD14 code   CE           BN4_START_CUTSCENE               r0 a script, r1 its argument: the cutscene engine's first thread ([eToolkit +0x10] +0x1C)
 0802C140 0802C144 rom    CE           BN4_CUTSCENE_COMMANDS            the cutscene engine's command routines by command byte (dispatched at 0x0802D05C)
 0802C2DD 0802C2E1 data   CE           BN4_OPPONENT_PROGRESS            by battle index, 2 bytes: the game state's +6 (the story's progress) and +7 that BN4_CS_OPPONENT_ARENA writes (the old pair kept at [eToolkit +0x44] +0xE, +0xF)
@@ -1521,9 +1521,9 @@
 08005D98 08005D98 rom    CLAUDE       BN4_SIN_TABLE                    384 s16: int(256 * sin(2 pi i / 256)); +64 entries is BN4_COS_TABLE, +128 BN4_NEG_SIN_TABLE (tools/emit_sine_table.py)
 08005E18 08005E18 rom    CLAUDE       BN4_COS_TABLE                    BN4_SIN_TABLE + 64 entries: 256 * cos(2 pi i / 256), 256 entries used (PolarToCartesian x)
 08005E98 08005E98 rom    CLAUDE       BN4_NEG_SIN_TABLE                BN4_SIN_TABLE + 128 entries: -256 * sin(2 pi i / 256) (PolarToCartesian y, negated again there)
-080A481C 080A4828 rom    CLAUDE       BN4_MAP_EVENT_POINTS             per net map {map, point list, flag_a, flag_b, flag_c} (20 B, 0-ended), lists of {x, y, z, group, index} (8 B, group 0xFF ends); tools/emit_map_event_points.py
-080A4BD8 080A4BE4 code   CLAUDE       MapEventPoints_Init              on map load: clears flags 0x9A0-0x9AF, finds the map in BN4_MAP_EVENT_POINTS, needs flag_a set and flag_b clear, then walks the points (flag_c, 0x98E + group; 0x110F + group set)
-080A5184 080A5190 code   CLAUDE       MapEventPoints_CountGroup        counts the points of group [r5+2] in the current map's list whose flag 0x9A0 + index is clear -> [r5+3]
+080A481C 080A4828 rom    CLAUDE       BN4_FIRE_EVENT_POINTS            FireBstr fire event (docs/tests/fire-event.md): per net map {map, fire-point list, flag_a, flag_b, flag_c} (20 B, 0-ended), lists of {x, y, z, group, index} (8 B, group 0xFF ends); tools/emit_map_event_points.py
+080A4BD8 080A4BE4 code   CLAUDE       FireEvent_SpawnFires             on map load: clears flags 0x9A0-0x9AF, finds the map in BN4_FIRE_EVENT_POINTS, needs flag_a set and flag_b clear, then walks the points (flag_c, 0x98E + group; 0x110F + group set)
+080A5184 080A5190 code   CLAUDE       FireEvent_CountLeft              counts the points of group [r5+2] in the current map's list whose flag 0x9A0 + index is clear -> [r5+3]
 0804DE0C 0804DE14 rom    CLAUDE       BN4_CHIP_TRADER_POOLS            4 x {u32 map key (group << 8 | map), pool list, class weights}: the Chip Trader's prize pool per map; docs/re/chip-code-lists.md
 0804DDE0 0804DDE8 code   CLAUDE       ChipTraderFindPool               finds the current map's entry in BN4_CHIP_TRADER_POOLS
 0804DAF0 0804DAF8 code   CLAUDE       ChipTraderRollPrize              rolls the Chip Trader's prize: 75% seen chips, a class by weight, duplicate throttle for class >= 3, then a code
@@ -1539,3 +1539,4 @@
 0804C680 0804C688 code   CLAUDE       ChipTraderTakeOffered            removes the offered chips from the pack and restocks them in shop 16 (chip order)
 080191E2 080191E2 code   CLAUDE       ChipPackTake                     removes chips from the pack (used by the Chip Trader)
 08019214 08019214 code   CLAUDE       ChipPackCount                    the pack's count of a chip/code (used by the Chip Trader)
+080971F8 08097204 rom    CLAUDE       cs_FireEvent                     the FireBstr fire-fighting cutscene (gauge, HP cost), started per fire cluster by the real-world map scripts; docs/tests/fire-event.md

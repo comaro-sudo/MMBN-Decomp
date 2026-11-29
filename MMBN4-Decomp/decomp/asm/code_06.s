@@ -21028,7 +21028,7 @@ dat_080A47EC:
     csc_end_alt
     incrom 0xA47F0, 0x2C
     .global dat_080A481C
-dat_080A481C:   @ BN4_MAP_EVENT_POINTS
+dat_080A481C:   @ BN4_FIRE_EVENT_POINTS
     map_event_map 0x0090, dat_080A48B8, 0x98A, 0x98B, 0x9B4
     map_event_map 0x0088, dat_080A4BD0, 0x98A, 0x98B, 0x0
     map_event_map 0x0188, dat_080A4BD0, 0x98A, 0x98B, 0x0
@@ -21150,7 +21150,7 @@ dat_080A4BD0:
 
     .global sub_080A4BD8
     .thumb_func
-sub_080A4BD8:   @ MapEventPoints_Init
+sub_080A4BD8:   @ FireEvent_SpawnFires
     push {r4, r5, r6, r7, lr}
     ldr r0, _080A4CC8
     movs r1, #0x10
@@ -21261,7 +21261,7 @@ _080A4C9C:
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
 _080A4CB4:
-    .word dat_080A481C   @ BN4_MAP_EVENT_POINTS
+    .word dat_080A481C   @ BN4_FIRE_EVENT_POINTS
 _080A4CB8:
     .word 0x0000098E
 _080A4CBC:
@@ -21905,7 +21905,7 @@ _080A5180:
 
     .global sub_080A5184
     .thumb_func
-sub_080A5184:   @ MapEventPoints_CountGroup
+sub_080A5184:   @ FireEvent_CountLeft
     push {r4, r5, r6, r7, lr}
     mov r7, sl
     ldr r7, [r7, #0x40]
@@ -21955,7 +21955,7 @@ _080A51D0:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080A51D8:
-    .word dat_080A481C   @ BN4_MAP_EVENT_POINTS
+    .word dat_080A481C   @ BN4_FIRE_EVENT_POINTS
 _080A51DC:
     .word 0x000009A0
 

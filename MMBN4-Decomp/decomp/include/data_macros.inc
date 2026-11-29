@@ -70,7 +70,7 @@
     field_row \r2
 .endm
 
-@ Net-map event points (BN4_MAP_EVENT_POINTS, tools/emit_map_event_points.py): per map, a list of points.
+@ FireBstr fire-event points (BN4_FIRE_EVENT_POINTS, tools/emit_map_event_points.py): per net map, a list of fire spots.
 .macro map_event_map map, list, flag_a, flag_b, flag_c
     .word \map, \list, \flag_a, \flag_b, \flag_c
 .endm
