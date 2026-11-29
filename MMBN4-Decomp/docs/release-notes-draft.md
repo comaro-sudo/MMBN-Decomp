@@ -1,0 +1,99 @@
+# Mega Man Battle Network 4: Violet Eclipse <version>
+
+*Draft filled from the template (`docs/release-notes-template.md`) on 2026-11-29. Open blanks: the version (owner: numbering scheme), the date, the tag, the licence (owner), and the full-playthrough line. Re-copy the SHA-1s from `build/release/RELEASE-SHA1.txt` after the final `python patch/tools/release.py`, and re-run `python patch/tools/bps_audit.py build/release/*.bps`.*
+
+Released: <YYYY-MM-DD>
+Release commit: <git short id> (tag `<tag>`)
+Builds: public (`--public`), so the Duo and Grand Prix Power chips use original placeholder emblems instead of the official art.
+
+## Files
+
+| File | For | SHA-1 |
+|---|---|---|
+| `bn4_rs_overhaul.bps` | Red Sun (USA) | `95fd128ed9b65f5fc9dfffce4722e040ed7dbe8e` |
+| `bn4_bm_overhaul.bps` | Blue Moon (USA) | `5830b4cd1baeed3ae878040f57242cea342dcdd0` |
+
+## Input ROMs (the patch refuses anything else)
+
+| Version | ROM | SHA-1 |
+|---|---|---|
+| Red Sun | Mega Man Battle Network 4: Red Sun (USA) | `a97e96a7da03abd70f7953328e511b9fa29179f1` |
+| Blue Moon | Mega Man Battle Network 4: Blue Moon (USA) | `5e017c803ddc768efb8010314b46bc17e9757f71` |
+
+Expected SHA-1 of the patched result, so players can check their output:
+
+| Version | Patched ROM SHA-1 |
+|---|---|
+| Red Sun | `52184af84afc245480fa163c865513ed24ad423e` |
+| Blue Moon | `bccea25c6a539c36ff939b18b040d8b02e420ad8` |
+
+(This is a hash only; no ROM data is shipped.)
+
+## What changed
+
+First public release: everything below is new.
+
+### Economy
+- Battle Zenny rewards are 1.5 times bigger.
+- HP Memories, Zenny NaviCust programs, Unlockers and LocEnemies cost 40% of the original price, on new and existing saves.
+
+### Souls
+- All 12 Double Souls can be used in both versions, and the Souls completion star needs all 12.
+- Duo Soul, a new 13th Soul with its own colours, charge shot and abilities: beating Duo gives it, with the Duo D chip.
+- The MegaMan status screen shows the Souls in pages of 6: R for the next page, L for the previous.
+
+### Tournaments
+- Tournament opponents are the same every time (the canon Soul Navi pairs). In Red Sun the Den tutorial gives AquaSoul.
+- Nine friendly matches in the three tournament halls: win one and you get that Navi's Soul. A loss can be retried.
+- The Free Tournament fields the 12 Soul Navis, so all 36 secret chips can be earned.
+
+### Rematches and SP+
+- **Higsby's operators:** nine in the shop and two on the ACDC street outside. S ranks climb V1, V2, V3, SP, SP+.
+- **JunkMan:** a trash can on the ACDC street warps to him.
+- **Duo:** after the game, "Duo's signal" in Meteor Comp 1 lets you fight him again at higher tiers.
+- **SP+ bosses:** 4,095 HP, stronger and faster. A win pays 22,500 Zenny (80%) or 50 BugFrags (20%).
+
+### Chips and Mystery Data
+- Drops that differ between Red Sun and Blue Moon can come from either version.
+- A Bass battle gives both versions' Bass chips.
+- New Blue Mystery Data: Z-Saver Z in Undernet 1, Grand Prix Power G in ACDC Area 2.
+- Green Mystery Data follow the Frequency Tuner, so every reward is reachable on any playthrough.
+- Duo and Grand Prix Power have names, descriptions and placeholder chip art.
+
+### Quality of life and fixes
+- An NPC in Higsby's, the Frequency Tuner, sets the virus tier: Auto, V1, V2 or V3.
+- WoodMan's scenario works (Prof. 9's WoodMan Glitch Fix).
+- A bad traded-Navi slot no longer corrupts the save.
+
+Where to find the new content: see the README's "Where to find the new content" table.
+
+## Known issues
+
+- Public builds: Duo and Grand Prix Power show placeholder emblems, not the official art.
+- Duo and Grand Prix Power can be obtained and used, but they don't appear in the Chip Library (they aren't needed for any completion star).
+- Beating Bass gives both versions' Bass chips, but the results screen names only one.
+- Duo Soul reuses MetalSoul's status icon and sprite, drawn with its own palette in battle.
+- The HP Memory total after the price cut is 83,100 Zenny, not exactly 40% (each price is rounded to 100 Zenny).
+- Not tested on real GBA hardware.
+
+Full list: `docs/known-issues.md`.
+
+## Upgrading and saves
+
+- Saves from the same version (Red Sun to Red Sun) load, and shop prices sync on load (checked: `docs/tests/existing-saves.md`). Back up the `.sav` first.
+- First release: there is no previous release to upgrade from.
+- Moving a save between Red Sun and Blue Moon is not supported.
+- A save made on the patched game and opened in the original ROM: untested. Don't rely on it.
+
+## Verification
+
+- `python patch/build.py --public` and `--check`: PASS, both versions.
+- `bps_audit.py`: no ROM data stored verbatim in either `.bps` (about 4.2 KB of new bytes each).
+- Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 8/8, both versions.
+- In-game checks on the PC port: Frequency Tuner (both versions), Duo's signal route, the where-to-find table, the chip art (both versions).
+- Full playthrough: <Red Sun: who/when; Blue Moon: who/when>.
+- Emulators and hardware: standalone mGBA 0.10.5, both builds (`docs/tests/mgba.md`). Real hardware not tested.
+
+## Credits and licence
+
+See `docs/credits.md` and the README's "Credits". Patch licence: <licence; owner decision pending>. *Mega Man Battle Network* is a trademark of Capcom. This is an unofficial fan patch and contains no Capcom data.

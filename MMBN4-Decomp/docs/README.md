@@ -45,6 +45,10 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |
 | [re/proposed-names.txt](re/proposed-names.txt) | Symbol names proposed for Gemini's `names.txt` | Merge queue (Gemini deletes merged lines) |
 
+## Release
+
+- [release-checklist.md](release-checklist.md), [release-notes-template.md](release-notes-template.md) and [release-notes-draft.md](release-notes-draft.md) (filled except for the version, date, tag, licence and playthrough lines).
+
 ## Test reports: tests/
 
 | File | Contents |
