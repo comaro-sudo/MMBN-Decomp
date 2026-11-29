@@ -133,3 +133,12 @@
 .macro spawn_spot x, y
     .hword \x, \y
 .endm
+
+@ FireBstr fire-event cluster parameters (BN4_FIRE_EVENT_PARAMS, 32 B; tools/emit_fire_params.py,
+@ docs/re/code06-tables.md block 2). b0-b5: tag, pose0, pose_ok, pose_end, sprite_arg, speed_row (names
+@ tentative), h6, then two (x, y, z) 16.16 positions: camera (tentative) and player (tentative).
+.macro fire_param b0, b1, b2, b3, b4, b5, h6, cx, cy, cz, px, py, pz
+    .byte \b0, \b1, \b2, \b3, \b4, \b5
+    .hword \h6
+    .word \cx, \cy, \cz, \px, \py, \pz
+.endm
