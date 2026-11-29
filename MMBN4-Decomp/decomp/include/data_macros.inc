@@ -108,3 +108,10 @@
     .byte \effect, 0xFF, 0xFF, 0xFF
     .word \shape, \shape_alt
 .endm
+
+@ Homepage link destination (BN4_HP_LINKS, 16 B; tools/emit_hp_links.py): group, map, kind (0x08 a position,
+@ 0x10 a transition with no position), facing, then x, y, z in 16.16 fixed point.
+.macro hp_link group, map, kind, facing, x, y, z
+    .byte \group, \map, \kind, \facing
+    .word \x, \y, \z
+.endm

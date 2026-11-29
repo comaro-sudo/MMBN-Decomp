@@ -1540,3 +1540,6 @@
 080191E2 080191E2 code   CLAUDE       ChipPackTake                     removes chips from the pack (used by the Chip Trader)
 08019214 08019214 code   CLAUDE       ChipPackCount                    the pack's count of a chip/code (used by the Chip Trader)
 080971F8 08097204 rom    CLAUDE       cs_FireEvent                     the FireBstr fire-fighting cutscene (gauge, HP cost), started per fire cluster by the real-world map scripts; docs/tests/fire-event.md
+0806E770 0806E77C rom    CLAUDE       BN4_HP_LINK_LISTS                8 pointers, one per homepage map (group 0x88): its BN4_HP_LINKS list (read by sub_0806FA4C)
+0806E790 0806E79C rom    CLAUDE       BN4_HP_LINKS                     homepage link destinations, 16 B {group, map, kind 0x08/0x10, facing, x, y, z 16.16}: Lan's HP 9, others 3; tools/emit_hp_links.py
+0806FA4C 0806FA58 code   CLAUDE       HomepageMap_Init                 homepage (group 0x88) map setup: link list, map graphics, sprites
