@@ -59,3 +59,10 @@ Called from state `0x10` of the machine (`sub_0804C068`), after `sub_0804C680` h
 - Open the machine in game on each of the four maps and confirm its UI and cost (the PC port, `--save` temp file).
 - Class (+5) meaning, and whether the machine also takes BugFrags.
 - Does any patch need these pools? Blue Moon/Red Sun version-exclusive and Navi chips are only reachable here if listed: list the ids absent from all four pools before promising a source for them.
+
+**Update 2026-11-29 (`docs/tests/chip-trader.md`):** the machine is the **Chip Trader**, seen in Elec Town2 (Blue Moon):
+- the screen is titled "CHIP TRADER";
+- you give 10 chips from your pack and get 1 back; it costs no Zenny or BugFrags;
+- the chip branch of `startBugFragTrader` is this machine.
+
+Not found yet in Higsby's (only the Number Trader answered there), ColosseumAve or BlackEarth2. They may need a story flag. A per-map dump of the NPC pool would locate them.
