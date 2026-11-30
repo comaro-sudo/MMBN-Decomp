@@ -22,11 +22,11 @@ A definitive edition of BN4 that unites Red Sun and Blue Moon: every Soul, chip 
 
 | Part | State | Where |
 |---|---|---|
-| **ROM patch** | Done: all packages pass in-game on both Red Sun and Blue Moon (Duo Soul, Free Tournament with the 12 Soul Navis, rematch ladders up to SP+, economy and drop changes, Mystery Data additions). Releases are built with `--public`, which leaves out Capcom chip art | [patch/README.md](MMBN4-Decomp/patch/README.md), [player README draft](MMBN4-Decomp/docs/player-readme-draft.md) |
+| **ROM patch** | Done, release-ready except the owner's licence choice and a full playthrough ([release checklist](MMBN4-Decomp/docs/release-checklist.md), [release notes draft](MMBN4-Decomp/docs/release-notes-draft.md)): all packages pass in-game on both Red Sun and Blue Moon (Duo Soul, Free Tournament with the 12 Soul Navis, rematch ladders up to SP+, economy and drop changes, Mystery Data additions). Releases are built with `--public`, which leaves out Capcom chip art | [patch/README.md](MMBN4-Decomp/patch/README.md), [player README draft](MMBN4-Decomp/docs/player-readme-draft.md) |
 | **PC port** | Done through PC-6: an emulation-layer port (embedded mGBA, SDL3), ARM64 and x64 builds | [ports/pc/](MMBN4-Decomp/ports/pc/README.md) |
 | **Wii U port** | WU-1 to WU-6 verified in Cemu | [ports/wiiu/](MMBN4-Decomp/ports/wiiu/) |
-| **New 3DS port** | Source written, not compiled yet (needs devkitPro) | [ports/3ds/](MMBN4-Decomp/ports/3ds/) |
-| **Decomp** | **84.3% of the code region is owned as disassembly** (as of 2026-11-27); Red Sun and Blue Moon both rebuild byte-identical. **Only 63 C functions are matching decompilation.** The other C under `decomp/src/modern/` is portable re-implementation that isn't traced to ROM routines, so it counts as port scaffolding, not decomp progress | [decomp/README.md](MMBN4-Decomp/decomp/README.md), [decomp plan](MMBN4-Decomp/plan/decomp/README.md) |
+| **New 3DS port** | Source written, not compiled yet: WSL lacks devkitARM/libctru (installing `3ds-dev` needs the owner's OK; [test report](MMBN4-Decomp/docs/tests/3ds-build.md)) | [ports/3ds/](MMBN4-Decomp/ports/3ds/) |
+| **Decomp** | **88.8% of the code region is owned as disassembly** (as of 2026-11-29); Red Sun and Blue Moon both rebuild byte-identical, and `decomp/tools/regen.sh` rebuilds the whole tree from the two ROMs alone. **Only 63 C functions are matching decompilation.** The other C under `decomp/src/modern/` is portable re-implementation that isn't traced to ROM routines, so it counts as port scaffolding, not decomp progress | [decomp/README.md](MMBN4-Decomp/decomp/README.md), [decomp plan](MMBN4-Decomp/plan/decomp/README.md) |
 
 Backlog: [MMBN4-Decomp/TODO.md](MMBN4-Decomp/TODO.md). Current handoff: [docs/handoff-violet-eclipse.md](MMBN4-Decomp/docs/handoff-violet-eclipse.md). Owner decisions waiting: [docs/pending/](MMBN4-Decomp/docs/pending/).
 
