@@ -3411,7 +3411,9 @@ _08096374:
     csc_b2_ptr 0x48, 0x01, 0x00, dat_080972A4
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9729C, 0x8
+    @ gap-filled script (unreferenced) 0x0809729C, cutscene
+    csc_b2 0x38, 0x00, 0x40
+    csc_jump dat_08097270
     @ cutscene script 0x080972A4..0x080972A9
     csc_b3 0x03, 0x04, 0x00, 0x04
     csc_end
@@ -3435,7 +3437,9 @@ dat_080972B4:
     .byte 0x48, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x972E4, 0x8
+    @ gap-filled script (unreferenced) 0x080972E4, cutscene
+    csc_b2 0x38, 0x00, 0x40
+    csc_jump dat_080972E1
 
     .global sub_080972EC
     .thumb_func
@@ -4563,7 +4567,9 @@ sub_080973D4:
     csc_op 0x0C
     csc_b9 0x3D, 0x00, 0x04, 0x38, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00
     csc_end
-    incrom 0x981CE, 0x2
+    @ gap-filled script (unreferenced) 0x080981CE, cutscene
+    csc_op 0x08
+    csc_end
     @ cutscene script 0x080981D0..0x080982A1
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9505,7 +9511,9 @@ sub_0809C1BC:
     csc_b1 0x3B, 0x18
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9C4E0, 0x8
+    @ gap-filled script (unreferenced) 0x0809C4E0, cutscene
+    csc_b2 0x38, 0x00, 0x40
+    csc_jump dat_0809C4A8
     .global dat_0809C4E8
 dat_0809C4E8:
     @ cutscene script 0x0809C4E8..0x0809C50D
@@ -12783,7 +12791,9 @@ dat_0809F2F4:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x9F2FA, 0x2
+    @ gap-filled script (unreferenced) 0x0809F2FA, cutscene
+    csc_op 0x0C
+    csc_end
 
     .global sub_0809F2FC
     .thumb_func
@@ -15777,7 +15787,12 @@ dat_080A0E88:
     npc_set_talk 0x01
     npc_set_pos 0xFFFA, 0x0074, 0x0000
     npc_call dat_080A0E94
-    incrom 0xA0FBD, 0xE
+    @ gap-filled script (unreferenced) 0x080A0FBD, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EAC
+    @ gap-filled script (unreferenced) 0x080A0FC4
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A0FB8
     @ npc script 0x080A0FCB..0x080A0FDF
     npc_op 0x08
     npc_set_sprite 0x46
@@ -15791,7 +15806,12 @@ dat_080A0E88:
     npc_set_talk 0x01
     npc_set_pos 0xFEBA, 0x0032, 0x0000
     npc_call dat_080A0E94
-    incrom 0xA1007, 0xE
+    @ gap-filled script (unreferenced) 0x080A1007, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EAC
+    @ gap-filled script (unreferenced) 0x080A100E
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A1002
     @ npc script 0x080A1015..0x080A1029
     npc_op 0x08
     npc_set_sprite 0x46
@@ -15886,7 +15906,12 @@ dat_080A0E88:
     npc_set_talk 0x01
     npc_set_pos 0xFFB4, 0xFEB8, 0x0000
     npc_call dat_080A0E94
-    incrom 0xA11B7, 0xE
+    @ gap-filled script (unreferenced) 0x080A11B7, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EAC
+    @ gap-filled script (unreferenced) 0x080A11BE
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A11B2
     @ npc script 0x080A11C5..0x080A11D0
     npc_op 0x08
     npc_b2 0x25, 0x08, 0x1C
@@ -15935,7 +15960,12 @@ dat_080A0E88:
     npc_set_talk 0x01
     npc_set_pos 0x0000, 0x0170, 0x0000
     npc_call dat_080A0E94
-    incrom 0xA1245, 0xE
+    @ gap-filled script (unreferenced) 0x080A1245, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EAC
+    @ gap-filled script (unreferenced) 0x080A124C
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A1240
     @ npc script 0x080A1253..0x080A1267
     npc_op 0x08
     npc_set_sprite 0x46
@@ -15948,14 +15978,36 @@ dat_080A0E88:
     npc_set_talk 0x01
     npc_set_pos 0xFF86, 0x0026, 0x0000
     npc_call dat_080A0E94
-    incrom 0xA1278, 0xE
+    @ gap-filled script (unreferenced) 0x080A1278, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EAC
+    @ gap-filled script (unreferenced) 0x080A127F
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A1273
     @ npc script 0x080A1286..0x080A1297
     npc_op 0x08
     npc_set_sprite 0x46
     npc_set_talk 0x01
     npc_set_pos 0xFFC4, 0xFFEC, 0x0040
     npc_call dat_080A0EA0
-    incrom 0xA1297, 0x2D
+    @ gap-filled script (unreferenced) 0x080A1297, npc
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EB8
+    @ gap-filled script (unreferenced) 0x080A129E
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A1292
+    @ gap-filled script (unreferenced) 0x080A12A5
+    npc_op 0x08
+    npc_set_sprite 0x46
+    npc_set_talk 0x01
+    npc_set_pos 0x0080, 0x0046, 0x0000
+    npc_call dat_080A0EA0
+    @ gap-filled script (unreferenced) 0x080A12B6
+    npc_b1 0x10, 0x78
+    npc_call dat_080A0EB8
+    @ gap-filled script (unreferenced) 0x080A12BD
+    npc_b1 0x10, 0x78
+    npc_jump dat_080A12B1
     @ npc script 0x080A12C4..0x080A12D8
     npc_op 0x08
     npc_set_sprite 0x46
