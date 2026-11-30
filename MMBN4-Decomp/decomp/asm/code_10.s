@@ -11554,19 +11554,54 @@ _0810F9E6:
 _0810FA04:
     .word dat_0810FA08
     .global dat_0810FA08
-dat_0810FA08:
-    incrom 0x10FA08, 0x14
+dat_0810FA08:   @ BN4_DRIFT_SPEED_LIMITS
+    .word 128, 99, 63, 78, 179   @ last valid index of drift arrays 0-4
 _0810FA1C:
     .word dat_0810FA20
     .global dat_0810FA20
-dat_0810FA20:
+dat_0810FA20:   @ BN4_DRIFT_SPEED_PTRS
     @ ptr table 0x0810FA20..0x0810FA34 (5 entries)
     .4byte dat_0810FA34
     .4byte dat_0810FAB8
     .4byte dat_0810FB1C
     .4byte dat_0810FB64
     .4byte dat_0810FBB4
-    incrom 0x10FA34, 0x1F8
+    .global dat_0810FA34
+dat_0810FA34:
+    @ drift array 0 (dat_0810FA34)
+    .fill 25, 1, 3
+    .fill 30, 1, 4
+    .fill 20, 1, 5
+    .fill 30, 1, 4
+    .fill 25, 1, 3
+    .fill 2, 1, 0
+    .global dat_0810FAB8
+dat_0810FAB8:   @ drift array 1
+    .fill 20, 1, 3
+    .fill 20, 1, 4
+    .fill 20, 1, 5
+    .fill 20, 1, 4
+    .fill 20, 1, 3
+    .global dat_0810FB1C
+dat_0810FB1C:   @ drift array 2
+    .fill 10, 1, 3
+    .fill 20, 1, 4
+    .fill 20, 1, 5
+    .fill 10, 1, 4
+    .fill 10, 1, 3
+    .fill 2, 1, 0
+    .global dat_0810FB64
+dat_0810FB64:   @ drift array 3
+    .fill 15, 1, 3
+    .fill 15, 1, 4
+    .fill 20, 1, 5
+    .fill 15, 1, 4
+    .fill 15, 1, 3
+    .global dat_0810FBB4
+dat_0810FBB4:   @ drift array 4
+    .fill 40, 1, 5
+    .fill 40, 1, 4
+    .fill 40, 1, 3
     .4byte 0x02020202
     .4byte 0x02020202
     .4byte 0x02020202
@@ -12821,8 +12856,177 @@ _081105BC:
 _081105C0:
     .word 0x0000D000
     .global dat_081105C4
-dat_081105C4:
-    incrom 0x1105C4, 0x1F8
+dat_081105C4:   @ BN4_SLIDE_SCRIPT
+    slide_img 0x45, 4, 0x18
+    slide_wait64 1
+    slide_img 0x50, 4, 0x18
+    slide_wait64 2
+    slide_img 0x00, 4, 0x18
+    slide_wait64 2
+    slide_img 0x01, 6, 0x18
+    slide_wait64 4
+    slide_img 0x02, 4, 0x18
+    slide_wait64 2
+    slide_img 0x03, 6, 0x18
+    slide_wait64 1
+    slide_img 0x04, 6, 0x18
+    slide_wait64 4
+    slide_img 0x05, 4, 0x18
+    slide_wait64 2
+    slide_img 0x06, 6, 0x18
+    slide_wait64 1
+    slide_img 0x07, 6, 0x18
+    slide_wait64 1
+    slide_img 0x08, 6, 0x18
+    slide_wait64 2
+    slide_img 0x09, 4, 0x18
+    slide_wait64 2
+    slide_img 0x0A, 6, 0x18
+    slide_wait64 2
+    slide_img 0x0B, 4, 0x18
+    slide_wait64 2
+    slide_img 0x0C, 6, 0x18
+    slide_wait64 2
+    slide_img 0x0D, 4, 0x18
+    slide_wait64 2
+    slide_img 0x0E, 6, 0x18
+    slide_wait64 4
+    slide_img 0x0F, 4, 0x18
+    slide_wait64 2
+    slide_img 0x10, 6, 0x18
+    slide_wait64 1
+    slide_img 0x11, 6, 0x18
+    slide_wait64 1
+    slide_img 0x12, 6, 0x18
+    slide_wait64 4
+    slide_img 0x13, 4, 0x18
+    slide_wait64 2
+    slide_img 0x14, 6, 0x18
+    slide_wait64 1
+    slide_img 0x15, 6, 0x18
+    slide_wait64 1
+    slide_img 0x16, 6, 0x18
+    slide_wait64 4
+    slide_img 0x17, 4, 0x18
+    slide_wait64 2
+    slide_img 0x18, 6, 0x18
+    slide_wait64 1
+    slide_img 0x19, 6, 0x18
+    slide_wait64 1
+    slide_img 0x1A, 6, 0x18
+    slide_wait64 1
+    slide_img 0x1B, 6, 0x18
+    slide_wait64 1
+    slide_img 0x1C, 6, 0x18
+    slide_wait64 1
+    slide_img 0x1D, 6, 0x18
+    slide_wait64 4
+    slide_img 0x1E, 4, 0x18
+    slide_wait64 2
+    slide_img 0x1F, 6, 0x18
+    slide_wait64 4
+    slide_img 0x20, 4, 0x18
+    slide_wait64 2
+    slide_img 0x21, 6, 0x18
+    slide_wait64 4
+    slide_img 0x22, 4, 0x18
+    slide_wait64 2
+    slide_img 0x23, 6, 0x18
+    slide_wait64 4
+    slide_img 0x24, 4, 0x18
+    slide_wait64 2
+    slide_img 0x25, 6, 0x18
+    slide_wait64 4
+    slide_img 0x26, 4, 0x18
+    slide_wait64 2
+    slide_img 0x27, 6, 0x18
+    slide_wait64 4
+    slide_img 0x28, 4, 0x18
+    slide_wait64 2
+    slide_img 0x29, 6, 0x18
+    slide_wait64 4
+    slide_img 0x46, 4, 0x18
+    slide_wait64 1
+    slide_img 0x47, 4, 0x18
+    slide_wait64 1
+    slide_img 0x48, 4, 0x18
+    slide_wait64 1
+    slide_img 0x49, 4, 0x18
+    slide_wait64 2
+    slide_img 0x4A, 6, 0x18
+    slide_wait64 1
+    slide_img 0x4B, 6, 0x18
+    slide_wait64 2
+    slide_img 0x4C, 6, 0x18
+    slide_wait64 1
+    slide_img 0x4D, 6, 0x18
+    slide_wait64 2
+    slide_img 0x4E, 6, 0x18
+    slide_wait64 1
+    slide_img 0x4F, 6, 0x18
+    slide_wait64 4
+    slide_img 0x2A, 4, 0x18
+    slide_wait64 2
+    slide_img 0x2B, 6, 0x18
+    slide_wait64 1
+    slide_img 0x2C, 6, 0x18
+    slide_wait64 1
+    slide_img 0x2D, 6, 0x18
+    slide_wait64 1
+    slide_img 0x2E, 6, 0x18
+    slide_wait64 1
+    slide_img 0x2F, 6, 0x18
+    slide_wait64 1
+    slide_img 0x30, 6, 0x18
+    slide_wait64 1
+    slide_img 0x51, 6, 0x18
+    slide_wait64 1
+    slide_img 0x52, 6, 0x18
+    slide_wait64 1
+    slide_img 0x31, 6, 0x18
+    slide_wait64 1
+    slide_img 0x32, 6, 0x18
+    slide_wait64 1
+    slide_img 0x33, 6, 0x18
+    slide_wait64 1
+    slide_img 0x34, 6, 0x18
+    slide_wait64 1
+    slide_img 0x35, 6, 0x18
+    slide_wait64 1
+    slide_img 0x36, 6, 0x18
+    slide_wait64 1
+    slide_img 0x37, 6, 0x18
+    slide_wait64 1
+    slide_img 0x38, 6, 0x18
+    slide_wait64 1
+    slide_img 0x39, 6, 0x18
+    slide_wait64 1
+    slide_img 0x3A, 6, 0x18
+    slide_wait64 1
+    slide_img 0x3B, 6, 0x18
+    slide_wait64 1
+    slide_img 0x3C, 6, 0x18
+    slide_wait64 1
+    slide_img 0x3D, 6, 0x18
+    slide_wait64 1
+    slide_img 0x3E, 6, 0x18
+    slide_wait64 12
+    slide_img 0x3F, 4, 0x18
+    slide_wait64 2
+    slide_img 0x40, 6, 0x18
+    slide_wait64 12
+    slide_img_p 0x14, 0x41, 4, 0x18
+    slide_wait64 2
+    slide_img_p 0x18, 0x42, 4, 0x18
+    slide_wait64 1
+    slide_img_p 0x1C, 0x43, 4, 0x18
+    slide_wait64 1
+    slide_img_p 0x20, 0x44, 4, 0x18
+    slide_wait64 1
+    slide_close
+    slide_wait64 4
+    slide_end
+    .byte 0, 0   @ padding
 
     .global sub_081107BC
     .thumb_func

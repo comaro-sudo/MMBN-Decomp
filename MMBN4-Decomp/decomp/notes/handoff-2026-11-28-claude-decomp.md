@@ -72,11 +72,11 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   - the battle-folder templates;
   - follower paths 0-22;
   - the 8 roam scripts (parsed and boundary-checked);
-  - `BN4_MARKER_PATHS`.
+  - `BN4_MARKER_PATHS`;
+  - in `code_10`: `BN4_DRIFT_SPEED_*` (run-length `.fill`) and `BN4_SLIDE_SCRIPT` (`slide_*` macros), with `tools/emit_code10_tables.py`. `code_10` is hand-maintained: the tool ran once and is a no-op afterwards; it is not in `regen.sh`.
 
   Each has its own `emit_*.py` in `regen.sh`. A full `regen.sh` reproduced the tree after the first 11 of these emitters (`8ef65a5`); coverage is now 88.7%.
 - **Still to do from `docs/re/`:**
-  - the slide script and drift speeds in `code_10` (`m4a-tables.md`; `code_10` is hand-maintained, so run the tool once);
   - follower paths 23-26 and the `{ptr, weight}` pick lists of `dat_080A3D68`, which the generic decoders read as cutscene/anim lines.
 
 ## Key Decisions & Constraints

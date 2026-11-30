@@ -189,3 +189,24 @@
 .macro rm_face2
     .2byte 0x18
 .endm
+
+@ Slide-show script ops (BN4_SLIDE_SCRIPT, code_10; tools/emit_code10_tables.py, docs/re/m4a-tables.md).
+@ Interpreter sub_0811034C; the op byte is a byte offset into dat_08110364.
+.macro slide_img id, col, tiles
+    .byte 0x00, \id, \col, \tiles
+.endm
+.macro slide_img_p op, id, col, tiles
+    .byte \op, \id, \col, \tiles
+.endm
+.macro slide_wait64 n
+    .byte 0x04, \n
+.endm
+.macro slide_wait n
+    .byte 0x08, \n
+.endm
+.macro slide_end
+    .byte 0x0C
+.endm
+.macro slide_close
+    .byte 0x10
+.endm
