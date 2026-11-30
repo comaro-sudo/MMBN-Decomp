@@ -59,3 +59,15 @@ None (`ports/3ds/` unchanged, `ports/common/` unchanged). No common change neede
 ## Suggested text for `ports/3ds/README.md` (main session applies)
 
 > Build attempt 2026-11-28: WSL has no devkitARM/libctru/citro2d (only devkitPPC/wut), so it was still not compiled. A syntax-only check against stub `3ds.h`/`citro2d.h` was clean. Install with `dkp-pacman -S 3ds-dev` (see `docs/tests/3ds-build.md`).
+
+## Install attempt, 2026-11-29 (owner approved installing the 3DS toolchain)
+
+**Blocked: devkitPro's servers refuse automated downloads.**
+- `apt.devkitpro.org/install-devkitpro-pacman` and `pkg.devkitpro.org/packages/` both return HTTP 403 behind a Cloudflare check, from WSL with curl or wget. So `dkp-pacman` can't be installed, and even if it were, it couldn't fetch `3ds-dev`. This was not worked around.
+- GitHub (`devkitPro/pacman` releases) is reachable.
+- Nothing was changed. `/opt/devkitpro` is untouched, and a backup of it is at `/tmp/devkitpro-backup-20261129.tgz` in WSL.
+
+**Options for the owner:**
+1. **Docker:** start Docker Desktop (installed but not running) and build with the official image: `docker run --rm -v <repo>:/src devkitpro/devkitarm` (Docker Hub, not behind the Cloudflare check). This adds no files to `/opt/devkitpro`.
+2. **Browser:** download the installer in a browser (the check is meant for browsers), run `sudo ./install-devkitpro-pacman`, then `sudo dkp-pacman -S 3ds-dev`. The package downloads may meet the same 403 from WSL.
+3. Build on another machine or in CI with devkitPro's GitHub Actions images.

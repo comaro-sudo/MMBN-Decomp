@@ -81,3 +81,5 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - **Research (`docs/re/`):** songs follow-up, encounter rates, collision masks, DS tail (battle-folder templates), m4a-tables (not m4a), and the `code_05`/`code_06`/misc blocks.
 - **BN6/BN5/BN3:** bn6f survey (Falzar only, no licence); resources for BN5 and BN3.
 - **Decomp, alongside:** `BN4_HP_LINKS` and the warp tables of 16 map groups (`emit_warps.py`); coverage 88.3%.
+
+- **3DS toolchain install (approved 2026-11-29): blocked.** devkitPro's servers return 403 to curl and wget (a Cloudflare check). Options are in `MMBN4-Decomp/docs/tests/3ds-build.md`: Docker image `devkitpro/devkitarm` (Docker Desktop must be started), or a browser download.
