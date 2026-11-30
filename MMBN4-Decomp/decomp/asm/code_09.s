@@ -24607,7 +24607,7 @@ dat_08103648:
     .word dat_081038EC
     .word dat_0810379C
     .global dat_0810379C
-dat_0810379C:   @ BN4_MARKER_PATHS
+dat_0810379C:
     .byte 0xFF, 0, 0, 0   @ path 0
     .global dat_081037A0
 dat_081037A0:

@@ -227,7 +227,7 @@ sub_080B0350:
 _080B0370:
     .word 0x0200AA84
 _080B0374:
-    .word dat_080AFDC8
+    .word dat_080AFDC8   @ BN4_FOLLOWER_PATHS
 _080B0378:
     .word 0x0200AA88
 _080B037C:

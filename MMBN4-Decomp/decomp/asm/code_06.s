@@ -20166,7 +20166,7 @@ dat_080A3D08:
 dat_080A3D30:
     incrom 0xA3D30, 0x38
     .global dat_080A3D68
-dat_080A3D68:
+dat_080A3D68:   @ BN4_ROAM_SETS
     @ ptr table 0x080A3D68..0x080A3D7C (5 entries)
     .4byte dat_080A3D78
     .4byte dat_080A3D88
@@ -20333,7 +20333,7 @@ _080A3FD6:
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
 _080A3FE4:
-    .word dat_080A3D68
+    .word dat_080A3D68   @ BN4_ROAM_SETS
 
     .global sub_080A3FE8
     .thumb_func
@@ -20349,7 +20349,7 @@ sub_080A3FE8:
 
     .global sub_080A3FF8
     .thumb_func
-sub_080A3FF8:
+sub_080A3FF8:   @ RoamScript_Run
     push {r4, r5, r6, r7, lr}
     ldr r5, _080A426C
     ldr r4, _080A4024
@@ -20374,7 +20374,7 @@ _080A4010:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080A4024:
-    .word dat_080A3D68
+    .word dat_080A3D68   @ BN4_ROAM_SETS
 _080A4028:
     .word dat_080A402C
     .global dat_080A402C
