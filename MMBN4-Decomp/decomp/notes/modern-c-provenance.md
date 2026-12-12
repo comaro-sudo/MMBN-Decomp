@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**16 / 70**)
+## Verified ROM-Traced Modules (**17 / 71**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -16,6 +16,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
 | `core_object_list.c` | `0x0800312C..0x080033D4` | Doubly-linked object list & `BN4_OBJECT_RUNNER` (`0x0800314C`) |
 | `core_panel_rom.c` | `0x080091BC`, `0x08009740`, `0x0800A3A8` | `BattleLoadFieldLayout`, `BN4_PANEL_FLAGS_OF`, `BN4_PANEL_STEP` (ROM-verified panel IDs `0..0xB`) |
+| `core_physics_rom.c` | `0x08001760..0x08001956` | GBA BIOS `ArcTan2`/8-bit angle, Q8 `PolarToCartesian`, 4 parabolic arc solvers |
 | `core_progress.c` | `0x08000C2C..0x08000C5A`, `0x08001AF8..0x08001B46`, `0x0802504C..0x080250A0` | Game time, playthrough, RNG, event flags |
 | `core_projection_col.c` | `0x08003578..0x08003728` | Ortho & iso camera projection, 3D cylinder collision queue |
 | `core_queues_rom.c` | `0x08000702..0x080008F4` | Deferred `SoundQueue` (`0x0200A800`, 32 slots) & `DmaQueue` (`0x0200D120`, 96 slots) |
@@ -25,7 +26,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 70**)
+## Port Scaffolding / Untraced Drafts (**54 / 71**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

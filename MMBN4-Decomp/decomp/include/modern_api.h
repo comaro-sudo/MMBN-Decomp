@@ -977,6 +977,30 @@ u32 RomTileAnimIsActive(const struct RomTileAnimTable *tbl, u8 slot);
 u32 RomTileAnimUpdateAll(struct RomTileAnimTable *tbl,
                          RomTileAnimHandlerFn handler, void *userCtx);
 
+/* --- core_physics_rom.c (ROM-traced: 0x08001760..0x08001956) --- */
+u32 RomIsqrtU32(u32 v);
+u8 RomAtan2_8Bit(s32 dyQ16, s32 dxQ16);
+u32 RomVecToCardinalDir4(s32 dyQ16, s32 dxQ16);
+void RomPolarToCartesian(u8 angle8, s32 radius, s32 *outX, s32 *outY);
+void RomCardinalDirToVec(u32 dir4, s32 speed, s32 *outX, s32 *outY);
+void RomCalcParabolaVzAndFrames(const s32 startPos[3],
+                                s32 targetX, s32 targetY, s32 targetZ,
+                                s32 horizSpeed, s32 gravity,
+                                s32 *outVz, s32 *outFrames);
+void RomCalcParabolaVelFromVz(const s32 startPos[2],
+                              s32 targetX, s32 targetY,
+                              s32 vz, s32 gravity,
+                              s32 *outFrames, s32 *outVx, s32 *outVy);
+void RomCalcArcVelocityByApex(const s32 startPos[3],
+                              s32 targetX, s32 targetY,
+                              s32 apexHeightPx, s32 halfFrames,
+                              s32 *outVx, s32 *outVy, s32 *outVz,
+                              s32 *outGravity, u32 *outDir8);
+void RomCalcArcVelocityByFrames(const s32 startPos[3],
+                                s32 targetX, s32 targetY, s32 targetZ,
+                                s32 frames, s32 gravity,
+                                s32 *outVx, s32 *outVy, s32 *outVz);
+
 #ifdef __cplusplus
 }
 #endif

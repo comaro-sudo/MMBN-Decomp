@@ -1434,6 +1434,40 @@ static void test_rom_traced_engine(void) {
         assert(RomTileAnimUpdateAll(&tat, tile_anim_record, &seq) == 0u); /* stop */
         assert(RomTileAnimIsActive(&tat, 2u) == 0u);
     }
+
+    /* core_physics_rom.c: isqrt, Atan2_8Bit, PolarToCartesian, parabolic arc solvers */
+    {
+        const s32 origin[3] = { 0, 0, 0 };
+        s32 dx = 0, dy = 0, vx = 0, vy = 0, vz = 0, g = 0, frames = 0;
+        u32 dir8 = 0u;
+
+        assert(RomIsqrtU32(0u) == 0u && RomIsqrtU32(64u) == 8u && RomIsqrtU32(65536u) == 256u);
+        assert(RomAtan2_8Bit(0, 10 << 16) == 0u);          /* +X -> 0 */
+        assert(RomAtan2_8Bit(10 << 16, 0) == 64u);         /* +Y -> 64 */
+        assert(RomAtan2_8Bit(0, -(10 << 16)) == 128u);     /* -X -> 128 */
+        assert(RomAtan2_8Bit(-(10 << 16), 0) == 192u);     /* -Y -> 192 */
+        assert(RomVecToCardinalDir4(0, 0) == 0u);
+        assert(RomVecToCardinalDir4(0, 10 << 16) == 1u);   /* +X -> 1 */
+        assert(RomVecToCardinalDir4(10 << 16, 0) == 2u);   /* +Y -> 2 */
+
+        RomPolarToCartesian(0u, 100, &dx, &dy);
+        assert(dx == 100 && dy == 0);
+        RomCardinalDirToVec(2u, 100, &dx, &dy);
+        assert(dx == 0 && dy == 100);
+
+        /* Parabolic arc solvers: 120 px along +X in 20 frames (apex 32 px, halfFrames=10) */
+        RomCalcArcVelocityByApex(origin, 120 << 16, 0, 32, 10, &vx, &vy, &vz, &g, &dir8);
+        assert(vx == (6 << 16) && vy == 0 && vz > 0 && g < 0 && dir8 == 1u);
+
+        RomCalcArcVelocityByFrames(origin, 120 << 16, 0, 0, 20, -(1 << 15), &vx, &vy, &vz);
+        assert(vx == (6 << 16) && vy == 0 && vz == (5 << 16));
+
+        RomCalcParabolaVzAndFrames(origin, 120 << 16, 0, 0, 6 << 16, -(1 << 15), &vz, &frames);
+        assert(frames == 20 && vz == (5 << 16));
+
+        RomCalcParabolaVelFromVz(origin, 120 << 16, 0, 5 << 16, -(1 << 15), &frames, &vx, &vy);
+        assert(frames == 20 && vx == (6 << 16) && vy == 0);
+    }
 }
 
 int main(void) {
