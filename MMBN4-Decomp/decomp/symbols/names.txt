@@ -1589,3 +1589,6 @@
 08053AA0 08053AAC rom    CLAUDE       BN4_TEXT_CODE_HANDLERS           text-engine control-code handlers, index byte-0xE5 (tentative)
 08062C50 08062C64 rom    CLAUDE       BN4_MAP_ID_ROWS_G04              ten 8-byte FF-padded id rows, ptr table 0x08062C28 (meaning unknown)
 0805D530 0805D548 rom    CLAUDE       BN4_KV_LISTS_D518                six FF FF-ended (kind, value) byte-pair lists, ptr table 0x0805D518 (meaning unknown)
+08073D4C 08073D58 data   CLAUDE       BN4_SPAWN_LIST_073D4C            obj_spawn list (9 records) used by cutscene op 0x46
+080758FC 08075908 data   CLAUDE       BN4_TILE_ANIM_LISTS              16 step lists (3 halfwords, last 0xFFFF) for TileAnim_StartList, table dat_080758BC
+08079908 08079914 data   CLAUDE       BN4_SPAWN_LIST_TABLE_079908      4-entry table of Object_SpawnList lists (sub_080798F0), indexed by object byte 5

@@ -2614,13 +2614,97 @@ _0807301A:
     npc_hide
     .4byte dat_0807329C
     .4byte dat_08073285
-    incrom 0x73298, 0x54
+    .4byte 0x000000FF   @ npc list end
+    @ npc script 0x0807329C (decoded gap)
+    npc_ptr 0x35, dat_080734F5
+    npc_op 0x08
+    npc_op 0x0E
+    npc_op 0x13
+    npc_set_sprite 0x41
+    npc_set_talk 0x02
+    npc_set_pos 0x0004, 0xFFFC, 0x0000
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_ptr 0x35, dat_080733F1
+    npc_jump_if_flag_set 0x0853, dat_080732C9
+    npc_op 0x0D
+    npc_b1 0x10, 0x32
+    npc_ptr 0x35, dat_080734B1
+    npc_op 0x0E
+    npc_b1 0x10, 0x0A
+    npc_jump_if_flag_set 0x084E, dat_080732E1
+    npc_ptr 0x35, dat_080B1C7D
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_jump dat_080732B3
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_call dat_080A8EE8
+    npc_end
+    npc_end
     .4byte dat_080732F8
     .4byte dat_08073285
-    incrom 0x732F4, 0x54
+    .4byte 0x000000FF   @ npc list end
+    @ npc script 0x080732F8 (decoded gap)
+    npc_ptr 0x35, dat_080734F5
+    npc_op 0x08
+    npc_op 0x0E
+    npc_op 0x13
+    npc_set_sprite 0x41
+    npc_set_talk 0x02
+    npc_set_pos 0x0004, 0xFFFC, 0x0000
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_ptr 0x35, dat_080733F1
+    npc_jump_if_flag_set 0x0853, dat_08073325
+    npc_op 0x0D
+    npc_b1 0x10, 0x2D
+    npc_ptr 0x35, dat_080734B1
+    npc_op 0x0E
+    npc_b1 0x10, 0x0A
+    npc_jump_if_flag_set 0x084E, dat_0807333D
+    npc_ptr 0x35, dat_080B1C7D
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_jump dat_0807330F
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_call dat_080A8EE8
+    npc_end
+    npc_end
     .4byte dat_08073354
     .4byte dat_08073285
-    incrom 0x73350, 0x54
+    .4byte 0x000000FF   @ npc list end
+    @ npc script 0x08073354 (decoded gap)
+    npc_ptr 0x35, dat_080734F5
+    npc_op 0x08
+    npc_op 0x0E
+    npc_op 0x13
+    npc_set_sprite 0x41
+    npc_set_talk 0x03
+    npc_set_pos 0x0004, 0xFFFC, 0x0000
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_ptr 0x35, dat_080733F1
+    npc_jump_if_flag_set 0x0853, dat_08073381
+    npc_op 0x0D
+    npc_b1 0x10, 0x2D
+    npc_ptr 0x35, dat_080734B1
+    npc_op 0x0E
+    npc_b1 0x10, 0x0A
+    npc_jump_if_flag_set 0x084E, dat_08073399
+    npc_ptr 0x35, dat_080B1C7D
+    npc_set_facing 0x0D
+    npc_b1 0x2A, 0xC0
+    npc_jump dat_0807336B
+    npc_b1 0x2A, 0xC0
+    npc_set_facing 0x0F
+    npc_call dat_080A8EE8
+    npc_end
+    npc_end
     @ npc script 0x080733A4..0x080733B0
     .4byte dat_080733B0
     .4byte dat_080733C6
@@ -3410,10 +3494,18 @@ dat_08073C94:
     obj_spawn 0x05, 0x06, 0x0000, (36 << 16), (28 << 16), (0 << 16), 0x2A
     obj_spawn 0x05, 0x06, 0x0000, (68 << 16), (28 << 16), (0 << 16), 0x2B
     obj_spawn_end
-    @ cutscene script 0x08073D4C..0x08073D4F
-    csc_b1 0x05, 0x00
-    csc_end
-    incrom 0x73D4F, 0xB5
+    .global dat_08073D4C
+dat_08073D4C:
+    obj_spawn 0x05, 0x00, 0x0000, (2 << 16), (-34 << 16), (12 << 16), 0x2D
+    obj_spawn 0x05, 0x00, 0x0000, (34 << 16), (-34 << 16), (12 << 16), 0x2E
+    obj_spawn 0x05, 0x00, 0x0000, (66 << 16), (-34 << 16), (12 << 16), 0x2F
+    obj_spawn 0x05, 0x00, 0x0000, (2 << 16), (-2 << 16), (12 << 16), 0x30
+    obj_spawn 0x05, 0x00, 0x0000, (34 << 16), (-2 << 16), (12 << 16), 0x31
+    obj_spawn 0x05, 0x00, 0x0000, (66 << 16), (-2 << 16), (12 << 16), 0x32
+    obj_spawn 0x05, 0x00, 0x0000, (2 << 16), (30 << 16), (12 << 16), 0x33
+    obj_spawn 0x05, 0x00, 0x0000, (34 << 16), (30 << 16), (12 << 16), 0x34
+    obj_spawn 0x05, 0x00, 0x0000, (66 << 16), (30 << 16), (12 << 16), 0x35
+    obj_spawn_end
     .global dat_08073E04
 dat_08073E04:
     obj_spawn 0x05, 0x06, 0x0000, (4 << 16), (-36 << 16), (0 << 16), 0x23
@@ -3646,7 +3738,28 @@ dat_08074038:
     ms_jump dat_08074384
     @ map script 0x08074384..0x08074385
     ms_end
-    incrom 0x74385, 0x51
+    @ map script 0x08074385 (decoded gap)
+    ms_end
+    ms_end
+    ms_end
+    ms_clear_flag2 0x09, 0x01B5
+    ms_clear_flag2 0x09, 0x01BE
+    ms_set_flag 0xFF, 0x01B5
+    ms_set_flag 0xFF, 0x01B6
+    ms_set_flag 0xFF, 0x01B7
+    ms_set_flag 0xFF, 0x01B8
+    ms_set_flag 0xFF, 0x01BB
+    ms_set_flag 0xFF, 0x01BC
+    ms_set_flag 0xFF, 0x01BD
+    ms_set_flag 0xFF, 0x01BE
+    ms_set_flag 0xFF, 0x01BF
+    ms_set_flag 0xFF, 0x01C0
+    ms_set_flag 0xFF, 0x01C1
+    ms_set_flag 0xFF, 0x01C4
+    ms_set_flag 0xFF, 0x01C5
+    ms_set_flag 0xFF, 0x01C6
+    ms_jump_if_flag2_set 0xFF, 0x0B75, dat_080743D6
+    ms_3d_ptr 0x00, dat_08073D4C
     @ map-init dispatch 0x080743D6..0x080743E2
     cs_range 0x70, 0x7F, dat_080743E2
     cs_jump dat_0807445D
@@ -3705,7 +3818,24 @@ dat_08074038:
     ms_jump dat_080744F2
     @ map script 0x080744F2..0x080744F3
     ms_end
-    incrom 0x744F3, 0x47
+    @ map script 0x080744F3 (decoded gap)
+    ms_end
+    ms_clear_flag2 0x09, 0x01B5
+    ms_clear_flag2 0x09, 0x01BE
+    ms_set_flag 0xFF, 0x01B5
+    ms_set_flag 0xFF, 0x01B7
+    ms_set_flag 0xFF, 0x01B8
+    ms_set_flag 0xFF, 0x01BA
+    ms_set_flag 0xFF, 0x01BB
+    ms_set_flag 0xFF, 0x01BD
+    ms_set_flag 0xFF, 0x01BE
+    ms_set_flag 0xFF, 0x01C0
+    ms_set_flag 0xFF, 0x01C1
+    ms_set_flag 0xFF, 0x01C3
+    ms_set_flag 0xFF, 0x01C4
+    ms_set_flag 0xFF, 0x01C6
+    ms_jump_if_flag2_set 0xFF, 0x0B76, dat_0807453A
+    ms_3d_ptr 0x00, dat_08073D4C
     @ map-init dispatch 0x0807453A..0x08074546
     cs_range 0x70, 0x7F, dat_08074546
     cs_jump dat_080745C1
@@ -5088,7 +5218,54 @@ dat_080758BC:
     .word dat_0807594A
     .word dat_08075950
     .word dat_08075956
-    incrom 0x758FC, 0x60
+    .global dat_080758FC
+dat_080758FC:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075902
+dat_08075902:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075908
+dat_08075908:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_0807590E
+dat_0807590E:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075914
+dat_08075914:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_0807591A
+dat_0807591A:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075920
+dat_08075920:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075926
+dat_08075926:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_0807592C
+dat_0807592C:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075932
+dat_08075932:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075938
+dat_08075938:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_0807593E
+dat_0807593E:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075944
+dat_08075944:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_0807594A
+dat_0807594A:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075950
+dat_08075950:
+    tile_anim_row 0x6A1C, 0x221C, 0xFFFF
+    .global dat_08075956
+dat_08075956:
+    tile_anim_row 0x6A1C, 0x4E1C, 0xFFFF
 
     .global sub_0807595C
     .thumb_func
@@ -9832,42 +10009,10 @@ _08079904:
     .word dat_08079908
     .global dat_08079908
 dat_08079908:
-    .if VERSION_BM
-    incrom 0x79908, 0xDE
-    .global dat_080799E6
-dat_080799E6:
-    incrom 0x799E6, 0x26
-    .global dat_08079A0C
-dat_08079A0C:
-    obj_spawn 0x05, 0x03, 0x0000, (-164 << 16), (220 << 16), (0 << 16), 0x3
-    obj_spawn 0x05, 0x04, 0x0000, (-44 << 16), (-278 << 16), (0 << 16), 0x30108
-    obj_spawn 0x05, 0x04, 0x0000, (274 << 16), (-278 << 16), (0 << 16), 0x30109
-    obj_spawn_end
-    .global dat_08079A4C
-dat_08079A4C:
-    obj_spawn 0x05, 0x04, 0x0000, (158 << 16), (148 << 16), (64 << 16), 0x2000A
-    obj_spawn 0x05, 0x04, 0x0000, (192 << 16), (-482 << 16), (0 << 16), 0x2050D
-    obj_spawn 0x05, 0x06, 0x0000, (234 << 16), (164 << 16), (64 << 16), 0xB
-    obj_spawn 0x05, 0x06, 0x0000, (300 << 16), (126 << 16), (64 << 16), 0xC
-    obj_spawn 0x05, 0x06, 0x0000, (252 << 16), (100 << 16), (64 << 16), 0xD
-    obj_spawn 0x05, 0x06, 0x0000, (206 << 16), (62 << 16), (64 << 16), 0xE
-    obj_spawn 0x05, 0x06, 0x0000, (266 << 16), (36 << 16), (64 << 16), 0xF
-    obj_spawn 0x05, 0x06, 0x0000, (302 << 16), (-2 << 16), (64 << 16), 0x10
-    obj_spawn 0x05, 0x06, 0x0000, (-64 << 16), (-314 << 16), (0 << 16), 0x11
-    obj_spawn 0x05, 0x06, 0x0000, (-52 << 16), (-314 << 16), (0 << 16), 0x11
-    obj_spawn 0x05, 0x06, 0x0000, (-40 << 16), (-314 << 16), (0 << 16), 0x11
-    obj_spawn 0x05, 0x06, 0x0000, (-64 << 16), (-346 << 16), (0 << 16), 0x12
-    obj_spawn 0x05, 0x06, 0x0000, (-52 << 16), (-346 << 16), (0 << 16), 0x12
-    obj_spawn 0x05, 0x06, 0x0000, (-40 << 16), (-346 << 16), (0 << 16), 0x12
-    obj_spawn 0x05, 0x06, 0x0000, (-64 << 16), (-378 << 16), (0 << 16), 0x13
-    obj_spawn 0x05, 0x06, 0x0000, (-52 << 16), (-378 << 16), (0 << 16), 0x13
-    obj_spawn 0x05, 0x06, 0x0000, (-40 << 16), (-378 << 16), (0 << 16), 0x13
-    obj_spawn_end
-    .global dat_08079BA4
-dat_08079BA4:
-    obj_spawn_end
-    .else
-    incrom 0x79908, 0x10
+    .word dat_08079918
+    .word dat_08079A0C
+    .word dat_08079A4C
+    .word dat_08079BA4
     .global dat_08079918
 dat_08079918:
     obj_spawn 0x05, 0x04, 0x0000, (-152 << 16), (-156 << 16), (0 << 16), 0x20207
@@ -9912,7 +10057,6 @@ dat_08079A4C:
     .global dat_08079BA4
 dat_08079BA4:
     obj_spawn_end
-    .endif
     .word dat_08079C2C
     .word dat_08079D98
     .word dat_08079F38
@@ -18263,7 +18407,35 @@ _08080D68:
     npc_set_facing 0x17
     npc_b3 0x15, 0x07, 0x20, 0x03
     npc_hide
-    incrom 0x80E60, 0x44
+    @ npc script 0x08080E60 (decoded gap)
+    npc_b2 0x2B, 0x52, 0x4A
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x73, 0x4E
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x94, 0x52
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0xB5, 0x56
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x94, 0x52
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x73, 0x4E
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x52, 0x4A
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x31, 0x46
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x10, 0x42
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0xEF, 0x3D
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x10, 0x42
+    npc_b1 0x33, 0x02
+    npc_b2 0x2B, 0x31, 0x46
+    npc_b1 0x33, 0x02
+    npc_jump dat_08080E60
+    npc_end
+    npc_end
+    npc_end
     @ ptr table 0x08080EA4..0x08080EBC (6 entries)
     .4byte dat_08080EC0
     .4byte dat_08080EE3
@@ -20895,7 +21067,21 @@ dat_08082908:
     ms_jump dat_0808329D
     @ map script 0x0808329D..0x0808329E
     ms_end
-    incrom 0x8329E, 0x5E
+    @ map script 0x0808329E (decoded gap)
+    ms_clear_flag 0xFF, 0x1101
+    ms_jump_if_flag2_set 0xFF, 0x0BCF, dat_080832AE
+    ms_set_flag 0xFF, 0x1101
+    ms_write_u32 0x0200B6E8, 0x08070001
+    ms_set_flag 0xFF, 0x1156
+    ms_jump_if_flag2_set 0xFF, 0x006C, dat_080832FC
+    ms_jump_if_flag2_set 0xFF, 0x178A, dat_080832FC
+    ms_jump_if_flag2_set 0xFF, 0x1796, dat_080832FC
+    ms_jump_if_flag2_set 0xFF, 0x178C, dat_080832FC
+    ms_jump_if_flag2_set 0xFF, 0x1795, dat_080832FC
+    ms_jump_if_flag2_set 0xFF, 0x17F6-0x7*VERSION_BM, dat_080832FC
+    ms_write_u32 0x0200B6E8, 0x00000000
+    ms_clear_flag 0xFF, 0x1156
+    ms_set_flag 0xFF, 0x1156
     @ map-init dispatch 0x080832FC..0x08083308
     cs_range 0x70, 0x7F, dat_08083308
     cs_jump dat_08083363
@@ -23948,38 +24134,57 @@ _08085BCC:
     .word dat_08085BD0   @ BN4_MAP_BACKDROPS
     .global dat_08085BD0
 dat_08085BD0:   @ BN4_MAP_BACKDROPS
-    .4byte dat_08085C24
-    .4byte dat_08085C34
-    .4byte dat_08085C44
-    incrom 0x85BDC, 0x24
-    .4byte dat_08085C64
-    .4byte dat_08085C64
-    .4byte dat_08085C64
-    incrom 0x85C0C, 0x4
-    @ ptr table 0x08085C10..0x08085C24 (5 entries)
-    .4byte dat_08085C74
-    .4byte dat_08085C84
-    .4byte dat_08085C94
-    .4byte dat_08085CA4
-    .4byte dat_08085CB4
-    @ map script 0x08085C24..0x08085C25
-    ms_end
-    incrom 0x85C25, 0x1F
-    @ cutscene script 0x08085C44..0x08085C5B
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b1 0x0A, 0x0A
-    csc_b2 0x02, 0x0B, 0x0C
-    csc_b2 0x0D, 0x0E, 0x0F
-    csc_thread_end
-    incrom 0x85C5B, 0x61
-    .4byte 0x08080808
-    .4byte 0x08080808
+    .4byte dat_08085C24   @ group 0x80
+    .4byte dat_08085C34   @ group 0x81
+    .4byte dat_08085C44   @ group 0x82
+    .4byte 0   @ group 0x83: none
+    .4byte 0   @ group 0x84: none
+    .4byte 0   @ group 0x85: none
+    .4byte 0   @ group 0x86: none
+    .4byte 0   @ group 0x87: none
+    .4byte dat_08085C54   @ group 0x88
+    .4byte 0   @ group 0x89: none
+    .4byte 0   @ group 0x8A: none
+    .4byte 0   @ group 0x8B: none
+    .4byte dat_08085C64   @ group 0x8C
+    .4byte dat_08085C64   @ group 0x8D
+    .4byte dat_08085C64   @ group 0x8E
+    .4byte 0   @ group 0x8F: none
+    .4byte dat_08085C74   @ group 0x90
+    .4byte dat_08085C84   @ group 0x91
+    .4byte dat_08085C94   @ group 0x92
+    .4byte dat_08085CA4   @ group 0x93
+    .4byte dat_08085CB4   @ group 0x94
+    .global dat_08085C24
+dat_08085C24:   @ backdrop per map, 16 maps
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    .global dat_08085C34
+dat_08085C34:   @ backdrop per map, 16 maps
+    .byte 0x01, 0x01, 0x01, 0x12, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
+    .global dat_08085C44
+dat_08085C44:   @ backdrop per map, 16 maps
+    .byte 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A
+    .global dat_08085C54
+dat_08085C54:   @ backdrop per map, 16 maps
+    .byte 0x02, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x16, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
+    .global dat_08085C64
+dat_08085C64:   @ backdrop per map, 16 maps
+    .byte 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03
+    .global dat_08085C74
+dat_08085C74:   @ backdrop per map, 16 maps
+    .byte 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04
+    .global dat_08085C84
+dat_08085C84:   @ backdrop per map, 16 maps
+    .byte 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05
+    .global dat_08085C94
+dat_08085C94:   @ backdrop per map, 16 maps
+    .byte 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06
+    .global dat_08085CA4
+dat_08085CA4:   @ backdrop per map, 16 maps
+    .byte 0x07, 0x13, 0x14, 0x15, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07
+    .global dat_08085CB4
+dat_08085CB4:   @ backdrop per map, 16 maps
+    .byte 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x11, 0x11, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08
     incrom 0x85CC4, 0x8
     @ cutscene script 0x08085CCC..0x08085CD2
     csc_op 0x0C
@@ -28291,7 +28496,54 @@ _08088F66:
     @ cutscene script 0x0808959C..0x0808959F
     csc_b1 0x05, 0x01
     csc_end
-    incrom 0x8959F, 0x85
+    @ cutscene script 0x0808959F (decoded gap)
+    csc_op 0x07
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_end
+    csc_b3 0x26, 0xFF, 0x75, 0x11
+    csc_b1 0x3B, 0x00
+    csc_op 0x06
+    csc_b3 0x27, 0xFF, 0x75, 0x11
+    csc_b3 0x26, 0xFF, 0x40, 0x01
+    csc_ptr 0x47, dat_08089699
+    csc_b2 0x02, 0xFF, 0x01
+    csc_ptr 0x47, dat_0809F2FD
+    csc_b2 0x02, 0xFF, 0x01
+    csc_ptr 0x47, dat_08089625
+    csc_b2 0x02, 0xFF, 0x01
+    csc_b3 0x26, 0xFF, 0x3E, 0x01
+    csc_b2 0x02, 0xFF, 0x01
+    csc_ptr 0x47, dat_08089715
+    csc_ptr 0x47, dat_08089721
+    csc_ptr 0x47, dat_0808963D
+    csc_ptr 0x47, dat_08089745
+    csc_b2 0x0E, 0x3E, 0x01
+    csc_ptr 0x47, dat_080896C5
+    csc_b2_ptr 0x1B, 0x08, 0x01, dat_08089621
+    csc_b3 0x24, 0xFF, 0x0C, 0x08
+    csc_op 0x07
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b3 0x26, 0xFF, 0x40, 0x01
+    csc_ptr 0x47, dat_0809F4A9
+    csc_ptr 0x47, dat_0809F181
+    csc_b1 0x50, 0x01
+    csc_b1 0x3B, 0x04
+    csc_b3 0x24, 0xFF, 0x08, 0x08
+    csc_op 0x07
+    csc_jump dat_08089621
+    csc_end
+    csc_end
+    csc_end
 
     .global sub_08089624
     .thumb_func
