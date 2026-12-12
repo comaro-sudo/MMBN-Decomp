@@ -788,6 +788,13 @@ u32 RomPanelBaseFlags(u8 panelType);
 void RomBattleLoadFieldLayout(struct BattlePanel grid[18], const u32 rowWords[3]);
 u32 RomPanelStep(struct BattlePanel *panel, u16 *timer, u8 actorJustLeft);
 
+/* --- core_math_rom.c (ROM-traced: 0x08000A94..0x080017F8) --- */
+u32 RomCountBcdDigits(u32 bcd);
+void RomCompactByteArrayFF(u8 *arr, u32 len);
+void RomCompactHalfwordArrayFFFF(u16 *arr, u32 len);
+u32 RomIsPointInSquareRadius(s32 x1, s32 y1, s32 x2, s32 y2, u32 halfSize);
+u32 RomIsPointInCircleRadius(s32 x1, s32 y1, s32 x2, s32 y2, s32 radius);
+
 #ifdef __cplusplus
 }
 #endif

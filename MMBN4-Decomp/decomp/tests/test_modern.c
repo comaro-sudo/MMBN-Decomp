@@ -1224,6 +1224,23 @@ static void test_rom_traced_engine(void) {
     ptimer = 1u;
     assert(RomPanelStep(&grid[BattleGridIndex(2, 2)], &ptimer, 0) == 1u);
     assert(grid[BattleGridIndex(2, 2)].state == ROM_PANEL_NORMAL);
+
+    /* 0x08000A94 / 0x08000CD6 / 0x08000CFC / 0x080017DE / 0x080017F8 */
+    {
+        u8 bArr[5] = { 0xFF, 3, 0xFF, 7, 1 };
+        u16 hArr[4] = { 0xFFFF, 0x1234, 0xFFFF, 0x5678 };
+        assert(RomCountBcdDigits(0u) == 1u);
+        assert(RomCountBcdDigits(0x00012345u) == 5u);
+        assert(RomCountBcdDigits(0x90000000u) == 8u);
+        RomCompactByteArrayFF(bArr, 5);
+        assert(bArr[0] == 3 && bArr[1] == 7 && bArr[2] == 1 && bArr[3] == 0xFF && bArr[4] == 0xFF);
+        RomCompactHalfwordArrayFFFF(hArr, 4);
+        assert(hArr[0] == 0x1234 && hArr[1] == 0x5678 && hArr[2] == 0xFFFF && hArr[3] == 0xFFFF);
+        assert(RomIsPointInSquareRadius(14, 14, 10, 10, 5) == 1u);
+        assert(RomIsPointInSquareRadius(15, 10, 10, 10, 5) == 0u);
+        assert(RomIsPointInCircleRadius(13, 14, 10, 10, 5) == 1u); /* 3^2 + 4^2 == 5^2 */
+        assert(RomIsPointInCircleRadius(14, 14, 10, 10, 5) == 0u); /* 4^2 + 4^2 > 5^2 */
+    }
 }
 
 int main(void) {
