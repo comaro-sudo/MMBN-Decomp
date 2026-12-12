@@ -100,3 +100,6 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tasks-claude-agent-2026-11-27b.md](tasks-claude-agent-2026-11-27b.md) | Task list, batch 2 | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-27c.md](tasks-claude-agent-2026-11-27c.md), [tasks-claude-agent-2026-11-27d.md](tasks-claude-agent-2026-11-27d.md) | Task lists, batches 3 and 4 | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-28.md](tasks-claude-agent-2026-11-28.md) | Task list, batch 5 (10 parallel agents) | Historical (all 10 done and merged, 2026-11-29) |
+| [tasks-claude-agent-2026-11-29.md](tasks-claude-agent-2026-11-29.md) | Task list, batch 6 (20 agents) | Historical (done and merged) |
+| [tasks-claude-agent-2026-11-29b.md](tasks-claude-agent-2026-11-29b.md) | Batch 7: decode opaque tables (12 agents, 89.0% to 91.0%) | Historical (done and merged) |
+| [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments toward 93% (12 agents) | In progress |

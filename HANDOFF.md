@@ -5,7 +5,7 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 ## Goal & Current Status
 
 - **Decomp (verified, both `make -B compare` OK):**
-  - `tools/regen.sh` rebuilds the whole asm tree from the two ROMs (`27de1e7`). Coverage is **86.5%**.
+  - `tools/regen.sh` rebuilds the whole asm tree from the two ROMs (`27de1e7`). Coverage was **86.5%** then; **91.0% on 2026-12-12** (batch 7), with batch 8 working toward 93% (`MMBN4-Decomp/docs/tasks-claude-agent-2026-12-12.md`).
   - The stricter cutscene-seed rule is adopted (`94a58f7`).
   - Docs: `decomp/notes/handoff-2026-11-27-claude-decomp.md`.
 - **Patch:** every package PASSes (see `patch/README.md`). Release dry run OK; checklist §2 ticked (`b507de8`).
