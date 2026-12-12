@@ -10824,7 +10824,7 @@ _0809D6D2:
 _0809D6D8:
     .word dat_086E9C90
     .global dat_0809D6DC
-dat_0809D6DC:
+dat_0809D6DC:   @ BN4_ACTOR_PLACEMENTS
     evt_actor 0, 0x19, 1, 0xFF, 1, (100 << 16), (12 << 16), (0 << 16), (100 << 16), (12 << 16), (0 << 16)
     evt_actor 0, 0x25, 1, 0xFF, 0, (-28 << 16), (112 << 16), (0 << 16), (-28 << 16), (112 << 16), (0 << 16)
     evt_actor dat_087C6D28, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
@@ -10911,7 +10911,7 @@ _0809DA42:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _0809DA48:
-    .word dat_0809D6DC
+    .word dat_0809D6DC   @ BN4_ACTOR_PLACEMENTS
 
     .global sub_0809DA4C
     .thumb_func
@@ -13633,7 +13633,7 @@ sub_0809F4A8:
     .hword 0x0000
     .word 0x0200AA20
 _0809F500:
-    .word dat_0809EFB0
+    .word dat_0809EFB0   @ BN4_POS_DIR_TABLE_B
 
     .global sub_0809F504
     .thumb_func
@@ -14463,7 +14463,7 @@ dat_0809FB90:
     csc_end
     incrom 0x9FB94, 0x8
     .global dat_0809FB9C
-dat_0809FB9C:
+dat_0809FB9C:   @ BN4_NET_SCENES
     net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x05, 0x23, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (-228 << 16), (-108 << 16), (0 << 16), (-220 << 16), (-108 << 16), (0 << 16), dat_0807A964, 0x02036800   @ 0
     net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x03, 0x21, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (-60 << 16), (-228 << 16), (64 << 16), (-60 << 16), (-236 << 16), (64 << 16), dat_0807B1F0, 0x02036800   @ 1
     net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x05, 0x23, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (324 << 16), (-260 << 16), (0 << 16), (332 << 16), (-260 << 16), (0 << 16), dat_0807B284, 0x02036800   @ 2
@@ -14509,7 +14509,7 @@ dat_0809FC88:
     .word sub_0809FEFE
     .word sub_0809FF26
 _0809FCAC:
-    .word dat_0809FB9C
+    .word dat_0809FB9C   @ BN4_NET_SCENES
 _0809FCB0:
     .word 0x0200A7F0
 
@@ -16434,9 +16434,9 @@ dat_080A0E28:
 _080A0E34:
     .word 0x0200A610
 _080A0E38:
-    .word dat_080A0E3C
+    .word dat_080A0E3C   @ BN4_RANGE_TABLE
     .global dat_080A0E3C
-dat_080A0E3C:
+dat_080A0E3C:   @ BN4_RANGE_TABLE
     range2 0x98, 0xE8, 0x98, 0xE8
     range2 0x58, 0xA8, 0x58, 0xA8
     range2 0x18, 0x68, 0x18, 0x68
@@ -18128,7 +18128,7 @@ sub_080A2418:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
     .global dat_080A2420
-dat_080A2420:
+dat_080A2420:   @ BN4_ITEM_SPOT_LISTS
     @ ptr table 0x080A2420..0x080A2430 (4 entries)
     .4byte dat_080A2430
     .4byte dat_080A2450
@@ -18296,7 +18296,7 @@ _080A27D4:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080A27DC:
-    .word dat_080A2420
+    .word dat_080A2420   @ BN4_ITEM_SPOT_LISTS
 
     .global sub_080A27E0
     .thumb_func
@@ -18500,7 +18500,7 @@ _080A293A:
     bl sub_080A298C
     pop {r4, r5, r6, r7, pc}
 _080A294C:
-    .word dat_080A2420
+    .word dat_080A2420   @ BN4_ITEM_SPOT_LISTS
 _080A2950:
     .word 0x02007390
 
@@ -23885,7 +23885,7 @@ dat_080A5898:
 _080A58A0:
     .word 0x0200F980
     .global dat_080A58A4
-dat_080A58A4:
+dat_080A58A4:   @ BN4_MOVE_STEPS_8DIR
     @ b7-10 moves: 80 x {anim, vx, vy} (8-direction step tables, 4 groups + a 16-entry group)
     mv_step 0x8, 0x00010000, 0xFFFF0000
     mv_step 0x9, 0x00010000, 0x00000000
@@ -24988,7 +24988,7 @@ _080A63FC:
 _080A6400:
     .word 0x00000008
 _080A6404:
-    .word dat_080A58A4
+    .word dat_080A58A4   @ BN4_MOVE_STEPS_8DIR
 
     .global sub_080A6408
     .thumb_func
@@ -26136,7 +26136,7 @@ sub_080A6D3E:
     str r1, [r3, #0x20]
     mov pc, lr
 _080A6D50:
-    .word dat_080A58A4
+    .word dat_080A58A4   @ BN4_MOVE_STEPS_8DIR
 
     .global sub_080A6D54
     .thumb_func
@@ -27632,7 +27632,7 @@ dat_080A804C:
 dat_080A8054:
     arc_target -196, 60, 0, -1
     .global dat_080A805C
-dat_080A805C:
+dat_080A805C:   @ BN4_NPC_CHAR_SPRITES
     @ b7-10 charsprites: NpcCmd_SetCharSprite table (sub_080A8880), 34 entries + 0xFF end
     npc_char_sprite 0x05, 0x18, 0x00
     npc_char_sprite 0x14, 0x28, 0x01
@@ -28708,7 +28708,7 @@ _080A88AA:
     mov pc, lr
     .hword 0x0000
 _080A88BC:
-    .word dat_080A805C
+    .word dat_080A805C   @ BN4_NPC_CHAR_SPRITES
 
     .global sub_080A88C0
     .thumb_func
@@ -35738,7 +35738,7 @@ sub_080AE62A:
     pop {pc}
     .hword 0x0000
     .global dat_080AE634
-dat_080AE634:
+dat_080AE634:   @ BN4_KIND5_FLAG_PROPS_A
     @ b7-10 flags: 10 records of 8 bytes
     kind5_flags 0x0109, 0x1100, 0x1120, 0x00FF   @ 0
     kind5_flags 0x010A, 0x1100, 0x1120, 0x00FF   @ 1
@@ -35776,7 +35776,7 @@ dat_080AE6A0:
     .4byte dat_080AE73B
     .4byte dat_080AE757
 _080AE6B0:
-    .word dat_080AE634
+    .word dat_080AE634   @ BN4_KIND5_FLAG_PROPS_A
 
     .global sub_080AE6B4
     .thumb_func
@@ -35862,7 +35862,7 @@ sub_080AE756:
     pop {pc}
     .hword 0x0000
     .global dat_080AE760
-dat_080AE760:
+dat_080AE760:   @ BN4_KIND5_FLAG_PROPS_B
     @ b7-10 flags_spr: 27 records of 8 bytes
     kind5_flags_spr 0x0113, 0x1101, 0x1121, 0x10, 0   @ 0
     kind5_flags_spr 0x0118, 0x1102, 0x1122, 0x1C, 1   @ 1
@@ -35915,7 +35915,7 @@ dat_080AE854:
     .4byte sub_080AE8C4
     .4byte sub_080AE8F0
 _080AE860:
-    .word dat_080AE760
+    .word dat_080AE760   @ BN4_KIND5_FLAG_PROPS_B
 
     .global sub_080AE864
     .thumb_func
@@ -36754,7 +36754,7 @@ sub_080AF310:
     bl sub_0800449A   @ ObjectKind5_Delete
     pop {pc}
     .global dat_080AF318
-dat_080AF318:
+dat_080AF318:   @ BN4_PROP6_TABLE
     @ b7-10 prop6: 13 records of 6 bytes
     prop6 0x15, 1, 0x02, 0, 0x0436   @ 0
     prop6 0x15, 1, 0x02, 0, 0x0437   @ 1
@@ -36771,7 +36771,7 @@ dat_080AF318:
     prop6 0x15, 0, 0x02, 0, 0x0439   @ 12
     .hword 0
     .global dat_080AF368
-dat_080AF368:
+dat_080AF368:   @ BN4_SPAWN_POS_TABLE
     @ b7-10 spawn_pos: 13 records of 6 bytes
     spawn_pos -286, -110, 64   @ 0
     spawn_pos -64, -110, 64   @ 1
@@ -36815,7 +36815,7 @@ dat_080AF3D4:
     .4byte dat_080AF4E5
     .4byte dat_080AF515
 _080AF3EC:
-    .word dat_080AF318
+    .word dat_080AF318   @ BN4_PROP6_TABLE
 
     .global sub_080AF3F0
     .thumb_func
@@ -37001,9 +37001,9 @@ sub_080AF51C:
     pop {r5, r7, pc}
     .hword 0x0000
 _080AF54C:
-    .word dat_080AF368
+    .word dat_080AF368   @ BN4_SPAWN_POS_TABLE
     .global dat_080AF550
-dat_080AF550:
+dat_080AF550:   @ BN4_KINDB_PATHS
     @ ptr table 0x080AF550..0x080AF5BC (27 entries)
     .4byte dat_080AF5BC
     .4byte dat_080AF5E4
@@ -37573,7 +37573,7 @@ sub_080AFD8A:
     pop {r7, pc}
     .hword 0x0000
 _080AFDBC:
-    .word dat_080AF550
+    .word dat_080AF550   @ BN4_KINDB_PATHS
 _080AFDC0:
     .word 0x0200AA88
 _080AFDC4:

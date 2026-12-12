@@ -144,6 +144,10 @@ def main() -> None:
 
     # 4. position tables
     old = "    incrom 0x9EEB6, 0xFA\n    .global dat_0809EFB0\ndat_0809EFB0:\n    incrom 0x9EFB0, 0xF8\n"
+    # disasm.py adds a name comment to the label once names.txt names it (BN4_POS_DIR_TABLE_B)
+    named = old.replace("dat_0809EFB0:\n", "dat_0809EFB0:   @ BN4_POS_DIR_TABLE_B\n")
+    if named in text and old not in text:
+        old = named
     out = []
     assert rs[0x9EEB6:0x9EEB8] == b"\0\0"
     out.append("    .hword 0")

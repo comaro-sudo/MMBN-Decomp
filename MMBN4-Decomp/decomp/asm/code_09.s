@@ -7345,11 +7345,11 @@ _080F353C:
     pop {r6, r7, pc}
     .hword 0x0000
 _080F3548:
-    .word dat_080F3550
+    .word dat_080F3550   @ BN4_PERM6_ROWS
 _080F354C:
     .word dat_080F3598
     .global dat_080F3550
-dat_080F3550:
+dat_080F3550:   @ BN4_PERM6_ROWS
     byte6 0, 1, 1, 2, 2, 3   @ 0
     byte6 0, 1, 2, 2, 1, 3   @ 1
     byte6 1, 3, 2, 2, 0, 1   @ 2
@@ -12920,9 +12920,9 @@ _080F5D16:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080F5D1C:
-    .word dat_080F5D20
+    .word dat_080F5D20   @ BN4_PICK16_TIERS
     .global dat_080F5D20
-dat_080F5D20:
+dat_080F5D20:   @ BN4_PICK16_TIERS
     pick16 14, 2
     pick16 12, 4
     pick16 8, 8
@@ -24160,7 +24160,7 @@ _081030E6:
 _081030F0:
     .word 0x00000100
 _081030F4:
-    .word dat_081032DE
+    .word dat_081032DE   @ BN4_UI_XY
 _081030F8:
     .word dat_0810333E
 _081030FC:
@@ -24272,7 +24272,7 @@ dat_081031F0:
     .4byte dat_08103415
     incrom 0x1032BC, 0x22
     .global dat_081032DE
-dat_081032DE:
+dat_081032DE:   @ BN4_UI_XY
     xy_pair 28, 32   @ 0
     xy_pair 24, 68   @ 1
     xy_pair 220, 54   @ 2

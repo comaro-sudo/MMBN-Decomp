@@ -10006,9 +10006,9 @@ sub_080798F0:
     bl sub_080034E4   @ Object_SpawnList
     pop {pc}
 _08079904:
-    .word dat_08079908
+    .word dat_08079908   @ BN4_SPAWN_LIST_TABLE_079908
     .global dat_08079908
-dat_08079908:
+dat_08079908:   @ BN4_SPAWN_LIST_TABLE_079908
     .word dat_08079918
     .word dat_08079A0C
     .word dat_08079A4C
@@ -33905,7 +33905,7 @@ sub_0808D750:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _0808D77C:
-    .word dat_0808D780
+    .word dat_0808D780   @ BN4_CS_ACTOR_POS
     .global dat_0808D780
 dat_0808D780:   @ actors 0x0808D780
     cs_actor_pos 0x002C0000, 0x01640000, 0x00400000, 255
@@ -38438,7 +38438,7 @@ sub_08091174:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080911A8:
-    .word dat_0809105C
+    .word dat_0809105C   @ BN4_CS_TRIGGER_ZONES
 
     .global sub_080911AC
     .thumb_func
@@ -38466,7 +38466,7 @@ sub_080911AC:
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
 _080911E0:
-    .word dat_0809105C
+    .word dat_0809105C   @ BN4_CS_TRIGGER_ZONES
     .global dat_080911E4
 dat_080911E4:   @ pal 0x080911E4
     pal_anim 0, 0x03002C50, 0x0C, 14, 0x0D, 0xFF

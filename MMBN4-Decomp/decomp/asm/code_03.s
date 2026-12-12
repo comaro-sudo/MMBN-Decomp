@@ -3602,7 +3602,7 @@ dat_08036EF8:
 dat_08036F08:
     incrom 0x36F08, 0x14
     .global dat_08036F1C
-dat_08036F1C:
+dat_08036F1C:   @ BN4_MENU_SPRITES_4
     menu_sprite4 33, 4, 0xFF00
     menu_sprite4 33, 5, 0xFF00
     menu_sprite4 33, 6, 0xFF00
@@ -3782,7 +3782,7 @@ sub_08036FF4:
 _080370FC:
     .word 0x00007F40
 _08037100:
-    .word dat_08036F1C
+    .word dat_08036F1C   @ BN4_MENU_SPRITES_4
 _08037104:
     .word dat_08036EF8
 
@@ -12724,9 +12724,9 @@ _0803BF44:
 _0803BF48:
     .word 0x0201C014
 _0803BF4C:
-    .word dat_0803BF50
+    .word dat_0803BF50   @ BN4_EVENT_FLAG_LIST_B
     .global dat_0803BF50
-dat_0803BF50:
+dat_0803BF50:   @ BN4_EVENT_FLAG_LIST_B
     event_flag_word 0x0085
     event_flag_word 0x0086
     event_flag_word 0x0087
@@ -13219,9 +13219,9 @@ sub_0803C2D8:
     pop {r0, r2, r3, r4, r5, r6, r7, pc}
     .hword 0x0000
 _0803C2F0:
-    .word dat_0803C2F4
+    .word dat_0803C2F4   @ BN4_ID_HWORDS_3C2F4
     .global dat_0803C2F4
-dat_0803C2F4:
+dat_0803C2F4:   @ BN4_ID_HWORDS_3C2F4
     id_hword_pair 0x00DE
     id_hword_pair 0x00E1
     id_hword_pair 0x00E4
@@ -27656,7 +27656,7 @@ sub_08043170:
 _08043188:
     .word 0x02001E9C
 _0804318C:
-    .word dat_08017CC8
+    .word dat_08017CC8   @ BN4_PRESET_FOLDERS
 
     .global sub_08043190
     .thumb_func

@@ -38181,7 +38181,7 @@ sub_080E23CE:
 _080E23D4:
     .word dat_080E22B8
     .global dat_080E23D8
-dat_080E23D8:
+dat_080E23D8:   @ BN4_T4_SPRITE_KINDS
     spr_kind8 0x0C, 0x07, 0, 0, 0x0   @ 0
     spr_kind8 0x0C, 0x3D, 0, 0, 0x0   @ 1
     spr_kind8 0x0C, 0x3D, 0, 3, 0x0   @ 2
@@ -38487,7 +38487,7 @@ sub_080E2656:
     strb r1, [r0, #0xc]
     mov pc, lr
 _080E265C:
-    .word dat_080E23D8
+    .word dat_080E23D8   @ BN4_T4_SPRITE_KINDS
 _080E2660:
     .word 0x02000000
     .global dat_080E2664
@@ -42316,7 +42316,7 @@ sub_080E407A:
 _080E409A:
     pop {pc}
     .global dat_080E409C
-dat_080E409C:
+dat_080E409C:   @ BN4_WORD6_RECORDS
     word6 0x0, 0x10, 0x0, 0x10, 0x0, sub_08009B50   @ 0
     word6 0x0, 0x10, 0x0, 0x10, 0x0, sub_08009CAC   @ 1
     word6 0x0, 0x10, 0x0, 0x10, 0x0, sub_08009D68   @ 2
@@ -42363,7 +42363,7 @@ sub_080E4104:
     pop {pc}
     .hword 0x0000
 _080E412C:
-    .word dat_080E409C
+    .word dat_080E409C   @ BN4_WORD6_RECORDS
 _080E4130:
     .word dat_080E4134
     .global dat_080E4134

@@ -17772,9 +17772,9 @@ _0802A466:
 _0802A46A:
     pop {r4, r5, r6, r7, pc}
 _0802A46C:
-    .word dat_0802A470
+    .word dat_0802A470   @ BN4_FLAG_IMPLIES
     .global dat_0802A470
-dat_0802A470:
+dat_0802A470:   @ BN4_FLAG_IMPLIES
     @ if the first flag is set, set the second (sub_0802A44C)
     flag_implies 0x0058, 0x0043
     flag_implies 0x0059, 0x0044
@@ -17821,9 +17821,9 @@ _0802A4E4:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _0802A4E8:
-    .word dat_0802A4EC
+    .word dat_0802A4EC   @ BN4_KEY_FLAGS
     .global dat_0802A4EC
-dat_0802A4EC:
+dat_0802A4EC:   @ BN4_KEY_FLAGS
     @ key (r0 of sub_0802A4C8) -> flag to set; 0xFF ends
     key_flag 0x000D, 0x0030
     key_flag 0x0078, 0x0032
@@ -17900,9 +17900,9 @@ _0802A5A0:
 _0802A5A6:
     pop {r4, r5, r6, r7, pc}
 _0802A5A8:
-    .word dat_0802A5AC
+    .word dat_0802A5AC   @ BN4_STORY_TRIGGERS
     .global dat_0802A5AC
-dat_0802A5AC:
+dat_0802A5AC:   @ BN4_STORY_TRIGGERS
     @ object 0xD0.. : sets the first flag once the second is set, then starts a cutscene (sub_0802A540)
     story_trigger 0x00D0, 0x0062, 0x0039
     story_trigger 0x00D1, 0x0059, 0x0030
@@ -17925,9 +17925,9 @@ dat_0802A5AC:
     story_trigger 0x00E2, 0x005E, 0x0035
     .hword 0, 0, 0
 _0802A624:
-    .word dat_0802A628
+    .word dat_0802A628   @ BN4_STORY_TRIGGER_ARGS_1ST
     .global dat_0802A628
-dat_0802A628:
+dat_0802A628:   @ BN4_STORY_TRIGGER_ARGS_1ST
     @ cutscene argument per story_trigger entry (first playthrough)
     .4byte 0x00FF01D9
     .4byte 0x00FF01D1
@@ -17949,9 +17949,9 @@ dat_0802A628:
     .4byte 0x00FF01F1
     .4byte 0x00FF01F3
 _0802A674:
-    .word dat_0802A678
+    .word dat_0802A678   @ BN4_STORY_TRIGGER_ARGS_NG
     .global dat_0802A678
-dat_0802A678:
+dat_0802A678:   @ BN4_STORY_TRIGGER_ARGS_NG
     @ cutscene argument per story_trigger entry (later playthrough)
     .4byte 0x00FF01DA
     .4byte 0x00FF01D2
@@ -18012,9 +18012,9 @@ _0802A70C:
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _0802A710:
-    .word dat_0802A714
+    .word dat_0802A714   @ BN4_CS_TRIGGERS
     .global dat_0802A714
-dat_0802A714:
+dat_0802A714:   @ BN4_CS_TRIGGERS
     @ flag set, flag clear, cutscene argument (sub_0802A6C8); the values differ per version
     cs_trigger 0x0018+0x9*VERSION_BM, 0x15D0+0x6*VERSION_BM, 0x10020A+0x60000*VERSION_BM
     cs_trigger 0x001B+0x3*VERSION_BM, 0x15D1+0x6*VERSION_BM, 0x11020A+0x60000*VERSION_BM
@@ -23754,7 +23754,7 @@ _0802D910:
 dat_0802D914:
     incrom 0x2D914, 0x38
     .global dat_0802D94C
-dat_0802D94C:
+dat_0802D94C:   @ BN4_OBJ_RECORDS
     obj_rec 0x15, 0x00, 0xFFFF, 0x00, 0x01, 0x0000
     obj_rec 0x15, 0x01, 0xFFFF, 0x01, 0x01, 0x0000
     obj_rec 0x15, 0x02, 0xFFFF, 0x02, 0x01, 0x0000
@@ -23858,7 +23858,7 @@ sub_0802DA60:
     bl sub_080482A0
     pop {r4, r5, r6, r7, pc}
 _0802DA8C:
-    .word dat_0802D94C
+    .word dat_0802D94C   @ BN4_OBJ_RECORDS
 
     .global sub_0802DA90
     .thumb_func
@@ -27531,7 +27531,7 @@ dat_0802FA80:
 dat_0802FAA0:
     incrom 0x2FAA0, 0x20
     .global dat_0802FAC0
-dat_0802FAC0:
+dat_0802FAC0:   @ BN4_MENU_SPRITES_8
     menu_sprite8 4, 0, 0xFFFF, 0x0
     menu_sprite8 4, 1, 0xFFFF, 0x100
     menu_sprite8 3, 2, 0xFFFF, 0x201
@@ -27789,7 +27789,7 @@ dat_0802FD40:
     .4byte dat_0802FA79
     .4byte dat_0802FA7B
 _0802FD4C:
-    .word dat_0802FAC0
+    .word dat_0802FAC0   @ BN4_MENU_SPRITES_8
 _0802FD50:
     .word 0x02001E9C
 _0802FD54:
@@ -33934,9 +33934,9 @@ _08032CCA:
 _08032CD4:
     .word 0x0201A000
 _08032CD8:
-    .word dat_08032CDC
+    .word dat_08032CDC   @ BN4_ITEM_MENU_ORDER
     .global dat_08032CDC
-dat_08032CDC:
+dat_08032CDC:   @ BN4_ITEM_MENU_ORDER
     id_bytes 0x00, 0x02, 0x01, 0x05, 0x06, 0x03, 0x04, 0x16, 0x17, 0x18
     id_bytes 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x08, 0x09, 0x11
     id_bytes 0x12, 0x13, 0x14, 0x15, 0x19, 0x1C, 0x1D, 0x52, 0x53, 0x5A
@@ -37220,9 +37220,9 @@ _080349D6:
 _080349D8:
     .word 0x02007230
 _080349DC:
-    .word dat_080349E0
+    .word dat_080349E0   @ BN4_EVENT_FLAG_LIST_A
     .global dat_080349E0
-dat_080349E0:
+dat_080349E0:   @ BN4_EVENT_FLAG_LIST_A
     event_flag_word 0x0085
     event_flag_word 0x0086
     event_flag_word 0x0087

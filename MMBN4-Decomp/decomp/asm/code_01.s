@@ -14915,7 +14915,7 @@ _08017CC0:
 _08017CC4:
     .word 0x0203F6D4
     .global dat_08017CC8
-dat_08017CC8:
+dat_08017CC8:   @ BN4_PRESET_FOLDERS
     @ b7-01: 12 preset folders of 30 chips (id | code << 9)
     chip_code 1, 0; chip_code 1, 0; chip_code 1, 1; chip_code 1, 1; chip_code 4, 0; chip_code 4, 0; chip_code 4, 0; chip_code 15, 21; chip_code 15, 21; chip_code 15, 21; chip_code 29, 1; chip_code 29, 1; chip_code 29, 11; chip_code 29, 11; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 49, 18; chip_code 49, 18; chip_code 91, 26; chip_code 91, 26; chip_code 91, 26; chip_code 107, 0; chip_code 107, 0; chip_code 107, 11; chip_code 107, 11; chip_code 117, 18; chip_code 149, 26; chip_code 149, 26
     chip_code 19, 1; chip_code 19, 1; chip_code 19, 2; chip_code 19, 2; chip_code 4, 26; chip_code 4, 26; chip_code 4, 26; chip_code 15, 26; chip_code 15, 26; chip_code 16, 14; chip_code 29, 1; chip_code 29, 1; chip_code 29, 26; chip_code 29, 26; chip_code 48, 4; chip_code 48, 4; chip_code 48, 4; chip_code 48, 4; chip_code 49, 4; chip_code 49, 4; chip_code 12, 5; chip_code 9, 2; chip_code 57, 11; chip_code 109, 4; chip_code 109, 4; chip_code 109, 4; chip_code 109, 4; chip_code 117, 4; chip_code 149, 26; chip_code 149, 26
@@ -15203,7 +15203,7 @@ dat_08018550:
 dat_080185E0:   @ BN4_BARRIER_KINDS
     incrom 0x185E0, 0x30
     .global dat_08018610
-dat_08018610:
+dat_08018610:   @ BN4_MODE_FOLDER_PTRS
     .fill 64, 4, 0   @ b7-01: battle modes 0..63: no fixed folder (modes 64..67 follow, 68..74 after)
     @ ptr table 0x08018710..0x08018720 (4 entries)
     .4byte dat_08017EA8
@@ -15212,7 +15212,7 @@ dat_08018610:
     .4byte dat_08017F5C
     incrom 0x18720, 0x1C
     .global dat_0801873C
-dat_0801873C:
+dat_0801873C:   @ BN4_MODE_FLAGS8
     .fill 64, 1, 1   @ b7-01: per battle mode 0..74 flag
     .fill 4, 1, 0   @ modes 64..67 (fixed folders)
     .fill 7, 1, 1
@@ -15246,7 +15246,7 @@ dat_0801881D:   @ BN4_BUSTING_TABLE
     .fill 24, 1, 0x10
     .fill 3, 1, 0x00
     .global dat_080188E0
-dat_080188E0:
+dat_080188E0:   @ BN4_RANDOM_PICK_ROWS
     @ b7-01: 8 rows of 8 u16, one picked at random per row (sub_080CFA56); row 6 differs in BM
     .hword 0x47D0, 0x47D0, 0x47D0, 0xC001, 0xC001, 0xC001, 0x345C, 0x345C   @ row 0
     .hword 0xC001, 0xC001, 0xC001, 0xC001, 0x3401, 0x1661, 0x2608, 0x2A2C   @ row 1
@@ -18731,9 +18731,9 @@ _0801DD6C:
 _0801DD88:
     .word 0x000001FF
 _0801DD8C:
-    .word dat_0801DD90
+    .word dat_0801DD90   @ BN4_BG_RECT_LIST
     .global dat_0801DD90
-dat_0801DD90:
+dat_0801DD90:   @ BN4_BG_RECT_LIST
     @ b7-01: BG rectangle fills x, y, w, h, pal, mode; ended by 0xFF
     bg_rect 1, 1, 8, 2, 9, 1
     bg_rect 2, 4, 7, 6, 10, 0
@@ -21596,9 +21596,9 @@ sub_0801F4E4:
 _0801F500:
     .word 0x00000140
 _0801F504:
-    .word dat_0801F508
+    .word dat_0801F508   @ BN4_CHIP_KEY_FLAGS
     .global dat_0801F508
-dat_0801F508:
+dat_0801F508:   @ BN4_CHIP_KEY_FLAGS
     @ chip key n -> event flag 0x1800 + n (sub_0801F4E4)
     .hword 0x1800, 0x1801, 0x1802, 0x1803, 0x1804, 0x1805, 0x1806, 0x1807
     .hword 0x1808, 0x1809, 0x180A, 0x180B, 0x180C, 0x180D, 0x180E, 0x180F

@@ -6648,7 +6648,7 @@ _08053A64:
 dat_08053A68:
     incrom 0x53A68, 0x38
     .global dat_08053AA0
-dat_08053AA0:
+dat_08053AA0:   @ BN4_TEXT_CODE_HANDLERS
     @ text-engine control-code handlers (codes 0xE5.., glyph loop sub_08053AFC; tentative names)
     .word sub_08053CD4   @ text code 0xE5
     .word 0x03006A05   @ text code 0xE6 (IWRAM stub)
@@ -6733,7 +6733,7 @@ _08053B62:
     adds r0, r2, #0
     pop {r4, r5, r6, r7, pc}
 _08053B6C:
-    .word dat_08053AA0
+    .word dat_08053AA0   @ BN4_TEXT_CODE_HANDLERS
 _08053B70:
     .word 0x0200A6C0
 

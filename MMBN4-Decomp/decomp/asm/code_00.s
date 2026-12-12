@@ -9672,7 +9672,7 @@ dat_08004B7C:
 _08004B88:
     .word 0x00000064
 _08004B8C:
-    .word dat_08017CC8
+    .word dat_08017CC8   @ BN4_PRESET_FOLDERS
 
     .global sub_08004B90
     .thumb_func
@@ -15372,9 +15372,9 @@ _08007B64:
     pop {r4, pc}
     .hword 0x0000
 _08007B68:
-    .word dat_08018610
+    .word dat_08018610   @ BN4_MODE_FOLDER_PTRS
 _08007B6C:
-    .word dat_0801873C
+    .word dat_0801873C   @ BN4_MODE_FLAGS8
 
     .global sub_08007B70
     .thumb_func

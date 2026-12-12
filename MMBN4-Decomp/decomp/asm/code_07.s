@@ -233,7 +233,7 @@ _080B0378:
 _080B037C:
     .word 0x0200AAB4
     .global dat_080B0380
-dat_080B0380:
+dat_080B0380:   @ BN4_SPAWN_POS3
     spawn_pos3 -386, 78, -2   @ 0
     spawn_pos3 -288, -112, 62   @ 1
     spawn_pos3 -66, -112, 62   @ 2
@@ -643,7 +643,7 @@ sub_080B070C:
     pop {r5, pc}
     .hword 0x0000
 _080B0748:
-    .word dat_080B0380
+    .word dat_080B0380   @ BN4_SPAWN_POS3
 _080B074C:
     .word dat_080B0428
 _080B0750:
@@ -17879,9 +17879,9 @@ sub_080B8468:
     pop {pc}
     .hword 0x0000
 _080B849C:
-    .word dat_080B84A0
+    .word dat_080B84A0   @ BN4_PICK16_ROWS
     .global dat_080B84A0
-dat_080B84A0:
+dat_080B84A0:   @ BN4_PICK16_ROWS
     pick16 16, 0
     pick16 12, 4
     pick16 8, 8
@@ -63721,7 +63721,7 @@ sub_080CD2A2:
     strb r1, [r0, #0xc]
     mov pc, lr
     .global dat_080CD2A8
-dat_080CD2A8:
+dat_080CD2A8:   @ BN4_T3_01_KINDS
     t3_01_kind 0x04, 0x05, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0x00, 0xFF   @ 0
     t3_01_kind 0x04, 0x05, 0x03, 0x00, 0x07, 0xFF, 0xFF, 0x01, 0xFF   @ 1
     t3_01_kind 0x04, 0x05, 0x01, 0x00, 0x00, 0x0C, 0x05, 0x01, 0xFF   @ 2
@@ -63903,7 +63903,7 @@ sub_080CD45A:
 _080CD476:
     pop {pc}
 _080CD478:
-    .word dat_080CD2A8
+    .word dat_080CD2A8   @ BN4_T3_01_KINDS
 
     .global sub_080CD47C
     .thumb_func
@@ -68680,7 +68680,7 @@ sub_080CFA56:
     pop {r4, pc}
     .hword 0x0000
 _080CFA6C:
-    .word dat_080188E0
+    .word dat_080188E0   @ BN4_RANDOM_PICK_ROWS
 _080CFA70:
     .word 0x0FF80000
 _080CFA74:
