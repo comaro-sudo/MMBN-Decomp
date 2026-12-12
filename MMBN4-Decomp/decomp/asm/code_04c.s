@@ -1934,7 +1934,39 @@ dat_08062C28:
     .4byte dat_08062C88
     .4byte dat_08062C90
     .4byte dat_08062C98
-    incrom 0x62C50, 0x7C
+    .global dat_08062C50
+dat_08062C50:   @ row 0
+    id_row8 0x27
+    .global dat_08062C58
+dat_08062C58:   @ row 1
+    id_row8 0x28
+    .global dat_08062C60
+dat_08062C60:   @ row 2
+    id_row8 0x10
+    .global dat_08062C68
+dat_08062C68:   @ row 3
+    id_row8 
+    .global dat_08062C70
+dat_08062C70:   @ row 4
+    id_row8 0x11
+    .global dat_08062C78
+dat_08062C78:   @ row 5
+    id_row8 
+    .global dat_08062C80
+dat_08062C80:   @ row 6
+    id_row8 0x12, 0x26
+    .global dat_08062C88
+dat_08062C88:   @ row 7
+    id_row8 0x13, 0x19, 0x21
+    .global dat_08062C90
+dat_08062C90:   @ row 8
+    id_row8 0x22, 0x23, 0x24, 0x25
+    .global dat_08062C98
+dat_08062C98:   @ row 9
+    id_row8 0x14, 0x29
+    .global dat_08062CA0
+dat_08062CA0:
+    incrom 0x62CA0, 0x2C
     @ map-init dispatch 0x08062CCC..0x08062CDF
     cs_range 0x20, 0x2F, dat_08062CDF
     cs_range 0x70, 0x7F, dat_08062D14
@@ -3747,7 +3779,48 @@ _0806368C:
     npc_set_facing 0x03
     npc_b2 0x3C, 0x08, 0x0D
     npc_hide
-    incrom 0x647B8, 0x4C
+    @ NpcRunScript bytecode 0x080647B8
+    npc_b1 0x33, 0x10
+    npc_op 0x08
+    npc_b1 0x31, 0x02
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x04
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x06
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x08
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0A
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0C
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0E
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x10
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x00
+    npc_stop
+    npc_b1 0x33, 0x30
+    npc_b1 0x31, 0x10
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0E
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0C
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x0A
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x08
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x06
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x04
+    npc_b1 0x33, 0x01
+    npc_b1 0x31, 0x02
+    npc_b1 0x33, 0x01
+    npc_op 0x09
+    npc_stop
+    npc_end
+    npc_end
     @ npc script 0x08064804..0x0806480C
     .4byte dat_0806480C
     .4byte 0x000000FF   @ npc list end

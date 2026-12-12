@@ -1586,3 +1586,6 @@
 0802A678 0802A67C rom    CLAUDE       BN4_STORY_TRIGGER_ARGS_NG        cutscene arguments, later playthroughs
 0802A714 0802A718 rom    CLAUDE       BN4_CS_TRIGGERS                  6 records {flag set, flag clear, argument} (sub_0802A6C8)
 0802D94C 0802D950 rom    CLAUDE       BN4_OBJ_RECORDS                  8-byte object records passed to sub_08031710, 0xFF-terminated
+08053AA0 08053AAC rom    CLAUDE       BN4_TEXT_CODE_HANDLERS           text-engine control-code handlers, index byte-0xE5 (tentative)
+08062C50 08062C64 rom    CLAUDE       BN4_MAP_ID_ROWS_G04              ten 8-byte FF-padded id rows, ptr table 0x08062C28 (meaning unknown)
+0805D530 0805D548 rom    CLAUDE       BN4_KV_LISTS_D518                six FF FF-ended (kind, value) byte-pair lists, ptr table 0x0805D518 (meaning unknown)
