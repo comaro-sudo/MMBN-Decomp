@@ -33,6 +33,9 @@
 #define APP_DIR     "sdmc:/3ds/mmbn4"
 #define SAVES_DIR   APP_DIR "/saves"
 
+/* Referenced by libmgba's src/core/config.c (mCoreConfigDirectory) on __3DS__. */
+FS_Archive sdmcArchive = 0;
+
 static const char* ROM_CANDIDATES[] = {
     APP_DIR "/bn4_rs_overhaul.gba",
     APP_DIR "/bn4_bm_overhaul.gba",

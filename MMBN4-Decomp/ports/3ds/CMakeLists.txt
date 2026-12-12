@@ -31,6 +31,7 @@ target_include_directories(mmbn4 PRIVATE
 target_compile_definitions(mmbn4 PRIVATE
     BUILD_STATIC
     MINIMAL_CORE=1
+    DISABLE_THREADING
     _GNU_SOURCE
     _DEFAULT_SOURCE
     __3DS__

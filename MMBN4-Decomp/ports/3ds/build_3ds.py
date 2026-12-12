@@ -29,9 +29,12 @@ MGBA_FLAGS = [
     "-DUSE_PTHREADS=OFF", "-DUSE_ZLIB=OFF", "-DUSE_PNG=OFF",
     "-DUSE_MINIZIP=OFF", "-DUSE_LIBZIP=OFF",
     "-DMINIMAL_CORE=ON",
-    "-DCMAKE_C_FLAGS=-D_GNU_SOURCE -D_DEFAULT_SOURCE -DMINIMAL_CORE=1",
     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
 ]
+
+# Passed via CFLAGS env so CMake appends to 3DS.cmake's CMAKE_C_FLAGS_INIT
+# (-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft) instead of overwriting it.
+MGBA_CFLAGS = "-D_GNU_SOURCE -D_DEFAULT_SOURCE -DMINIMAL_CORE=1 -DDISABLE_THREADING"
 
 
 def run(cmd: list[str], env: dict[str, str]) -> None:
@@ -61,10 +64,12 @@ def main() -> None:
     jobs = str(os.cpu_count() or 4)
 
     if not (mgba_build / "libmgba.a").exists():
+        mgba_env = env.copy()
+        mgba_env["CFLAGS"] = (MGBA_CFLAGS + " " + mgba_env.get("CFLAGS", "")).strip()
         run(["cmake", "-S", str(MGBA_SRC), "-B", str(mgba_build),
              f"-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}",
-             "-DCMAKE_MAKE_PROGRAM=/usr/bin/make", *MGBA_FLAGS], env)
-        run(["cmake", "--build", str(mgba_build), "-j", jobs], env)
+             "-DCMAKE_MAKE_PROGRAM=/usr/bin/make", *MGBA_FLAGS], mgba_env)
+        run(["cmake", "--build", str(mgba_build), "-j", jobs], mgba_env)
 
     run(["cmake", "-S", str(ROOT / "ports" / "3ds"), "-B", str(app_build),
          f"-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}",
