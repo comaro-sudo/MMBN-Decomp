@@ -708,6 +708,86 @@ u32 PanelTickPoisonDamage(const struct BattlePanel grid[18], u8 x, u8 y,
 u32 PanelTickGrassHeal(const struct BattlePanel grid[18], u8 x, u8 y,
                        s16 *hp, s16 maxHp, u16 *healTimer, u8 element);
 
+/* --- core_projection_col.c (ROM-traced: 0x08003578..0x08003728) --- */
+struct RomCylinderEntry {
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 radius;
+    u8 height;
+    u32 selfMask;
+    u32 hitMask;
+    u32 *outFlags;
+};
+
+struct RomCylinderQueue {
+    u32 count;
+    struct RomCylinderEntry entries[32];
+};
+
+u32 RomWorldToScreenOrtho(s32 worldX, s32 worldY, s32 worldZ,
+                          s32 camX, s32 camY, s32 camZ,
+                          u8 flipX, s32 *outScreenX, s32 *outScreenY);
+u32 RomWorldToScreenIso(s32 worldX, s32 worldY, s32 worldZ,
+                        s32 camX, s32 camY, s32 camZ,
+                        s32 *outScreenX, s32 *outScreenY);
+void RomCylinderColClear(struct RomCylinderQueue *q);
+u32 RomCylinderColPush(struct RomCylinderQueue *q,
+                       s32 qx, s32 qy, s32 qz,
+                       u8 radius, u8 height,
+                       u32 selfMask, u32 hitMask, u32 *outFlags);
+u32 RomCylinderColTestOverlap(const struct RomCylinderEntry *a,
+                              const struct RomCylinderEntry *b);
+void RomCylinderColResolveAll(struct RomCylinderQueue *q);
+
+/* --- core_object_list.c (ROM-traced: 0x0800312C..0x080033D4) --- */
+struct RomObjectNode;
+typedef void (*RomObjectUpdateFn)(struct RomObjectNode *node);
+
+struct RomObjectNode {
+    struct RomObjectNode *prev;
+    struct RomObjectNode *next;
+    u8 flags;
+    u8 kind;
+    u8 typeId;
+    u8 slotIndex;
+    RomObjectUpdateFn updateFn;
+    void *userData;
+};
+
+struct RomObjectList {
+    struct RomObjectNode head;
+    struct RomObjectNode tail;
+    struct RomObjectNode *current;
+};
+
+void RomObjectListInit(struct RomObjectList *list);
+void RomObjectListInsertTail(struct RomObjectList *list, struct RomObjectNode *node);
+void RomObjectListInsertHead(struct RomObjectList *list, struct RomObjectNode *node);
+void RomObjectListInsertAfterCurrent(struct RomObjectList *list, struct RomObjectNode *node);
+void RomObjectListUnlink(struct RomObjectNode *node);
+u32 RomObjectListRunAll(struct RomObjectList *list, u8 gamePaused, u8 hitstopActive);
+
+/* --- core_panel_rom.c (ROM-traced: 0x080091BC, 0x08009740, 0x0800A3A8) --- */
+enum RomPanelType {
+    ROM_PANEL_NONE      = 0,
+    ROM_PANEL_BROKEN    = 1,
+    ROM_PANEL_NORMAL    = 2,
+    ROM_PANEL_CRACKED   = 3,
+    ROM_PANEL_POISON    = 4,
+    ROM_PANEL_METAL     = 5,
+    ROM_PANEL_GRASS     = 6,
+    ROM_PANEL_ICE       = 7,
+    ROM_PANEL_LAVA      = 8,
+    ROM_PANEL_HOLY      = 9,
+    ROM_PANEL_SAND      = 10,
+    ROM_PANEL_DARK_HOLE = 11
+};
+
+u32 RomPanelBaseFlags(u8 panelType);
+void RomBattleLoadFieldLayout(struct BattlePanel grid[18], const u32 rowWords[3]);
+u32 RomPanelStep(struct BattlePanel *panel, u16 *timer, u8 actorJustLeft);
+
 #ifdef __cplusplus
 }
 #endif

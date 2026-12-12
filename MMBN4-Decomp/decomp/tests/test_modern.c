@@ -1161,6 +1161,71 @@ static void test_panel_hazards(void) {
     assert(PanelTickGrassHeal(grid, 1, 3, &hp, 100, &timer, 4) == 1u && hp == 70);
 }
 
+static void obj_bump_counter(struct RomObjectNode *node) {
+    u32 *cnt = (u32 *)node->userData;
+    (*cnt)++;
+}
+
+static void test_rom_traced_engine(void) {
+    s32 sx = 0, sy = 0;
+    struct RomCylinderQueue cq;
+    u32 hitA = 0, hitB = 0;
+    struct RomObjectList ol;
+    struct RomObjectNode n1, n2, n3;
+    u32 c1 = 0, c2 = 0, c3 = 0;
+    struct BattlePanel grid[18];
+    /* Layout 145 from docs/re/panel-types.md: row1=lava(8), row2=normal(2), row3=ice(7) */
+    const u32 layout145[3] = { 0x00888888u, 0x00222222u, 0x00777777u };
+    u16 ptimer = 0;
+
+    /* 0x08003578 Ortho & 0x080035E0 Iso projection */
+    assert(RomWorldToScreenOrtho(10 << 16, 20 << 16, 5 << 16, 0, 0, 0, 0, &sx, &sy) == 1u);
+    assert(sx == 0x78 + 10 && sy == 0x50 + 20 - 5);
+    assert(RomWorldToScreenOrtho(10 << 16, 0, 0, 0, 0, 0, 1, &sx, &sy) == 1u && sx == 0x78 - 10);
+    assert(RomWorldToScreenOrtho(500 << 16, 0, 0, 0, 0, 0, 0, &sx, &sy) == 0u && sx == 0xA0 && sy == 0x50);
+
+    assert(RomWorldToScreenIso(16 << 16, 8 << 16, 4 << 16, 0, 0, 0, &sx, &sy) == 1u);
+    assert(sx == 0x78 + 24 && sy == 0x52 - 4 - 4);
+
+    /* 0x08003650..0x08003728 3D cylinder collision queue */
+    RomCylinderColClear(&cq);
+    assert(RomCylinderColPush(&cq, 10 << 16, 10 << 16, 0, 8, 16, 0x01u, 0x02u, &hitA) == 1u);
+    assert(RomCylinderColPush(&cq, 15 << 16, 10 << 16, 8 << 16, 8, 16, 0x02u, 0x01u, &hitB) == 1u);
+    RomCylinderColResolveAll(&cq);
+    assert(cq.count == 0u && hitA == 0x02u && hitB == 0x01u);
+
+    /* 0x0800312C..0x080033D4 doubly-linked object list & runner */
+    RomObjectListInit(&ol);
+    memset(&n1, 0, sizeof(n1)); memset(&n2, 0, sizeof(n2)); memset(&n3, 0, sizeof(n3));
+    n1.flags = 0x01u; n1.updateFn = obj_bump_counter; n1.userData = &c1;
+    n2.flags = 0x05u; n2.updateFn = obj_bump_counter; n2.userData = &c2; /* bit 0x04 runs while paused */
+    n3.flags = 0x11u; n3.updateFn = obj_bump_counter; n3.userData = &c3; /* bit 0x10 runs during hitstop */
+    RomObjectListInsertTail(&ol, &n1);
+    RomObjectListInsertHead(&ol, &n2);
+    RomObjectListInsertTail(&ol, &n3);
+    assert(RomObjectListRunAll(&ol, 0, 0) == 3u && c1 == 1u && c2 == 1u && c3 == 1u);
+    assert(RomObjectListRunAll(&ol, 1, 0) == 1u && c2 == 2u); /* paused: only n2 */
+    assert(RomObjectListRunAll(&ol, 0, 1) == 1u && c3 == 2u); /* hitstop: only n3 */
+    RomObjectListUnlink(&n2);
+    assert(n2.flags == 0u && RomObjectListRunAll(&ol, 0, 0) == 2u);
+
+    /* 0x080091BC / 0x0800A3A8 / 0x08009740 ROM-verified panel layout & timers */
+    assert(RomPanelBaseFlags(ROM_PANEL_METAL) == 0x00030010u);
+    assert(RomPanelBaseFlags(ROM_PANEL_ICE) == 0x00010810u);
+    assert(RomPanelBaseFlags(ROM_PANEL_LAVA) == 0x00011010u);
+    RomBattleLoadFieldLayout(grid, layout145);
+    assert(grid[BattleGridIndex(1, 1)].state == ROM_PANEL_LAVA && grid[BattleGridIndex(1, 1)].owner == 0u);
+    assert(grid[BattleGridIndex(4, 2)].state == ROM_PANEL_NORMAL && grid[BattleGridIndex(4, 2)].owner == 1u);
+    assert(grid[BattleGridIndex(6, 3)].state == ROM_PANEL_ICE && grid[BattleGridIndex(6, 3)].owner == 1u);
+
+    grid[BattleGridIndex(2, 2)].state = ROM_PANEL_CRACKED;
+    assert(RomPanelStep(&grid[BattleGridIndex(2, 2)], &ptimer, 1) == 1u);
+    assert(grid[BattleGridIndex(2, 2)].state == ROM_PANEL_BROKEN && ptimer == 600u);
+    ptimer = 1u;
+    assert(RomPanelStep(&grid[BattleGridIndex(2, 2)], &ptimer, 0) == 1u);
+    assert(grid[BattleGridIndex(2, 2)].state == ROM_PANEL_NORMAL);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -1195,6 +1260,7 @@ int main(void) {
     test_map_vm_pa_catalog_and_battle_sim();
     test_chip_attacks2();
     test_panel_hazards();
+    test_rom_traced_engine();
     printf("modern-test: ALL PASSED\n");
     return 0;
 }
