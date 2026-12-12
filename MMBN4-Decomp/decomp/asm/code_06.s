@@ -23668,26 +23668,95 @@ _080A58A0:
     .word 0x0200F980
     .global dat_080A58A4
 dat_080A58A4:
-    @ cutscene script 0x080A58A4..0x080A58A6
-    csc_op 0x08
-    csc_end
-    incrom 0xA58A6, 0x5E
-    @ cutscene script 0x080A5904..0x080A5906
-    csc_op 0x08
-    csc_end
-    incrom 0xA5906, 0x11E
-    @ cutscene script 0x080A5A24..0x080A5A26
-    csc_op 0x0C
-    csc_end
-    incrom 0xA5A26, 0x5E
-    @ cutscene script 0x080A5A84..0x080A5A86
-    csc_op 0x0C
-    csc_end
-    incrom 0xA5A86, 0x11E
-    @ cutscene script 0x080A5BA4..0x080A5BA6
-    csc_op 0x08
-    csc_end
-    incrom 0xA5BA6, 0xBE
+    @ b7-10 moves: 80 x {anim, vx, vy} (8-direction step tables, 4 groups + a 16-entry group)
+    mv_step 0x8, 0x00010000, 0xFFFF0000
+    mv_step 0x9, 0x00010000, 0x00000000
+    mv_step 0xA, 0x00008000, 0x00008000
+    mv_step 0xB, 0x00000000, 0x00010000
+    mv_step 0xC, 0xFFFF0000, 0x00010000
+    mv_step 0x10D, 0xFFFF0000, 0x00000000
+    mv_step 0x10E, 0xFFFF8000, 0xFFFF8000
+    mv_step 0xF, 0x00000000, 0xFFFF0000
+    .global dat_080A5904
+dat_080A5904:   @ move steps
+    mv_step 0x8, 0x00008000, 0xFFFF8000
+    mv_step 0x9, 0x00008000, 0x00000000
+    mv_step 0xA, 0x00004000, 0x00004000
+    mv_step 0xB, 0x00000000, 0x00008000
+    mv_step 0xB, 0xFFFF8000, 0x00008000
+    mv_step 0x10D, 0xFFFF8000, 0x00000000
+    mv_step 0x10E, 0xFFFFC000, 0xFFFFC000
+    mv_step 0xF, 0x00000000, 0xFFFF8000
+    mv_step 0x10, 0x00020000, 0xFFFE0000
+    mv_step 0x11, 0x00020000, 0x00000000
+    mv_step 0x12, 0x00010000, 0x00010000
+    mv_step 0x13, 0x00000000, 0x00020000
+    mv_step 0x14, 0xFFFE0000, 0x00020000
+    mv_step 0x115, 0xFFFE0000, 0x00000000
+    mv_step 0x116, 0xFFFF0000, 0xFFFF0000
+    mv_step 0x17, 0x00000000, 0xFFFE0000
+    mv_step 0x10, 0x00010000, 0xFFFF0000
+    mv_step 0x11, 0x00010000, 0x00000000
+    mv_step 0x12, 0x00008000, 0x00008000
+    mv_step 0x13, 0x00000000, 0x00010000
+    mv_step 0x14, 0xFFFF0000, 0x00010000
+    mv_step 0x115, 0xFFFF0000, 0x00000000
+    mv_step 0x116, 0xFFFF8000, 0xFFFF8000
+    mv_step 0x17, 0x00000000, 0xFFFF0000
+    .global dat_080A5A24
+dat_080A5A24:   @ move steps
+    mv_step 0xC, 0x00010000, 0xFFFF0000
+    mv_step 0xD, 0x00010000, 0x00000000
+    mv_step 0xE, 0x00008000, 0x00008000
+    mv_step 0xF, 0x00000000, 0x00010000
+    mv_step 0x8, 0xFFFF0000, 0x00010000
+    mv_step 0x109, 0xFFFF0000, 0x00000000
+    mv_step 0x10A, 0xFFFF8000, 0xFFFF8000
+    mv_step 0xB, 0x00000000, 0xFFFF0000
+    .global dat_080A5A84
+dat_080A5A84:   @ move steps
+    mv_step 0xC, 0x00008000, 0xFFFF8000
+    mv_step 0xD, 0x00008000, 0x00000000
+    mv_step 0xE, 0x00004000, 0x00004000
+    mv_step 0xF, 0x00000000, 0x00008000
+    mv_step 0x8, 0xFFFF8000, 0x00008000
+    mv_step 0x109, 0xFFFF8000, 0x00000000
+    mv_step 0x10A, 0xFFFFC000, 0xFFFFC000
+    mv_step 0xB, 0x00000000, 0xFFFF8000
+    mv_step 0x14, 0x00020000, 0xFFFE0000
+    mv_step 0x15, 0x00020000, 0x00000000
+    mv_step 0x16, 0x00010000, 0x00010000
+    mv_step 0x17, 0x00000000, 0x00020000
+    mv_step 0x10, 0xFFFE0000, 0x00020000
+    mv_step 0x111, 0xFFFE0000, 0x00000000
+    mv_step 0x112, 0xFFFF0000, 0xFFFF0000
+    mv_step 0x13, 0x00000000, 0xFFFE0000
+    mv_step 0x14, 0x00010000, 0xFFFF0000
+    mv_step 0x15, 0x00010000, 0x00000000
+    mv_step 0x16, 0x00008000, 0x00008000
+    mv_step 0x17, 0x00000000, 0x00010000
+    mv_step 0x10, 0xFFFF0000, 0x00010000
+    mv_step 0x111, 0xFFFF0000, 0x00000000
+    mv_step 0x112, 0xFFFF8000, 0xFFFF8000
+    mv_step 0x13, 0x00000000, 0xFFFF0000
+    .global dat_080A5BA4
+dat_080A5BA4:   @ move steps
+    mv_step 0x8, 0x00010000, 0xFFFF0000
+    mv_step 0x50, 0x00010000, 0x00000000
+    mv_step 0xA, 0x00008000, 0x00008000
+    mv_step 0x51, 0x00000000, 0x00010000
+    mv_step 0xC, 0xFFFF0000, 0x00010000
+    mv_step 0x152, 0xFFFF0000, 0x00000000
+    mv_step 0x10E, 0xFFFF8000, 0xFFFF8000
+    mv_step 0x53, 0x00000000, 0xFFFF0000
+    mv_step 0x1, 0x00040000, 0x00000000
+    mv_step 0x3, 0x00000000, 0x00040000
+    mv_step 0x105, 0xFFFC0000, 0x00000000
+    mv_step 0x7, 0x00000000, 0xFFFC0000
+    mv_step 0x1, 0x00040000, 0x00000000
+    mv_step 0x3, 0x00000000, 0x00040000
+    mv_step 0x105, 0xFFFC0000, 0x00000000
+    mv_step 0x7, 0x00000000, 0xFFFC0000
 
     .global sub_080A5C64
     .thumb_func
@@ -25450,12 +25519,31 @@ dat_080A6958:
     .4byte dat_080A69F0
     .4byte dat_080A6A08
     .4byte dat_080A6A20
-    incrom 0xA6978, 0x30
-    @ cutscene script 0x080A69A8..0x080A69B1
-    csc_b3 0x26, 0xA8, 0x05, 0x00
-    csc_b3 0x26, 0xA8, 0x05, 0x00
-    csc_end
-    incrom 0xA69B1, 0x87
+    @ b7-10 cyl1: 8 cylinder collision shapes (CylinderCol_Push args, sub_080A6910)
+    .global dat_080A6978
+dat_080A6978:
+    cyl_col 370726, -370726, 0, 8200, 4, -65536
+    .global dat_080A6990
+dat_080A6990:
+    cyl_col 524288, 0, 0, 8200, 4, -65536
+    .global dat_080A69A8
+dat_080A69A8:
+    cyl_col 370726, 370726, 0, 8200, 4, -65536
+    .global dat_080A69C0
+dat_080A69C0:
+    cyl_col 0, 524288, 0, 8200, 4, -65536
+    .global dat_080A69D8
+dat_080A69D8:
+    cyl_col -370726, 370726, 0, 8200, 4, -65536
+    .global dat_080A69F0
+dat_080A69F0:
+    cyl_col -524288, 0, 0, 8200, 4, -65536
+    .global dat_080A6A08
+dat_080A6A08:
+    cyl_col -370726, -370726, 0, 8200, 4, -65536
+    .global dat_080A6A20
+dat_080A6A20:
+    cyl_col 0, -524288, 0, 8200, 4, -65536
     .global dat_080A6A38
 dat_080A6A38:
     @ ptr table 0x080A6A38..0x080A6A58 (8 entries)
@@ -25467,11 +25555,31 @@ dat_080A6A38:
     .4byte dat_080A6AD0
     .4byte dat_080A6AE8
     .4byte dat_080A6B00
-    @ cutscene script 0x080A6A58..0x080A6A63
-    csc_ptr 0x13, 0xED0002D4
-    csc_ptr 0x2B, 0x0000FFFD
-    csc_end
-    incrom 0xA6A63, 0xB5
+    @ b7-10 cyl2: 8 cylinder collision shapes (CylinderCol_Push args, sub_080A6910)
+    .global dat_080A6A58
+dat_080A6A58:
+    cyl_col 185363, -185363, 0, 8196, 0, -65534
+    .global dat_080A6A70
+dat_080A6A70:
+    cyl_col 262144, 0, 0, 8196, 0, -65534
+    .global dat_080A6A88
+dat_080A6A88:
+    cyl_col 185363, 185363, 0, 8196, 0, -65534
+    .global dat_080A6AA0
+dat_080A6AA0:
+    cyl_col 0, 262144, 0, 8196, 0, -65534
+    .global dat_080A6AB8
+dat_080A6AB8:
+    cyl_col -185363, 185363, 0, 8196, 0, -65534
+    .global dat_080A6AD0
+dat_080A6AD0:
+    cyl_col -262144, 0, 0, 8196, 0, -65534
+    .global dat_080A6AE8
+dat_080A6AE8:
+    cyl_col -185363, -185363, 0, 8196, 0, -65534
+    .global dat_080A6B00
+dat_080A6B00:
+    cyl_col 0, -262144, 0, 8196, 0, -65534
 
     .global sub_080A6B18
     .thumb_func
@@ -25587,7 +25695,18 @@ sub_080A6BAC:
     adds r0, r3, #0
     adds r1, r4, #0
     pop {pc}
-    incrom 0xA6BC2, 0x42
+    @ b7-10 dirs: 8 unit direction vectors 16.16 (only reader, sub_080A6BAC, looks dead)
+    .hword 0
+    .global dat_080A6BC4
+dat_080A6BC4:   @ BN4_DIR8_VECTORS
+    dir_vec 46340, -46340
+    dir_vec 65536, 0
+    dir_vec 46340, 46340
+    dir_vec 0, 65536
+    dir_vec -46340, 46340
+    dir_vec -65536, 0
+    dir_vec -46340, -46340
+    dir_vec 0, -65536
     .global dat_080A6C04
 dat_080A6C04:
 _080A6C04:
@@ -27209,46 +27328,129 @@ dat_080A7EEC:
     .4byte dat_080A8044
     .4byte dat_080A804C
     .4byte dat_080A8054
-    incrom 0xA7F7C, 0x10
-    @ cutscene script 0x080A7F8C..0x080A7F90
-    csc_b2 0x4A, 0xFF, 0xAC
-    csc_end_alt
-    incrom 0xA7F90, 0x4
-    @ cutscene script 0x080A7F94..0x080A7F99
-    csc_b3 0x24, 0xFF, 0x26, 0x01
-    csc_end
-    incrom 0xA7F99, 0x4B
-    @ cutscene script 0x080A7FE4..0x080A7FE6
-    csc_op 0x5C
-    csc_end
-    incrom 0xA7FE6, 0x1E
-    @ cutscene script 0x080A8004..0x080A800E
-    csc_b3 0x3C, 0xFE, 0xFA, 0xFF
-    csc_ptr 0x40, 0x7CFFFF00
-    csc_end
-    incrom 0xA800E, 0x1E
-    @ cutscene script 0x080A802C..0x080A8031
-    csc_b3 0x3C, 0x00, 0x0C, 0x01
-    csc_end
-    incrom 0xA8031, 0xB
-    @ cutscene script 0x080A803C..0x080A8040
-    csc_b2 0x66, 0xFF, 0x64
-    csc_end
-    incrom 0xA8040, 0x4
-    @ cutscene script 0x080A8044..0x080A8049
-    csc_b3 0x3C, 0x00, 0xBE, 0x00
-    csc_end
-    incrom 0xA8049, 0xB
-    @ cutscene script 0x080A8054..0x080A8059
-    csc_b3 0x3C, 0xFF, 0x3C, 0x00
-    csc_end
-    incrom 0xA8059, 0x3
+    @ b7-10 arc: 28 x {x, y, z, w} s16 targets (sub_080A7242 reads x, y); pointed to by dat_080A7EEC[8..35]
+    .global dat_080A7F7C
+dat_080A7F7C:
+    arc_target 366, -130, 32, -1
+    .global dat_080A7F84
+dat_080A7F84:
+    arc_target 280, 130, 32, -1
+    .global dat_080A7F8C
+dat_080A7F8C:
+    arc_target -182, 428, 0, -1
+    .global dat_080A7F94
+dat_080A7F94:
+    arc_target -220, 294, 0, -1
+    .global dat_080A7F9C
+dat_080A7F9C:
+    arc_target -316, 164, 0, -1
+    .global dat_080A7FA4
+dat_080A7FA4:
+    arc_target -164, 316, 0, -1
+    .global dat_080A7FAC
+dat_080A7FAC:
+    arc_target 44, -356, 0, -1
+    .global dat_080A7FB4
+dat_080A7FB4:
+    arc_target 44, 234, 0, -1
+    .global dat_080A7FBC
+dat_080A7FBC:
+    arc_target -100, -244, 0, -1
+    .global dat_080A7FC4
+dat_080A7FC4:
+    arc_target -298, 244, 0, -1
+    .global dat_080A7FCC
+dat_080A7FCC:
+    arc_target -228, 236, 0, -1
+    .global dat_080A7FD4
+dat_080A7FD4:
+    arc_target -354, 236, 0, -1
+    .global dat_080A7FDC
+dat_080A7FDC:
+    arc_target 252, -470, -64, -1
+    .global dat_080A7FE4
+dat_080A7FE4:
+    arc_target 92, -308, -64, -1
+    .global dat_080A7FEC
+dat_080A7FEC:
+    arc_target -452, 70, 64, -1
+    .global dat_080A7FF4
+dat_080A7FF4:
+    arc_target -260, 382, 64, -1
+    .global dat_080A7FFC
+dat_080A7FFC:
+    arc_target 150, -220, 64, -1
+    .global dat_080A8004
+dat_080A8004:
+    arc_target -452, -6, 64, -1
+    .global dat_080A800C
+dat_080A800C:
+    arc_target 124, 230, 64, -1
+    .global dat_080A8014
+dat_080A8014:
+    arc_target -220, 420, 64, -1
+    .global dat_080A801C
+dat_080A801C:
+    arc_target -60, 100, 64, -1
+    .global dat_080A8024
+dat_080A8024:
+    arc_target 150, -28, 64, -1
+    .global dat_080A802C
+dat_080A802C:
+    arc_target 60, 268, 0, -1
+    .global dat_080A8034
+dat_080A8034:
+    arc_target -68, 414, 0, -1
+    .global dat_080A803C
+dat_080A803C:
+    arc_target -154, 100, 0, -1
+    .global dat_080A8044
+dat_080A8044:
+    arc_target 60, 190, 0, -1
+    .global dat_080A804C
+dat_080A804C:
+    arc_target -72, -92, 0, -1
+    .global dat_080A8054
+dat_080A8054:
+    arc_target -196, 60, 0, -1
     .global dat_080A805C
 dat_080A805C:
-    @ cutscene script 0x080A805C..0x080A805F
-    csc_b1 0x05, 0x18
-    csc_end
-    incrom 0xA805F, 0x65
+    @ b7-10 charsprites: NpcCmd_SetCharSprite table (sub_080A8880), 34 entries + 0xFF end
+    npc_char_sprite 0x05, 0x18, 0x00
+    npc_char_sprite 0x14, 0x28, 0x01
+    npc_char_sprite 0x15, 0x30, 0x02
+    npc_char_sprite 0x09, 0x10, 0x00
+    npc_char_sprite 0x0A, 0x20, 0x01
+    npc_char_sprite 0x29, 0x20, 0x02
+    npc_char_sprite 0x39, 0x10, 0x03
+    npc_char_sprite 0x0D, 0x1C, 0x00
+    npc_char_sprite 0x11, 0x2C, 0x01
+    npc_char_sprite 0x12, 0x34, 0x02
+    npc_char_sprite 0x26, 0x38, 0x03
+    npc_char_sprite 0x19, 0x10, 0x00
+    npc_char_sprite 0x27, 0x20, 0x01
+    npc_char_sprite 0x2A, 0x10, 0x02
+    npc_char_sprite 0x1A, 0x00, 0x00
+    npc_char_sprite 0x2B, 0x00, 0x01
+    npc_char_sprite 0x1E, 0x00, 0x00
+    npc_char_sprite 0x28, 0x00, 0x01
+    npc_char_sprite 0x49, 0x18, 0x00
+    npc_char_sprite 0x4A, 0x18, 0x01
+    npc_char_sprite 0x4B, 0x28, 0x02
+    npc_char_sprite 0x4C, 0x30, 0x03
+    npc_char_sprite 0x64, 0x18, 0x04
+    npc_char_sprite 0x23, 0x18, 0x00
+    npc_char_sprite 0x24, 0x18, 0x01
+    npc_char_sprite 0x31, 0x20, 0x02
+    npc_char_sprite 0x46, 0x00, 0x03
+    npc_char_sprite 0x4D, 0x00, 0x00
+    npc_char_sprite 0x48, 0x00, 0x00
+    npc_char_sprite 0x65, 0x00, 0x01
+    npc_char_sprite 0x17, 0x00, 0x00
+    npc_char_sprite 0x3F, 0x00, 0x01
+    npc_char_sprite 0x0B, 0x10, 0x00
+    npc_char_sprite 0x3E, 0x20, 0x01
+    npc_char_sprite_end
 
     .global sub_080A80C4
     .thumb_func
@@ -29346,14 +29548,134 @@ _080A8ED0:
     npc_set_facing 0x01
     npc_b1 0x10, 0x3C
     npc_jump dat_080A8F38
-    incrom 0xA8F4D, 0x63
+    @ b7-10 npc1: unreferenced NPC scripts 0x080A8F4D..0x080A8FB0 (4-aligned, zero padded)
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8F50
+dat_080A8F50:
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x06
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x04
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x02
+    npc_jump dat_080A8F50
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8F68
+dat_080A8F68:
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x02
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x04
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x06
+    npc_jump dat_080A8F68
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8F80
+dat_080A8F80:
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x01
+    npc_b1 0x10, 0x3C
+    npc_ret
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8F8C
+dat_080A8F8C:
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x05
+    npc_b1 0x10, 0x3C
+    npc_ret
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8F98
+dat_080A8F98:
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x03
+    npc_b1 0x10, 0x3C
+    npc_ret
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8FA4
+dat_080A8FA4:
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x07
+    npc_b1 0x10, 0x3C
+    npc_ret
+    .byte 0
+    .byte 0
+    .byte 0
     @ npc script 0x080A8FB0..0x080A8FBD
     npc_set_facing 0x05
     npc_b1 0x10, 0x3C
     npc_set_facing 0x03
     npc_b1 0x10, 0x3C
     npc_jump dat_080A8FB0
-    incrom 0xA8FBD, 0x4B
+    @ b7-10 npc2: unreferenced NPC scripts 0x080A8FBD..0x080A9008 (4-aligned, zero padded)
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8FC0
+dat_080A8FC0:
+    npc_set_facing 0x07
+    npc_b1 0x10, 0x3C
+    npc_set_facing 0x01
+    npc_b1 0x10, 0x3C
+    npc_jump dat_080A8FC0
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8FD0
+dat_080A8FD0:
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x01
+    npc_b1 0x10, 0x3C
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x04
+    npc_set_facing 0x01
+    npc_b1 0x10, 0x3C
+    npc_jump dat_080A8FD0
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A8FE8
+dat_080A8FE8:
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x07
+    npc_b1 0x10, 0x3C
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x04
+    npc_set_facing 0x07
+    npc_b1 0x10, 0x3C
+    npc_jump dat_080A8FE8
+    .byte 0
+    .byte 0
+    .byte 0
+    .global dat_080A9000
+dat_080A9000:
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x00
+    npc_ret
+    .byte 0
+    .byte 0
+    .byte 0
     @ npc script 0x080A9008..0x080A900D
     npc_set_facing 0x0A
     npc_b1 0x39, 0x00
@@ -35199,7 +35521,17 @@ sub_080AE62A:
     .hword 0x0000
     .global dat_080AE634
 dat_080AE634:
-    incrom 0xAE634, 0x50
+    @ b7-10 flags: 10 records of 8 bytes
+    kind5_flags 0x0109, 0x1100, 0x1120, 0x00FF   @ 0
+    kind5_flags 0x010A, 0x1100, 0x1120, 0x00FF   @ 1
+    kind5_flags 0x010B, 0x1100, 0x1120, 0x00FF   @ 2
+    kind5_flags 0x010C, 0x1100, 0x1120, 0x00FF   @ 3
+    kind5_flags 0x010D, 0x1100, 0x1120, 0x00FF   @ 4
+    kind5_flags 0x010E, 0x1100, 0x1120, 0x00FF   @ 5
+    kind5_flags 0x010F, 0x1100, 0x1120, 0x00FF   @ 6
+    kind5_flags 0x0110, 0x1100, 0x1120, 0x00FF   @ 7
+    kind5_flags 0x0111, 0x1100, 0x1120, 0x00FF   @ 8
+    kind5_flags 0x0112, 0x1100, 0x1120, 0x00FF   @ 9
 
     .global sub_080AE684
     .thumb_func
@@ -35313,7 +35645,34 @@ sub_080AE756:
     .hword 0x0000
     .global dat_080AE760
 dat_080AE760:
-    incrom 0xAE760, 0xD8
+    @ b7-10 flags_spr: 27 records of 8 bytes
+    kind5_flags_spr 0x0113, 0x1101, 0x1121, 0x10, 0   @ 0
+    kind5_flags_spr 0x0118, 0x1102, 0x1122, 0x1C, 1   @ 1
+    kind5_flags_spr 0x0119, 0x1101, 0x1121, 0x1C, 1   @ 2
+    kind5_flags_spr 0x0114, 0x1102, 0x1122, 0x10, 0   @ 3
+    kind5_flags_spr 0x011A, 0x1101, 0x1121, 0x1C, 1   @ 4
+    kind5_flags_spr 0x0334, 0x1100, 0x1122, 0x1C, 0   @ 5
+    kind5_flags_spr 0x0335, 0x1100, 0x1122, 0x1C, 0   @ 6
+    kind5_flags_spr 0x011B, 0x1100, 0x1120, 0x1C, 1   @ 7
+    kind5_flags_spr 0x011C, 0x1101, 0x1121, 0x1C, 1   @ 8
+    kind5_flags_spr 0x011D, 0x1102, 0x1122, 0x1C, 1   @ 9
+    kind5_flags_spr 0x011E, 0x1100, 0x1120, 0x1C, 1   @ 10
+    kind5_flags_spr 0x011F, 0x1100, 0x1120, 0x1C, 1   @ 11
+    kind5_flags_spr 0x0120, 0x1100, 0x1120, 0x1C, 1   @ 12
+    kind5_flags_spr 0x0128, 0x1101, 0x1121, 0x00, 0   @ 13
+    kind5_flags_spr 0x0121, 0x1101, 0x1121, 0x1C, 1   @ 14
+    kind5_flags_spr 0x0122, 0x1101, 0x1121, 0x1C, 1   @ 15
+    kind5_flags_spr 0x0115, 0x1102, 0x1122, 0x10, 0   @ 16
+    kind5_flags_spr 0x0123, 0x1101, 0x1121, 0x1C, 1   @ 17
+    kind5_flags_spr 0x0116, 0x1101, 0x1121, 0x10, 0   @ 18
+    kind5_flags_spr 0x0124, 0x1102, 0x1122, 0x1C, 1   @ 19
+    kind5_flags_spr 0x07CD, 0x1101, 0x1121, 0x1C, 2   @ 20
+    kind5_flags_spr 0x0117, 0x1100, 0x1120, 0x10, 0   @ 21
+    kind5_flags_spr 0x0125, 0x1100, 0x1120, 0x1C, 1   @ 22
+    kind5_flags_spr 0x0126, 0x1103, 0x1123, 0x1C, 1   @ 23
+    kind5_flags_spr 0x0127, 0x1104, 0x1124, 0x1C, 1   @ 24
+    kind5_flags_spr 0x01AB, 0x1100, 0x1120, 0x1C, 1   @ 25
+    kind5_flags_spr 0x01AC, 0x1100, 0x1120, 0x1C, 1   @ 26
 
     .global sub_080AE838
     .thumb_func
@@ -36178,10 +36537,37 @@ sub_080AF310:
     pop {pc}
     .global dat_080AF318
 dat_080AF318:
-    incrom 0xAF318, 0x50
+    @ b7-10 prop6: 13 records of 6 bytes
+    prop6 0x15, 1, 0x02, 0, 0x0436   @ 0
+    prop6 0x15, 1, 0x02, 0, 0x0437   @ 1
+    prop6 0x15, 1, 0x02, 0, 0x0438   @ 2
+    prop6 0x15, 0, 0x02, 0, 0x0436   @ 3
+    prop6 0x15, 0, 0x02, 0, 0x0437   @ 4
+    prop6 0x15, 0, 0x02, 0, 0x0438   @ 5
+    prop6 0x15, 0, 0x02, 0, 0x0436   @ 6
+    prop6 0x15, 1, 0x02, 0, 0x0437   @ 7
+    prop6 0x15, 1, 0x02, 0, 0x0438   @ 8
+    prop6 0x15, 0, 0x02, 0, 0x0436   @ 9
+    prop6 0x15, 0, 0x02, 0, 0x0437   @ 10
+    prop6 0x15, 0, 0x02, 0, 0x0438   @ 11
+    prop6 0x15, 0, 0x02, 0, 0x0439   @ 12
+    .hword 0
     .global dat_080AF368
 dat_080AF368:
-    incrom 0xAF368, 0x4E
+    @ b7-10 spawn_pos: 13 records of 6 bytes
+    spawn_pos -286, -110, 64   @ 0
+    spawn_pos -64, -110, 64   @ 1
+    spawn_pos 98, -110, 64   @ 2
+    spawn_pos -104, 216, 0   @ 3
+    spawn_pos 312, -40, 64   @ 4
+    spawn_pos 312, -202, 64   @ 5
+    spawn_pos -248, 72, 0   @ 6
+    spawn_pos 10, -24, 64   @ 7
+    spawn_pos 198, -248, 64   @ 8
+    spawn_pos 80, 46, 64   @ 9
+    spawn_pos 80, -114, 64   @ 10
+    spawn_pos 80, -178, 64   @ 11
+    spawn_pos -242, 16, 64   @ 12
 
     .global sub_080AF3B6
     .thumb_func
@@ -36428,55 +36814,155 @@ dat_080AF550:
     .4byte dat_080AFA42
     .4byte dat_080AFA58
     .4byte dat_080AFAB6
-    incrom 0xAF5BC, 0x54
-    @ cutscene script 0x080AF610..0x080AF612
-    csc_op 0x5A
-    csc_end
-    incrom 0xAF612, 0x9A
-    @ cutscene script 0x080AF6AC..0x080AF6B6
-    csc_ptr2 0x2E, 0x40FFE001, 0x00000000
-    csc_end
-    incrom 0xAF6B6, 0xC
-    @ cutscene script 0x080AF6C2..0x080AF6CC
-    csc_ptr2 0x2E, 0x40FF3E01, 0x00000000
-    csc_end
-    incrom 0xAF6CC, 0x54
-    @ cutscene script 0x080AF720..0x080AF727
-    csc_ptr_b1 0x2C, 0x40FEE400, 0x00
-    csc_end
-    incrom 0xAF727, 0x109
-    @ cutscene script 0x080AF830..0x080AF832
-    csc_op 0x5C
-    csc_end
-    incrom 0xAF832, 0xD4
-    @ cutscene script 0x080AF906..0x080AF90D
-    csc_b1_ptr 0x46, 0x00, 0x00400036
-    csc_end
-    incrom 0xAF90D, 0xF
-    @ cutscene script 0x080AF91C..0x080AF923
-    csc_b1_ptr 0x46, 0x00, 0x0040FF96
-    csc_end
-    incrom 0xAF923, 0xF
-    @ cutscene script 0x080AF932..0x080AF939
-    csc_b1_ptr 0x46, 0x00, 0x0040FF56
-    csc_end
-    incrom 0xAF939, 0x91
-    @ cutscene script 0x080AF9CA..0x080AF9D1
-    csc_b1_ptr 0x46, 0xFF, 0x00400012
-    csc_end
-    incrom 0xAF9D1, 0x45
-    @ cutscene script 0x080AFA16..0x080AFA1D
-    csc_b1_ptr 0x46, 0xFF, 0x0040005E
-    csc_end
-    incrom 0xAFA1D, 0xF
-    @ cutscene script 0x080AFA2C..0x080AFA32
-    csc_ptr 0x40, 0x40005EFF
-    csc_end
-    incrom 0xAFA32, 0x84
-    @ cutscene script 0x080AFAB6..0x080AFABA
-    csc_b2 0x44, 0xFE, 0xB8
-    csc_end
-    incrom 0xAFABA, 0x24
+    @ b7-10 kb: 27 kind-0xB paths (dat_080AF550): N x 18-byte records + 4-byte tail
+    .global dat_080AF5BC
+dat_080AF5BC:   @ BN4_KINDB_PATH_00
+    kb_step -396, 84, 0, 0, 0, 7, 0, -9, 189
+    kb_step 1, 3, 0, 4, 2, 1, 9, 0, 96
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF5E4
+dat_080AF5E4:   @ BN4_KINDB_PATH_01
+    kb_step -294, -102, 64, 0, 0, 1, 9, 0, 222
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF5FA
+dat_080AF5FA:   @ BN4_KINDB_PATH_02
+    kb_step -72, -102, 64, 0, 0, 1, 9, 0, 162
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF610
+dat_080AF610:   @ BN4_KINDB_PATH_03
+    kb_step 90, -102, 64, 0, 0, 1, 9, 0, 129
+    kb_step -2, 6, 0, -3, 2, 3, 0, 9, 70
+    kb_step 0, 0, 0, 0, 0, 3, 0, 18, 67
+    kb_step 254, 0, 0, 0, 0, 3, 0, 9, 106
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF65C
+dat_080AF65C:   @ BN4_KINDB_PATH_04
+    kb_step -114, 380, 0, 0, 0, 7, 0, -9, 160
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF672
+dat_080AF672:   @ BN4_KINDB_PATH_05
+    kb_step -114, 224, 0, 0, 0, 7, 0, -9, 98
+    kb_step 1, 2, 0, 4, 2, 1, 9, 0, 416
+    kb_step -4, -2, 0, -1, -2, 7, 0, -9, 158
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF6AC
+dat_080AF6AC:   @ BN4_KINDB_PATH_06
+    kb_step 302, -32, 64, 0, 0, 7, 0, -9, 164
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF6C2
+dat_080AF6C2:   @ BN4_KINDB_PATH_07
+    kb_step 302, -194, 64, 0, 0, 7, 0, -9, 94
+    kb_step -6, 3, 0, -1, 2, 5, -9, 0, 256
+    kb_step 3, 4, 0, 1, 4, 3, 0, 9, 70
+    kb_step 0, 0, 0, 0, 0, 3, 0, 18, 70
+    kb_step 0, 0, 0, 0, 0, 3, 0, 9, 112
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF720
+dat_080AF720:   @ BN4_KINDB_PATH_08
+    kb_step 44, -284, 64, 0, 0, 3, 0, 9, 70
+    kb_step 0, 0, 0, 0, 0, 3, 0, 18, 70
+    kb_step 254, 0, 0, 0, 0, 3, 0, 9, 112
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF75A
+dat_080AF75A:   @ BN4_KINDB_PATH_09
+    kb_step -98, -130, 0, 0, 0, 3, 0, 9, 284
+    kb_step -4, -2, 0, -6, -4, 5, -9, 0, 157
+    kb_step 4, -3, 0, 3, -3, 7, 0, -9, 65
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF794
+dat_080AF794:   @ BN4_KINDB_PATH_10
+    kb_step -98, 86, 0, 0, 0, 3, 0, 9, 68
+    kb_step -4, -2, 0, -3, -3, 5, -9, 0, 161
+    kb_step 4, -3, 0, 3, -3, 7, 0, -9, 65
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF7CE
+dat_080AF7CE:   @ BN4_KINDB_PATH_11
+    kb_step -258, 80, 0, 0, 0, 7, 0, -9, 96
+    kb_step 4, 1, 0, 3, 1, 1, 9, 0, 256
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF7F6
+dat_080AF7F6:   @ BN4_KINDB_PATH_12
+    kb_step 2, -14, 64, 0, 0, 1, 9, 0, 96
+    kb_step -3, -2, 0, -3, -3, 7, 0, -9, 222
+    kb_step 4, 2, 0, 2, 3, 1, 9, 0, 92
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF830
+dat_080AF830:   @ BN4_KINDB_PATH_13
+    kb_step 92, -118, 64, 0, 0, 7, 0, -9, 122
+    kb_step 4, 2, 0, 2, 3, 1, 9, 0, 92
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF858
+dat_080AF858:   @ BN4_KINDB_PATH_14
+    kb_step 190, -236, 64, 0, 0, 1, 9, 0, 101
+    kb_step -3, 2, 0, -1, 2, 3, 0, 9, 70
+    kb_step 0, 0, 0, 0, 0, 3, 0, 18, 75
+    kb_step 254, 0, 0, 0, 0, 3, 0, 9, 106
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF8A4
+dat_080AF8A4:   @ BN4_KINDB_PATH_15
+    kb_step -122, 436, 0, 0, 0, 7, 0, -9, 286
+    kb_step 1, 2, 0, 4, 2, 1, 9, 0, 190
+    kb_step -4, -4, 0, -2, -3, 7, 0, -9, 92
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF8DE
+dat_080AF8DE:   @ BN4_KINDB_PATH_16
+    kb_step 0, 156, 64, 0, 0, 1, 9, 0, 76
+    kb_step -4, -2, 0, -4, -3, 7, 0, -9, 98
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF906
+dat_080AF906:   @ BN4_KINDB_PATH_17
+    kb_step 70, 54, 64, 0, 0, 7, 0, -9, 160
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF91C
+dat_080AF91C:   @ BN4_KINDB_PATH_18
+    kb_step 70, -106, 64, 0, 0, 7, 0, -9, 64
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF932
+dat_080AF932:   @ BN4_KINDB_PATH_19
+    kb_step 70, -170, 64, 0, 0, 7, 0, -9, 94
+    kb_step -6, 2, 0, -1, 3, 5, -9, 0, 194
+    kb_step 4, 2, 0, 1, 2, 3, 0, 9, 356
+    kb_step -4, -2, 0, -3, -3, 5, -9, 0, 126
+    kb_step 4, -3, 0, 3, -3, 7, 0, -9, 66
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF990
+dat_080AF990:   @ BN4_KINDB_PATH_20
+    kb_step -124, -124, 64, 0, 0, 3, 0, 9, 222
+    kb_step -4, -2, 0, -3, -3, 5, -9, 0, 62
+    kb_step 4, -3, 0, 3, -3, 7, 0, -9, 78
+    kb_end 0x00FF, 0x0000
+    .global dat_080AF9CA
+dat_080AF9CA:   @ BN4_KINDB_PATH_21
+    kb_step -186, 18, 64, 0, 0, 7, 0, -9, 26
+    kb_step 1, 2, 0, 4, 2, 1, 9, 0, 63
+    kb_step -2, 6, 0, -1, 2, 3, 0, 9, 95
+    kb_step -4, -2, 0, -3, -3, 5, -9, 0, 63
+    kb_end 0x00FF, 0x0000
+    .global dat_080AFA16
+dat_080AFA16:   @ BN4_KINDB_PATH_22
+    kb_step -186, 94, 64, 0, 0, 7, 0, -9, 92
+    kb_end 0x00FF, 0x0000
+    .global dat_080AFA2C
+dat_080AFA2C:   @ BN4_KINDB_PATH_23
+    kb_step -192, 94, 64, 0, 0, 5, -9, 0, 66
+    kb_end 0x00FF, 0x0000
+    .global dat_080AFA42
+dat_080AFA42:   @ BN4_KINDB_PATH_24
+    kb_step -250, 94, 64, 0, 0, 7, 0, -9, 70
+    kb_end 0x00FF, 0x0000
+    .global dat_080AFA58
+dat_080AFA58:   @ BN4_KINDB_PATH_25
+    kb_step -250, 24, 64, 0, 0, 7, 0, -9, 96
+    kb_step -6, 1, 0, -1, 2, 5, -9, 0, 192
+    kb_step 4, 2, 0, 1, 2, 3, 0, 18, 77
+    kb_step 254, 0, 0, 0, 0, 3, 0, 9, 138
+    kb_step 3, -4, 0, 1, -4, 1, 9, 0, 140
+    kb_end 0x00FF, 0x0000
+    .global dat_080AFAB6
+dat_080AFAB6:   @ BN4_KINDB_PATH_26
+    kb_step -444, 184, 0, 0, 0, 3, 0, 9, 42
+    kb_step 3, -4, 0, 1, -4, 1, 9, 0, 140
+    kb_end 0x00FF, 0x0000
 
     .global sub_080AFADE
     .thumb_func
@@ -37009,7 +37495,20 @@ dat_080B011A:   @ path 21
     .global dat_080B0160
 dat_080B0160:   @ path 22
     follower_step 0, 0, 0, 0, 0, 0, 12
-    @ cutscene script 0x080B016E..0x080B0172
-    csc_b2 0x02, 0x00, 0x04
-    csc_end
-    incrom 0xB0172, 0x6C
+    @ b7-10 follow: follower paths 23-26 (14-byte steps, as paths 0-22)
+    .global dat_080B016E
+dat_080B016E:   @ path 23
+    follower_step 2, 4, 3, 4, 1, 12, 0
+    .global dat_080B017C
+dat_080B017C:   @ path 24
+    follower_step 0, 0, 0, 0, 0, 0, 12
+    .global dat_080B018A
+dat_080B018A:   @ path 25
+    follower_step 0, 0, 0, 0, 1, 0, 12
+    follower_step 2, -3, 3, -3, -1, 12, 0
+    follower_step -2, -4, -3, -3, -1, 0, -12
+    follower_step -2, 4, -3, 3, -1, -12, 0
+    .global dat_080B01C2
+dat_080B01C2:   @ path 26
+    follower_step 0, 0, 0, 0, 0, 0, -12
+    follower_step -2, 4, -3, 3, -1, -12, 0

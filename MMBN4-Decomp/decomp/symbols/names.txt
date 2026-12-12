@@ -1606,3 +1606,14 @@
 0809E48C 0809E498 data   CLAUDE       NpcScript_E48C                   NPC script (op 0x3F switch on player facing)
 0809EEB8 0809EEC4 data   CLAUDE       BN4_POS_DIR_TABLE_A              31 x 8 B pos_dir records (alternate set)
 0809EFB0 0809EFBC data   CLAUDE       BN4_POS_DIR_TABLE_B              31 x 8 B pos_dir records (read by sub_0809F4A8)
+080A58A4 080A58B0 data   CLAUDE       BN4_MOVE_STEPS_8DIR              walker move-step tables {anim, vx, vy 16.16}, groups at 58A4/5904/5A24/5A84/5BA4
+080A6978 080A6984 data   CLAUDE       BN4_CYL_COL_8                    cylinder collision shapes, 8 directions, radius 8.0
+080A6A58 080A6A64 data   CLAUDE       BN4_CYL_COL_8B                   cylinder collision shapes, 8 directions, radius 4.0
+080A6BC4 080A6BD0 data   CLAUDE       BN4_DIR8_VECTORS                 8 unit direction vectors 16.16 (reader sub_080A6BAC looks dead)
+080A7F7C 080A7F88 data   CLAUDE       BN4_ARC_TARGETS                  28 x {x,y,z,w} s16 arc targets for kind-5 objects
+080A805C 080A8068 data   CLAUDE       BN4_NPC_CHAR_SPRITES             NpcCmd_SetCharSprite table {id, b68, b16}, 0xFF end
+080AE634 080AE640 data   CLAUDE       BN4_KIND5_FLAG_PROPS_A           10 x 8 B flag props
+080AE760 080AE76C data   CLAUDE       BN4_KIND5_FLAG_PROPS_B           27 x 8 B flag props with OAM mask and palette
+080AF318 080AF324 data   CLAUDE       BN4_PROP6_TABLE                  13 x 6 B props (sprite, anim, prio, pal, flag)
+080AF368 080AF374 data   CLAUDE       BN4_SPAWN_POS_TABLE              13 x 3 s16 spawn positions (sub_080AF51C)
+080AF550 080AF55C data   CLAUDE       BN4_KINDB_PATHS                  27 pointers to kind-0xB path lists
