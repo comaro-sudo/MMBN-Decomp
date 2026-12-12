@@ -3497,7 +3497,29 @@ _08001C00:
     .word dat_08001C04   @ gBgPresets
     .global dat_08001C04
 dat_08001C04:   @ gBgPresets
-    incrom 0x1C04, 0xB0
+    @ b7-01: 22 presets of BG0..BG3 control values
+    bg_preset 0x0000, 0x0000, 0x0000, 0x0000   @ 0
+    bg_preset 0x3C08, 0x0000, 0x0000, 0x0000   @ 1
+    bg_preset 0x3C08, 0x3D01, 0x0000, 0x0000   @ 2
+    bg_preset 0x3C08, 0x0000, 0x0000, 0x0000   @ 3
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F05   @ 4
+    bg_preset 0x3C08, 0x3D03, 0x3E06, 0x3F09   @ 5
+    bg_preset 0x3C08, 0x3D83, 0x3E82, 0x3F8D   @ 6
+    bg_preset 0x3C08, 0x3D0B, 0x3E82, 0x3F8D   @ 7
+    bg_preset 0x3C08, 0x3D83, 0x3E83, 0x3F0A   @ 8
+    bg_preset 0x3C08, 0x3D83, 0x3E82, 0x3F0B   @ 9
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F09   @ 10
+    bg_preset 0x3C08, 0x3D03, 0x3E06, 0x0000   @ 11
+    bg_preset 0x3C08, 0x3D83, 0x3E02, 0x3F81   @ 12
+    bg_preset 0x3C08, 0x3D03, 0x5E02, 0x3F81   @ 13
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F85   @ 14
+    bg_preset 0x3C08, 0x3D03, 0x3E87, 0x3F8B   @ 15
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F05   @ 16
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F05   @ 17
+    bg_preset 0x3C08, 0x3D03, 0x3E02, 0x3F09   @ 18
+    bg_preset 0x3C08, 0x3D0B, 0x3E0A, 0x3F09   @ 19
+    bg_preset 0x3C08, 0x3D83, 0x3E82, 0x3F8D   @ 20
+    bg_preset 0x0000, 0x0000, 0x5D81, 0x5D80   @ 21
 
     .global sub_08001CB4
     .thumb_func
@@ -6996,7 +7018,13 @@ _08003440:
     .word dat_08003444   @ gObjectPoolInitDescs
     .global dat_08003444
 dat_08003444:   @ gObjectPoolInitDescs
-    incrom 0x3444, 0x60
+    @ b7-01: 6 object pool descriptors
+    pool_desc 0x0200A610, 0x0200A610, 0xA8, 0x70, 0xA8, 1   @ 0
+    pool_desc 0x0203B170, 0x0203B180, 0x6C0, 0x91, 0xD8, 8   @ 1
+    pool_desc 0x02006140, 0x02006140, 0xD80, 0xA2, 0xD8, 16   @ 2
+    pool_desc 0x0203C070, 0x0203C080, 0x1B00, 0x93, 0xD8, 32   @ 3
+    pool_desc 0x02037D00, 0x02037D10, 0x1900, 0x84, 0xC8, 32   @ 4
+    pool_desc 0x0200B820, 0x0200B820, 0x1700, 0x85, 0xB8, 32   @ 5
 _080034A4:
     .word dat_080030FC   @ gObjectAllocMaskPtrTable
 
@@ -7431,7 +7459,15 @@ _08003778:
     pop {pc}
     .global dat_0800377C
 dat_0800377C:   @ gOverlayTaskTable
-    incrom 0x377C, 0x80
+    @ b7-01: 8 overlay tasks
+    overlay_task sub_0809ED48, 0x0, 0x0, 0x0   @ 0
+    overlay_task sub_0809FF6A, 0x0, 0x0, 0x1   @ 1
+    overlay_task sub_080A02A2, 0x0, 0x0, 0x1   @ 2
+    overlay_task sub_080A0484, 0x0, 0x0, 0x1   @ 3
+    overlay_task sub_080A1BBC, 0x0, 0x0, 0x1   @ 4
+    overlay_task sub_080A062C, 0x0, 0x0, 0x0   @ 5
+    overlay_task sub_080A2BF2, 0x0, 0x0, 0x1   @ 6
+    overlay_task sub_080A41C8, 0x0, 0x0, 0x1   @ 7
 
     .global sub_080037FC
     .thumb_func
@@ -11825,7 +11861,30 @@ _080061A8:
     .word dat_080061AC   @ BN4_SAVE_SLOT_OFFSETS
     .global dat_080061AC
 dat_080061AC:   @ BN4_SAVE_SLOT_OFFSETS
-    incrom 0x61AC, 0x5C
+    @ b7-01: 23 save pointer offsets
+    save_off 0x00000000   @ 0
+    save_off 0x00000084   @ 1
+    save_off 0x00000118   @ 2
+    save_off 0x000004FC   @ 3
+    save_off 0x000005B4   @ 4
+    save_off 0x000014B8   @ 5
+    save_off 0x0000164C   @ 6
+    save_off 0x00002410   @ 7
+    save_off 0x00002434   @ 8
+    save_off 0x00002500   @ 9
+    save_off 0x00002514   @ 10
+    save_off 0x00002518   @ 11
+    save_off 0x0000251C   @ 12
+    save_off 0x0000252C   @ 13
+    save_off 0x00002D30   @ 14
+    save_off 0x00002F34   @ 15
+    save_off 0x00003638   @ 16
+    save_off 0x000037CC   @ 17
+    save_off 0x000039D0   @ 18
+    save_off 0x00003BD4   @ 19
+    save_off 0x00003BDC   @ 20
+    save_off 0x00003BE4   @ 21
+    save_off 0x00003CE8   @ 22
 
     .global sub_08006208
     .thumb_func

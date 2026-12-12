@@ -4716,7 +4716,86 @@ _080124DA:
     mov pc, lr
 _080124DC:
     .word 0x020364AC
-    incrom 0x124E0, 0xD0
+    @ b7-01: panel pattern lists (dx, dy) ended by 0x7F
+    .global dat_080124E0
+dat_080124E0:
+    pat_end
+    .global dat_080124E1
+dat_080124E1:
+    pat_cell 0, 0; pat_end
+    .global dat_080124E4
+dat_080124E4:
+    pat_cell 0, 0; pat_cell 1, 0; pat_end
+    .global dat_080124E9
+dat_080124E9:
+    pat_cell 1, 0; pat_end
+    .global dat_080124EC
+dat_080124EC:
+    pat_cell 0, 0; pat_cell 0, -1; pat_cell 0, 1; pat_end
+    .global dat_080124F3
+dat_080124F3:
+    pat_cell 0, -1; pat_cell 0, 1; pat_end
+    .global dat_080124F8
+dat_080124F8:
+    pat_cell 0, 0; pat_cell 1, 0; pat_cell 2, 0; pat_end
+    .global dat_080124FF
+dat_080124FF:
+    pat_cell 0, 0; pat_cell 1, 0; pat_cell 2, 0; pat_cell 3, 0; pat_end
+    .global dat_08012508
+dat_08012508:
+    pat_cell 0, 0; pat_cell 1, 0; pat_cell 2, 0; pat_cell 3, 0; pat_cell 4, 0; pat_cell 5, 0; pat_end
+    .global dat_08012515
+dat_08012515:
+    pat_cell 0, 0; pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell -1, 0; pat_end
+    .global dat_08012520
+dat_08012520:
+    pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell -1, 0; pat_end
+    .global dat_08012529
+dat_08012529:
+    pat_cell 0, 0; pat_cell 1, -1; pat_cell -1, 1; pat_cell 1, 1; pat_cell -1, -1; pat_end
+    .global dat_08012534
+dat_08012534:
+    pat_cell 1, -1; pat_cell -1, 1; pat_cell 1, 1; pat_cell -1, -1; pat_end
+    .global dat_0801253D
+dat_0801253D:
+    pat_cell 0, 0; pat_cell 1, -1; pat_cell 1, 1; pat_end
+    .global dat_08012544
+dat_08012544:
+    pat_cell 1, -1; pat_cell 1, 1; pat_end
+    .global dat_08012549
+dat_08012549:
+    pat_cell 0, 0; pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell -1, 0; pat_cell 1, -1; pat_cell -1, 1; pat_cell 1, 1; pat_cell -1, -1; pat_end
+    .global dat_0801255C
+dat_0801255C:
+    pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell -1, 0; pat_cell 1, -1; pat_cell -1, 1; pat_cell 1, 1; pat_cell -1, -1; pat_end
+    .global dat_0801256D
+dat_0801256D:
+    pat_cell 0, 0; pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell 1, -1; pat_cell 1, 1; pat_end
+    .global dat_0801257A
+dat_0801257A:
+    pat_cell 0, 0; pat_cell 1, -1; pat_cell -1, 1; pat_end
+    .global dat_08012581
+dat_08012581:
+    pat_cell 0, 0; pat_cell -1, -1; pat_cell 1, 1; pat_end
+    .global dat_08012588
+dat_08012588:
+    pat_cell 0, 0; pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_end
+    .global dat_08012591
+dat_08012591:
+    pat_cell 0, 0; pat_cell 1, -1; pat_cell 1, 1; pat_cell 1, 0; pat_end
+    .global dat_0801259A
+dat_0801259A:
+    pat_cell 0, 0; pat_cell 1, -1; pat_end
+    .global dat_0801259F
+dat_0801259F:
+    pat_cell 0, 0; pat_cell 1, 1; pat_end
+    .global dat_080125A4
+dat_080125A4:
+    pat_cell 0, 0; pat_cell 0, -1; pat_end
+    .global dat_080125A9
+dat_080125A9:
+    pat_cell 0, 0; pat_cell 0, 1; pat_end
+    .fill 2, 1, 0   @ padding
     .global dat_080125B0
 dat_080125B0:   @ BN4_PANEL_PATTERNS
     .word dat_080124E0
@@ -4747,7 +4826,16 @@ dat_080125B0:   @ BN4_PANEL_PATTERNS
     .word dat_080125A9
     .global dat_08012618
 dat_08012618:   @ BN4_PANEL_MASKS
-    incrom 0x12618, 0x48
+    @ b7-01: 9 panel masks
+    panel_mask 0x0, 0x0   @ 0
+    panel_mask 0x0, 0x20   @ 1
+    panel_mask 0x20, 0x0   @ 2
+    panel_mask 0x10, 0x0   @ 3
+    panel_mask 0x400000, 0x0   @ 4
+    panel_mask 0x200000, 0x0   @ 5
+    panel_mask 0x0, 0x600000   @ 6
+    panel_mask 0x10, 0x20   @ 7
+    panel_mask 0x30, 0x0   @ 8
     .global dat_08012660
 dat_08012660:   @ BN4_COLL_MASKS
     coll_region 0x00000000, 0x00000000   @ region 0
@@ -14828,20 +14916,31 @@ _08017CC4:
     .word 0x0203F6D4
     .global dat_08017CC8
 dat_08017CC8:
-    incrom 0x17CC8, 0x58
-    .4byte dat_08300830
-    .4byte dat_08300830
-    .4byte dat_08310831
-    incrom 0x17D2C, 0x4
-    .4byte 0x086D1639
-    .4byte 0x086D086D
-    .4byte 0x0875086D
-    incrom 0x17D3C, 0x90
-    .4byte 0x081E341D
-    .4byte dat_0830081E
-    .4byte dat_08310830
-    .4byte dat_08320831
-    incrom 0x17DDC, 0x1BC
+    @ b7-01: 12 preset folders of 30 chips (id | code << 9)
+    chip_code 1, 0; chip_code 1, 0; chip_code 1, 1; chip_code 1, 1; chip_code 4, 0; chip_code 4, 0; chip_code 4, 0; chip_code 15, 21; chip_code 15, 21; chip_code 15, 21; chip_code 29, 1; chip_code 29, 1; chip_code 29, 11; chip_code 29, 11; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 49, 18; chip_code 49, 18; chip_code 91, 26; chip_code 91, 26; chip_code 91, 26; chip_code 107, 0; chip_code 107, 0; chip_code 107, 11; chip_code 107, 11; chip_code 117, 18; chip_code 149, 26; chip_code 149, 26
+    chip_code 19, 1; chip_code 19, 1; chip_code 19, 2; chip_code 19, 2; chip_code 4, 26; chip_code 4, 26; chip_code 4, 26; chip_code 15, 26; chip_code 15, 26; chip_code 16, 14; chip_code 29, 1; chip_code 29, 1; chip_code 29, 26; chip_code 29, 26; chip_code 48, 4; chip_code 48, 4; chip_code 48, 4; chip_code 48, 4; chip_code 49, 4; chip_code 49, 4; chip_code 12, 5; chip_code 9, 2; chip_code 57, 11; chip_code 109, 4; chip_code 109, 4; chip_code 109, 4; chip_code 109, 4; chip_code 117, 4; chip_code 149, 26; chip_code 149, 26
+    chip_code 1, 0; chip_code 1, 0; chip_code 1, 0; chip_code 1, 0; chip_code 4, 0; chip_code 4, 0; chip_code 4, 0; chip_code 4, 0; chip_code 29, 1; chip_code 29, 1; chip_code 29, 1; chip_code 29, 1; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 91, 26; chip_code 91, 26; chip_code 91, 26; chip_code 91, 26; chip_code 107, 0; chip_code 107, 0; chip_code 107, 11; chip_code 107, 11; chip_code 117, 18; chip_code 117, 18; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26
+    chip_code 1, 0; chip_code 1, 0; chip_code 1, 1; chip_code 1, 1; chip_code 4, 0; chip_code 4, 0; chip_code 4, 0; chip_code 15, 21; chip_code 15, 21; chip_code 15, 21; chip_code 29, 1; chip_code 29, 1; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 49, 18; chip_code 49, 18; chip_code 91, 26; chip_code 91, 26; chip_code 88, 26; chip_code 88, 26; chip_code 107, 0; chip_code 107, 0; chip_code 107, 0; chip_code 107, 0; chip_code 135, 0; chip_code 135, 0; chip_code 149, 26; chip_code 149, 26
+    chip_code 2, 2; chip_code 2, 2; chip_code 2, 3; chip_code 2, 4; chip_code 4, 26; chip_code 16, 14; chip_code 16, 14; chip_code 57, 1; chip_code 57, 1; chip_code 29, 26; chip_code 29, 26; chip_code 30, 4; chip_code 30, 4; chip_code 48, 4; chip_code 48, 4; chip_code 49, 4; chip_code 49, 4; chip_code 50, 4; chip_code 54, 1; chip_code 54, 1; chip_code 99, 26; chip_code 100, 26; chip_code 123, 10; chip_code 122, 26; chip_code 135, 26; chip_code 149, 26; chip_code 149, 26; chip_code 220, 21; chip_code 257, 19; chip_code 269, 18
+    chip_code 3, 4; chip_code 3, 5; chip_code 3, 6; chip_code 3, 6; chip_code 4, 26; chip_code 18, 11; chip_code 18, 12; chip_code 18, 13; chip_code 5, 26; chip_code 6, 26; chip_code 42, 26; chip_code 43, 22; chip_code 19, 1; chip_code 19, 2; chip_code 19, 3; chip_code 19, 3; chip_code 22, 15; chip_code 22, 16; chip_code 22, 17; chip_code 22, 17; chip_code 69, 26; chip_code 69, 26; chip_code 112, 2; chip_code 112, 2; chip_code 83, 26; chip_code 84, 26; chip_code 133, 26; chip_code 220, 21; chip_code 263, 1; chip_code 278, 21
+    chip_code 1, 26; chip_code 1, 26; chip_code 1, 26; chip_code 1, 26; chip_code 4, 26; chip_code 4, 26; chip_code 4, 26; chip_code 4, 26; chip_code 15, 18; chip_code 15, 18; chip_code 15, 18; chip_code 15, 18; chip_code 29, 26; chip_code 29, 26; chip_code 29, 26; chip_code 29, 26; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 48, 18; chip_code 49, 18; chip_code 49, 18; chip_code 49, 18; chip_code 49, 18; chip_code 117, 26; chip_code 117, 26; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26
+    chip_code 29, 26; chip_code 29, 26; chip_code 29, 26; chip_code 29, 26; chip_code 30, 26; chip_code 30, 26; chip_code 30, 26; chip_code 30, 26; chip_code 31, 3; chip_code 31, 3; chip_code 31, 3; chip_code 31, 3; chip_code 38, 18; chip_code 38, 18; chip_code 38, 18; chip_code 38, 18; chip_code 39, 19; chip_code 39, 19; chip_code 39, 19; chip_code 39, 19; chip_code 41, 1; chip_code 41, 1; chip_code 41, 1; chip_code 41, 1; chip_code 117, 26; chip_code 117, 26; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26; chip_code 149, 26
+    .global dat_08017EA8
+dat_08017EA8:
+    chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11; chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11; chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11; chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11; chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11; chip_code 1, 0; chip_code 29, 1; chip_code 1, 0; chip_code 48, 18; chip_code 107, 11
+    .global dat_08017EE4
+dat_08017EE4:
+    chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0; chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0; chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0; chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0; chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0; chip_code 117, 18; chip_code 49, 18; chip_code 1, 1; chip_code 29, 11; chip_code 107, 0
+    .global dat_08017F20
+dat_08017F20:
+    chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1; chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1; chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1; chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1; chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1; chip_code 1, 0; chip_code 4, 0; chip_code 48, 18; chip_code 4, 0; chip_code 29, 1
+    .global dat_08017F5C
+dat_08017F5C:
+    .if VERSION_BM
+    chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11; chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11; chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11; chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11; chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11; chip_code 22, 17; chip_code 22, 17; chip_code 29, 1; chip_code 22, 17; chip_code 107, 11
+    .else
+    chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 91, 26; chip_code 50, 18; chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 49, 18; chip_code 50, 18; chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 49, 18; chip_code 50, 18; chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 49, 18; chip_code 50, 18; chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 49, 18; chip_code 50, 18; chip_code 1, 0; chip_code 1, 1; chip_code 48, 18; chip_code 49, 18; chip_code 50, 18
+    .endif
     .global dat_08017F98
 dat_08017F98:   @ BN4_STATS_SPRITES
     incrom 0x17F98, 0x20
@@ -15083,13 +15182,29 @@ dat_08018550:
     .4byte dat_08018580
     .4byte dat_080185A0
     .4byte dat_080185C0
-    incrom 0x18560, 0x80
+    @ b7-01: timed status durations, 4 groups x 4
+    status_dur 0x8, 90, 0x10
+    status_dur 0x8, 120, 0x10
+    status_dur 0x8, 150, 0x10
+    status_dur 0x8, 4, 0x10
+    status_dur 0x80, 480, 0x12
+    status_dur 0x80, 720, 0x12
+    status_dur 0x80, 960, 0x12
+    status_dur 0x80, 4, 0x12
+    status_dur 0x20, 480, 0x14
+    status_dur 0x20, 720, 0x14
+    status_dur 0x20, 1200, 0x14
+    status_dur 0x20, 4, 0x14
+    status_dur 0x40, 2, 0x16
+    status_dur 0x40, 60, 0x16
+    status_dur 0x40, 120, 0x16
+    status_dur 0x40, 4, 0x16
     .global dat_080185E0
 dat_080185E0:   @ BN4_BARRIER_KINDS
     incrom 0x185E0, 0x30
     .global dat_08018610
 dat_08018610:
-    incrom 0x18610, 0x100
+    .fill 64, 4, 0   @ b7-01: battle modes 0..63: no fixed folder (modes 64..67 follow, 68..74 after)
     @ ptr table 0x08018710..0x08018720 (4 entries)
     .4byte dat_08017EA8
     .4byte dat_08017EE4
@@ -15098,16 +15213,49 @@ dat_08018610:
     incrom 0x18720, 0x1C
     .global dat_0801873C
 dat_0801873C:
-    incrom 0x1873C, 0x4B
+    .fill 64, 1, 1   @ b7-01: per battle mode 0..74 flag
+    .fill 4, 1, 0   @ modes 64..67 (fixed folders)
+    .fill 7, 1, 1
     .global dat_08018787
 dat_08018787:   @ BN4_BATTLE_MODE_FLAGS
-    incrom 0x18787, 0x96
+    @ b7-01: BN4_BATTLE_MODE_FLAGS, 75 u16 (odd address, .2byte does not align)
+    .2byte 0x0006, 0x000E, 0x0004, 0x000C, 0x0002   @ modes 0..4
+    .2byte 0x000A, 0x0000, 0x0008, 0x0016, 0x001E   @ modes 5..9
+    .2byte 0x0014, 0x001C, 0x0012, 0x001A, 0x0010   @ modes 10..14
+    .2byte 0x0008, 0x0026, 0x002E, 0x0024, 0x002C   @ modes 15..19
+    .2byte 0x0022, 0x002A, 0x0020, 0x0028, 0x0036   @ modes 20..24
+    .2byte 0x003E, 0x0034, 0x003C, 0x0032, 0x003A   @ modes 25..29
+    .2byte 0x0030, 0x0028, 0x0007, 0x000F, 0x0005   @ modes 30..34
+    .2byte 0x000D, 0x0003, 0x000B, 0x0001, 0x0009   @ modes 35..39
+    .2byte 0x0017, 0x001F, 0x0015, 0x001D, 0x0013   @ modes 40..44
+    .2byte 0x001B, 0x0011, 0x0009, 0x0027, 0x002F   @ modes 45..49
+    .2byte 0x0025, 0x002D, 0x0023, 0x002B, 0x0021   @ modes 50..54
+    .2byte 0x0029, 0x0037, 0x003F, 0x0035, 0x003D   @ modes 55..59
+    .2byte 0x0033, 0x003B, 0x0031, 0x0039, 0x0031   @ modes 60..64
+    .2byte 0x0031, 0x0031, 0x0031, 0x00A9, 0x0029   @ modes 65..69
+    .2byte 0x00A3, 0x00A1, 0x00A1, 0x00A3, 0x00A1   @ modes 70..74
     .global dat_0801881D
 dat_0801881D:   @ BN4_BUSTING_TABLE
-    incrom 0x1881D, 0xC3
+    @ b7-01: BN4_BUSTING_TABLE bytes, run-length
+    .fill 72, 1, 0x00
+    .fill 16, 1, 0x04
+    .fill 32, 1, 0x08
+    .fill 39, 1, 0x0C
+    .fill 1, 1, 0x10
+    .fill 8, 1, 0x0C
+    .fill 24, 1, 0x10
+    .fill 3, 1, 0x00
     .global dat_080188E0
 dat_080188E0:
-    incrom 0x188E0, 0x80
+    @ b7-01: 8 rows of 8 u16, one picked at random per row (sub_080CFA56); row 6 differs in BM
+    .hword 0x47D0, 0x47D0, 0x47D0, 0xC001, 0xC001, 0xC001, 0x345C, 0x345C   @ row 0
+    .hword 0xC001, 0xC001, 0xC001, 0xC001, 0x3401, 0x1661, 0x2608, 0x2A2C   @ row 1
+    .hword 0xC002, 0xC002, 0xC002, 0xC002, 0x3412, 0x022C, 0x0E5E, 0x1E86   @ row 2
+    .hword 0xC002, 0xC002, 0xC002, 0xC002, 0x341B, 0x325F, 0x2A5E, 0x3486   @ row 3
+    .hword 0xC003, 0xC003, 0xC003, 0xC003, 0x265F, 0x3262, 0x3067, 0x34D8   @ row 4
+    .hword 0xC005, 0xC005, 0xC005, 0x1261, 0x1261, 0x34D3, 0x34D3, 0x3479   @ row 5
+    .hword 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM, 0x0536 - 0x7 * VERSION_BM   @ row 6
+    .hword 0x43E8, 0xC001, 0xC002, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001   @ row 7
     .global dat_08018960
 dat_08018960:   @ BN4_ENCOUNTER_CHANCE
     .byte  0,  0,  0,  0,  0,  0,  0,  0   @ row 0 (counter >> 6)
@@ -18296,7 +18444,65 @@ dat_0801DAD0:
     .4byte dat_0801DBA4
     .4byte dat_0801DBAF
     .4byte dat_0801DBBA
-    incrom 0x1DB1C, 0xA4
+    @ b7-01: pattern lists
+    .global dat_0801DB1C
+dat_0801DB1C:
+    pat_cell 1, 0; pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_end
+    .global dat_0801DB25
+dat_0801DB25:
+    pat_cell 2, 0; pat_end
+    .global dat_0801DB28
+dat_0801DB28:
+    pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_end
+    .global dat_0801DB2F
+dat_0801DB2F:
+    pat_cell 1, 0; pat_cell 2, 0; pat_cell 3, 0; pat_end
+    .global dat_0801DB36
+dat_0801DB36:
+    pat_cell 2, 0; pat_end
+    .global dat_0801DB39
+dat_0801DB39:
+    pat_cell 3, 0; pat_end
+    .global dat_0801DB3C
+dat_0801DB3C:
+    pat_cell 1, 0; pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_cell 3, 0; pat_end
+    .global dat_0801DB47
+dat_0801DB47:
+    pat_cell 1, 0; pat_end
+    .global dat_0801DB4A
+dat_0801DB4A:
+    pat_cell 1, -1; pat_cell 1, 0; pat_cell 1, 1; pat_end
+    .global dat_0801DB51
+dat_0801DB51:
+    pat_cell 1, 0; pat_cell 2, 0; pat_end
+    .global dat_0801DB56
+dat_0801DB56:
+    pat_cell 3, -1; pat_cell 3, 0; pat_cell 3, 1; pat_end
+    .global dat_0801DB5D
+dat_0801DB5D:
+    pat_cell 1, -1; pat_cell 1, 0; pat_cell 1, 1; pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_end
+    .global dat_0801DB6A
+dat_0801DB6A:
+    pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_cell 3, -1; pat_cell 3, 0; pat_cell 3, 1; pat_cell 4, -1; pat_cell 4, 0; pat_cell 4, 1; pat_end
+    .global dat_0801DB7D
+dat_0801DB7D:
+    pat_cell 1, -1; pat_cell 1, 0; pat_cell 1, 1; pat_cell 2, 0; pat_end
+    .global dat_0801DB86
+dat_0801DB86:
+    pat_cell 2, -1; pat_cell 2, 0; pat_cell 2, 1; pat_cell 3, -1; pat_cell 3, 0; pat_cell 3, 1; pat_end
+    .global dat_0801DB93
+dat_0801DB93:
+    pat_cell 1, -1; pat_cell 1, 0; pat_cell 1, 1; pat_cell 2, -1; pat_cell 2, 1; pat_cell 3, -1; pat_cell 3, 0; pat_cell 3, 1; pat_end
+    .global dat_0801DBA4
+dat_0801DBA4:
+    pat_cell 0, -1; pat_cell 0, 1; pat_cell 1, 0; pat_cell 2, -1; pat_cell 2, 1; pat_end
+    .global dat_0801DBAF
+dat_0801DBAF:
+    pat_cell 1, 0; pat_cell 2, 0; pat_cell 3, 0; pat_cell 4, 0; pat_cell 5, 0; pat_end
+    .global dat_0801DBBA
+dat_0801DBBA:
+    pat_cell 2, 0; pat_cell 3, 0; pat_end
+    .fill 1, 1, 0   @ padding
 _0801DBC0:
     .word dat_0801DAD0
 
@@ -18528,7 +18734,33 @@ _0801DD8C:
     .word dat_0801DD90
     .global dat_0801DD90
 dat_0801DD90:
-    incrom 0x1DD90, 0x98
+    @ b7-01: BG rectangle fills x, y, w, h, pal, mode; ended by 0xFF
+    bg_rect 1, 1, 8, 2, 9, 1
+    bg_rect 2, 4, 7, 6, 10, 0
+    bg_rect 2, 10, 1, 2, 14, 0
+    bg_rect 6, 10, 3, 2, 14, 1
+    bg_rect 1, 13, 2, 2, 9, 0
+    bg_rect 1, 15, 2, 1, 9, 0
+    bg_rect 3, 13, 2, 2, 9, 0
+    bg_rect 3, 15, 2, 1, 9, 0
+    bg_rect 5, 13, 2, 2, 9, 0
+    bg_rect 5, 15, 2, 1, 9, 0
+    bg_rect 7, 13, 2, 2, 9, 0
+    bg_rect 7, 15, 2, 1, 9, 0
+    bg_rect 9, 13, 2, 2, 9, 0
+    bg_rect 9, 15, 2, 1, 9, 0
+    bg_rect 1, 16, 2, 2, 9, 0
+    bg_rect 1, 18, 2, 1, 9, 0
+    bg_rect 3, 16, 2, 2, 9, 0
+    bg_rect 3, 18, 2, 1, 9, 0
+    bg_rect 5, 16, 2, 2, 9, 0
+    bg_rect 5, 18, 2, 1, 9, 0
+    bg_rect 7, 16, 2, 2, 9, 0
+    bg_rect 7, 18, 2, 1, 9, 0
+    bg_rect 9, 16, 2, 2, 9, 0
+    bg_rect 9, 18, 2, 1, 9, 0
+    bg_rect 12, 3, 2, 10, 11, 0
+    .byte 0xFF, 0
 _0801DE28:
     .word 0x00000FFF
 _0801DE2C:

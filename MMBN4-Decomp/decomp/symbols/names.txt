@@ -1592,3 +1592,9 @@
 08073D4C 08073D58 data   CLAUDE       BN4_SPAWN_LIST_073D4C            obj_spawn list (9 records) used by cutscene op 0x46
 080758FC 08075908 data   CLAUDE       BN4_TILE_ANIM_LISTS              16 step lists (3 halfwords, last 0xFFFF) for TileAnim_StartList, table dat_080758BC
 08079908 08079914 data   CLAUDE       BN4_SPAWN_LIST_TABLE_079908      4-entry table of Object_SpawnList lists (sub_080798F0), indexed by object byte 5
+08018560 08018560 data   CLAUDE       BN4_STATUS_DURATIONS             4 groups x 4 timed status records {mask, frames, field} (tentative)
+08018610 08018610 data   CLAUDE       BN4_MODE_FOLDER_PTRS             75 per-battle-mode folder pointers (0 = player folder); modes 64..67 at 08018710
+0801873C 0801873C data   CLAUDE       BN4_MODE_FLAGS8                  75 bytes per battle mode, 0 for the 4 fixed-folder modes (tentative)
+080188E0 080188E0 data   CLAUDE       BN4_RANDOM_PICK_ROWS             8 rows of 8 u16, sub_080CFA56 returns one at random (tentative: drops)
+08017CC8 08017CC8 data   CLAUDE       BN4_PRESET_FOLDERS               12 folders of 30 chips (id | code<<9); folder 11 differs in BM
+0801DD90 0801DD90 data   CLAUDE       BN4_BG_RECT_LIST                 25 BG rectangle fills {x,y,w,h,pal,mode} ended by FF
