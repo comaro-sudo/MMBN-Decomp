@@ -14014,7 +14014,54 @@ dat_0809F79C:
     .4byte dat_0809F80C
     .4byte dat_0809F81C
     .4byte dat_0809F82C
-    incrom 0x9F7BC, 0x80
+    .global dat_0809F7BC
+dat_0809F7BC:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F7CC
+dat_0809F7CC:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F7DC
+dat_0809F7DC:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F7EC
+dat_0809F7EC:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F7FC
+dat_0809F7FC:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F80C
+dat_0809F80C:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F81C
+dat_0809F81C:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
+    .global dat_0809F82C
+dat_0809F82C:
+    pick_opt 0, 0x0A, 0x3C, 0xFF
+    pick_opt 1, 0x08, 0x3C, 0xFF
+    pick_opt 1, 0x04, 0x3C, 0xFF
+    pick_opt 1, 0x09, 0x3C, 0xFF
     .global dat_0809F83C
 dat_0809F83C:
     obj_spawn 0x05, 0x08, 0x0000, (0 << 16), (0 << 16), (0 << 16), 0x0
@@ -14417,7 +14464,10 @@ dat_0809FB90:
     incrom 0x9FB94, 0x8
     .global dat_0809FB9C
 dat_0809FB9C:
-    incrom 0x9FB9C, 0xC0
+    net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x05, 0x23, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (-228 << 16), (-108 << 16), (0 << 16), (-220 << 16), (-108 << 16), (0 << 16), dat_0807A964, 0x02036800   @ 0
+    net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x03, 0x21, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (-60 << 16), (-228 << 16), (64 << 16), (-60 << 16), (-236 << 16), (64 << 16), dat_0807B1F0, 0x02036800   @ 1
+    net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x05, 0x23, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (324 << 16), (-260 << 16), (0 << 16), (332 << 16), (-260 << 16), (0 << 16), dat_0807B284, 0x02036800   @ 2
+    net_scene 0x28, 0x50, 0x15, 0x3C, 0x14, 0x14, 0x05, 0x23, 0x00, 0x01, 0xFF, 0xFF, 427, 406, (-52 << 16), (228 << 16), (64 << 16), (-44 << 16), (228 << 16), (64 << 16), dat_0807BEAC, 0x02036800   @ 3
 
     .global sub_0809FC5C
     .thumb_func
@@ -14892,16 +14942,115 @@ dat_0809FFDC:
     anim_frame 0x00000091, dat_080A0130
     anim_frame 0x00000191, dat_080A0190
     anim_frame 0x00000291, dat_080A01F0
-    incrom 0xA000C, 0x64
-    @ cutscene script 0x080A0070..0x080A007B
-    csc_b1_ptr 0x50, 0x00, 0x0000013A
-    csc_b3 0x3C, 0x00, 0xCC, 0x00
-    csc_end
-    incrom 0xA007B, 0x175
-    @ cutscene script 0x080A01F0..0x080A01F8
-    csc_b2_ptr 0x48, 0x00, 0x04, 0x0E000001
-    csc_end
-    incrom 0xA01F8, 0x58
+    .4byte 0   @ key list end
+    .global dat_080A0010
+dat_080A0010:   @ spots, group 0x90 map 0
+    spot3 174, 168, 0
+    spot3 130, 108, 0
+    spot3 162, -54, 0
+    spot3 -30, 58, 0
+    spot3 -108, -68, 0
+    spot3 -156, -156, 0
+    spot3 182, 56, 0
+    spot3 -92, 226, 0
+    spot3 -142, 164, 0
+    spot3 -132, -280, 0
+    spot3 118, 276, 0
+    spot3 42, 74, 0
+    spot3 6, -100, 0
+    spot3 -288, -85, 0
+    spot3 78, -46, 0
+    spot3 -266, 166, 0
+    .global dat_080A0070
+dat_080A0070:   @ spots, group 0x90 map 1
+    spot3 80, 314, 0
+    spot3 60, 204, 0
+    spot3 286, 106, 0
+    spot3 328, 152, 0
+    spot3 140, 30, 0
+    spot3 46, -24, 0
+    spot3 182, -72, 0
+    spot3 168, -132, 0
+    spot3 308, -124, 0
+    spot3 372, -112, 0
+    spot3 248, -64, 0
+    spot3 278, -252, 0
+    spot3 206, -232, 0
+    spot3 84, -316, 0
+    spot3 64, -388, 0
+    spot3 68, -120, 0
+    .global dat_080A00D0
+dat_080A00D0:   @ spots, group 0x90 map 2
+    spot3 -90, 260, 0
+    spot3 -130, 224, 0
+    spot3 42, 222, 0
+    spot3 228, 182, 0
+    spot3 210, 10, 0
+    spot3 240, -120, 0
+    spot3 214, -184, 0
+    spot3 366, -206, 0
+    spot3 352, -52, 0
+    spot3 310, -132, 0
+    spot3 322, -248, 0
+    spot3 34, -136, 0
+    spot3 -122, 128, 0
+    spot3 -304, 26, 0
+    spot3 -354, 226, 0
+    spot3 -234, -120, 0
+    .global dat_080A0130
+dat_080A0130:   @ spots, group 0x91 map 0
+    spot3 -2, 20, 0
+    spot3 76, 134, 0
+    spot3 200, 136, 0
+    spot3 280, 134, 0
+    spot3 288, -108, 0
+    spot3 72, -302, 0
+    spot3 58, -352, 0
+    spot3 -92, -302, 0
+    spot3 -192, -318, 0
+    spot3 -156, -110, 0
+    spot3 52, 144, 0
+    spot3 -62, 222, 0
+    spot3 -134, 252, 0
+    spot3 -120, 186, 0
+    spot3 -142, 74, 0
+    spot3 -68, -306, 0
+    .global dat_080A0190
+dat_080A0190:   @ spots, group 0x91 map 1
+    spot3 -160, 306, 0
+    spot3 -56, 176, 28
+    spot3 44, 182, 64
+    spot3 134, 56, 64
+    spot3 298, -74, 64
+    spot3 272, 0, 64
+    spot3 38, -68, 64
+    spot3 -16, -132, 64
+    spot3 -66, -194, 64
+    spot3 -280, -72, 64
+    spot3 -196, 18, 48
+    spot3 -178, 70, 20
+    spot3 -332, 160, 0
+    spot3 -72, 140, 0
+    spot3 -372, 110, 0
+    spot3 34, -258, 64
+    .global dat_080A01F0
+dat_080A01F0:   @ spots, group 0x91 map 2
+    spot3 72, 260, 0
+    spot3 14, 276, 0
+    spot3 38, 332, 0
+    spot3 -118, 292, 0
+    spot3 -204, 230, 0
+    spot3 -232, 154, 0
+    spot3 -28, 88, 64
+    spot3 132, 158, 64
+    spot3 30, 238, 64
+    spot3 142, 212, 64
+    spot3 -44, -94, 0
+    spot3 -52, -284, 0
+    spot3 48, -416, 0
+    spot3 160, -414, 0
+    spot3 -54, 168, -64
+    spot3 -236, 146, -64
 
     .global sub_080A0250
     .thumb_func
@@ -15877,7 +16026,15 @@ _080A0B00:
     .word dat_080A0B04
     .global dat_080A0B04
 dat_080A0B04:
-    incrom 0xA0B04, 0x48
+    pos_pair (-2 << 16), (-46 << 16)
+    pos_pair (-2 << 16), (2 << 16)
+    pos_pair (-2 << 16), (50 << 16)
+    pos_pair (46 << 16), (-46 << 16)
+    pos_pair (46 << 16), (2 << 16)
+    pos_pair (46 << 16), (50 << 16)
+    pos_pair (94 << 16), (-46 << 16)
+    pos_pair (94 << 16), (2 << 16)
+    pos_pair (94 << 16), (50 << 16)
 _080A0B4C:
     .word 0x0200AAB0
 _080A0B50:
@@ -16280,7 +16437,11 @@ _080A0E38:
     .word dat_080A0E3C
     .global dat_080A0E3C
 dat_080A0E3C:
-    incrom 0xA0E3C, 0x48
+    range2 0x98, 0xE8, 0x98, 0xE8
+    range2 0x58, 0xA8, 0x58, 0xA8
+    range2 0x18, 0x68, 0x18, 0x68
+    range2 0xD8, 0x100, 0x0, 0x28
+    incrom 0xA0E5C, 0x28
 _080A0E84:
     .word dat_080A0E88
     .global dat_080A0E88
@@ -17851,7 +18012,10 @@ _080A20F0:
     .word dat_080A20F4
     .global dat_080A20F4
 dat_080A20F4:
-    incrom 0xA20F4, 0x40
+    rect16 (12 << 16), (12 << 16), (24 << 16), (24 << 16)
+    rect16 (12 << 16), (12 << 16), (24 << 16), (24 << 16)
+    rect16 (12 << 16), (12 << 16), (24 << 16), (24 << 16)
+    rect16 (12 << 16), (12 << 16), (24 << 16), (24 << 16)
 
     .global sub_080A2134
     .thumb_func
@@ -17882,22 +18046,45 @@ dat_080A215C:
     anim_frame 0x00000191, dat_080A2230
     anim_frame 0x00000292, dat_080A2310
     incrom 0xA2174, 0x4
-    @ cutscene script 0x080A2178..0x080A217B
-    csc_b1 0x05, 0x17
-    csc_end
-    incrom 0xA217B, 0xB1
-    @ npc script 0x080A222C..0x080A2230
-    .4byte 0x000000FF   @ npc list end
-    @ cutscene script 0x080A2230..0x080A2233
-    csc_b1 0x05, 0x17
-    csc_end
-    incrom 0xA2233, 0xD9
-    @ npc script 0x080A230C..0x080A2310
-    .4byte 0x000000FF   @ npc list end
-    @ cutscene script 0x080A2310..0x080A2313
-    csc_b1 0x05, 0x17
-    csc_end
-    incrom 0xA2313, 0xC9
+    .global dat_080A2178
+dat_080A2178:
+    obj_spawn 0x05, 0x17, 0x0000, (92 << 16), (286 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (62 << 16), (200 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (146 << 16), (-92 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (318 << 16), (-120 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (262 << 16), (-246 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (132 << 16), (-244 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (148 << 16), (-336 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (78 << 16), (-360 << 16), (0 << 16), 0x0
+    obj_spawn 0x05, 0x17, 0x0000, (62 << 16), (-172 << 16), (0 << 16), 0x0
+    obj_spawn_end
+    .global dat_080A2230
+dat_080A2230:
+    obj_spawn 0x05, 0x17, 0x0000, (-254 << 16), (108 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (-66 << 16), (-36 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (-52 << 16), (-138 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (-26 << 16), (-256 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (44 << 16), (-268 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (138 << 16), (-256 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (268 << 16), (-142 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (254 << 16), (28 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (150 << 16), (64 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (38 << 16), (52 << 16), (0 << 16), 0x100
+    obj_spawn 0x05, 0x17, 0x0000, (86 << 16), (52 << 16), (64 << 16), 0x100
+    obj_spawn_end
+    .global dat_080A2310
+dat_080A2310:
+    obj_spawn 0x05, 0x17, 0x0000, (-292 << 16), (36 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (-308 << 16), (-58 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (-60 << 16), (-156 << 16), (64 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (-32 << 16), (-92 << 16), (64 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (-2 << 16), (-20 << 16), (64 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (76 << 16), (170 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (258 << 16), (144 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (396 << 16), (6 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (382 << 16), (-26 << 16), (0 << 16), 0x200
+    obj_spawn 0x05, 0x17, 0x0000, (396 << 16), (-58 << 16), (0 << 16), 0x200
+    obj_spawn_end
 
     .global sub_080A23DC
     .thumb_func
@@ -17947,7 +18134,34 @@ dat_080A2420:
     .4byte dat_080A2450
     .4byte dat_080A2478
     .4byte dat_080A24A0
-    incrom 0xA2430, 0xA0
+    .global dat_080A2430
+dat_080A2430:
+    item_spot 46, -62, 0x0547, 0x1100
+    item_spot -20, 36, 0x0548, 0x1101
+    item_spot -210, 2, 0x0549, 0x1102
+    item_spot_end
+    .global dat_080A2450
+dat_080A2450:
+    item_spot 126, 50, 0x054C, 0x1100
+    item_spot 126, 178, 0x054D, 0x1101
+    item_spot 126, -174, 0x054E, 0x1102
+    item_spot -66, -110, 0x054F, 0x1103
+    item_spot_end
+    .global dat_080A2478
+dat_080A2478:
+    item_spot 166, 58, 0x0551, 0x1100
+    item_spot -90, -134, 0x0552, 0x1101
+    item_spot 102, 218, 0x0553, 0x1102
+    item_spot 134, -134, 0x0554, 0x1103
+    item_spot_end
+    .global dat_080A24A0
+dat_080A24A0:
+    item_spot 172, 164, 0x0556, 0x1100
+    item_spot -82, -30, 0x0557, 0x1101
+    item_spot 46, 34, 0x0558, 0x1102
+    item_spot -18, 290, 0x0559, 0x1103
+    item_spot 140, -60, 0x055A, 0x1104
+    item_spot_end
     .global dat_080A24D0
 dat_080A24D0:
     incrom 0xA24D0, 0x4
@@ -18987,10 +19201,10 @@ _080A2E40:
     .hword 0x0000
     .global dat_080A2E54
 dat_080A2E54:
-    @ cutscene script 0x080A2E54..0x080A2E59
-    csc_b3 0x24, 0x2A, 0x7E, 0x01
-    csc_end
-    incrom 0xA2E59, 0xAB
+    net_rec2c 0x24, 0x2A, 0x017E, (-8 << 16), (-298 << 16), (16 << 16), (-298 << 16), (-8 << 16), (-302 << 16), 248, 240, 232, 0xF000, 0xFE00, 0xFFC0, 0x0001, 0x0005   @ 0
+    net_rec2c 0x25, 0x2B, 0x017F, (-294 << 16), (4 << 16), (-294 << 16), (16 << 16), (-294 << 16), (-12 << 16), -2048, -4096, -6144, 0x0038, 0x01F8, 0x0FF8, 0x0000, 0x0007   @ 1
+    net_rec2c 0x24, 0x2A, 0x0180, (-232 << 16), (244 << 16), (-208 << 16), (244 << 16), (-232 << 16), (240 << 16), 248, 240, 232, 0xF000, 0xFE00, 0xFFC0, 0x0001, 0x0005   @ 2
+    net_rec2c 0x24, 0x2A, 0x0181, (-8 << 16), (280 << 16), (16 << 16), (280 << 16), (-8 << 16), (276 << 16), 248, 240, 232, 0xF000, 0xFE00, 0xFFC0, 0x0001, 0x0005   @ 3
 
     .global sub_080A2F04
     .thumb_func
@@ -19759,7 +19973,8 @@ _080A349C:
     .word 0x00020501
     .global dat_080A34A0
 dat_080A34A0:
-    incrom 0xA34A0, 0x48
+    net_rec24 -56, 88, 0, 48, 16, 0, 88, -24, -32, -8, 72, 0, 0, 1, 2, 3, 0, 0, 32, 32, 0   @ 0
+    net_rec24 -56, 88, 0, 48, 16, 0, 88, -24, -32, -8, 72, 0, 0, 1, 2, 3, 3, 1, 32, 32, 0   @ 1
 
     .global sub_080A34E8
     .thumb_func
@@ -20478,7 +20693,10 @@ _080A3A3C:
     .word 0x0000B792
     .global dat_080A3A40
 dat_080A3A40:
-    incrom 0xA3A40, 0x44
+    net_rec16 59, 220, -8, 30, 228, 0, 68, 228, 0, 0x0F, 0x32, 0x05, 0x00   @ 0
+    net_rec16 -291, -174, 56, -320, -166, 64, -282, -166, 64, 0x0F, 0x32, 0x07, 0x02   @ 1
+    net_rec16 15, 346, -8, -14, 354, 0, 24, 354, 0, 0x0F, 0x3C, 0x0B, 0x04   @ 2
+    .hword 0   @ pad
 
     .global sub_080A3A84
     .thumb_func

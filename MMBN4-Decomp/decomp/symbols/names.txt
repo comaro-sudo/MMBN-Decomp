@@ -1617,3 +1617,6 @@
 080AF318 080AF324 data   CLAUDE       BN4_PROP6_TABLE                  13 x 6 B props (sprite, anim, prio, pal, flag)
 080AF368 080AF374 data   CLAUDE       BN4_SPAWN_POS_TABLE              13 x 3 s16 spawn positions (sub_080AF51C)
 080AF550 080AF55C data   CLAUDE       BN4_KINDB_PATHS                  27 pointers to kind-0xB path lists
+080A0E3C 080A0E48 data   CLAUDE       BN4_RANGE_TABLE                  4 records of 2 u16 ranges (sub_080A0D04)
+0809FB9C 0809FBA8 data   CLAUDE       BN4_NET_SCENES                   4 net_scene records of 0x30 B (sub_0809FC6A)
+080A2420 080A242C data   CLAUDE       BN4_ITEM_SPOT_LISTS              4 item_spot lists (kind 0x1A spawns with event flags), sub_080A2790

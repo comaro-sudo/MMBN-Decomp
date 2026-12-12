@@ -207,7 +207,8 @@ def main() -> None:
         for i in range(n):
             a, x, y = struct.unpack_from("<Iii", rs, start + 12 * i)
             out.append(f"    dir_rec 0x{a:X}, {f16(x)}, {f16(y)}")
-    text = swap(text, old, out)
+    if old in text:  # emit_b7_10 decodes this span (as mv_step) when it runs first, as regen.sh does
+        text = swap(text, old, out)
 
     path.write_text(text, encoding="utf-8", newline="\n")
     print("code_06: b7-09 emitted 12 table groups")
