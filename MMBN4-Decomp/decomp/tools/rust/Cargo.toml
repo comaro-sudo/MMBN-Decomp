@@ -4,6 +4,7 @@ members = [
     "mmbn-save",
     "mmbn-bps-audit",
     "mmbn-contract",
+    "mmbn-split",
     "mmbn-diff",
     "mmbn-net",
 ]

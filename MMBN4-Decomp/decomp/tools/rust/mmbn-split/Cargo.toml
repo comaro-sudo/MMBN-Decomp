@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-split"
+version = "0.1.0"
+edition = "2021"
+description = "Fast zero-dependency Rust port of decomp/tools/split.py (Phase R2)"
