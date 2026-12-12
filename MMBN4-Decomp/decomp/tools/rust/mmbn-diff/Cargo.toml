@@ -1,0 +1,13 @@
+[package]
+name = "mmbn-diff"
+version = "0.1.0"
+edition = "2021"
+description = "Fast frame-by-frame GBA RAM differential verifier for MMBN4 hybrid C port (Phase C-1 / R3)"
+
+[lib]
+name = "mmbn_diff"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mmbn-diff"
+path = "src/main.rs"

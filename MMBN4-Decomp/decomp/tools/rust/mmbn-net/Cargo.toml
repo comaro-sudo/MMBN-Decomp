@@ -1,0 +1,10 @@
+[package]
+name = "mmbn-net"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency GGPO-style rollback NetBattle engine with C99 FFI (Phase C-5 / R4)"
+
+[lib]
+name = "mmbn_net"
+crate-type = ["rlib", "staticlib"]
+path = "src/lib.rs"
