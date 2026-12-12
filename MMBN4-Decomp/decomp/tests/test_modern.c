@@ -1670,6 +1670,36 @@ static void test_rom_traced_engine(void) {
             && RomFormGetElement(6u) == 3u && RomFormGetElement(11u) == 2u
             && RomFormGetElement(12u) == 4u);
     }
+
+    /* core_battle_col_rom.c: BN4_BARRIER_SET/WIND, StatusBits, WoodSoul & Poison/Grass step */
+    {
+        struct RomBattleColState col;
+        u32 i;
+
+        RomBattleColClear(&col);
+        RomBattleBarrierSet(&col, 6u); /* LifeAura */
+        assert(col.barrierKind == 6u && col.barrierAura == 200u && col.barrierFrames == 3000u);
+        assert(RomBattleBarrierCheckWindStrip(&col, 0x10u) == 0u && col.barrierKind == 6u);
+        assert(RomBattleBarrierCheckWindStrip(&col, 0x20u) == 1u && col.barrierKind == 0u);
+
+        RomBattleSetStatusBits(&col, 0x10u);
+        RomBattleSetStatusBits2(&col, 0x80u);
+        assert(RomBattleGetStatusBits(&col) == 0x10u && RomBattleGetStatusBits2(&col) == 0x80u);
+        RomBattleClearStatusBits(&col, 0x10u);
+        RomBattleClearStatusBits2(&col, 0x80u);
+        assert(RomBattleGetStatusBits(&col) == 0u && RomBattleGetStatusBits2(&col) == 0u);
+
+        assert(RomBattleWoodSoulGrassHeal(0u, (u8)ROM_PANEL_GRASS, 12u, 0u) == 1u);
+        assert(RomBattleWoodSoulGrassHeal(1u, (u8)ROM_PANEL_GRASS, 12u, 0u) == 0u);
+
+        /* Poison panel ticks +1 pending damage every 7 frames (starts at 0 -> immediate tick + reload 6) */
+        for (i = 0u; i < 8u; ++i) {
+            assert(RomBattlePoisonAndGrassStep(&col, 0u, 1u, (u8)ROM_PANEL_POISON, 0u, 0u) == 0u);
+        }
+        assert(col.pendingPoisonDmg == 2u);
+        /* Grass panel heals Wood element (4) when timer == 0 */
+        assert(RomBattlePoisonAndGrassStep(&col, 0u, 1u, (u8)ROM_PANEL_GRASS, 4u, 0u) == 1u);
+    }
 }
 
 int main(void) {

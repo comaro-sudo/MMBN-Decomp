@@ -1158,6 +1158,34 @@ void RomBattleActorInvisOnHit(u16 *invisTimer, u32 hitsMask);
 u32 RomBattleActorInvisStep(u16 *invisTimer, u32 *statusFlags, u32 cancelMask);
 u8 RomFormGetElement(u8 form);
 
+/* --- core_battle_col_rom.c (ROM-traced: 0x08012DCE..0x08013054) --- */
+struct RomBattleColState {
+    u8 barrierKind;
+    u8 poisonTick;
+    u16 barrierHp;
+    u16 barrierAura;
+    u16 barrierFrames;
+    u16 pendingPoisonDmg;
+    u32 statusBits;  /* +0x64 */
+    u32 statusBits2; /* +0x68 */
+};
+
+void RomBattleColClear(struct RomBattleColState *col);
+void RomBattleBarrierSet(struct RomBattleColState *col, u8 kind);
+void RomBattleBarrierClear(struct RomBattleColState *col);
+u32 RomBattleBarrierCheckWindStrip(struct RomBattleColState *col, u32 hitFlags);
+void RomBattleSetStatusBits(struct RomBattleColState *col, u32 mask);
+void RomBattleClearStatusBits(struct RomBattleColState *col, u32 mask);
+u32 RomBattleGetStatusBits(const struct RomBattleColState *col);
+void RomBattleSetStatusBits2(struct RomBattleColState *col, u32 mask);
+void RomBattleClearStatusBits2(struct RomBattleColState *col, u32 mask);
+u32 RomBattleGetStatusBits2(const struct RomBattleColState *col);
+u32 RomBattleWoodSoulGrassHeal(u8 timeStopped, u8 panelType, u8 activeForm, u8 healTickTimer);
+u32 RomBattlePoisonAndGrassStep(struct RomBattleColState *col,
+                                u8 timeStopped, u8 actorActive,
+                                u8 panelType, u8 actorElement,
+                                u8 grassHealTimer);
+
 #ifdef __cplusplus
 }
 #endif
