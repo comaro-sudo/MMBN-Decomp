@@ -38354,7 +38354,10 @@ dat_080E2558:
     incrom 0xE2558, 0x1A
     .global dat_080E2572
 dat_080E2572:
-    incrom 0xE2572, 0x1A
+    incrom 0xE2572, 0xA
+    .4byte dat_08000800
+    .4byte dat_08000000
+    incrom 0xE2584, 0x8
 
     .global sub_080E258C
     .thumb_func

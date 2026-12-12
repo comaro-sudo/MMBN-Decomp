@@ -9963,7 +9963,9 @@ _0810EC94:
     .word dat_0810EC98
     .global dat_0810EC98
 dat_0810EC98:
-    incrom 0x10EC98, 0x18
+    tile_anim_frame dat_08687E34, 0x10
+    tile_anim_frame dat_08687E3C, 0x60
+    tile_anim_frame dat_08687F5C, 0xC0
 _0810ECB0:
     .word dat_0810ECB4
     .global dat_0810ECB4

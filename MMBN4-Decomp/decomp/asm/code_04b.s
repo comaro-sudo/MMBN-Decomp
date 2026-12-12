@@ -1051,7 +1051,10 @@ dat_0805D81C:
     ms_jump dat_0805E565
     @ map script 0x0805E565..0x0805E566
     ms_end
-    incrom 0x5E566, 0xE
+    incrom 0x5E566, 0x2
+    .4byte dat_0805D0B4
+    .4byte dat_0805D2CC
+    incrom 0x5E570, 0x4
     @ map-init dispatch 0x0805E574..0x0805E580
     cs_range 0x10, 0x1F, dat_0805E580
     cs_jump dat_0805E5AC

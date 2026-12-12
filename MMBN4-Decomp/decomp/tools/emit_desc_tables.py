@@ -67,9 +67,9 @@ def fmt_rom(rv: int, bv: int, funcs: set[int]) -> str | tuple[str, str]:
 
 def scan_incrom(rs: bytes, bm: bytes, off: int, sz: int, delta: int, funcs: set[int]):
     """Return list of (start_off, end_off, lines) runs inside [off, off+sz)."""
-    if off % 4 != 0 or sz < 8:
+    if sz < 8:
         return []
-    pos, end = off, off + sz
+    pos, end = (off + 3) & ~3, off + sz
     runs: list[tuple[int, int, list[str]]] = []
     while pos + 8 <= end:
         w0 = struct.unpack_from("<I", rs, pos)[0]
@@ -134,7 +134,28 @@ def scan_incrom(rs: bytes, bm: bytes, off: int, sz: int, delta: int, funcs: set[
                 pos = p
                 continue
 
-        # 4. 8-byte {u32 val, rom_ptr} animated tile/palette stream (>= 3 entries)
+        # 4a. 8-byte {rom_ptr, u32 dur} TileAnim frame stream (0x080020C0, >= 3 entries)
+        if pos + 24 <= end and is_rom(w0) and is_rom(b0) and (w0 >> 24) == (b0 >> 24):
+            p = pos
+            out = []
+            while p + 8 <= end:
+                a0, a1 = struct.unpack_from("<2I", rs, p)
+                c0, c1 = struct.unpack_from("<2I", bm, p + delta)
+                if is_rom(a0) and is_rom(c0) and (a0 >> 24) == (c0 >> 24) and a1 == c1 and a1 < 0x10000:
+                    f = fmt_rom(a0, c0, funcs)
+                    if isinstance(f, tuple):
+                        out.append(f"    tile_anim_frame_v {f[0]}, {f[1]}, 0x{a1:X}")
+                    else:
+                        out.append(f"    tile_anim_frame {f}, 0x{a1:X}")
+                    p += 8
+                else:
+                    break
+            if len(out) >= 3:
+                runs.append((pos, p, out))
+                pos = p
+                continue
+
+        # 4b. 8-byte {u32 val, rom_ptr} animated tile/palette stream (>= 3 entries)
         if pos + 24 <= end:
             p = pos
             out = []
@@ -206,7 +227,7 @@ def main() -> None:
                         cur = r1
                         seg_tables += 1
                         seg_bytes += (r1 - r0)
-                        if any("_v " in l or "dma_desc" in l or "anim_frame" in l for l in rlines):
+                        if any("_v " in l or "dma_desc" in l or "anim_frame" in l or "tile_anim_frame" in l for l in rlines):
                             need_inc = True
                     if cur < end:
                         out_lines.append(f"{indent}incrom 0x{cur:X}, 0x{end - cur:X}")

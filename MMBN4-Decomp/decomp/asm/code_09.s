@@ -26144,7 +26144,9 @@ dat_0810433F:   @ BN4_PLATE_SPRITES
     incrom 0x10433F, 0x23
     .global dat_08104362
 dat_08104362:
-    incrom 0x104362, 0x22
+    incrom 0x104362, 0x1A
+    .4byte 0x08080804
+    .4byte 0x08080808
     .global dat_08104384
 dat_08104384:
     incrom 0x104384, 0x24
@@ -32008,7 +32010,10 @@ sub_08106F20:
     pop {r0}
     mov r8, r0
     pop {r5, r7, pc}
-    incrom 0x106F46, 0x16
+    incrom 0x106F46, 0x2
+    .4byte dat_0874CBE0
+    .4byte dat_0874F03C
+    incrom 0x106F50, 0xC
 _08106F5C:
     .word 0x000000B0
 

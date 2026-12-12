@@ -6047,7 +6047,10 @@ sub_08098688:
     @ cutscene script 0x0809944F..0x08099457
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809940F
-    incrom 0x99457, 0x19
+    incrom 0x99457, 0x1
+    anim_frame 0x40032000, dat_0800000E
+    anim_frame 0xA0ED6000, 0x080400F5
+    anim_frame 0x20008000, dat_08000016
     @ cutscene script 0x08099470..0x0809949C
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -28198,7 +28201,9 @@ _080A8382:
 _080A8388:
     bl sub_080A8DCA
     pop {pc}
-    incrom 0xA838E, 0xE
+    incrom 0xA838E, 0x6
+    .4byte dat_080A82EE
+    .4byte dat_080A82F6
 
     .global sub_080A839C
     .thumb_func

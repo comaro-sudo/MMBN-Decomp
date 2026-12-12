@@ -6990,7 +6990,10 @@ dat_08076F1C:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x77106, 0x2E
+    incrom 0x77106, 0xE
+    .4byte 0x08070407
+    .4byte 0x080F0808
+    incrom 0x7711C, 0x18
     @ cutscene script 0x08077134..0x0807713C
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
@@ -7002,7 +7005,10 @@ dat_08076F1C:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x77172, 0x2E
+    incrom 0x77172, 0xE
+    .4byte 0x08070407
+    .4byte 0x080F0808
+    incrom 0x77188, 0x18
     @ cutscene script 0x080771A0..0x080771A8
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
@@ -7014,7 +7020,10 @@ dat_08076F1C:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x771DE, 0x2E
+    incrom 0x771DE, 0xE
+    .4byte 0x08070407
+    .4byte 0x080E080D
+    incrom 0x771F4, 0x18
 
     .global sub_0807720C
     .thumb_func
@@ -27127,7 +27136,10 @@ sub_080870AC:
     @ cutscene script 0x08088122..0x0808812A
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_080880FA
-    incrom 0x8812A, 0x56
+    incrom 0x8812A, 0x2
+    .4byte dat_08088138
+    .4byte dat_08088150
+    incrom 0x88134, 0x4C
     @ cutscene script 0x08088180..0x08088187
     csc_ptr 0x40, 0x02006164
     csc_op 0x08
@@ -27209,7 +27221,12 @@ sub_080870AC:
     @ cutscene script 0x08088272..0x0808827A
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808823F
-    incrom 0x8827A, 0x2A
+    incrom 0x8827A, 0x2
+    anim_frame 0xC0F42000, dat_08000006
+    anim_frame 0xC0F7E000, dat_080000FB
+    anim_frame 0xA0030000, dat_080000F8
+    anim_frame 0xA0086000, dat_080000FA
+    anim_frame 0x40044000, dat_08000004
     @ cutscene script 0x080882A4..0x080882A7
     csc_b1 0x04, 0x50
     csc_end
@@ -28499,7 +28516,10 @@ _08088F66:
     @ map script 0x080892DC..0x080892DE
     ms_op 0x3B
     ms_end
-    incrom 0x892DE, 0x121
+    incrom 0x892DE, 0x5E
+    .4byte dat_08321EFF
+    .4byte 0x08080906
+    incrom 0x89344, 0xBB
     @ cutscene script 0x080893FF..0x0808940A
     csc_b2 0x49, 0xFB, 0x00
     csc_b2 0x02, 0xFF, 0x20
@@ -31509,7 +31529,10 @@ sub_0808A9E8:
     @ cutscene script 0x0808B687..0x0808B68F
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808B664
-    incrom 0x8B68F, 0x3D
+    incrom 0x8B68F, 0x1
+    .4byte dat_0808B69C
+    .4byte dat_0808B6B4
+    incrom 0x8B698, 0x34
     @ cutscene script 0x0808B6CC..0x0808B6CF
     csc_b1 0x05, 0x00
     csc_end

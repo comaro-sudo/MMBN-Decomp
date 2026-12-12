@@ -38,4 +38,17 @@
     .endif
 .endm
 
+.macro tile_anim_frame src, dur
+    .4byte \src, \dur
+.endm
+
+.macro tile_anim_frame_v rs_src, bm_src, dur
+    .if VERSION_BM
+    .4byte \bm_src
+    .else
+    .4byte \rs_src
+    .endif
+    .4byte \dur
+.endm
+
 .endif

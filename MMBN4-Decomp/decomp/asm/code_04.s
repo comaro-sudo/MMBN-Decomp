@@ -4993,7 +4993,11 @@ dat_080515C4:
     @ map script 0x080515C4..0x080515CB
     ms_write_u8 0x250200AA, 0xAA
     ms_end
-    incrom 0x515CB, 0x11
+    incrom 0x515CB, 0x1
+    .4byte 0x0200AA26
+    .4byte 0x0200AA27
+    .4byte 0x0200A47E
+    .4byte 0x0200A54C
     .global dat_080515DC
 dat_080515DC:
     .word 0x020014E2
@@ -14452,7 +14456,10 @@ dat_08059434:
     ms_jump dat_08059EEA
     @ map script 0x08059EEA..0x08059EEB
     ms_end
-    incrom 0x59EEB, 0xD
+    incrom 0x59EEB, 0x1
+    .4byte dat_080591C4
+    .4byte dat_0805921C
+    incrom 0x59EF4, 0x4
     @ ptr table 0x08059EF8..0x08059F2C (13 entries)
     .4byte dat_08059F30
     .4byte dat_08059F57
