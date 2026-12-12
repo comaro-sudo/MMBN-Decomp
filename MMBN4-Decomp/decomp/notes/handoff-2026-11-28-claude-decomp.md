@@ -78,6 +78,12 @@ Follows `handoff-2026-11-27-claude-decomp.md` (read its "Regeneration pipeline" 
   Each has its own `emit_*.py` in `regen.sh`. A full `regen.sh` reproduced the tree after the first 11 of these emitters (`8ef65a5`); coverage is now 88.7%.
 - **Still to do from `docs/re/`:**
   - follower paths 23-26 and the `{ptr, weight}` pick lists of `dat_080A3D68`, which the generic decoders read as cutscene/anim lines.
+- **Batch 7 (2026-12-12): 12 agents decoded opaque tables. Coverage 89.0% → 91.0%** (1,073,522 / 1,179,456 B).
+  - Tools: `tools/emit_b7_01.py` … `emit_b7_12.py`, macros in `include/b7_NN.inc` (included at the end of `data_macros.inc`), names in `names.txt`. Task sheet: `docs/tasks-claude-agent-2026-11-29b.md`.
+  - **Run order in `regen.sh` matters:** b7-10 runs before b7-09. b7-09 skips its `dir_rec` span when b7-10 has decoded it as `mv_step`.
+  - **A full `regen.sh` reproduces 91.0%:** both compares OK; the only diff is name comments (`540102a`). It needed one fix: b7-08 now accepts its label with the name comment `disasm.py` adds once `names.txt` names it. Other exact-text emitters can break the same way when a new name is added: re-run `regen.sh` after adding names.
+  - **Left `incrom` on purpose** (agents' reports list each): graphics (tilemaps, palettes, OAM frames, tiles), text, audio, and blobs with no established structure.
+- `tools/emit_script_gaps.py` (strict gap-filler, 68 unreferenced scripts): `fd9e231`.
 
 ## Key Decisions & Constraints
 

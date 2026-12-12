@@ -83,3 +83,8 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 - **Decomp, alongside:** `BN4_HP_LINKS` and the warp tables of 16 map groups (`emit_warps.py`); coverage 88.3%.
 
 - **3DS toolchain install (approved 2026-11-29): blocked.** devkitPro's servers return 403 to curl and wget (a Cloudflare check). Options are in `MMBN4-Decomp/docs/tests/3ds-build.md`: Docker image `devkitpro/devkitarm` (Docker Desktop must be started), or a browser download.
+
+## Decomp at 91.0% (2026-12-12)
+
+- Batch 7 (12 agents) decoded the opaque tables. A full `regen.sh` reproduces 91.0% with both compares OK (`540102a`). Details: `MMBN4-Decomp/decomp/notes/handoff-2026-11-28-claude-decomp.md`.
+- The b7-08 worktree may still exist (its agent was finishing background work). Remove it with the junction-safe cleanup once it has reported.
