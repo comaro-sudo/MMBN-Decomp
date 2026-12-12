@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-save"
+version = "0.1.0"
+edition = "2021"
+description = "Inspect and convert MMBN4 save files (.sav / SharkPort .sps)"

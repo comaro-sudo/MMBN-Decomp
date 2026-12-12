@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-contract"
+version = "0.1.0"
+edition = "2021"
+description = "Fast Thumb register & CPSR flag contract analyzer for decomp/asm/*.s"

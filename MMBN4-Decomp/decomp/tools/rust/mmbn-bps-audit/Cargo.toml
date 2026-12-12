@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-bps-audit"
+version = "0.1.0"
+edition = "2021"
+description = "Fast BPS1 literal-run auditor against clean MMBN4 US ROMs"
