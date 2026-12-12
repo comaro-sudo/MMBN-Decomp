@@ -10630,7 +10630,10 @@ _0809D4C4:
     .word 0x000015C0
 _0809D4C8:
     .word 0x00001640
-    incrom 0x9D4CC, 0x50
+    obj_spawn 0x80, 0x01, 0x0100, (426 << 16), (-116 << 16), (0 << 16), 0x2FF1004
+    obj_spawn 0x8C, 0x00, 0x0100, (-92 << 16), (-4 << 16), (0 << 16), 0x41004
+    obj_spawn 0x05, 0x03, 0x0500, (188 << 16), (124 << 16), (64 << 16), 0xFFFF100C
+    obj_spawn 0x05, 0x01, 0x0500, (110 << 16), (132 << 16), (0 << 16), 0xFFFF100C
     @ cutscene script 0x0809D51C..0x0809D543
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -10822,7 +10825,29 @@ _0809D6D8:
     .word dat_086E9C90
     .global dat_0809D6DC
 dat_0809D6DC:
-    incrom 0x9D6DC, 0x2E0
+    evt_actor 0, 0x19, 1, 0xFF, 1, (100 << 16), (12 << 16), (0 << 16), (100 << 16), (12 << 16), (0 << 16)
+    evt_actor 0, 0x25, 1, 0xFF, 0, (-28 << 16), (112 << 16), (0 << 16), (-28 << 16), (112 << 16), (0 << 16)
+    evt_actor dat_087C6D28, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor dat_087C6D54, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor dat_087C6D84, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor dat_087C6DA0, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor dat_087C6DCC, 0x00, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x04, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x85, 1, 0xFF, 1, (100 << 16), (106 << 16), (0 << 16), (100 << 16), (106 << 16), (0 << 16)
+    evt_actor 0, 0x1F, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x03, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x04, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x05, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x33, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x03, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x03, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x33, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x15, 4, 0xFF, 0, (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16), (0 << 16)
+    evt_actor 0, 0x1C, 1, 0xFF, 1, (100 << 16), (12 << 16), (0 << 16), (100 << 16), (12 << 16), (0 << 16)
+    evt_actor 0, 0x99, 5, 0xFF, 1, (-98 << 16), (292 << 16), (0 << 16), (-98 << 16), (292 << 16), (0 << 16)
+    evt_actor 0, 0x03, 7, 0xFF, 1, (210 << 16), (-434 << 16), (0 << 16), (210 << 16), (-450 << 16), (0 << 16)
+    evt_actor 0, 0x08, 7, 0xFF, 1, (182 << 16), (36 << 16), (0 << 16), (182 << 16), (20 << 16), (0 << 16)
+    evt_actor 0, 0x0D, 3, 0xFF, 1, (-392 << 16), (328 << 16), (0 << 16), (-392 << 16), (344 << 16), (0 << 16)
     @ cutscene script 0x0809D9BC..0x0809D9FA
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -12120,81 +12145,481 @@ _0809E414:
     @ cutscene script 0x0809E47C..0x0809E47F
     csc_b1 0x04, 0x07
     csc_end
-    incrom 0x9E47F, 0x151
-    @ ptr table 0x0809E5D0..0x0809E5E0 (4 entries)
-    .4byte dat_0809E5E0
-    .4byte dat_0809E5FD
-    .4byte dat_0809E62A
-    .4byte dat_0809E657
-    anim_frame 0xBC008414, dat_08000000
-    anim_frame 0x28120538, dat_0809EB7C
-    anim_frame 0x28120138, dat_0809EB74
-    incrom 0x9E5F8, 0x100
-    anim_frame 0x020809EB, dat_0809E6DB
-    anim_frame 0xFCFFC414, dat_080000FE
-    anim_frame 0x28140138, dat_0809EB74
-    anim_frame 0x28140538, dat_0809EB7C
-    incrom 0x9E718, 0xCB
-    @ cutscene script 0x0809E7E3..0x0809E7E7
-    csc_b2 0x38, 0x05, 0x14
-    csc_thread_end
-    incrom 0x9E7E7, 0x19
-    anim_frame 0x020809EB, dat_0809E7E3
-    anim_frame 0x8A00C414, dat_080000FF
-    anim_frame 0x10140538, dat_0809EB7C
-    anim_frame 0x10140338, dat_0809EB84
-    anim_frame 0x10140138, dat_0809EB74
-    anim_frame 0x10140738, dat_0809EB8C
-    incrom 0x9E830, 0xD8
-    anim_frame 0x020809EB, dat_0809E8FB
-    anim_frame 0x8C00C814, dat_08000000
-    anim_frame 0x10160738, dat_0809EB8C
-    anim_frame 0x10160538, dat_0809EB7C
-    anim_frame 0x0C160338, dat_0809EB84
-    anim_frame 0x10160538, dat_0809EB7C
-    anim_frame 0x14160338, dat_0809EB84
-    anim_frame 0x10160138, dat_0809EB74
-    .4byte 0x08160738
-    .4byte dat_0809EB8C
-    .4byte 0x08160138
-    .4byte dat_0809EB74
-    .4byte 0x08160738
-    .4byte dat_0809EB8C
-    .4byte 0x08160138
-    .4byte dat_0809EB74
-    incrom 0x9E968, 0x2C
-    @ ptr table 0x0809E994..0x0809E9A4 (4 entries)
-    .4byte dat_0809E9A4
-    .4byte dat_0809EA01
-    .4byte dat_0809EA3E
-    .4byte dat_0809EA6B
-    incrom 0x9E9A4, 0x4
-    .4byte dat_08000001
-    .4byte 0x080C0738
-    .4byte dat_0809EB8C
-    .4byte 0x080C0138
-    .4byte dat_0809EB74
-    .4byte 0x080C0738
-    .4byte dat_0809EB8C
-    .4byte 0x080C0138
-    .4byte dat_0809EB74
-    anim_frame 0x100C0738, dat_0809EB8C
-    anim_frame 0x100C0538, dat_0809EB7C
-    anim_frame 0x0C0C0338, dat_0809EB84
-    anim_frame 0x100C0538, dat_0809EB7C
-    anim_frame 0x140C0338, dat_0809EB84
-    anim_frame 0x100C0138, dat_0809EB74
-    incrom 0x9E9FC, 0xE8
-    anim_frame 0x020809EB, dat_0809EAD7
-    anim_frame 0x0E004614, dat_080000FF
-    anim_frame 0x10200338, dat_0809EB84
-    anim_frame 0x10200138, dat_0809EB74
-    anim_frame 0x10200738, dat_0809EB8C
-    anim_frame 0x10200538, dat_0809EB7C
-    incrom 0x9EB14, 0x4F
-    @ npc script 0x0809EB63..0x0809EB64
+    incrom 0x9E47F, 0xD
+    .global dat_0809E48C
+dat_0809E48C:
+    npc_jump_if_flag_set 0x032B, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809E5A9
+    npc_set_talk 0x07
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E4B5, dat_0809E4F2, dat_0809E52F, dat_0809E54C
+    .global dat_0809E4B5
+dat_0809E4B5:
+    npc_set_pos 0x0084, 0xFF5C, 0x0000
+    npc_op 0x08
+    .global dat_0809E4BD
+dat_0809E4BD:
+    npc_call_ex 0x07, 0x10, 0x0C, dat_0809EB8C
+    npc_call_ex 0x01, 0x10, 0x10, dat_0809EB74
+    npc_call_ex 0x03, 0x10, 0x10, dat_0809EB84
+    npc_call_ex 0x05, 0x10, 0x0C, dat_0809EB7C
+    npc_call_ex 0x07, 0x10, 0x04, dat_0809EB8C
+    npc_call_ex 0x05, 0x10, 0x04, dat_0809EB7C
+    npc_jump dat_0809E4BD
+    .global dat_0809E4F2
+dat_0809E4F2:
+    npc_set_pos 0xFF44, 0x00BC, 0x0000
+    npc_op 0x08
+    .global dat_0809E4FA
+dat_0809E4FA:
+    npc_call_ex 0x07, 0x10, 0x10, dat_0809EB8C
+    npc_call_ex 0x01, 0x10, 0x0C, dat_0809EB74
+    npc_call_ex 0x03, 0x10, 0x04, dat_0809EB84
+    npc_call_ex 0x01, 0x10, 0x04, dat_0809EB74
+    npc_call_ex 0x03, 0x10, 0x0C, dat_0809EB84
+    npc_call_ex 0x05, 0x10, 0x10, dat_0809EB7C
+    npc_jump dat_0809E4FA
+    .global dat_0809E52F
+dat_0809E52F:
+    npc_set_pos 0xFF44, 0xFF7C, 0x0000
+    npc_op 0x08
+    .global dat_0809E537
+dat_0809E537:
+    npc_call_ex 0x07, 0x10, 0x10, dat_0809EB8C
+    npc_call_ex 0x03, 0x10, 0x10, dat_0809EB84
+    npc_jump dat_0809E537
+    .global dat_0809E54C
+dat_0809E54C:
+    npc_set_pos 0xFF44, 0x003A, 0x0000
+    npc_op 0x08
+    .global dat_0809E554
+dat_0809E554:
+    npc_call_ex 0x01, 0x10, 0x0C, dat_0809EB74
+    npc_call_ex 0x03, 0x10, 0x04, dat_0809EB84
+    npc_call_ex 0x01, 0x10, 0x04, dat_0809EB74
+    npc_call_ex 0x03, 0x10, 0x0C, dat_0809EB84
+    npc_call_ex 0x01, 0x10, 0x18, dat_0809EB74
+    npc_call_ex 0x07, 0x10, 0x0C, dat_0809EB8C
+    npc_call_ex 0x05, 0x10, 0x18, dat_0809EB7C
+    npc_call_ex 0x03, 0x10, 0x0C, dat_0809EB84
+    npc_call_ex 0x05, 0x10, 0x10, dat_0809EB7C
+    npc_call_ex 0x07, 0x10, 0x10, dat_0809EB8C
+    npc_jump dat_0809E554
+    .global dat_0809E5A9
+dat_0809E5A9:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x032B, dat_0809E5A9
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809E5B7
+dat_0809E5B7:
+    npc_jump_if_flag_set 0x032C, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809E69C
+    npc_set_talk 0x08
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E5E0, dat_0809E5FD, dat_0809E62A, dat_0809E657
+    .global dat_0809E5E0
+dat_0809E5E0:
+    npc_set_pos 0x0084, 0x00BC, 0x0000
+    npc_op 0x08
+    .global dat_0809E5E8
+dat_0809E5E8:
+    npc_call_ex 0x05, 0x12, 0x28, dat_0809EB7C
+    npc_call_ex 0x01, 0x12, 0x28, dat_0809EB74
+    npc_jump dat_0809E5E8
+    .global dat_0809E5FD
+dat_0809E5FD:
+    npc_set_pos 0x0104, 0x003C, 0x0000
+    npc_op 0x08
+    .global dat_0809E605
+dat_0809E605:
+    npc_call_ex 0x03, 0x12, 0x10, dat_0809EB84
+    npc_call_ex 0x05, 0x12, 0x20, dat_0809EB7C
+    npc_call_ex 0x01, 0x12, 0x20, dat_0809EB74
+    npc_call_ex 0x07, 0x12, 0x10, dat_0809EB8C
+    npc_jump dat_0809E605
+    .global dat_0809E62A
+dat_0809E62A:
+    npc_set_pos 0xFFC6, 0xFF5C, 0x0000
+    npc_op 0x08
+    .global dat_0809E632
+dat_0809E632:
+    npc_call_ex 0x07, 0x12, 0x0C, dat_0809EB8C
+    npc_call_ex 0x01, 0x12, 0x18, dat_0809EB74
+    npc_call_ex 0x03, 0x12, 0x0C, dat_0809EB84
+    npc_call_ex 0x05, 0x12, 0x18, dat_0809EB7C
+    npc_jump dat_0809E632
+    .global dat_0809E657
+dat_0809E657:
+    npc_set_pos 0x0086, 0xFEFC, 0x0000
+    npc_op 0x08
+    .global dat_0809E65F
+dat_0809E65F:
+    npc_call_ex 0x01, 0x12, 0x10, dat_0809EB74
+    npc_call_ex 0x03, 0x12, 0x10, dat_0809EB84
+    npc_call_ex 0x05, 0x12, 0x0C, dat_0809EB7C
+    npc_call_ex 0x07, 0x12, 0x04, dat_0809EB8C
+    npc_call_ex 0x05, 0x12, 0x1C, dat_0809EB7C
+    npc_call_ex 0x07, 0x12, 0x0C, dat_0809EB8C
+    npc_call_ex 0x01, 0x12, 0x18, dat_0809EB74
+    npc_jump dat_0809E65F
+    .global dat_0809E69C
+dat_0809E69C:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x032C, dat_0809E69C
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809E6AA
+dat_0809E6AA:
+    npc_jump_if_flag_set 0x032D, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809E777
+    npc_set_talk 0x09
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E6D3, dat_0809E700, dat_0809E71D, dat_0809E73A
+    .global dat_0809E6D3
+dat_0809E6D3:
+    npc_set_pos 0xFFC4, 0xFEFC, 0x0000
+    npc_op 0x08
+    .global dat_0809E6DB
+dat_0809E6DB:
+    npc_call_ex 0x05, 0x14, 0x0F, dat_0809EB7C
+    npc_call_ex 0x03, 0x14, 0x10, dat_0809EB84
+    npc_call_ex 0x07, 0x14, 0x10, dat_0809EB8C
+    npc_call_ex 0x01, 0x14, 0x0F, dat_0809EB74
+    npc_jump dat_0809E6DB
+    .global dat_0809E700
+dat_0809E700:
+    npc_set_pos 0xFFC4, 0xFEFC, 0x0000
+    npc_op 0x08
+    .global dat_0809E708
+dat_0809E708:
+    npc_call_ex 0x01, 0x14, 0x28, dat_0809EB74
+    npc_call_ex 0x05, 0x14, 0x28, dat_0809EB7C
+    npc_jump dat_0809E708
+    .global dat_0809E71D
+dat_0809E71D:
+    npc_set_pos 0xFF44, 0x00BC, 0x0000
+    npc_op 0x08
+    .global dat_0809E725
+dat_0809E725:
+    npc_call_ex 0x01, 0x14, 0x38, dat_0809EB74
+    npc_call_ex 0x05, 0x14, 0x38, dat_0809EB7C
+    npc_jump dat_0809E725
+    .global dat_0809E73A
+dat_0809E73A:
+    npc_set_pos 0x0106, 0x003C, 0x0000
+    npc_op 0x08
+    .global dat_0809E742
+dat_0809E742:
+    npc_call_ex 0x05, 0x14, 0x0C, dat_0809EB7C
+    npc_call_ex 0x07, 0x14, 0x0A, dat_0809EB8C
+    npc_call_ex 0x03, 0x14, 0x0A, dat_0809EB84
+    npc_call_ex 0x01, 0x14, 0x0C, dat_0809EB74
+    npc_call_ex 0x03, 0x14, 0x10, dat_0809EB84
+    npc_call_ex 0x07, 0x14, 0x10, dat_0809EB8C
+    npc_jump dat_0809E742
+    .global dat_0809E777
+dat_0809E777:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x032D, dat_0809E777
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809E785
+dat_0809E785:
+    npc_jump_if_flag_set 0x032E, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809E862
+    npc_set_talk 0x0D
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E7AE, dat_0809E7DB, dat_0809E808, dat_0809E835
+    .global dat_0809E7AE
+dat_0809E7AE:
+    npc_set_pos 0x0046, 0xFF0C, 0x0000
+    npc_op 0x08
+    .global dat_0809E7B6
+dat_0809E7B6:
+    npc_call_ex 0x03, 0x14, 0x14, dat_0809EB84
+    npc_call_ex 0x05, 0x14, 0x10, dat_0809EB7C
+    npc_call_ex 0x07, 0x14, 0x14, dat_0809EB8C
+    npc_call_ex 0x01, 0x14, 0x10, dat_0809EB74
+    npc_jump dat_0809E7B6
+    .global dat_0809E7DB
+dat_0809E7DB:
+    npc_set_pos 0xFFC4, 0x010A, 0x0000
+    npc_op 0x08
+    .global dat_0809E7E3
+dat_0809E7E3:
+    npc_call_ex 0x05, 0x14, 0x10, dat_0809EB7C
+    npc_call_ex 0x07, 0x14, 0x11, dat_0809EB8C
+    npc_call_ex 0x03, 0x14, 0x11, dat_0809EB84
+    npc_call_ex 0x01, 0x14, 0x10, dat_0809EB74
+    npc_jump dat_0809E7E3
+    .global dat_0809E808
+dat_0809E808:
+    npc_set_pos 0x00C4, 0xFF8A, 0x0000
+    npc_op 0x08
+    .global dat_0809E810
+dat_0809E810:
+    npc_call_ex 0x05, 0x14, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x14, 0x10, dat_0809EB84
+    npc_call_ex 0x01, 0x14, 0x10, dat_0809EB74
+    npc_call_ex 0x07, 0x14, 0x10, dat_0809EB8C
+    npc_jump dat_0809E810
+    .global dat_0809E835
+dat_0809E835:
+    npc_set_pos 0xFF46, 0x008C, 0x0000
+    npc_op 0x08
+    .global dat_0809E83D
+dat_0809E83D:
+    npc_call_ex 0x05, 0x14, 0x10, dat_0809EB7C
+    npc_call_ex 0x07, 0x14, 0x10, dat_0809EB8C
+    npc_call_ex 0x01, 0x14, 0x10, dat_0809EB74
+    npc_call_ex 0x03, 0x14, 0x10, dat_0809EB84
+    npc_jump dat_0809E83D
+    .global dat_0809E862
+dat_0809E862:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x032E, dat_0809E862
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809E870
+dat_0809E870:
+    npc_jump_if_flag_set 0x032F, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809E96D
+    npc_set_talk 0x0E
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E899, dat_0809E8C6, dat_0809E8F3, dat_0809E910
+    .global dat_0809E899
+dat_0809E899:
+    npc_set_pos 0xFF46, 0x008A, 0x0000
+    npc_op 0x08
+    .global dat_0809E8A1
+dat_0809E8A1:
+    npc_call_ex 0x05, 0x16, 0x10, dat_0809EB7C
+    npc_call_ex 0x07, 0x16, 0x20, dat_0809EB8C
+    npc_call_ex 0x01, 0x16, 0x10, dat_0809EB74
+    npc_call_ex 0x03, 0x16, 0x20, dat_0809EB84
+    npc_jump dat_0809E8A1
+    .global dat_0809E8C6
+dat_0809E8C6:
+    npc_set_pos 0xFEC6, 0x000A, 0x0000
+    npc_op 0x08
+    .global dat_0809E8CE
+dat_0809E8CE:
+    npc_call_ex 0x07, 0x16, 0x10, dat_0809EB8C
+    npc_call_ex 0x03, 0x16, 0x10, dat_0809EB84
+    npc_call_ex 0x03, 0x16, 0x10, dat_0809EB84
+    npc_call_ex 0x07, 0x16, 0x10, dat_0809EB8C
+    npc_jump dat_0809E8CE
+    .global dat_0809E8F3
+dat_0809E8F3:
+    npc_set_pos 0x0044, 0xFF0C, 0x0000
+    npc_op 0x08
+    .global dat_0809E8FB
+dat_0809E8FB:
+    npc_call_ex 0x05, 0x16, 0x20, dat_0809EB7C
+    npc_call_ex 0x01, 0x16, 0x20, dat_0809EB74
+    npc_jump dat_0809E8FB
+    .global dat_0809E910
+dat_0809E910:
+    npc_set_pos 0x00C8, 0x008C, 0x0000
+    npc_op 0x08
+    .global dat_0809E918
+dat_0809E918:
+    npc_call_ex 0x07, 0x16, 0x10, dat_0809EB8C
+    npc_call_ex 0x05, 0x16, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x16, 0x0C, dat_0809EB84
+    npc_call_ex 0x05, 0x16, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x16, 0x14, dat_0809EB84
+    npc_call_ex 0x01, 0x16, 0x10, dat_0809EB74
+    npc_call_ex 0x07, 0x16, 0x08, dat_0809EB8C
+    npc_call_ex 0x01, 0x16, 0x08, dat_0809EB74
+    npc_call_ex 0x07, 0x16, 0x08, dat_0809EB8C
+    npc_call_ex 0x01, 0x16, 0x08, dat_0809EB74
+    npc_jump dat_0809E918
+    .global dat_0809E96D
+dat_0809E96D:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x032F, dat_0809E96D
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809E97B
+dat_0809E97B:
+    npc_jump_if_flag_set 0x0330, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809EA98
+    npc_set_talk 0x0F
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809E9A4, dat_0809EA01, dat_0809EA3E, dat_0809EA6B
+    .global dat_0809E9A4
+dat_0809E9A4:
+    npc_set_pos 0x0046, 0x010E, 0x0000
+    npc_op 0x08
+    .global dat_0809E9AC
+dat_0809E9AC:
+    npc_call_ex 0x07, 0x0C, 0x08, dat_0809EB8C
+    npc_call_ex 0x01, 0x0C, 0x08, dat_0809EB74
+    npc_call_ex 0x07, 0x0C, 0x08, dat_0809EB8C
+    npc_call_ex 0x01, 0x0C, 0x08, dat_0809EB74
+    npc_call_ex 0x07, 0x0C, 0x10, dat_0809EB8C
+    npc_call_ex 0x05, 0x0C, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x0C, 0x0C, dat_0809EB84
+    npc_call_ex 0x05, 0x0C, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x0C, 0x14, dat_0809EB84
+    npc_call_ex 0x01, 0x0C, 0x10, dat_0809EB74
+    npc_jump dat_0809E9AC
+    .global dat_0809EA01
+dat_0809EA01:
+    npc_set_pos 0x00C4, 0x000C, 0x0000
+    npc_op 0x08
+    .global dat_0809EA09
+dat_0809EA09:
+    npc_call_ex 0x05, 0x0C, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x0C, 0x18, dat_0809EB84
+    npc_call_ex 0x01, 0x0C, 0x08, dat_0809EB74
+    npc_call_ex 0x07, 0x0C, 0x08, dat_0809EB8C
+    npc_call_ex 0x01, 0x0C, 0x08, dat_0809EB74
+    npc_call_ex 0x07, 0x0C, 0x10, dat_0809EB8C
+    npc_jump dat_0809EA09
+    .global dat_0809EA3E
+dat_0809EA3E:
+    npc_set_pos 0xFEC6, 0x0088, 0x0000
+    npc_op 0x08
+    .global dat_0809EA46
+dat_0809EA46:
+    npc_call_ex 0x01, 0x0C, 0x10, dat_0809EB74
+    npc_call_ex 0x07, 0x0C, 0x10, dat_0809EB8C
+    npc_call_ex 0x05, 0x0C, 0x10, dat_0809EB7C
+    npc_call_ex 0x03, 0x0C, 0x10, dat_0809EB84
+    npc_jump dat_0809EA46
+    .global dat_0809EA6B
+dat_0809EA6B:
+    npc_set_pos 0x00A6, 0xFF0C, 0x0000
+    npc_op 0x08
+    .global dat_0809EA73
+dat_0809EA73:
+    npc_call_ex 0x01, 0x0C, 0x04, dat_0809EB74
+    npc_call_ex 0x03, 0x0C, 0x14, dat_0809EB84
+    npc_call_ex 0x07, 0x0C, 0x14, dat_0809EB8C
+    npc_call_ex 0x05, 0x0C, 0x04, dat_0809EB7C
+    npc_jump dat_0809EA73
+    .global dat_0809EA98
+dat_0809EA98:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x0330, dat_0809EA98
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .global dat_0809EAA6
+dat_0809EAA6:
+    npc_jump_if_flag_set 0x0331, dat_0809EB63
+    npc_jump_if_flag_clear 0x0149, dat_0809EB63
+    npc_ptr 0x32, dat_0809EB64
+    npc_set_talk 0x10
+    npc_b2 0x25, 0x04, 0x1C
+    npc_switch4 dat_0809EACF, dat_0809EAEC, dat_0809EB19, dat_0809EB36
+    .global dat_0809EACF
+dat_0809EACF:
+    npc_set_pos 0x00C4, 0xFF0E, 0x0000
+    npc_op 0x08
+    .global dat_0809EAD7
+dat_0809EAD7:
+    npc_call_ex 0x03, 0x20, 0x1A, dat_0809EB84
+    npc_call_ex 0x07, 0x20, 0x1A, dat_0809EB8C
+    npc_jump dat_0809EAD7
+    .global dat_0809EAEC
+dat_0809EAEC:
+    npc_set_pos 0x0046, 0xFF0E, 0x0000
+    npc_op 0x08
+    .global dat_0809EAF4
+dat_0809EAF4:
+    npc_call_ex 0x03, 0x20, 0x10, dat_0809EB84
+    npc_call_ex 0x01, 0x20, 0x10, dat_0809EB74
+    npc_call_ex 0x07, 0x20, 0x10, dat_0809EB8C
+    npc_call_ex 0x05, 0x20, 0x10, dat_0809EB7C
+    npc_jump dat_0809EAF4
+    .global dat_0809EB19
+dat_0809EB19:
+    npc_set_pos 0x0044, 0x006C, 0x0000
+    npc_op 0x08
+    .global dat_0809EB21
+dat_0809EB21:
+    npc_call_ex 0x05, 0x20, 0x1C, dat_0809EB7C
+    npc_call_ex 0x01, 0x20, 0x1C, dat_0809EB74
+    npc_jump dat_0809EB21
+    .global dat_0809EB36
+dat_0809EB36:
+    npc_set_pos 0x0044, 0xFF0C, 0x0000
+    npc_op 0x08
+    .global dat_0809EB3E
+dat_0809EB3E:
+    npc_call_ex 0x05, 0x20, 0x20, dat_0809EB7C
+    npc_call_ex 0x03, 0x20, 0x14, dat_0809EB84
+    npc_call_ex 0x01, 0x20, 0x20, dat_0809EB74
+    npc_call_ex 0x07, 0x20, 0x14, dat_0809EB8C
+    npc_jump dat_0809EB3E
+    .global dat_0809EB63
+dat_0809EB63:
     npc_hide
-    incrom 0x9EB64, 0x30
+    .global dat_0809EB64
+dat_0809EB64:
+    npc_b1 0x33, 0x01
+    npc_jump_if_flag_clear 0x0331, dat_0809EB64
+    npc_op 0x0E
+    npc_op 0x1F
+    npc_op 0x27
+    npc_op 0x09
+    npc_stop
+    .fill 2, 1, 0
+    .global dat_0809EB74
+dat_0809EB74:
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x01
+    npc_ret
+    .fill 1, 1, 0
+    .global dat_0809EB7C
+dat_0809EB7C:
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x05
+    npc_ret
+    .fill 1, 1, 0
+    .global dat_0809EB84
+dat_0809EB84:
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x03
+    npc_ret
+    .fill 1, 1, 0
+    .global dat_0809EB8C
+dat_0809EB8C:
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x07
+    npc_ret
+    .fill 1, 1, 0
     .global dat_0809EB94
 dat_0809EB94:
     @ cutscene script 0x0809EB94..0x0809EB97
@@ -12569,10 +12994,73 @@ sub_0809EEA4:
 _0809EEB2:
     str r0, [r1, #0x4c]
     pop {pc}
-    incrom 0x9EEB6, 0xFA
+    .hword 0
+    .global dat_0809EEB8
+dat_0809EEB8:
+    pos_dir -396, 96, 0x0, 7
+    pos_dir -308, -102, 0x40, 1
+    pos_dir -86, -102, 0x40, 1
+    pos_dir 76, -102, 0x40, 1
+    pos_dir 218, 216, 0x0, 3
+    pos_dir -114, 392, 0x0, 7
+    pos_dir -122, 230, 0x0, 7
+    pos_dir 310, -26, 0x40, 7
+    pos_dir 292, -188, 0x40, 7
+    pos_dir 44, -296, 0x40, 5
+    pos_dir 36, 38, 0x0, 5
+    pos_dir -100, -142, 0x0, 7
+    pos_dir -98, 42, 0x0, 7
+    pos_dir -266, 86, 0x0, 7
+    pos_dir -4, -6, 0x40, 5
+    pos_dir 92, -106, 0x40, 5
+    pos_dir 186, -242, 0x40, 7
+    pos_dir 286, 80, 0x0, 3
+    pos_dir -122, 424, 0x0, 7
+    pos_dir -12, 156, 0x40, 7
+    pos_dir 60, 60, 0x40, 7
+    pos_dir 60, -100, 0x40, 7
+    pos_dir 60, -164, 0x40, 7
+    pos_dir -124, -173, 0x40, 7
+    pos_dir -186, 30, 0x40, 7
+    pos_dir -180, 94, 0x40, 7
+    pos_dir -248, 94, 0x40, 7
+    pos_dir -248, 94, 0x40, 7
+    pos_dir -264, 28, 0x40, 5
+    pos_dir -444, 172, 0x0, 5
+    pos_dir -300, 214, 0x0, 7
     .global dat_0809EFB0
 dat_0809EFB0:
-    incrom 0x9EFB0, 0xF8
+    pos_dir -396, 96, 0x0, 7
+    pos_dir -308, -102, 0x40, 3
+    pos_dir -86, -102, 0x40, 3
+    pos_dir 76, -102, 0x40, 3
+    pos_dir 218, 216, 0x0, 1
+    pos_dir -114, 392, 0x0, 7
+    pos_dir -122, 230, 0x0, 5
+    pos_dir 310, -26, 0x40, 1
+    pos_dir 292, -188, 0x40, 5
+    pos_dir 44, -296, 0x40, 5
+    pos_dir 36, 38, 0x0, 5
+    pos_dir -100, -142, 0x0, 7
+    pos_dir -98, 42, 0x0, 7
+    pos_dir -266, 86, 0x0, 5
+    pos_dir -4, -6, 0x40, 3
+    pos_dir 92, -106, 0x40, 5
+    pos_dir 186, -242, 0x40, 7
+    pos_dir 286, 80, 0x0, 1
+    pos_dir -122, 424, 0x0, 7
+    pos_dir -12, 156, 0x40, 7
+    pos_dir 60, 60, 0x40, 5
+    pos_dir 60, -100, 0x40, 5
+    pos_dir 60, -164, 0x40, 5
+    pos_dir -124, -173, 0x40, 7
+    pos_dir -186, 30, 0x40, 7
+    pos_dir -180, 94, 0x40, 7
+    pos_dir -248, 94, 0x40, 7
+    pos_dir -248, 94, 0x40, 5
+    pos_dir -264, 28, 0x40, 5
+    pos_dir -444, 172, 0x0, 5
+    pos_dir -300, 214, 0x0, 7
     .global dat_0809F0A8
 dat_0809F0A8:
     incrom 0x9F0A8, 0xC

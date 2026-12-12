@@ -1602,3 +1602,7 @@
 0809105C 08091068 data   CLAUDE       BN4_CS_TRIGGER_ZONES             4 trigger zones, 32 B: 2 corners, 2 u16, script ptr
 0808D268 0808D274 data   CLAUDE       BN4_CAM_SET_SCRIPTS              20 one-shot camera scripts (cam_set; cam_end), 8 B each
 0808C21C 0808C228 data   CLAUDE       PalAnim_ColorRamp                first of the palette animation descriptors (type 0x0C, slot 14)
+0809D6DC 0809D6E8 data   CLAUDE       BN4_ACTOR_PLACEMENTS             23 x 32 B actor placement records (read by sub_0809D9FC)
+0809E48C 0809E498 data   CLAUDE       NpcScript_E48C                   NPC script (op 0x3F switch on player facing)
+0809EEB8 0809EEC4 data   CLAUDE       BN4_POS_DIR_TABLE_A              31 x 8 B pos_dir records (alternate set)
+0809EFB0 0809EFBC data   CLAUDE       BN4_POS_DIR_TABLE_B              31 x 8 B pos_dir records (read by sub_0809F4A8)
