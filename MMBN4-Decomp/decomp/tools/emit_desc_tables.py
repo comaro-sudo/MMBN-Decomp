@@ -240,7 +240,66 @@ def main() -> None:
                     if l.strip() == ".thumb":
                         out_lines.insert(i + 1, '    .include "desc_macros.inc"')
                         break
-            path.write_text("\n".join(out_lines) + "\n", encoding="utf-8", newline="\n")
+                has_inc = True
+
+        # Second pass: decode TileAnim 8B terminators (anim_end) & 8B headers (anim_hdr)
+        # immediately adjacent to anim_frame runs.
+        out2: list[str] = []
+        in_vb = 0
+        edge_tables = 0
+        edge_bytes = 0
+        for idx, line in enumerate(out_lines):
+            st = line.strip()
+            if st.startswith(".if "):
+                in_vb += 1
+            elif st.startswith(".endif"):
+                in_vb = max(0, in_vb - 1)
+            m = inc_re.match(line)
+            if m and in_vb == 0:
+                indent, off_s, sz_s, _ = m.groups()
+                off = int(off_s, 16)
+                sz = int(sz_s, 16)
+                if not (seg == "code_10" and off >= AUDIO_TAIL_OFF):
+                    prev_s = out_lines[idx - 1].strip() if idx > 0 else ""
+                    next_s = out_lines[idx + 1].strip() if idx + 1 < len(out_lines) else ""
+                    cur_off, cur_end = off, off + sz
+                    lead_lines: list[str] = []
+                    trail_lines: list[str] = []
+                    if "anim_frame" in prev_s and (cur_end - cur_off) >= 8 and cur_off % 4 == 0:
+                        if rs[cur_off:cur_off + 8] == bm[cur_off + delta:cur_off + delta + 8]:
+                            w0, w1 = struct.unpack_from("<2I", rs, cur_off)
+                            if w0 < 0x10000 and w1 in (0, 1):
+                                lead_lines.append(f"{indent}anim_end 0x{w0:X}, {w1}")
+                                cur_off += 8
+                                edge_tables += 1
+                                edge_bytes += 8
+                    if "anim_frame" in next_s and (cur_end - cur_off) >= 8 and cur_end % 4 == 0:
+                        h_off = cur_end - 8
+                        if rs[h_off:cur_end] == bm[h_off + delta:cur_end + delta]:
+                            w0, w1 = struct.unpack_from("<2I", rs, h_off)
+                            if is_ram(w0) and 0 < w1 <= 0x4000:
+                                trail_lines.append(f"{indent}anim_hdr 0x{w0:08X}, 0x{w1:X}")
+                                cur_end -= 8
+                                edge_tables += 1
+                                edge_bytes += 8
+                    if lead_lines or trail_lines:
+                        out2.extend(lead_lines)
+                        if cur_end > cur_off:
+                            out2.append(f"{indent}incrom 0x{cur_off:X}, 0x{cur_end - cur_off:X}")
+                        out2.extend(trail_lines)
+                        need_inc = True
+                        continue
+            out2.append(line)
+
+        if seg_tables or edge_tables:
+            if need_inc and not has_inc:
+                for i, l in enumerate(out2[:25]):
+                    if l.strip() == ".thumb":
+                        out2.insert(i + 1, '    .include "desc_macros.inc"')
+                        break
+            path.write_text("\n".join(out2) + "\n", encoding="utf-8", newline="\n")
+        seg_tables += edge_tables
+        seg_bytes += edge_bytes
         print(f"{seg:8s}: emitted {seg_tables:4d} desc tables ({seg_bytes:5d} bytes)")
         tot_tables += seg_tables
         tot_bytes += seg_bytes

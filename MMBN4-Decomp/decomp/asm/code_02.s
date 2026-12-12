@@ -9015,14 +9015,14 @@ dat_080252BC:
     incrom 0x252BC, 0x1C
     .global dat_080252D8
 dat_080252D8:
-    incrom 0x252D8, 0x8
+    anim_hdr 0x03002BF0, 0x20
     anim_frame 0xFFFF0000, dat_087F0C88
     anim_frame 0x0000000C, dat_087F0CAC
     anim_frame 0x0000000C, dat_087F0CCC
     anim_frame 0x0000000C, dat_087F0CEC
     anim_frame 0x0000000E, dat_087F0CCC
     anim_frame 0x0000000C, dat_087F0CAC
-    incrom 0x25310, 0x8
+    anim_end 0xC, 1
 
     .global sub_08025318
     .thumb_func

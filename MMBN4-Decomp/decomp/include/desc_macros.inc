@@ -51,4 +51,12 @@
     .4byte \dur
 .endm
 
+.macro anim_hdr dst, size
+    .4byte \dst, \size
+.endm
+
+.macro anim_end last_dur, cmd
+    .4byte \last_dur, \cmd
+.endm
+
 .endif

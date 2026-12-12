@@ -1612,7 +1612,7 @@ dat_080624BC:
     anim_frame 0x00000007, dat_08607A1C
     anim_frame 0x00000007, dat_08607E1C
     anim_frame 0x00000007, dat_0860821C
-    incrom 0x6250C, 0x8
+    anim_end 0x7, 1
     @ map script 0x08062514..0x08062515
     ms_end
     incrom 0x62515, 0x7
@@ -1620,7 +1620,7 @@ dat_080624BC:
     anim_frame 0x00000007, dat_0860871C
     anim_frame 0x00000007, dat_0860881C
     anim_frame 0x00000007, dat_0860891C
-    incrom 0x6253C, 0x8
+    anim_end 0x7, 1
     @ map script 0x08062544..0x08062545
     ms_end
     incrom 0x62545, 0x7
@@ -1628,7 +1628,9 @@ dat_080624BC:
     anim_frame 0x00000007, dat_08608B1C
     anim_frame 0x00000007, dat_08608C1C
     anim_frame 0x00000007, dat_08608D1C
-    incrom 0x6256C, 0x60
+    anim_end 0x7, 1
+    incrom 0x62574, 0x50
+    anim_hdr 0x03002B50, 0x20
     anim_frame 0xFFFF0000, dat_08571F94
     anim_frame 0x00000008, dat_086090C4
     anim_frame 0x00000008, dat_086090E4
@@ -1636,12 +1638,14 @@ dat_080624BC:
     anim_frame 0x00000008, dat_08609124
     anim_frame 0x00000008, dat_08609144
     anim_frame 0x00000008, dat_08609164
-    incrom 0x62604, 0x10
+    anim_end 0x8, 1
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0100, dat_08571FB4
     anim_frame 0x0000000A, dat_086091A8
     anim_frame 0x0000000A, dat_086091C8
     anim_frame 0x0000000A, dat_086091E8
-    incrom 0x62634, 0x10
+    anim_end 0xA, 1
+    anim_hdr 0x03002B90, 0x20
     anim_frame 0xFFFF0200, dat_08571FD4
     anim_frame 0x0000000E, dat_0860920C
     anim_frame 0x0000000E, dat_0860922C
@@ -1649,12 +1653,14 @@ dat_080624BC:
     anim_frame 0x0000000E, dat_0860926C
     anim_frame 0x0000000E, dat_0860928C
     anim_frame 0x0000000E, dat_086092AC
-    incrom 0x6267C, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0300, dat_08571FF4
     anim_frame 0x0000000E, dat_086092D0
     anim_frame 0x0000000E, dat_086092F0
     anim_frame 0x0000000E, dat_08609310
-    incrom 0x626AC, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0400, dat_08572014
     anim_frame 0x0000000A, dat_08609334
     anim_frame 0x0000000A, dat_08609354
@@ -1667,7 +1673,7 @@ dat_080624BC:
     anim_frame 0x0000000A, dat_08609434
     anim_frame 0x0000000A, dat_08609454
     anim_frame 0x0000000A, dat_08609474
-    incrom 0x6271C, 0x8
+    anim_end 0xA, 1
 
     .global sub_08062724
     .thumb_func

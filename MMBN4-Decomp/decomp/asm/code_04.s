@@ -13776,14 +13776,15 @@ dat_08059194:
     .global dat_080591B4
 dat_080591B4:
     warp 0x02, 0x02, 0x00, 3, (-58 << 16), (-64 << 16), (0 << 16)
-    incrom 0x591C4, 0x8
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0000, dat_0851DB24
     anim_frame 0x00000008, dat_08606D54
     anim_frame 0x00000008, dat_08606D74
     anim_frame 0x00000008, dat_08606D94
     anim_frame 0x0000000C, dat_08606D74
     anim_frame 0x00000008, dat_08606D54
-    incrom 0x591FC, 0x38
+    anim_end 0x8, 1
+    incrom 0x59204, 0x30
 
     .global sub_08059234
     .thumb_func

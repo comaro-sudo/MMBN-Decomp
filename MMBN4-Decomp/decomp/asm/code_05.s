@@ -6942,7 +6942,7 @@ dat_08076F1C:
     warp 0x88, 0x03, 0x08, 3, (268 << 16), (-60 << 16), (0 << 16)
     warp 0x90, 0x02, 0x0C, 5, (148 << 16), (-52 << 16), (0 << 16)
     warp 0x90, 0x02, 0x0C, 5, (-44 << 16), (-276 << 16), (0 << 16)
-    incrom 0x76F6C, 0x8
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085BE4A8
     anim_frame 0x0000000C, dat_0860CA24
     anim_frame 0x0000000C, dat_0860CA44
@@ -6953,7 +6953,8 @@ dat_08076F1C:
     anim_frame 0x0000000C, dat_0860CA64
     anim_frame 0x0000000C, dat_0860CA44
     anim_frame 0x0000000C, dat_0860CA24
-    incrom 0x76FC4, 0x10
+    anim_end 0xC, 1
+    incrom 0x76FCC, 0x8
     anim_frame 0x041B0104, dat_0807705C
     anim_frame 0x00000050, dat_08077092
     anim_frame 0x00000010, dat_080770C8
@@ -6970,7 +6971,7 @@ dat_08076F1C:
     anim_frame 0x00000006, dat_0807716A
     anim_frame 0x00000004, dat_080771A0
     anim_frame 0x00000004, dat_080771D6
-    incrom 0x77054, 0x8
+    anim_end 0x4, 1
     @ cutscene script 0x0807705C..0x08077064
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
@@ -9832,7 +9833,7 @@ dat_08079544:
     warp 0x91, 0x01, 0x00, 3, (-60 << 16), (-328 << 16), (0 << 16)
     warp 0x91, 0x01, 0x00, 3, (260 << 16), (-328 << 16), (0 << 16)
     warp 0x94, 0x00, 0x00, 7, (-312 << 16), (280 << 16), (64 << 16)
-    incrom 0x79574, 0x8
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085C7774
     anim_frame 0x0000000C, dat_0860CC28
     anim_frame 0x0000000C, dat_0860CC48
@@ -9843,7 +9844,8 @@ dat_08079544:
     anim_frame 0x0000000C, dat_0860CC68
     anim_frame 0x0000000C, dat_0860CC48
     anim_frame 0x0000000C, dat_0860CC28
-    incrom 0x795CC, 0x10
+    anim_end 0xC, 1
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0100, dat_085C7754
     anim_frame 0x0000000E, dat_0860CCC8
     anim_frame 0x0000000E, dat_0860CCE8
@@ -9854,7 +9856,8 @@ dat_08079544:
     anim_frame 0x0000000E, dat_0860CD08
     anim_frame 0x0000000E, dat_0860CCE8
     anim_frame 0x0000000E, dat_0860CCC8
-    incrom 0x7962C, 0x10
+    anim_end 0xE, 1
+    incrom 0x79634, 0x8
     anim_frame 0x061B0204, dat_0807705C
     anim_frame 0x00000008, dat_08077092
     anim_frame 0x00000008, dat_080770C8
@@ -9871,7 +9874,8 @@ dat_08079544:
     anim_frame 0x0000000A, dat_0807716A
     anim_frame 0x00000008, dat_080771A0
     anim_frame 0x00000006, dat_080771D6
-    incrom 0x796BC, 0x10
+    anim_end 0x4, 1
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0300, dat_085CDDE4
     anim_frame 0x00000002, dat_0860CE2C
     anim_frame 0x00000002, dat_0860CE4C
@@ -9880,7 +9884,7 @@ dat_08079544:
     anim_frame 0x00000002, dat_0860CEAC
     anim_frame 0x00000002, dat_0860CECC
     anim_frame 0x00000002, dat_0860CEEC
-    incrom 0x7970C, 0x8
+    anim_end 0x2, 1
 
     .global sub_08079714
     .thumb_func
@@ -13839,7 +13843,8 @@ dat_0807C8DC:
     anim_frame 0x0000000C, dat_0807716A
     anim_frame 0x0000000C, dat_080771A0
     anim_frame 0x0000000A, dat_080771D6
-    incrom 0x7C974, 0x10
+    anim_end 0x8, 1
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0100, dat_085D4B58
     anim_frame 0x0000000C, dat_0860D030
     anim_frame 0x0000000C, dat_0860D050
@@ -13850,7 +13855,8 @@ dat_0807C8DC:
     anim_frame 0x0000000C, dat_0860D070
     anim_frame 0x0000000C, dat_0860D050
     anim_frame 0x0000000C, dat_0860D030
-    incrom 0x7C9D4, 0x10
+    anim_end 0xC, 1
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0200, dat_085D4B38
     anim_frame 0x0000000E, dat_0860D0D0
     anim_frame 0x0000000E, dat_0860D0F0
@@ -13863,11 +13869,13 @@ dat_0807C8DC:
     anim_frame 0x0000000E, dat_0860D110
     anim_frame 0x0000000E, dat_0860D0F0
     anim_frame 0x0000000E, dat_0860D0D0
-    incrom 0x7CA44, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002B90, 0x20
     anim_frame 0xFFFF0300, dat_0860D190
     anim_frame 0x0000000A, dat_0860D1B0
     anim_frame 0x0000000A, dat_0860D1D0
-    incrom 0x7CA6C, 0x10
+    anim_end 0xA, 1
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0400, dat_085D4AF8
     anim_frame 0x00000002, dat_0860D234
     anim_frame 0x00000002, dat_0860D254
@@ -13876,7 +13884,7 @@ dat_0807C8DC:
     anim_frame 0x00000002, dat_0860D2B4
     anim_frame 0x00000002, dat_0860D2D4
     anim_frame 0x00000002, dat_0860D2F4
-    incrom 0x7CABC, 0x8
+    anim_end 0x2, 1
 
     .global sub_0807CAC4
     .thumb_func
@@ -17079,7 +17087,7 @@ dat_0807F43C:
     warp 0x93, 0x02, 0x00, 3, (188 << 16), (-408 << 16), (0 << 16)
     warp 0x94, 0x00, 0x00, 7, (8 << 16), (472 << 16), (0 << 16)
     warp 0x8C, 0x09, 0x08, 5, (340 << 16), (-20 << 16), (0 << 16)
-    incrom 0x7F47C, 0x8
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0000, dat_085E0718
     anim_frame 0x0000000E, dat_0860D438
     anim_frame 0x0000000E, dat_0860D458
@@ -17090,7 +17098,8 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860D478
     anim_frame 0x0000000E, dat_0860D458
     anim_frame 0x0000000E, dat_0860D438
-    incrom 0x7F4D4, 0x10
+    anim_end 0xE, 1
+    incrom 0x7F4DC, 0x8
     anim_frame 0x0A1B0104, dat_0807705C
     anim_frame 0x00000050, dat_08077092
     anim_frame 0x00000010, dat_0807F56C
@@ -17107,7 +17116,8 @@ dat_0807F43C:
     anim_frame 0x00000006, dat_0807716A
     anim_frame 0x00000004, dat_0807F5D8
     anim_frame 0x00000004, dat_080771D6
-    incrom 0x7F564, 0x3E
+    anim_end 0x4, 1
+    incrom 0x7F56C, 0x36
     @ cutscene script 0x0807F5A2..0x0807F5AA
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
@@ -17119,7 +17129,8 @@ dat_0807F43C:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x7F5E0, 0x38
+    incrom 0x7F5E0, 0x30
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085E35E0
     anim_frame 0x0000000C, dat_0860D63C
     anim_frame 0x0000000C, dat_0860D65C
@@ -17130,7 +17141,8 @@ dat_0807F43C:
     anim_frame 0x0000000C, dat_0860D67C
     anim_frame 0x0000000C, dat_0860D65C
     anim_frame 0x0000000C, dat_0860D63C
-    incrom 0x7F668, 0x10
+    anim_end 0xC, 1
+    incrom 0x7F670, 0x8
     anim_frame 0x171B0104, dat_0807705C
     anim_frame 0x00000008, dat_08077092
     anim_frame 0x00000008, dat_0807F56C
@@ -17147,7 +17159,8 @@ dat_0807F43C:
     anim_frame 0x0000000A, dat_0807716A
     anim_frame 0x00000008, dat_0807F5D8
     anim_frame 0x00000006, dat_080771D6
-    incrom 0x7F6F8, 0x10
+    anim_end 0x4, 1
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085E624C
     anim_frame 0x0000000C, dat_0860D840
     anim_frame 0x0000000C, dat_0860D860
@@ -17158,7 +17171,8 @@ dat_0807F43C:
     anim_frame 0x0000000C, dat_0860D880
     anim_frame 0x0000000C, dat_0860D860
     anim_frame 0x0000000C, dat_0860D840
-    incrom 0x7F758, 0x10
+    anim_end 0xC, 1
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0100, dat_085E622C
     anim_frame 0x0000000E, dat_0860D8E0
     anim_frame 0x0000000E, dat_0860D900
@@ -17169,7 +17183,8 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860D920
     anim_frame 0x0000000E, dat_0860D900
     anim_frame 0x0000000E, dat_0860D8E0
-    incrom 0x7F7B8, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0200, dat_085E61EC
     anim_frame 0x0000000E, dat_0860DA44
     anim_frame 0x0000000E, dat_0860DA64
@@ -17178,7 +17193,8 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860DAC4
     anim_frame 0x0000000E, dat_0860DAE4
     anim_frame 0x0000000E, dat_0860DB04
-    incrom 0x7F808, 0x10
+    anim_end 0xE, 1
+    incrom 0x7F810, 0x8
     anim_frame 0x181B0304, dat_0807705C
     anim_frame 0x00000006, dat_08077092
     anim_frame 0x00000004, dat_0807F56C
@@ -17195,7 +17211,8 @@ dat_0807F43C:
     anim_frame 0x0000000C, dat_0807716A
     anim_frame 0x0000000C, dat_0807F5D8
     anim_frame 0x0000000A, dat_080771D6
-    incrom 0x7F898, 0x10
+    anim_end 0x8, 1
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085E8F24
     anim_frame 0x0000000C, dat_0860DC48
     anim_frame 0x0000000C, dat_0860DC68
@@ -17206,7 +17223,8 @@ dat_0807F43C:
     anim_frame 0x0000000C, dat_0860DC88
     anim_frame 0x0000000C, dat_0860DC68
     anim_frame 0x0000000C, dat_0860DC48
-    incrom 0x7F8F8, 0x10
+    anim_end 0xC, 1
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0100, dat_085E8F04
     anim_frame 0x0000000E, dat_0860DCE8
     anim_frame 0x0000000E, dat_0860DD08
@@ -17217,7 +17235,8 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860DD28
     anim_frame 0x0000000E, dat_0860DD08
     anim_frame 0x0000000E, dat_0860DCE8
-    incrom 0x7F958, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0200, dat_085E8EC4
     anim_frame 0x0000000E, dat_0860DE4C
     anim_frame 0x0000000E, dat_0860DE6C
@@ -17226,7 +17245,7 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860DECC
     anim_frame 0x0000000E, dat_0860DEEC
     anim_frame 0x0000000E, dat_0860DF0C
-    incrom 0x7F9A8, 0x8
+    anim_end 0xE, 1
     @ cutscene script 0x0807F9B0..0x0807F9B8
     csc_b2 0x30, 0x2B, 0x00
     csc_b3 0x03, 0x20, 0x00, 0x00
@@ -17239,7 +17258,8 @@ dat_0807F43C:
     anim_frame 0x0000000E, dat_0860DFAC
     anim_frame 0x0000000E, dat_0860DFCC
     anim_frame 0x0000000E, dat_0860DFEC
-    incrom 0x7F9F8, 0x10
+    anim_end 0xE, 1
+    incrom 0x7FA00, 0x8
     anim_frame 0x191B0404, dat_0807705C
     anim_frame 0x0000000A, dat_08077092
     anim_frame 0x00000008, dat_0807F56C
@@ -17256,7 +17276,7 @@ dat_0807F43C:
     anim_frame 0x00000010, dat_0807716A
     anim_frame 0x00000010, dat_0807F5D8
     anim_frame 0x0000000C, dat_080771D6
-    incrom 0x7FA88, 0x8
+    anim_end 0xC, 1
 
     .global sub_0807FA90
     .thumb_func
@@ -20324,7 +20344,7 @@ dat_08082300:
     warp 0x94, 0x06, 0x00, 7, (-202 << 16), (360 << 16), (0 << 16)
     warp 0x94, 0x07, 0x0C, 7, (356 << 16), (76 << 16), (0 << 16)
     warp 0x94, 0x07, 0x0C, 7, (-28 << 16), (76 << 16), (0 << 16)
-    incrom 0x82330, 0x8
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0000, dat_085F126C
     anim_frame 0x0000000E, dat_0860E050
     anim_frame 0x0000000E, dat_0860E070
@@ -20333,12 +20353,14 @@ dat_08082300:
     anim_frame 0x0000000E, dat_0860E090
     anim_frame 0x0000000E, dat_0860E070
     anim_frame 0x0000000E, dat_0860E050
-    incrom 0x82378, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0100, dat_085F128C
     anim_frame 0x0000000C, dat_0860E0D0
     anim_frame 0x0000000C, dat_0860E0F0
     anim_frame 0x0000000C, dat_0860E110
-    incrom 0x823A8, 0x30
+    anim_end 0xC, 1
+    incrom 0x823B0, 0x28
     @ cutscene script 0x080823D8..0x080823DC
     csc_b1 0x05, 0x00
     csc_op 0x06
@@ -20350,7 +20372,8 @@ dat_08082300:
     anim_frame 0x00000010, dat_08082444
     anim_frame 0x00000010, dat_08082438
     anim_frame 0x00000010, dat_0808242C
-    incrom 0x82418, 0x14
+    anim_end 0x10, 1
+    incrom 0x82420, 0xC
     @ cutscene script 0x0808242C..0x0808242E
     csc_op 0x07
     csc_end

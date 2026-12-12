@@ -39,15 +39,16 @@ dat_0805D034:
     warp 0x03, 0x04, 0x00, 5, (126 << 16), (130 << 16), (0 << 16)
     .global dat_0805D054
 dat_0805D054:
-    incrom 0x5D054, 0x8
+    anim_hdr 0x03002BF0, 0x20
     anim_frame 0xFFFF0000, dat_0868862C
     anim_frame 0x0000000A, dat_0868864C
     anim_frame 0x0000000A, dat_0868866C
     anim_frame 0x0000000A, dat_0868868C
-    incrom 0x5D07C, 0x68
+    anim_end 0xA, 1
+    incrom 0x5D084, 0x60
     .global dat_0805D0E4
 dat_0805D0E4:
-    incrom 0x5D0E4, 0x8
+    anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0100, dat_0853DD00
     anim_frame 0x00000008, dat_08606E20
     anim_frame 0x00000008, dat_08606E40
@@ -55,7 +56,7 @@ dat_0805D0E4:
     anim_frame 0x00000010, dat_08606E80
     anim_frame 0x00000008, dat_08606EA0
     anim_frame 0x00000008, dat_08606EC0
-    incrom 0x5D124, 0x8
+    anim_end 0x8, 0
     .global dat_0805D12C
 dat_0805D12C:
     incrom 0x5D12C, 0x18
@@ -64,7 +65,7 @@ dat_0805D144:
     incrom 0x5D144, 0x18
     .global dat_0805D15C
 dat_0805D15C:
-    incrom 0x5D15C, 0x8
+    anim_hdr 0x03002B90, 0x20
     anim_frame 0xFFFF0200, dat_0853DD20
     anim_frame 0x00000008, dat_08606EE4
     anim_frame 0x00000008, dat_08606F04
@@ -97,7 +98,7 @@ dat_0805D240:
     incrom 0x5D240, 0x1C
     .global dat_0805D25C
 dat_0805D25C:
-    incrom 0x5D25C, 0x8
+    anim_hdr 0x03002BB0, 0x20
     anim_frame 0xFFFF0300, dat_0853DD40
     anim_frame 0x0000000C, dat_08606FA8
     anim_frame 0x0000000C, dat_08606FC8
@@ -110,7 +111,8 @@ dat_0805D25C:
     anim_frame 0x00000010, dat_08606FE8
     anim_frame 0x0000000C, dat_08606FC8
     anim_frame 0x0000000C, dat_0853DD40
-    incrom 0x5D2C4, 0x10
+    anim_end 0xC, 0
+    anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0400, dat_0853DD60
     anim_frame 0x0000000E, dat_0860706C
     anim_frame 0x0000000E, dat_0860708C
@@ -127,7 +129,8 @@ dat_0805D25C:
     anim_frame 0x0000000E, dat_086071EC
     anim_frame 0x0000000E, dat_0860720C
     anim_frame 0x0000000E, dat_0860722C
-    incrom 0x5D354, 0x10
+    anim_end 0xE, 1
+    anim_hdr 0x03002B50, 0x20
     anim_frame 0xFFFF0500, dat_0853DCE0
     anim_frame 0x0000000C, dat_086073F4
     anim_frame 0x0000000C, dat_08607414
@@ -135,10 +138,10 @@ dat_0805D25C:
     anim_frame 0x0000000C, dat_08607454
     anim_frame 0x0000000C, dat_08607474
     anim_frame 0x0000000C, dat_08607494
-    incrom 0x5D39C, 0x8
+    anim_end 0xC, 1
     .global dat_0805D3A4
 dat_0805D3A4:
-    incrom 0x5D3A4, 0x8
+    anim_hdr 0x03002B30, 0x20
     anim_frame 0xFFFF0600, dat_086074B8
     anim_frame 0x0000000C, dat_086074D8
     anim_frame 0x0000000C, dat_086074F8

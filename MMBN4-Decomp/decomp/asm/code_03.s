@@ -28410,7 +28410,7 @@ _08043810:
     .word 0x02024000
     .global dat_08043814
 dat_08043814:   @ BN4_BRACKET_CYCLES
-    incrom 0x43814, 0x8
+    anim_hdr 0x03002A50, 0x20
     anim_frame 0xFFFF0000, dat_086C5B2C
     anim_frame 0x0000000A, dat_086C5B8C
     anim_frame 0x0000000A, dat_086C5BAC
@@ -32332,11 +32332,11 @@ sub_080455F0:
     .hword 0x0000
     .global dat_08045610
 dat_08045610:
-    incrom 0x45610, 0x8
+    anim_hdr 0x03002A50, 0x20
     anim_frame 0xFFFF0000, dat_086C5B2C
     anim_frame 0x0000000A, dat_086C5B8C
     anim_frame 0x0000000A, dat_086C5BAC
-    incrom 0x45630, 0x8
+    anim_end 0xA, 1
 _08045638:
     .word dat_08045610
     .global dat_0804563C
