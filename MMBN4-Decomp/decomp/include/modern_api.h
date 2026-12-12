@@ -1001,6 +1001,47 @@ void RomCalcArcVelocityByFrames(const s32 startPos[3],
                                 s32 frames, s32 gravity,
                                 s32 *outVx, s32 *outVy, s32 *outVz);
 
+/* --- core_bgscroll_rom.c (ROM-traced: 0x08001CD8, 0x08001D80, 0x08001ED0..0x08001F88) --- */
+struct RomBlendRegs {
+    u16 bldcnt;
+    u16 bldalpha;
+    u16 bldy;
+    u16 pad;
+};
+
+struct RomRenderRegs {
+    u16 dispcnt;
+    u16 mosaic;
+    u16 bgcnt[4];
+    u16 bgOfs[4][2]; /* [bg][0]=HOFS, [bg][1]=VOFS */
+    u16 affine[16];  /* BG2PA..BG3Y */
+};
+
+struct RomBgScrollState {
+    s32 acc0;
+    s32 acc1;
+};
+
+enum RomBgScrollMode {
+    ROM_BGSCROLL_NONE            = 0,
+    ROM_BGSCROLL_BG1_DIAG_LEFT_UP = 1,
+    ROM_BGSCROLL_BG3_DIAG_LEFT_UP = 2,
+    ROM_BGSCROLL_BG3_UP          = 3,
+    ROM_BGSCROLL_BG1_UP          = 4,
+    ROM_BGSCROLL_BG1_DOWN        = 5,
+    ROM_BGSCROLL_BG3_DOWN        = 6,
+    ROM_BGSCROLL_BG1_RIGHT       = 7,
+    ROM_BGSCROLL_BG1_LEFT        = 8,
+    ROM_BGSCROLL_BG3_LEFT        = 9,
+    ROM_BGSCROLL_BG1_ACCEL_LEFT  = 10
+};
+
+void RomBlendRegsClear(struct RomBlendRegs *bld);
+void RomRenderRegsClear(struct RomRenderRegs *regs);
+void RomBgScrollReset(struct RomBgScrollState *st);
+void RomBgScrollStep(struct RomBgScrollState *st, struct RomRenderRegs *regs,
+                     enum RomBgScrollMode mode);
+
 #ifdef __cplusplus
 }
 #endif

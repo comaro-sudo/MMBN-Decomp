@@ -4,13 +4,14 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**17 / 71**)
+## Verified ROM-Traced Modules (**18 / 72**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
 | `core_anim_rom.c` | `0x08002514..0x0800266C`, `0x080037FC..0x080038C0` | Palette effect slots (`0x0200A230`), screen effect (`0x0200AAC0`), overlay task (`0x020004D0`) |
 | `core_battle_score.c` | `code_07` battle rank / score | Busting level & rank helpers |
 | `core_battle_soul.c` | `code_07` DoubleSoul table | DoubleSoul unite eligibility & flags |
+| `core_bgscroll_rom.c` | `0x08001CD8`, `0x08001D80`, `0x08001ED0..0x08001F88` | Display shadow regs (`RenderRegs`/`BlendRegs`) & all 10 `BgScroll_*` modes |
 | `core_input.c` | `code_00` joypad / memory | GBA joypad edge detection & memory helpers |
 | `core_inventory.c` | `code_01`–`code_02` pack/items | Item/chip inventory add/remove/clamp |
 | `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
@@ -26,7 +27,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 71**)
+## Port Scaffolding / Untraced Drafts (**54 / 72**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

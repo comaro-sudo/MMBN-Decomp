@@ -1468,6 +1468,41 @@ static void test_rom_traced_engine(void) {
         RomCalcParabolaVelFromVz(origin, 120 << 16, 0, 5 << 16, -(1 << 15), &frames, &vx, &vy);
         assert(frames == 20 && vx == (6 << 16) && vy == 0);
     }
+
+    /* core_bgscroll_rom.c: RenderRegs, BlendRegs, 10 BgScroll modes */
+    {
+        struct RomBlendRegs bld;
+        struct RomRenderRegs regs;
+        struct RomBgScrollState st;
+        u32 i;
+
+        bld.bldcnt = 0x1234u; bld.bldalpha = 0x0808u; bld.bldy = 0x10u;
+        RomBlendRegsClear(&bld);
+        assert(bld.bldcnt == 0u && bld.bldalpha == 0u && bld.bldy == 0u);
+
+        RomRenderRegsClear(&regs);
+        RomBgScrollReset(&st);
+        /* 2 steps of Bg1Right (+8/16 each -> +1 px) */
+        RomBgScrollStep(&st, &regs, ROM_BGSCROLL_BG1_RIGHT);
+        assert(regs.bgOfs[1][0] == 0u);
+        RomBgScrollStep(&st, &regs, ROM_BGSCROLL_BG1_RIGHT);
+        assert(regs.bgOfs[1][0] == 1u);
+
+        /* 4 steps of Bg3Down (+4/16 each -> +1 px) */
+        RomBgScrollReset(&st);
+        for (i = 0u; i < 4u; ++i) {
+            RomBgScrollStep(&st, &regs, ROM_BGSCROLL_BG3_DOWN);
+        }
+        assert(regs.bgOfs[3][1] == 1u);
+
+        /* Bg1AccelLeft clamps accumulator at -0x40000 (-4 px/frame) */
+        RomBgScrollReset(&st);
+        regs.bgOfs[1][0] = 100u;
+        for (i = 0u; i < 80u; ++i) {
+            RomBgScrollStep(&st, &regs, ROM_BGSCROLL_BG1_ACCEL_LEFT);
+        }
+        assert(st.acc0 == -0x40000);
+    }
 }
 
 int main(void) {
