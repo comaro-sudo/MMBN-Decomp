@@ -1291,6 +1291,61 @@ static void test_rom_traced_engine(void) {
         RomOverlayTaskStop(&ov, ovTbl);
         assert(RomOverlayTaskIsActive(&ov) == 0u);
     }
+
+    /* core_util_rom.c: Joypad_Poll, BCD, BCD_TIME, HMS, Sort, Shuffle, WeightedRandomIndex */
+    {
+        struct RomJoypadState joy;
+        u8 arr[5] = { 9, 1, 5, 1, 3 };
+        u16 harr[4] = { 10, 20, 30, 40 };
+        const u8 weights[3] = { 1, 2, 7 };
+        u32 rng = 0u;
+        s32 h = 0, m = 0, s = 0, f = 0;
+        u32 i;
+        u32 repHits = 0u;
+
+        memset(&joy, 0, sizeof(joy));
+        /* Frame 1: A button pressed (active-low bit 0 cleared -> 0x03FE) */
+        RomJoypadPoll(&joy, 0x03FEu);
+        assert((joy.held & 1u) == 1u && (joy.pressed & 1u) == 1u && (joy.repeat & 1u) == 0u);
+        /* Frame 2: A held -> holdCount becomes 1, initial repeat fires */
+        RomJoypadPoll(&joy, 0x03FEu);
+        assert((joy.pressed & 1u) == 0u && (joy.repeat & 1u) == 1u && joy.holdCount[0] == 1u);
+        /* Frames 3..25: hold A -> after 16 frames, repeats every 5 frames */
+        for (i = 0u; i < 25u; ++i) {
+            RomJoypadPoll(&joy, 0x03FEu);
+            if ((joy.repeat & 1u) != 0u) {
+                repHits += 1u;
+            }
+        }
+        assert(joy.holdCount[0] == 16u && repHits >= 2u);
+        /* Release A -> holdCount resets to 0 */
+        RomJoypadPoll(&joy, 0x03FFu);
+        assert((joy.held & 1u) == 0u && joy.holdCount[0] == 0u);
+
+        /* BCD & BCD_TIME & HMS */
+        assert(RomBcdConvert(0) == 0u);
+        assert(RomBcdConvert(12345678) == 0x12345678u);
+        assert(RomBcdConvert(0x05F5E0FF) == 0x99999999u);
+        assert(RomBcdTime(0) == 0u);
+        /* (30 * 0x1AAAA) >> 16 == 49 -> 01:02:03.49 in ROM fixed-point */
+        assert(RomBcdTime(216000 + 3600 * 2 + 60 * 3 + 30) == 0x01020349u);
+        assert(RomBcdTime(0x01499700) == 0x99595999u);
+        assert(RomCapIncrementGameTimeFrames(0x014988EFu) == 0x014988F0u);
+        assert(RomCapIncrementGameTimeFrames(0x014988F0u) == 0x014988F0u);
+        RomFramesToHms(216000 * 2 + 3600 * 15 + 60 * 42 + 7, &h, &m, &s, &f);
+        assert(h == 2 && m == 15 && s == 42 && f == 7);
+
+        /* Sort, Shuffle, Pick, WeightedRandomIndex */
+        RomSortByteArrayAscending(arr, 5);
+        assert(arr[0] == 1 && arr[1] == 1 && arr[2] == 3 && arr[3] == 5 && arr[4] == 9);
+        SeedRNG(&rng);
+        RomShuffleByteList(arr, 5, 10u, &rng);
+        RomShuffleHalfwordList(harr, 4, 8u, &rng);
+        assert(RomPickRandomByte(arr, 5, &rng) <= 9u);
+        for (i = 0u; i < 16u; ++i) {
+            assert(RomWeightedRandomIndex(weights, 3, &rng) < 3u);
+        }
+    }
 }
 
 int main(void) {

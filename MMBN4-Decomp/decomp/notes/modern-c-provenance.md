@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**13 / 67**)
+## Verified ROM-Traced Modules (**14 / 68**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -20,9 +20,10 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_projection_col.c` | `0x08003578..0x08003728` | Ortho & iso camera projection, 3D cylinder collision queue |
 | `core_save.c` | `code_00`–`code_01` save block | Save pointer rebuild, XOR scramble, checksum |
 | `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
+| `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 67**)
+## Port Scaffolding / Untraced Drafts (**54 / 68**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

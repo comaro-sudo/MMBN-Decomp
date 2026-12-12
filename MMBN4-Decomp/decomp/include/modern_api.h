@@ -864,6 +864,29 @@ void RomOverlayTaskUpdate(struct RomOverlayTaskState *ov,
                           const struct RomOverlayTaskDesc *table);
 u32 RomOverlayTaskIsActive(const struct RomOverlayTaskState *ov);
 
+/* --- core_util_rom.c (ROM-traced: 0x080003B0, 0x08000A38..0x08000CA0) --- */
+struct RomJoypadState {
+    u16 held;
+    u16 pressed;
+    u16 repeat;
+    u16 prevHeld;
+    u8 holdCount[10];
+    u8 pad;
+    u8 repeatTimer;
+};
+
+void RomJoypadPoll(struct RomJoypadState *joy, u16 rawKeyInput);
+u32 RomBcdConvert(s32 value);
+void RomShuffleByteList(u8 *arr, s32 len, u32 swaps, u32 *rngState);
+void RomShuffleHalfwordList(u16 *arr, s32 len, u32 swaps, u32 *rngState);
+u8 RomPickRandomByte(const u8 *arr, s32 len, u32 *rngState);
+void RomSortByteArrayAscending(u8 *arr, s32 len);
+u32 RomBcdTime(s32 frames);
+u32 RomCapIncrementGameTimeFrames(u32 frames);
+void RomFramesToHms(s32 frames, s32 *outHours, s32 *outMins,
+                    s32 *outSecs, s32 *outRemFrames);
+u32 RomWeightedRandomIndex(const u8 *weights, s32 count, u32 *rngState);
+
 #ifdef __cplusplus
 }
 #endif
