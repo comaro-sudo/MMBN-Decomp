@@ -1562,3 +1562,9 @@
 0810F99C 0810F9B0 code   CLAUDE       Drift_Step                       per frame: next speed byte (+2) added to a BG's diagonal scroll; picks a new array at the end (name tentative)
 081105C4 081105D8 rom    CLAUDE       BN4_SLIDE_SCRIPT                 slide-show op stream (images, waits, end), probably the staff credits (tentative); docs/re/m4a-tables.md
 0811034C 08110360 code   CLAUDE       SlideScript_Run                  interpreter of BN4_SLIDE_SCRIPT (ops are byte offsets into dat_08110364)
+0802FAC0 0802FAC4 data   CLAUDE       BN4_MENU_SPRITES_8               menu_sprite8 list (kind, id, 0xFFFF, param), FF-terminated; sub_08031710
+08032CDC 08032CE0 data   CLAUDE       BN4_ITEM_MENU_ORDER              150 id bytes (tentative item menu order) + 2 pad; sub_08032CA8
+080349E0 080349E4 data   CLAUDE       BN4_EVENT_FLAG_LIST_A            20 event-flag words 0x85..0x98; sub_080349A0
+0803BF50 0803BF58 data   CLAUDE       BN4_EVENT_FLAG_LIST_B            the same 20 flags; sub_0803BEB0
+0803C2F4 0803C2FC data   CLAUDE       BN4_ID_HWORDS_3C2F4              44 u16 ids (tentative chip ids) interleaved with 0; sub_0803C2D8
+08036F1C 08036F24 data   CLAUDE       BN4_MENU_SPRITES_4               menu_sprite4 list (kind, id, u16 param), FF-terminated; sub_08053F8C

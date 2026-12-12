@@ -3603,7 +3603,22 @@ dat_08036F08:
     incrom 0x36F08, 0x14
     .global dat_08036F1C
 dat_08036F1C:
-    incrom 0x36F1C, 0x40
+    menu_sprite4 33, 4, 0xFF00
+    menu_sprite4 33, 5, 0xFF00
+    menu_sprite4 33, 6, 0xFF00
+    menu_sprite4 33, 7, 0xFF04
+    menu_sprite4 33, 8, 0xFF04
+    menu_sprite4 33, 9, 0xFF04
+    menu_sprite4 33, 10, 0xFF08
+    menu_sprite4 33, 11, 0xFF08
+    menu_sprite4 33, 12, 0xFF08
+    menu_sprite4 33, 13, 0xFF0C
+    menu_sprite4 33, 14, 0xFF0C
+    menu_sprite4 33, 15, 0xFF0C
+    menu_sprite4 33, 16, 0xFF10
+    menu_sprite4 33, 17, 0xFF10
+    menu_sprite4 33, 18, 0xFF10
+    menu_sprite4_end
     .global dat_08036F5C
 dat_08036F5C:
     incrom 0x36F5C, 0x20
@@ -12712,7 +12727,26 @@ _0803BF4C:
     .word dat_0803BF50
     .global dat_0803BF50
 dat_0803BF50:
-    incrom 0x3BF50, 0x50
+    event_flag_word 0x0085
+    event_flag_word 0x0086
+    event_flag_word 0x0087
+    event_flag_word 0x0088
+    event_flag_word 0x0089
+    event_flag_word 0x008A
+    event_flag_word 0x008B
+    event_flag_word 0x008C
+    event_flag_word 0x008D
+    event_flag_word 0x008E
+    event_flag_word 0x008F
+    event_flag_word 0x0090
+    event_flag_word 0x0091
+    event_flag_word 0x0097
+    event_flag_word 0x0093
+    event_flag_word 0x0095
+    event_flag_word 0x0092
+    event_flag_word 0x0098
+    event_flag_word 0x0096
+    event_flag_word 0x0094
 _0803BFA0:
     .word 0x02001610
 _0803BFA4:
@@ -13188,7 +13222,28 @@ _0803C2F0:
     .word dat_0803C2F4
     .global dat_0803C2F4
 dat_0803C2F4:
-    incrom 0x3C2F4, 0x58
+    id_hword_pair 0x00DE
+    id_hword_pair 0x00E1
+    id_hword_pair 0x00E4
+    id_hword_pair 0x00E7
+    id_hword_pair 0x00EA
+    id_hword_pair 0x00ED
+    id_hword_pair 0x00F0
+    id_hword_pair 0x00F3
+    id_hword_pair 0x00F6
+    id_hword_pair 0x00F9
+    id_hword_pair 0x00FC
+    id_hword_pair 0x00FF
+    id_hword_pair 0x0102
+    id_hword_pair 0x0105
+    id_hword_pair 0x0108
+    id_hword_pair 0x010B
+    id_hword_pair 0x010E
+    id_hword_pair 0x0111
+    id_hword_pair 0x0114
+    id_hword_pair 0x0117
+    id_hword_pair 0x0137
+    id_hword_pair 0x012D
 
     .global sub_0803C34C
     .thumb_func
@@ -28359,7 +28414,16 @@ dat_08043814:   @ BN4_BRACKET_CYCLES
     anim_frame 0xFFFF0000, dat_086C5B2C
     anim_frame 0x0000000A, dat_086C5B8C
     anim_frame 0x0000000A, dat_086C5BAC
-    incrom 0x43834, 0x50
+    anim_frame 0x0000000A, 0x1
+    anim_dst 0x03002A90, 0x40
+    anim_frame 0xFFFF0000, dat_086C5BCC
+    anim_frame 0x00000001, 0x0
+    anim_dst 0x03002A90, 0x40
+    anim_frame 0xFFFF0000, dat_086C5C0C
+    anim_frame 0x00000001, 0x0
+    anim_dst 0x03002A90, 0x40
+    anim_frame 0xFFFF0000, dat_086C5C4C
+    anim_frame 0x00000001, 0x0
     .global dat_08043884
 dat_08043884:
     incrom 0x43884, 0x40

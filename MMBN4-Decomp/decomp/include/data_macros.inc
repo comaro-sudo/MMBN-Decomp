@@ -210,3 +210,4 @@
 .macro slide_close
     .byte 0x10
 .endm
+.include "include/b7_03.inc"
