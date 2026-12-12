@@ -1568,3 +1568,21 @@
 0803BF50 0803BF58 data   CLAUDE       BN4_EVENT_FLAG_LIST_B            the same 20 flags; sub_0803BEB0
 0803C2F4 0803C2FC data   CLAUDE       BN4_ID_HWORDS_3C2F4              44 u16 ids (tentative chip ids) interleaved with 0; sub_0803C2D8
 08036F1C 08036F24 data   CLAUDE       BN4_MENU_SPRITES_4               menu_sprite4 list (kind, id, u16 param), FF-terminated; sub_08053F8C
+0801F508 0801F508 rom    CLAUDE       BN4_CHIP_KEY_FLAGS               u16 event flag 0x1800+n for chip key 0x140+n (sub_0801F4E4)
+08020B40 08020B40 rom    CLAUDE       BN4_NPC_DIALOGUE_STEPS_0         (type, arg) byte pairs, first of 4 lists in dat_08020B30
+08020CE0 08020CE0 rom    CLAUDE       BN4_PT_LISTS_0                   9-entry pointer table of 0x50..0xFF point lists (dat_08020CC4 group 0)
+08022406 0802240A rom    CLAUDE       BN4_NAVI_U16_TABLE_1             13-entry u16 table of class 1 (dat_08022334)
+08022420 08022424 rom    CLAUDE       BN4_NAVI_U16_TABLE_2             13-entry u16 table of class 2
+0802243A 0802243E rom    CLAUDE       BN4_NAVI_BYTE_TABLE_0            13 bytes of class 0 (dat_08022344)
+08022447 0802244B rom    CLAUDE       BN4_NAVI_BYTE_TABLE_1            13 bytes of class 1
+08022454 08022458 rom    CLAUDE       BN4_NAVI_BYTE_TABLE_2            13 bytes of class 2
+08025B20 08025B24 rom    CLAUDE       BN4_TILE_RUNS                    28 tile-run descriptors of 6 B (dat_08025AB0 table)
+08025BCC 08025BD0 rom    CLAUDE       BN4_FILL_RANGES_0                4 (address, size) WordFill ranges (sub_08025C10)
+08025BEC 08025BF0 rom    CLAUDE       BN4_FILL_RANGES_1                the second group of 4 WordFill ranges
+0802A470 0802A474 rom    CLAUDE       BN4_FLAG_IMPLIES                 if the first event flag is set, set the second (sub_0802A44C)
+0802A4EC 0802A4F0 rom    CLAUDE       BN4_KEY_FLAGS                    key to event flag, 0xFF ends (sub_0802A4C8)
+0802A5AC 0802A5B0 rom    CLAUDE       BN4_STORY_TRIGGERS               object 0xD0.. triggers (sub_0802A540)
+0802A628 0802A62C rom    CLAUDE       BN4_STORY_TRIGGER_ARGS_1ST       cutscene arguments, first playthrough
+0802A678 0802A67C rom    CLAUDE       BN4_STORY_TRIGGER_ARGS_NG        cutscene arguments, later playthroughs
+0802A714 0802A718 rom    CLAUDE       BN4_CS_TRIGGERS                  6 records {flag set, flag clear, argument} (sub_0802A6C8)
+0802D94C 0802D950 rom    CLAUDE       BN4_OBJ_RECORDS                  8-byte object records passed to sub_08031710, 0xFF-terminated

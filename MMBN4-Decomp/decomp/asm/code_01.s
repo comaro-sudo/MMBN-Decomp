@@ -21367,7 +21367,11 @@ _0801F504:
     .word dat_0801F508
     .global dat_0801F508
 dat_0801F508:
-    incrom 0x1F508, 0x40
+    @ chip key n -> event flag 0x1800 + n (sub_0801F4E4)
+    .hword 0x1800, 0x1801, 0x1802, 0x1803, 0x1804, 0x1805, 0x1806, 0x1807
+    .hword 0x1808, 0x1809, 0x180A, 0x180B, 0x180C, 0x180D, 0x180E, 0x180F
+    .hword 0x1810, 0x1811, 0x1812, 0x1813, 0x1814, 0x1815, 0x1816, 0x1817
+    .hword 0x1818, 0x1819, 0x181A, 0x181B, 0x181C, 0x181D, 0x181E, 0x181F
 
     .global sub_0801F548
     .thumb_func
@@ -22959,7 +22963,34 @@ dat_08020078:
     .4byte dat_080200D0
     .4byte dat_080200E8
     .4byte dat_080200DC
-    incrom 0x20088, 0x6C
+    @ entries 4..18 of dat_08020078 (1: none, else 6 tile halfwords for sub_08020028)
+    .4byte 1
+    .4byte dat_080200C4
+    .4byte 1
+    .4byte dat_080200D0
+    .4byte 1
+    .4byte 1
+    .4byte dat_080200E8
+    .4byte 1
+    .4byte 1
+    .4byte dat_080200DC
+    .4byte 1
+    .4byte 1
+    .4byte 1
+    .4byte dat_080200C4
+    .4byte 0
+    .global dat_080200C4
+dat_080200C4:
+    .hword 0x905E, 0x905F, 0x9060, 0x9061, 0x9062, 0x9063
+    .global dat_080200D0
+dat_080200D0:
+    .hword 0x9064, 0x9065, 0x9066, 0x9067, 0x9068, 0x9069
+    .global dat_080200DC
+dat_080200DC:
+    .hword 0x906A, 0x906B, 0x906C, 0x906D, 0x906E, 0x906F
+    .global dat_080200E8
+dat_080200E8:
+    .hword 0x945F, 0x945E, 0x9461, 0x9460, 0x9463, 0x9462
 
     .global sub_080200F4
     .thumb_func
@@ -24284,7 +24315,42 @@ dat_08020B30:
     .4byte dat_08020B94
     .4byte dat_08020BD8
     .4byte dat_08020BF0
-    incrom 0x20B40, 0xD8
+    .global dat_08020B40
+dat_08020B40:
+    dlg_step 0, 0x00; dlg_step 1, 0x00; dlg_step 0, 0x02; dlg_step 1, 0x01
+    dlg_step 0, 0x03; dlg_step 1, 0x02; dlg_step 0, 0x04; dlg_step 1, 0x03
+    dlg_step 0, 0x05; dlg_step 1, 0x04; dlg_step 0, 0x06; dlg_step 1, 0x05
+    dlg_step 0, 0x08; dlg_step 3, 0x01; dlg_step 0, 0x0D; dlg_step 3, 0x00
+    dlg_step 0, 0x09; dlg_step 3, 0x01; dlg_step 0, 0x0E; dlg_step 3, 0x01
+    dlg_step 0, 0x16; dlg_step 3, 0x00; dlg_step 0, 0x0A; dlg_step 3, 0x00
+    dlg_step 0, 0x0F; dlg_step 3, 0x00; dlg_step 0, 0x0C; dlg_step 3, 0x00
+    dlg_step 0, 0x0B; dlg_step 3, 0x00; dlg_step 0, 0x17; dlg_step 3, 0x00
+    dlg_step 0, 0x10; dlg_step 3, 0x01; dlg_step 0, 0x11; dlg_step 1, 0x06
+    dlg_step 0, 0x12; dlg_step 1, 0x07; dlg_step 0, 0x13; dlg_step 1, 0x08
+    dlg_step 0, 0x15; dlg_step 3, 0xFF
+    .global dat_08020B94
+dat_08020B94:
+    dlg_step 0, 0x00; dlg_step 1, 0x00; dlg_step 0, 0x01; dlg_step 1, 0x01
+    dlg_step 0, 0x02; dlg_step 1, 0x02; dlg_step 0, 0x04; dlg_step 3, 0x01
+    dlg_step 0, 0x0E; dlg_step 3, 0x00; dlg_step 0, 0x05; dlg_step 3, 0x01
+    dlg_step 0, 0x06; dlg_step 3, 0x00; dlg_step 0, 0x07; dlg_step 3, 0x00
+    dlg_step 0, 0x0A; dlg_step 3, 0x01; dlg_step 0, 0x0B; dlg_step 3, 0x00
+    dlg_step 0, 0x0C; dlg_step 3, 0x00; dlg_step 0, 0x08; dlg_step 3, 0x00
+    dlg_step 0, 0x0D; dlg_step 3, 0x00; dlg_step 0, 0x09; dlg_step 3, 0x00
+    dlg_step 0, 0x0F; dlg_step 3, 0x01; dlg_step 0, 0x10; dlg_step 1, 0x03
+    dlg_step 0, 0x11; dlg_step 3, 0xFF
+    .global dat_08020BD8
+dat_08020BD8:
+    dlg_step 0, 0x00; dlg_step 1, 0x00; dlg_step 0, 0x03; dlg_step 2, 0x3C
+    dlg_step 1, 0x00; dlg_step 0, 0x04; dlg_step 2, 0xFF; dlg_step 1, 0x00
+    dlg_step 0, 0x05; dlg_step 3, 0x01; dlg_step 0, 0x0D; dlg_step 3, 0x00
+    .global dat_08020BF0
+dat_08020BF0:
+    dlg_step 0, 0x00; dlg_step 1, 0x00; dlg_step 0, 0x03; dlg_step 1, 0x01
+    dlg_step 0, 0x04; dlg_step 3, 0x01; dlg_step 0, 0x09; dlg_step 3, 0x00
+    dlg_step 0, 0x05; dlg_step 3, 0x00; dlg_step 0, 0x06; dlg_step 3, 0x00
+    dlg_step 0, 0x07; dlg_step 3, 0x00; dlg_step 0, 0x08; dlg_step 3, 0x00
+    dlg_step 0, 0x0C; dlg_step 3, 0x00; dlg_step 0, 0x0A; dlg_step 3, 0x01
 _08020C18:
     .word dat_08020C1C
     .global dat_08020C1C
@@ -24396,8 +24462,80 @@ _08020CD8:
     .word 0x60000000
 _08020CDC:
     .word 0x0000D382
-    .if VERSION_BM
-    incrom 0x20CE0, 0x90
+    .global dat_08020CE0
+dat_08020CE0:
+    .4byte dat_08020D04
+    .4byte dat_08020D08
+    .4byte dat_08020D0C
+    .4byte dat_08020D10
+    .4byte dat_08020D14
+    .4byte dat_08020D1A
+    .4byte dat_08020D20
+    .4byte dat_08020D24
+    .4byte dat_08020D28
+    .global dat_08020D04
+dat_08020D04:
+    pt_list 0x78, 0x4E
+    .global dat_08020D08
+dat_08020D08:
+    pt_list 0x40, 0x80
+    .global dat_08020D0C
+dat_08020D0C:
+    pt_list 0x4A, 0x38
+    .global dat_08020D10
+dat_08020D10:
+    pt_list 0x42, 0x5E
+    .global dat_08020D14
+dat_08020D14:
+    pt_list 0x8E, 0x57, 0xB6, 0x87
+    .global dat_08020D1A
+dat_08020D1A:
+    pt_list 0x12, 0x72, 0x32, 0x72
+    .global dat_08020D20
+dat_08020D20:
+    pt_list 0x2E, 0x0E
+    .global dat_08020D24
+dat_08020D24:
+    pt_list 0x48, 0x40
+    .global dat_08020D28
+dat_08020D28:
+    pt_list 0x78, 0x10
+    .global dat_08020D2C
+dat_08020D2C:
+    .4byte dat_08020D3C
+    .4byte dat_08020D40
+    .4byte dat_08020D44
+    .4byte dat_08020D4A
+    .global dat_08020D3C
+dat_08020D3C:
+    pt_list 0x12, 0x72
+    .global dat_08020D40
+dat_08020D40:
+    pt_list 0x22, 0x72
+    .global dat_08020D44
+dat_08020D44:
+    pt_list 0x10, 0x7E, 0x20, 0x7E
+    .global dat_08020D4A
+dat_08020D4A:
+    pt_list 0x8C, 0x52, 0x8C, 0x6A, 0x8C, 0x82
+    .hword 0
+    .global dat_08020D54
+dat_08020D54:
+    .4byte dat_08020D58
+    .global dat_08020D58
+dat_08020D58:
+    pt_list 0xA2, 0x20
+    .global dat_08020D5C
+dat_08020D5C:
+    .4byte dat_08020D64
+    .4byte dat_08020D68
+    .global dat_08020D64
+dat_08020D64:
+    .if VERSION_BM   @ BM has three points here, its second list is 4 bytes later
+    pt_list 0x12, 0x72, 0x22, 0x72, 0x42, 0x72
     .else
-    incrom 0x20CE0, 0x8C
+    pt_list 0x42, 0x72
     .endif
+    .global dat_08020D68
+dat_08020D68:
+    pt_list 0x6A, 0x7D

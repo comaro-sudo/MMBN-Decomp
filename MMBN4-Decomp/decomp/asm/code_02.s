@@ -511,7 +511,118 @@ _080211A8:
     .word 0x0203BC90
 _080211AC:
     .word dat_08749294
-    incrom 0x211B0, 0x100
+    .global dat_080211B0
+dat_080211B0:
+    pa_ids 3, 0x158, 0x0030, 0x0031, 0x0032
+    .global dat_080211BA
+dat_080211BA:
+    pa_ids 3, 0x158, 0x0030, 0x0033, 0x0034
+    .global dat_080211C4
+dat_080211C4:
+    pa_ids 3, 0x140, 0x00D8, 0x00D3, 0x012D
+    .global dat_080211CE
+dat_080211CE:
+    pa_ids 3, 0x140, 0x00D8, 0x00D3, 0x0132
+    .global dat_080211D8
+dat_080211D8:
+    pa_ids 3, 0x141, 0x0013, 0x0014, 0x0015
+    .global dat_080211E2
+dat_080211E2:
+    pa_ids 3, 0x159, 0x0020, 0x0021, 0x0022
+    .global dat_080211EC
+dat_080211EC:
+    pa_ids 3, 0x15B, 0x0052, 0x00D8, 0x00CC
+    .global dat_080211F6
+dat_080211F6:
+    pa_ids 3, 0x15C, 0x0091, 0x0090, 0x00CA
+    .global dat_08021200
+dat_08021200:
+    pa_row 3, 0x141, 0x0013
+    .global dat_08021206
+dat_08021206:
+    pa_row 3, 0x142, 0x0016
+    .global dat_0802120C
+dat_0802120C:
+    pa_row 3, 0x141, 0x0014
+    .global dat_08021212
+dat_08021212:
+    pa_row 3, 0x142, 0x0017
+    .global dat_08021218
+dat_08021218:
+    pa_row 3, 0x141, 0x0015
+    .global dat_0802121E
+dat_0802121E:
+    pa_row 3, 0x142, 0x0018
+    .global dat_08021224
+dat_08021224:
+    pa_row 3, 0x143, 0x0001
+    .global dat_0802122A
+dat_0802122A:
+    pa_row 3, 0x144, 0x0002
+    .global dat_08021230
+dat_08021230:
+    pa_row 3, 0x145, 0x0003
+    .global dat_08021236
+dat_08021236:
+    pa_row 3, 0x146, 0x0009
+    .global dat_0802123C
+dat_0802123C:
+    pa_row 3, 0x147, 0x000A
+    .global dat_08021242
+dat_08021242:
+    pa_row 3, 0x148, 0x000B
+    .global dat_08021248
+dat_08021248:
+    pa_row 3, 0x149, 0x000C
+    .global dat_0802124E
+dat_0802124E:
+    pa_row 3, 0x14A, 0x000D
+    .global dat_08021254
+dat_08021254:
+    pa_row 3, 0x14B, 0x000E
+    .global dat_0802125A
+dat_0802125A:
+    pa_row 3, 0x14C, 0x004B
+    .global dat_08021260
+dat_08021260:
+    pa_row 3, 0x14D, 0x004C
+    .global dat_08021266
+dat_08021266:
+    pa_row 3, 0x14E, 0x004D
+    .global dat_0802126C
+dat_0802126C:
+    pa_row 3, 0x14F, 0x0045
+    .global dat_08021272
+dat_08021272:
+    pa_row 3, 0x150, 0x0046
+    .global dat_08021278
+dat_08021278:
+    pa_row 3, 0x151, 0x0047
+    .global dat_0802127E
+dat_0802127E:
+    pa_row 3, 0x152, 0x003F
+    .global dat_08021284
+dat_08021284:
+    pa_row 3, 0x153, 0x0040
+    .global dat_0802128A
+dat_0802128A:
+    pa_row 3, 0x154, 0x0041
+    .global dat_08021290
+dat_08021290:
+    pa_row 3, 0x155, 0x0023
+    .global dat_08021296
+dat_08021296:
+    pa_row 3, 0x156, 0x0024
+    .global dat_0802129C
+dat_0802129C:
+    pa_row 3, 0x157, 0x0025
+    .global dat_080212A2
+dat_080212A2:
+    pa_row 3, 0x15A, 0x0061
+    .global dat_080212A8
+dat_080212A8:
+    pa_row 3, 0x15D, 0x0012
+    .hword 0
     .global dat_080212B0
 dat_080212B0:   @ BN4_PA_LIST
     .word dat_080211B0
@@ -2706,7 +2817,23 @@ dat_08022344:
     .word 0x00000000
     .word 0x00000000
     .word 0x00000000
-    incrom 0x22404, 0x60
+    .hword 0   @ last entry of dat_080223EC
+    .global dat_08022406
+dat_08022406:
+    .hword 1, 1, 3, 2, 1, 2, 2, 0, 1, 3, 2, 1, 3
+    .global dat_08022420
+dat_08022420:
+    .hword 0, 5, 30, 0, 2, 10, 10, 10, 0, 10, 10, 5, 10
+    .global dat_0802243A
+dat_0802243A:
+    .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    .global dat_08022447
+dat_08022447:
+    .byte 0x2, 0x2, 0x2, 0x2, 0x2, 0x2, 0x2, 0x85, 0x2, 0x2, 0x2, 0x2, 0x2
+    .global dat_08022454
+dat_08022454:
+    .byte 0x85, 0xa, 0xa, 0x0, 0xa, 0xa, 0xa, 0x5, 0x85, 0xa, 0xa, 0xa, 0xa
+    .byte 0, 0, 0
 
     .global sub_08022464
     .thumb_func
@@ -9908,10 +10035,104 @@ dat_08025AB0:
     .4byte dat_08025BB6
     .4byte dat_08025BBC
     .4byte dat_08025BC2
-    incrom 0x25B20, 0xA8
+    .global dat_08025B20
+dat_08025B20:
+    tile_run 11, 1, 0x0000, 3, 0
+    .global dat_08025B26
+dat_08025B26:
+    tile_run 28, 0, 0x00C0, 0, 28
+    .global dat_08025B2C
+dat_08025B2C:
+    tile_run 15, 0, 0x0100, 0, 16
+    .global dat_08025B32
+dat_08025B32:
+    tile_run 8, 0, 0x0040, 3, 31
+    .global dat_08025B38
+dat_08025B38:
+    tile_run 8, 0, 0x0048, 3, 31
+    .global dat_08025B3E
+dat_08025B3E:
+    tile_run 2, 0, 0x0044, 3, 25
+    .global dat_08025B44
+dat_08025B44:
+    tile_run 2, 0, 0x0120, 5, 2
+    .global dat_08025B4A
+dat_08025B4A:
+    tile_run 2, 0, 0x0080, 1, 24
+    .global dat_08025B50
+dat_08025B50:
+    tile_run 4, 0, 0x0082, 2, 24
+    .global dat_08025B56
+dat_08025B56:
+    tile_run 4, 0, 0x0086, 2, 24
+    .global dat_08025B5C
+dat_08025B5C:
+    tile_run 4, 0, 0x008A, 2, 24
+    .global dat_08025B62
+dat_08025B62:
+    tile_run 4, 0, 0x008E, 2, 24
+    .global dat_08025B68
+dat_08025B68:
+    tile_run 4, 0, 0x0092, 2, 24
+    .global dat_08025B6E
+dat_08025B6E:
+    tile_run 2, 0, 0x0096, 2, 24
+    .global dat_08025B74
+dat_08025B74:
+    tile_run 1, 0, 0x0020, 3, 10
+    .global dat_08025B7A
+dat_08025B7A:
+    tile_run 1, 0, 0x0021, 3, 10
+    .global dat_08025B80
+dat_08025B80:
+    tile_run 1, 0, 0x0022, 3, 10
+    .global dat_08025B86
+dat_08025B86:
+    tile_run 1, 0, 0x0023, 3, 10
+    .global dat_08025B8C
+dat_08025B8C:
+    tile_run 1, 0, 0x0024, 3, 10
+    .global dat_08025B92
+dat_08025B92:
+    tile_run 1, 0, 0x0025, 3, 10
+    .global dat_08025B98
+dat_08025B98:
+    tile_run 1, 0, 0x0026, 3, 10
+    .global dat_08025B9E
+dat_08025B9E:
+    tile_run 1, 0, 0x0027, 3, 10
+    .global dat_08025BA4
+dat_08025BA4:
+    tile_run 1, 0, 0x0028, 3, 10
+    .global dat_08025BAA
+dat_08025BAA:
+    tile_run 1, 0, 0x0029, 3, 10
+    .global dat_08025BB0
+dat_08025BB0:
+    tile_run 8, 0, 0x0046, 3, 25
+    .global dat_08025BB6
+dat_08025BB6:
+    tile_run 15, 0, 0x0050, 3, 31
+    .global dat_08025BBC
+dat_08025BBC:
+    tile_run 2, 0, 0x0124, 5, 2
+    .global dat_08025BC2
+dat_08025BC2:
+    tile_run 2, 0, 0x0128, 5, 2
 _08025BC8:
     .word dat_087F3EB4
-    incrom 0x25BCC, 0x40
+    .global dat_08025BCC
+dat_08025BCC:
+    fill_range 0x03003690, 0x008
+    fill_range 0x03003660, 0x004
+    fill_range 0x03002040, 0x200
+    fill_range 0x03003250, 0x004
+    .global dat_08025BEC
+dat_08025BEC:
+    fill_range 0x03003690, 0x008
+    fill_range 0x03003660, 0x004
+    fill_range 0x03002040, 0x0E0
+    fill_range 0x03003250, 0x004
 
     .global sub_08025C0C
     .thumb_func
@@ -17554,7 +17775,29 @@ _0802A46C:
     .word dat_0802A470
     .global dat_0802A470
 dat_0802A470:
-    incrom 0x2A470, 0x58
+    @ if the first flag is set, set the second (sub_0802A44C)
+    flag_implies 0x0058, 0x0043
+    flag_implies 0x0059, 0x0044
+    flag_implies 0x005A, 0x0045
+    flag_implies 0x005B, 0x0046
+    flag_implies 0x005C, 0x0047
+    flag_implies 0x005D, 0x0048
+    flag_implies 0x005E, 0x0049
+    flag_implies 0x005F, 0x004A
+    flag_implies 0x0060, 0x004B
+    flag_implies 0x0061, 0x004C
+    flag_implies 0x0062, 0x004D
+    flag_implies 0x0063, 0x004E
+    flag_implies 0x0064, 0x004F
+    flag_implies 0x0065, 0x0050
+    flag_implies 0x0066, 0x0051
+    flag_implies 0x0067, 0x0052
+    flag_implies 0x0068, 0x0053
+    flag_implies 0x0069, 0x0054
+    flag_implies 0x006A, 0x0055
+    flag_implies 0x006B, 0x0056
+    flag_implies 0x006C, 0x0057
+    .hword 0, 0
 
     .global sub_0802A4C8
     .thumb_func
@@ -17581,7 +17824,28 @@ _0802A4E8:
     .word dat_0802A4EC
     .global dat_0802A4EC
 dat_0802A4EC:
-    incrom 0x2A4EC, 0x54
+    @ key (r0 of sub_0802A4C8) -> flag to set; 0xFF ends
+    key_flag 0x000D, 0x0030
+    key_flag 0x0078, 0x0032
+    key_flag 0x0016, 0x0033
+    key_flag 0x002F, 0x0036
+    key_flag 0x0067, 0x0038
+    key_flag 0x001F, 0x0039
+    key_flag 0x0042, 0x003A
+    key_flag 0x001E, 0x003B
+    key_flag 0x000E, 0x003C
+    key_flag 0x0046, 0x003E
+    key_flag 0x0068, 0x003F
+    key_flag 0x0039, 0x0041
+    key_flag 0x005B, 0x0042
+    key_flag 0x0040, 0x002F
+    key_flag 0x0044, 0x0031
+    key_flag 0x0045, 0x0037
+    key_flag 0x0047, 0x003D
+    key_flag 0x0061, 0x0034
+    key_flag 0x00A8, 0x0035
+    key_flag 0x0089, 0x0040
+    .hword 0xFF, 0xFF
 
     .global sub_0802A540
     .thumb_func
@@ -17639,17 +17903,75 @@ _0802A5A8:
     .word dat_0802A5AC
     .global dat_0802A5AC
 dat_0802A5AC:
-    incrom 0x2A5AC, 0x78
+    @ object 0xD0.. : sets the first flag once the second is set, then starts a cutscene (sub_0802A540)
+    story_trigger 0x00D0, 0x0062, 0x0039
+    story_trigger 0x00D1, 0x0059, 0x0030
+    story_trigger 0x00D2, 0x0065, 0x003C
+    story_trigger 0x00D3, 0x0064, 0x003B
+    story_trigger 0x00D4, 0x005C, 0x0033
+    story_trigger 0x00D5, 0x0058, 0x002F
+    story_trigger 0x00D6, 0x005F, 0x0036
+    story_trigger 0x00D7, 0x0063, 0x003A
+    story_trigger 0x00D8, 0x0066, 0x003D
+    story_trigger 0x00D9, 0x0067, 0x003E
+    story_trigger 0x00DA, 0x005A, 0x0031
+    story_trigger 0x00DB, 0x005D, 0x0034
+    story_trigger 0x00DC, 0x0069, 0x0040
+    story_trigger 0x00DD, 0x0068, 0x003F
+    story_trigger 0x00DE, 0x005B, 0x0032
+    story_trigger 0x00DF, 0x0061, 0x0038
+    story_trigger 0x00E0, 0x0060, 0x0037
+    story_trigger 0x00E1, 0x006B, 0x0042
+    story_trigger 0x00E2, 0x005E, 0x0035
+    .hword 0, 0, 0
 _0802A624:
     .word dat_0802A628
     .global dat_0802A628
 dat_0802A628:
-    incrom 0x2A628, 0x4C
+    @ cutscene argument per story_trigger entry (first playthrough)
+    .4byte 0x00FF01D9
+    .4byte 0x00FF01D1
+    .4byte 0x00FF01DB
+    .4byte 0x00FF01D5
+    .4byte 0x00FF01D7
+    .4byte 0x00FF01CF
+    .4byte 0x00FF01D3
+    .4byte 0x00FF01DD
+    .4byte 0x00FF01DF
+    .4byte 0x00FF01E1
+    .4byte 0x00FF01E3
+    .4byte 0x00FF01E5
+    .4byte 0x00FF01E7
+    .4byte 0x00FF01E9
+    .4byte 0x00FF01EB
+    .4byte 0x00FF01ED
+    .4byte 0x00FF01EF
+    .4byte 0x00FF01F1
+    .4byte 0x00FF01F3
 _0802A674:
     .word dat_0802A678
     .global dat_0802A678
 dat_0802A678:
-    incrom 0x2A678, 0x4C
+    @ cutscene argument per story_trigger entry (later playthrough)
+    .4byte 0x00FF01DA
+    .4byte 0x00FF01D2
+    .4byte 0x00FF01DC
+    .4byte 0x00FF01D6
+    .4byte 0x00FF01D8
+    .4byte 0x00FF01D0
+    .4byte 0x00FF01D4
+    .4byte 0x00FF01DE
+    .4byte 0x00FF01E0
+    .4byte 0x00FF01E2
+    .4byte 0x00FF01E4
+    .4byte 0x00FF01E6
+    .4byte 0x00FF01E8
+    .4byte 0x00FF01EA
+    .4byte 0x00FF01EC
+    .4byte 0x00FF01EE
+    .4byte 0x00FF01F0
+    .4byte 0x00FF01F2
+    .4byte 0x00FF01F4
 _0802A6C4:
     .word dat_0809D618
 
@@ -17693,7 +18015,13 @@ _0802A710:
     .word dat_0802A714
     .global dat_0802A714
 dat_0802A714:
-    incrom 0x2A714, 0x48
+    @ flag set, flag clear, cutscene argument (sub_0802A6C8); the values differ per version
+    cs_trigger 0x0018+0x9*VERSION_BM, 0x15D0+0x6*VERSION_BM, 0x10020A+0x60000*VERSION_BM
+    cs_trigger 0x001B+0x3*VERSION_BM, 0x15D1+0x6*VERSION_BM, 0x11020A+0x60000*VERSION_BM
+    cs_trigger 0x0017+0xb*VERSION_BM, 0x15D2+0x6*VERSION_BM, 0x12020A+0x60000*VERSION_BM
+    cs_trigger 0x0019+0x6*VERSION_BM, 0x15D3+0x6*VERSION_BM, 0x13020A+0x60000*VERSION_BM
+    cs_trigger 0x001C+0x4*VERSION_BM, 0x15D4+0x6*VERSION_BM, 0x14020A+0x60000*VERSION_BM
+    cs_trigger 0x001A+0x3*VERSION_BM, 0x15D5+0x6*VERSION_BM, 0x15020A+0x60000*VERSION_BM
 _0802A75C:
     .word dat_0809D480
 
@@ -22638,12 +22966,23 @@ _0802D358:
     .word dat_0802D35C
     .global dat_0802D35C
 dat_0802D35C:
-    incrom 0x2D35C, 0x58
+    @ u16 index sequence: evens then odds (22 each)
+    .hword 0x0000, 0x0002, 0x0004, 0x0006, 0x0008, 0x000A, 0x000C, 0x000E
+    .hword 0x0010, 0x0012, 0x0014, 0x0016, 0x0018, 0x001A, 0x001C, 0x001E
+    .hword 0x0020, 0x0022, 0x0024, 0x0026, 0x0028, 0x002A, 0x0001, 0x0003
+    .hword 0x0005, 0x0007, 0x0009, 0x000B, 0x000D, 0x000F, 0x0011, 0x0013
+    .hword 0x0015, 0x0017, 0x0019, 0x001B, 0x001D, 0x001F, 0x0021, 0x0023
+    .hword 0x0025, 0x0027, 0x0029, 0x002B
 _0802D3B4:
     .word dat_0802D3B8
     .global dat_0802D3B8
 dat_0802D3B8:
-    incrom 0x2D3B8, 0x50
+    @ u16 index sequence: evens then odds (20 each)
+    .hword 0x002C, 0x002E, 0x0030, 0x0032, 0x0034, 0x0036, 0x0038, 0x003A
+    .hword 0x003C, 0x003E, 0x0040, 0x0042, 0x0044, 0x0046, 0x0048, 0x004A
+    .hword 0x004C, 0x004E, 0x0050, 0x0052, 0x002D, 0x002F, 0x0031, 0x0033
+    .hword 0x0035, 0x0037, 0x0039, 0x003B, 0x003D, 0x003F, 0x0041, 0x0043
+    .hword 0x0045, 0x0047, 0x0049, 0x004B, 0x004D, 0x004F, 0x0051, 0x0053
 _0802D408:
     .word dat_0868DF3E
 _0802D40C:
@@ -23416,7 +23755,20 @@ dat_0802D914:
     incrom 0x2D914, 0x38
     .global dat_0802D94C
 dat_0802D94C:
-    incrom 0x2D94C, 0x70
+    obj_rec 0x15, 0x00, 0xFFFF, 0x00, 0x01, 0x0000
+    obj_rec 0x15, 0x01, 0xFFFF, 0x01, 0x01, 0x0000
+    obj_rec 0x15, 0x02, 0xFFFF, 0x02, 0x01, 0x0000
+    obj_rec 0x15, 0x03, 0xFFFF, 0x03, 0x01, 0x0000
+    obj_rec 0x15, 0x04, 0xFFFF, 0x04, 0x01, 0x0000
+    obj_rec 0x15, 0x05, 0xFFFF, 0x05, 0x01, 0x0000
+    obj_rec 0x15, 0x06, 0xFFFF, 0x06, 0x01, 0x0000
+    obj_rec 0x15, 0x07, 0xFFFF, 0x07, 0x01, 0x0000
+    obj_rec 0x16, 0x09, 0xFFFF, 0x00, 0x00, 0x0001
+    obj_rec 0x16, 0x08, 0xFFFF, 0x01, 0x00, 0x0001
+    obj_rec 0x16, 0x0A, 0xFFFF, 0x02, 0x00, 0x0001
+    obj_rec 0x16, 0x0B, 0xFFFF, 0x03, 0x00, 0x0001
+    obj_rec 0x16, 0x0C, 0xFFFF, 0x04, 0x00, 0x0001
+    obj_rec 0xFF, 0xFF, 0xFFFF, 0xFF, 0xFF, 0xFFFF
     .global dat_0802D9BC
 dat_0802D9BC:
     incrom 0x2D9BC, 0x18
