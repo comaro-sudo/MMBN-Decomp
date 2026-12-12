@@ -1147,6 +1147,17 @@ void RomBattleLoadFormLoadout(struct RomBattleAiFormState *st, u8 form,
 void RomBattleAttackEndClear(struct RomBattleAiFormState *st);
 void RomBattleAiRequestsClear(struct RomBattleAiFormState *st, u32 clearMask);
 
+/* --- core_actor_status_rom.c (ROM-traced: 0x0800AB92..0x0800C964) --- */
+s16 RomBattleSubHpClamped(s16 hp, s32 damage);
+u32 RomBattleCanMove(u32 statusFlags, u32 blockMask, u8 onHoldingPanel, u8 isFloating);
+u32 RomBattleConfuseStep(u16 *confuseTimer, u32 *statusFlags, u32 confuseBit);
+u32 RomBattlePanelDirection(s32 dstCol, s32 dstRow, s32 srcCol, s32 srcRow);
+void RomBattleActorHide(u16 *invisTimer, u32 *statusFlags, u8 *objFlags, u16 frames);
+void RomBattleActorShow(u16 *invisTimer, u32 *statusFlags);
+void RomBattleActorInvisOnHit(u16 *invisTimer, u32 hitsMask);
+u32 RomBattleActorInvisStep(u16 *invisTimer, u32 *statusFlags, u32 cancelMask);
+u8 RomFormGetElement(u8 form);
+
 #ifdef __cplusplus
 }
 #endif

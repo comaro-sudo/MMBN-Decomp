@@ -4,10 +4,11 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**21 / 75**)
+## Verified ROM-Traced Modules (**22 / 76**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
+| `core_actor_status_rom.c` | `0x0800AB92..0x0800C964` | `BattleActorSubHP`, `BN4_CAN_MOVE` (3 masks), `BN4_CONFUSE_STEP`, `BN4_DIRECTION`, `BN4_INVISIBLE_*`/`HIDE`/`SHOW`, `BN4_FORM_ELEMENTS` |
 | `core_anim_rom.c` | `0x08002514..0x0800266C`, `0x080037FC..0x080038C0` | Palette effect slots (`0x0200A230`), screen effect (`0x0200AAC0`), overlay task (`0x020004D0`) |
 | `core_battle_field_rom.c` | `0x08009AEC..0x08009BF0`, `0x0800B230..0x0800B272`, `0x080185E0` | `BN4_PANEL_CRACK`/`BREAK`/`BREAK_FREE`, 6-slot `BN4_OBSTACLE_ADD`/`REMOVE`, `BN4_BARRIER_KINDS` |
 | `core_battle_score.c` | `code_07` battle rank / score | Busting level & rank helpers |
@@ -30,7 +31,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 75**)
+## Port Scaffolding / Untraced Drafts (**54 / 76**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

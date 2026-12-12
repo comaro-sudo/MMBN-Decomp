@@ -1628,6 +1628,48 @@ static void test_rom_traced_engine(void) {
         RomBattleAiRequestsClear(&sides[0], 0x3Fu);
         assert(sides[0].attackState == 0u && sides[0].attackTimerA == 0u && sides[0].aiRequests == 0xC0u);
     }
+
+    /* core_actor_status_rom.c: SubHP, CanMove, Confuse, Direction, Invis, FormElements */
+    {
+        u16 ctimer = 2u;
+        u32 sflags = 0x8000u;
+        u16 itimer = 0u;
+        u8 oflags = 0x07u;
+
+        assert(RomBattleSubHpClamped(120, 50) == 70);
+        assert(RomBattleSubHpClamped(120, 200) == 0);
+        assert(RomBattleCanMove(0u, 0x5040u, 0u, 0u) == 1u);
+        assert(RomBattleCanMove(0x40u, 0x5040u, 0u, 0u) == 0u);
+        assert(RomBattleCanMove(0u, 0x5040u, 1u, 0u) == 0u); /* Sand/Hold blocks grounded */
+        assert(RomBattleCanMove(0u, 0x5040u, 1u, 1u) == 1u); /* FloatShoes OK */
+
+        assert(RomBattleConfuseStep(&ctimer, &sflags, 0x8000u) == 1u && ctimer == 1u);
+        assert(RomBattleConfuseStep(&ctimer, &sflags, 0x8000u) == 0u && sflags == 0u);
+
+        assert(RomBattlePanelDirection(3, 2, 3, 2) == 0u);
+        assert(RomBattlePanelDirection(3, 1, 3, 2) == 1u); /* up */
+        assert(RomBattlePanelDirection(3, 3, 3, 2) == 2u); /* down */
+        assert(RomBattlePanelDirection(2, 2, 3, 2) == 3u); /* left */
+        assert(RomBattlePanelDirection(4, 2, 3, 2) == 4u); /* right */
+
+        sflags = 0u;
+        RomBattleActorHide(&itimer, &sflags, &oflags, 2u);
+        assert(itimer == 2u && (sflags & 4u) == 4u && (oflags & 2u) == 0u);
+        assert(RomBattleActorInvisStep(&itimer, &sflags, 0u) == 0u && itimer == 1u);
+        assert(RomBattleActorInvisStep(&itimer, &sflags, 0u) == 1u && itimer == 0u); /* SFX 0xB0 */
+        assert(RomBattleActorInvisStep(&itimer, &sflags, 0u) == 0u && (sflags & 4u) == 0u);
+
+        RomBattleActorHide(&itimer, &sflags, &oflags, 60u);
+        RomBattleActorInvisOnHit(&itimer, 1u);
+        assert(itimer == 0u);
+        RomBattleActorShow(&itimer, &sflags);
+        assert((sflags & 4u) == 0u);
+
+        /* BN4_FORM_ELEMENTS: FireSoul=5->1, ThunSoul=6->3, AquaSoul=11->2, WoodSoul=12->4 */
+        assert(RomFormGetElement(0u) == 0u && RomFormGetElement(5u) == 1u
+            && RomFormGetElement(6u) == 3u && RomFormGetElement(11u) == 2u
+            && RomFormGetElement(12u) == 4u);
+    }
 }
 
 int main(void) {
