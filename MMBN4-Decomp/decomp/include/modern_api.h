@@ -936,6 +936,47 @@ u32 RomDmaQueuePushList(struct RomDmaQueue *q,
                         const struct RomDmaListItem *list, u32 mode);
 u32 RomDmaQueueProcess(struct RomDmaQueue *q, RomDmaTransferFn transferFn);
 
+/* --- core_tilemap_rom.c (ROM-traced: 0x08001DE8..0x0800238C) --- */
+void RomBgTilemapSetEntry(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y, u16 entry);
+void RomBgTilemapWriteRowWrap(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y,
+                              const u16 *src, s32 count);
+void RomBgTilemapWriteColWrap(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y,
+                              const u16 *src, s32 count);
+void RomCopyTile4bpp(const u32 src[8], u32 dst[8], u32 flipMode);
+
+struct RomTileAnimFrame {
+    u32 cmdOrData;  /* 0=stop, 1=loop, 2=jump, else payload/pointer token */
+    u32 duration;
+    const struct RomTileAnimFrame *jumpTarget;
+};
+
+struct RomTileAnimSlot {
+    u8 active;
+    u8 slotIndex;
+    u8 handlerType;
+    u8 pad;
+    u16 timer;
+    const struct RomTileAnimFrame *loopStart;
+    const struct RomTileAnimFrame *current;
+};
+
+struct RomTileAnimTable {
+    struct RomTileAnimSlot slots[18];
+};
+
+typedef void (*RomTileAnimHandlerFn)(struct RomTileAnimSlot *slot,
+                                     const struct RomTileAnimFrame *frame,
+                                     void *userCtx);
+
+void RomTileAnimClearAll(struct RomTileAnimTable *tbl);
+void RomTileAnimStart(struct RomTileAnimTable *tbl, u8 slot, u8 handlerType,
+                      const struct RomTileAnimFrame *frames,
+                      RomTileAnimHandlerFn handler, void *userCtx);
+void RomTileAnimStop(struct RomTileAnimTable *tbl, u8 slot);
+u32 RomTileAnimIsActive(const struct RomTileAnimTable *tbl, u8 slot);
+u32 RomTileAnimUpdateAll(struct RomTileAnimTable *tbl,
+                         RomTileAnimHandlerFn handler, void *userCtx);
+
 #ifdef __cplusplus
 }
 #endif

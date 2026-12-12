@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**15 / 69**)
+## Verified ROM-Traced Modules (**16 / 70**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -21,10 +21,11 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_queues_rom.c` | `0x08000702..0x080008F4` | Deferred `SoundQueue` (`0x0200A800`, 32 slots) & `DmaQueue` (`0x0200D120`, 96 slots) |
 | `core_save.c` | `code_00`–`code_01` save block | Save pointer rebuild, XOR scramble, checksum |
 | `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
+| `core_tilemap_rom.c` | `0x08001DE8..0x0800238C` | BG tilemap wrap writers, 4bpp 8×8 tile flip/copy, 18-slot `TileAnim` (`0x02009F50`) |
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 69**)
+## Port Scaffolding / Untraced Drafts (**54 / 70**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

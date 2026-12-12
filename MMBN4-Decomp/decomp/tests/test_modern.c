@@ -1180,6 +1180,14 @@ static void sound_queue_accum(u32 a0, u32 a1, u32 a2) {
     gTestSoundSum += a0 + a1 + a2;
 }
 
+static void tile_anim_record(struct RomTileAnimSlot *slot,
+                             const struct RomTileAnimFrame *frame,
+                             void *userCtx) {
+    u32 *acc = (u32 *)userCtx;
+    (void)slot;
+    *acc = (*acc * 10u) + frame->cmdOrData;
+}
+
 static void test_rom_traced_engine(void) {
     s32 sx = 0, sy = 0;
     struct RomCylinderQueue cq;
@@ -1379,6 +1387,52 @@ static void test_rom_traced_engine(void) {
         assert(RomDmaQueueProcess(&dq, NULL) == 2u);
         assert(dq.count == 0u);
         assert(memcmp(dstA, srcA, 4u) == 0 && memcmp(dstB, srcB, 4u) == 0);
+    }
+
+    /* core_tilemap_rom.c: BG tilemap wrap writers, 4bpp tile flip, 18-slot TileAnim */
+    {
+        static u16 bgMaps[4][1024];
+        const u16 strip[3] = { 0x1001u, 0x1002u, 0x1003u };
+        const u32 tileSrc[8] = {
+            0x12345678u, 0x00000001u, 0x00000002u, 0x00000003u,
+            0x00000004u, 0x00000005u, 0x00000006u, 0xFEDCBA98u
+        };
+        u32 tileDst[8];
+        struct RomTileAnimTable tat;
+        const struct RomTileAnimFrame frames[3] = {
+            { 5u, 2u, NULL },
+            { 7u, 1u, NULL },
+            { 0u, 0u, NULL } /* stop */
+        };
+        u32 seq = 0u;
+
+        memset(bgMaps, 0, sizeof(bgMaps));
+        RomBgTilemapSetEntry(bgMaps, 1u, 3u, 2u, 0x00AAu);
+        assert(bgMaps[1][(2u << 5) | 3u] == 0x00AAu);
+        RomBgTilemapWriteRowWrap(bgMaps, 0u, 30u, 1u, strip, 3);
+        assert(bgMaps[0][(1u << 5) | 30u] == 0x1001u
+            && bgMaps[0][(1u << 5) | 31u] == 0x1002u
+            && bgMaps[0][(1u << 5) | 0u]  == 0x1003u);
+        RomBgTilemapWriteColWrap(bgMaps, 2u, 4u, 31u, strip, 2);
+        assert(bgMaps[2][(31u << 5) | 4u] == 0x1001u
+            && bgMaps[2][(0u << 5) | 4u]  == 0x1002u);
+
+        RomCopyTile4bpp(tileSrc, tileDst, 0u);
+        assert(tileDst[0] == 0x12345678u && tileDst[7] == 0xFEDCBA98u);
+        RomCopyTile4bpp(tileSrc, tileDst, 1u); /* HFlip */
+        assert(tileDst[0] == 0x87654321u && tileDst[7] == 0x89ABCDEFu);
+        RomCopyTile4bpp(tileSrc, tileDst, 2u); /* VFlip */
+        assert(tileDst[0] == 0xFEDCBA98u && tileDst[7] == 0x12345678u);
+        RomCopyTile4bpp(tileSrc, tileDst, 3u); /* HVFlip */
+        assert(tileDst[0] == 0x89ABCDEFu && tileDst[7] == 0x87654321u);
+
+        RomTileAnimClearAll(&tat);
+        RomTileAnimStart(&tat, 2u, 0u, frames, tile_anim_record, &seq);
+        assert(RomTileAnimIsActive(&tat, 2u) == 1u && seq == 5u);
+        assert(RomTileAnimUpdateAll(&tat, tile_anim_record, &seq) == 0u); /* timer 2->1 */
+        assert(RomTileAnimUpdateAll(&tat, tile_anim_record, &seq) == 1u && seq == 57u); /* frame 1 */
+        assert(RomTileAnimUpdateAll(&tat, tile_anim_record, &seq) == 0u); /* stop */
+        assert(RomTileAnimIsActive(&tat, 2u) == 0u);
     }
 }
 
