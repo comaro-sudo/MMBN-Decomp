@@ -154,6 +154,32 @@ def decode_one(rom: bytes, addr: int):
             return None
     elif op == 0x36:
         sz = 3 if rom[off + 1] == 0xFF else 2
+    elif op == 0x39:
+        # CutsceneOp39_JumpChoice (sub_0802C73C): 0x39 followed by k >= 2 u32 script pointers.
+        # Stops at the earliest forward target address or first non-in-segment pointer.
+        seg_info = in_target(addr)
+        if not seg_info:
+            return None
+        seg_lo = seg_info[0]
+        seg_hi = next(hi for n, lo, hi, _ in TARGET_SEGS if n == seg_lo)
+        seg_start = next(lo for n, lo, hi, _ in TARGET_SEGS if n == seg_lo)
+        ptrs = []
+        min_fwd = seg_hi
+        for k in range(8):
+            pos = addr + 1 + 4 * k
+            if pos >= min_fwd or pos + 4 > seg_hi:
+                break
+            v = struct.unpack_from("<I", rom, pos - BASE)[0]
+            if not (seg_start <= v < seg_hi and abs(v - addr) <= 0x4000):
+                break
+            if v > addr and v < min_fwd:
+                min_fwd = v
+            ptrs.append(1 + 4 * k)
+        if len(ptrs) < 2 or len(ptrs) > 3:
+            return None
+        sz = 1 + 4 * len(ptrs)
+        branches = list(ptrs)
+        is_term = True
     elif op == 0x41:
         b1 = rom[off + 1]
         sz = 5 if b1 == 0 else (2 if b1 == 1 else 6)

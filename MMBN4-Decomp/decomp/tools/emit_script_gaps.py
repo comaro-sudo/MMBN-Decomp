@@ -44,22 +44,24 @@ def is_term_npc(rs, a):
 
 
 FAMILIES = [  # (preceding-line regex, module, terminator test, name)
-    (re.compile(r"^csc_(end|end_alt|jump|thread_end)\b"), csc, is_term_csc, "cutscene"),
+    (re.compile(r"^csc_(end|end_alt|jump|thread_end)\b|^csc_ptr[23]\s+0x39\b"), csc, is_term_csc, "cutscene"),
     (re.compile(r"^ms_end\b"), ms, is_term_ms, "map"),
     (re.compile(r"^npc_(call|call_ex|hide|jump)\b"), npc, is_term_npc, "npc"),
 ]
 INC = re.compile(r"^\s*incrom\s+0x([0-9A-Fa-f]+),\s*0x([0-9A-Fa-f]+)\s*$")
+LBL = re.compile(r"^(?:dat|sub)_[0-9A-F]{8}(?:_bm)?:")
 
 
 def decode_gap(rs, bm, mod, term, start, end, d):
     out, p, ops, body = [], start, 0, 0
+    last_term_end = None
     while p < end:
         r = mod.format_instr(rs, bm, p, d)
         if not r:
-            return None
+            break
         sz, line = r
         if p + sz > end:
-            return None
+            break
         out.append(line)
         ops += 1
         t = term(rs, p)
@@ -70,9 +72,20 @@ def decode_gap(rs, bm, mod, term, start, end, d):
         else:
             body = 0
         p += sz
-        if t and p < end:
-            out.append(f"    @ gap-filled script (unreferenced) 0x{p:08X}")
-    if ops < 2 or not term(rs, p - sz):
+        if t:
+            last_term_end = p
+            rem = end - p
+            if 0 < rem <= 3 and (end % 4 == 0):
+                rs_pad = rs[p - BASE:end - BASE]
+                bm_pad = bm[p - BASE + d:end - BASE + d]
+                if rs_pad == bm_pad and (all(b == 0 for b in rs_pad) or all(b == 0xFF for b in rs_pad)):
+                    if ops >= 2:
+                        fill_val = f"0x{rs_pad[0]:02X}"
+                        out.append(f"    .fill {rem}, 1, {fill_val}   @ alignment padding")
+                        return out
+            if p < end:
+                out.append(f"    @ gap-filled script (unreferenced) 0x{p:08X}")
+    if ops < 2 or last_term_end != end:
         return None
     return out
 
@@ -97,7 +110,7 @@ def main() -> None:
             if m and depth == 0:
                 off, n = int(m.group(1), 16), int(m.group(2), 16)
                 start, end = BASE + off, BASE + off + n
-                if 2 <= n < 256:
+                if 2 <= n <= 1024:
                     for rx, mod, term, name in FAMILIES:
                         if not rx.match(prev):
                             continue
@@ -114,7 +127,7 @@ def main() -> None:
                         break
             if not done:
                 out.append(l)
-            if s and not s.startswith("@"):
+            if s and not s.startswith("@") and not s.startswith(".global") and not LBL.match(s):
                 prev = s
         if got_n and not os.environ.get("DRY"):
             path.write_text("\n".join(out), encoding="utf-8", newline="\n")
