@@ -1166,6 +1166,15 @@ static void obj_bump_counter(struct RomObjectNode *node) {
     (*cnt)++;
 }
 
+static void screen_fx_bump(void *arg) {
+    u32 *cnt = (u32 *)arg;
+    (*cnt)++;
+}
+
+static void overlay_task_bump(struct RomOverlayTaskState *ov) {
+    ov->param++;
+}
+
 static void test_rom_traced_engine(void) {
     s32 sx = 0, sy = 0;
     struct RomCylinderQueue cq;
@@ -1240,6 +1249,47 @@ static void test_rom_traced_engine(void) {
         assert(RomIsPointInSquareRadius(15, 10, 10, 10, 5) == 0u);
         assert(RomIsPointInCircleRadius(13, 14, 10, 10, 5) == 1u); /* 3^2 + 4^2 == 5^2 */
         assert(RomIsPointInCircleRadius(14, 14, 10, 10, 5) == 0u); /* 4^2 + 4^2 > 5^2 */
+    }
+
+    /* 0x08002514..0x0800266C & 0x080037FC..0x080038C0 */
+    {
+        struct RomPalFxTable pft;
+        struct RomScreenFxState sfx;
+        u32 sfxTicks = 0u;
+        struct RomOverlayTaskState ov;
+        const struct RomOverlayTaskDesc ovTbl[1] = {
+            { overlay_task_bump, overlay_task_bump, 10u, 1u }
+        };
+
+        RomPalFxClearAll(&pft);
+        assert(RomPalFxAnyActive(&pft) == 0u);
+        RomPalFxSet(&pft, 3, 2, 0x08123456u, 4, 1u);
+        RomPalFxSet(&pft, 20, 1, 0x08123456u, 2, 0u);
+        assert(RomPalFxIsActive(&pft, 3) == 1u && RomPalFxAnyActive(&pft) == 1u);
+        RomPalFxClearFirst18(&pft);
+        assert(RomPalFxIsActive(&pft, 3) == 0u && RomPalFxIsActive(&pft, 20) == 1u);
+        RomPalFxStop(&pft, 20);
+        assert(RomPalFxAnyActive(&pft) == 0u);
+
+        RomScreenFxStart(&sfx, screen_fx_bump, screen_fx_bump, &sfxTicks);
+        assert(RomScreenFxIsActive(&sfx) == 1u);
+        RomScreenFxUpdate(&sfx);
+        assert(sfxTicks == 1u);
+        RomScreenFxStop(&sfx);
+        assert(sfxTicks == 2u && RomScreenFxIsActive(&sfx) == 0u);
+
+        RomOverlayTaskStart(&ov, 0, ovTbl);
+        assert(RomOverlayTaskIsActive(&ov) == 1u && ov.param == 10u);
+        RomOverlayTaskUpdate(&ov, ovTbl);
+        assert(ov.param == 11u);
+        RomOverlayTaskPause(&ov);
+        RomOverlayTaskUpdate(&ov, ovTbl);
+        assert(ov.param == 11u); /* paused */
+        RomOverlayTaskResume(&ov);
+        RomOverlayTaskUpdate(&ov, ovTbl);
+        assert(ov.param == 12u);
+        RomOverlayTaskStop(&ov, ovTbl);
+        assert(RomOverlayTaskIsActive(&ov) == 0u);
     }
 }
 

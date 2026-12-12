@@ -795,6 +795,75 @@ void RomCompactHalfwordArrayFFFF(u16 *arr, u32 len);
 u32 RomIsPointInSquareRadius(s32 x1, s32 y1, s32 x2, s32 y2, u32 halfSize);
 u32 RomIsPointInCircleRadius(s32 x1, s32 y1, s32 x2, s32 y2, s32 radius);
 
+/* --- core_anim_rom.c (ROM-traced: 0x08002514..0x0800266C, 0x080037FC..0x080038C0) --- */
+struct RomPalFxSlot {
+    u8 active;
+    u8 mode;
+    u8 count;
+    u8 pad;
+    u32 data;
+    u32 arg;
+};
+
+struct RomPalFxTable {
+    struct RomPalFxSlot slots[22];
+};
+
+void RomPalFxClearAll(struct RomPalFxTable *tbl);
+void RomPalFxSet(struct RomPalFxTable *tbl, u8 slot, u8 mode,
+                 u32 data, u8 count, u32 arg);
+void RomPalFxStop(struct RomPalFxTable *tbl, u8 slot);
+void RomPalFxClearFirst18(struct RomPalFxTable *tbl);
+u32 RomPalFxIsActive(const struct RomPalFxTable *tbl, u8 slot);
+u32 RomPalFxAnyActive(const struct RomPalFxTable *tbl);
+
+typedef void (*RomScreenFxCallback)(void *arg);
+
+struct RomScreenFxState {
+    u8 active;
+    RomScreenFxCallback updateFn;
+    RomScreenFxCallback endFn;
+    void *arg;
+};
+
+void RomScreenFxClear(struct RomScreenFxState *fx);
+void RomScreenFxStart(struct RomScreenFxState *fx,
+                      RomScreenFxCallback updateFn,
+                      RomScreenFxCallback endFn,
+                      void *arg);
+void RomScreenFxStop(struct RomScreenFxState *fx);
+void RomScreenFxUpdate(struct RomScreenFxState *fx);
+u32 RomScreenFxIsActive(const struct RomScreenFxState *fx);
+
+struct RomOverlayTaskState;
+typedef void (*RomOverlayTaskFn)(struct RomOverlayTaskState *ov);
+
+struct RomOverlayTaskDesc {
+    RomOverlayTaskFn updateFn;
+    RomOverlayTaskFn endFn;
+    u32 param;
+    u8 keepFlag;
+};
+
+struct RomOverlayTaskState {
+    u8 active;
+    u8 taskId;
+    u8 keepFlag;
+    u8 dirty;
+    u32 param;
+};
+
+void RomOverlayTaskClear(struct RomOverlayTaskState *ov);
+void RomOverlayTaskStart(struct RomOverlayTaskState *ov, u8 taskId,
+                         const struct RomOverlayTaskDesc *table);
+void RomOverlayTaskStop(struct RomOverlayTaskState *ov,
+                        const struct RomOverlayTaskDesc *table);
+void RomOverlayTaskPause(struct RomOverlayTaskState *ov);
+void RomOverlayTaskResume(struct RomOverlayTaskState *ov);
+void RomOverlayTaskUpdate(struct RomOverlayTaskState *ov,
+                          const struct RomOverlayTaskDesc *table);
+u32 RomOverlayTaskIsActive(const struct RomOverlayTaskState *ov);
+
 #ifdef __cplusplus
 }
 #endif

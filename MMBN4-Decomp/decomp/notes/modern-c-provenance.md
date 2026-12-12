@@ -1,0 +1,29 @@
+# `decomp/src/modern/` Provenance Audit (Phase C-0, 2026-12-12)
+
+Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly translated from verified `0x08xxxxxx` routines in `decomp/asm/*.s` and `docs/re/`) versus **port scaffolding** (portable game-rule drafts written from game knowledge, not yet matched to ROM code or constants).
+
+Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
+
+## Verified ROM-Traced Modules (**13 / 67**)
+
+| Module | ROM Scope (RS / BM) | Subsystem |
+|---|---|---|
+| `core_anim_rom.c` | `0x08002514..0x0800266C`, `0x080037FC..0x080038C0` | Palette effect slots (`0x0200A230`), screen effect (`0x0200AAC0`), overlay task (`0x020004D0`) |
+| `core_battle_score.c` | `code_07` battle rank / score | Busting level & rank helpers |
+| `core_battle_soul.c` | `code_07` DoubleSoul table | DoubleSoul unite eligibility & flags |
+| `core_input.c` | `code_00` joypad / memory | GBA joypad edge detection & memory helpers |
+| `core_inventory.c` | `code_01`–`code_02` pack/items | Item/chip inventory add/remove/clamp |
+| `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
+| `core_object_list.c` | `0x0800312C..0x080033D4` | Doubly-linked object list & `BN4_OBJECT_RUNNER` (`0x0800314C`) |
+| `core_panel_rom.c` | `0x080091BC`, `0x08009740`, `0x0800A3A8` | `BattleLoadFieldLayout`, `BN4_PANEL_FLAGS_OF`, `BN4_PANEL_STEP` (ROM-verified panel IDs `0..0xB`) |
+| `core_progress.c` | `0x08000C2C..0x08000C5A`, `0x08001AF8..0x08001B46`, `0x0802504C..0x080250A0` | Game time, playthrough, RNG, event flags |
+| `core_projection_col.c` | `0x08003578..0x08003728` | Ortho & iso camera projection, 3D cylinder collision queue |
+| `core_save.c` | `code_00`–`code_01` save block | Save pointer rebuild, XOR scramble, checksum |
+| `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
+| `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
+
+## Port Scaffolding / Untraced Drafts (**54 / 67**)
+
+Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
+
+`core_battle_grid.c`, `core_battle_loop.c`, `core_battle_rewards.c`, `core_battle_sim.c`, `core_battle_turn.c`, `core_boss_duo_bass.c`, `core_boss_patterns.c`, `core_camera.c`, `core_chip_attacks.c`, `core_chip_attacks2.c`, `core_chip_combo.c`, `core_chip_effects.c`, `core_chip_trader.c`, `core_chips.c`, `core_counter_hit.c`, `core_custom_screen.c`, `core_cutscene_vm.c`, `core_emotion.c`, `core_enemy_ai.c`, `core_fade.c`, `core_fixed_math.c`, `core_folder.c`, `core_friendly_matches.c`, `core_key_items.c`, `core_library.c`, `core_link_battle.c`, `core_lz77.c`, `core_mail.c`, `core_map.c`, `core_map_collision.c`, `core_map_script_vm.c`, `core_navi_stats.c`, `core_navicust.c`, `core_navicust_bugs.c`, `core_net_security.c`, `core_npc_vm.c`, `core_oam_dma.c`, `core_obstacle.c`, `core_overworld_npc.c`, `core_pa_catalog.c`, `core_panel_hazards.c`, `core_pet_menu.c`, `core_projectiles.c`, `core_save_slots.c`, `core_soul_navi_ai.c`, `core_soul_navi_ai2.c`, `core_soul_passives.c`, `core_sound_mgr.c`, `core_sprite_anim.c`, `core_status_effects.c`, `core_subchips.c`, `core_text_script.c`, `core_tournament_bracket.c`, `core_virus_ai.c`.
