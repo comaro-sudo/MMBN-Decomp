@@ -24948,7 +24948,31 @@ _081038F0:
 dat_081038F4:
     .4byte dat_081038FC
     .4byte dat_08103948
-    incrom 0x1038FC, 0x64
+    xy_point 219, 31   @ 0
+    xy_point 37, 35   @ 1
+    xy_point 43, 66   @ 2
+    xy_point 197, 66   @ 3
+    xy_point 204, 91   @ 4
+    xy_point 152, 31   @ 5
+    xy_point 138, 44   @ 6
+    xy_point 126, 26   @ 7
+    xy_point 98, 26   @ 8
+    xy_point 86, 44   @ 9
+    xy_point 122, 60   @ 10
+    xy_point 104, 91   @ 11
+    xy_point 80, 26   @ 12
+    xy_point 72, 66   @ 13
+    xy_point 134, 66   @ 14
+    xy_point 148, 66   @ 15
+    xy_point 158, 62   @ 16
+    xy_point 100, 60   @ 17
+    xy_point 92, 70   @ 18
+    xy_point 130, 68   @ 19
+    xy_point 171, 29   @ 20
+    xy_point 72, 54   @ 21
+    xy_point 45, 83   @ 22
+    xy_point 91, 19   @ 23
+    xy_point 219, 53   @ 24
 
     .global sub_08103960
     .thumb_func
@@ -26407,7 +26431,14 @@ _0810458C:
     .word dat_08104590
     .global dat_08104590
 dat_08104590:
-    incrom 0x104590, 0x80
+    pos4 120, 50, 60, 70, 32, 94, 20, 144   @ 0
+    pos4 120, 50, 60, 70, 32, 94, 44, 144   @ 1
+    pos4 120, 50, 60, 70, 88, 94, 76, 144   @ 2
+    pos4 120, 50, 60, 70, 88, 94, 100, 144   @ 3
+    pos4 120, 50, 180, 70, 152, 94, 140, 144   @ 4
+    pos4 120, 50, 180, 70, 152, 94, 164, 144   @ 5
+    pos4 120, 50, 180, 70, 208, 94, 196, 144   @ 6
+    pos4 120, 50, 180, 70, 208, 94, 220, 144   @ 7
 
     .global sub_08104610
     .thumb_func
@@ -30946,7 +30977,19 @@ dat_0810670C:
     .word 0x0A0A0A09
     .word 0x2020200A
     .word 0x00202020
-    incrom 0x106718, 0x68
+    .hword 0x0180, 0x0180, 0x0180, 0x00B0   @ tail of the u16 table dat_08106716 (5 entries, 0x0020 first)
+    .global dat_08106720
+dat_08106720:   @ 32 flag bytes
+    .fill 1, 1, 6
+    .fill 31, 1, 0
+    .global dat_08106740
+dat_08106740:   @ 32 flag bytes
+    .fill 7, 1, 4
+    .fill 25, 1, 0
+    .global dat_08106760
+dat_08106760:   @ 32 flag bytes
+    .fill 3, 1, 3
+    .fill 29, 1, 0
 
     .global sub_08106780
     .thumb_func

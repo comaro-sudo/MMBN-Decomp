@@ -1632,3 +1632,6 @@
 08103150 0810315C data   CLAUDE       BN4_UI_SLOTS                     11 x 16 bytes {4 bytes, x, y, z in 16.16}, pointed to by the table at 0x08103118
 081032DE 081032EA data   CLAUDE       BN4_UI_XY                        24 x (x,y) s16 screen positions (sub_081030A0 / sub_081030C8)
 08103389 08103395 data   CLAUDE       BN4_NAV_RECORDS                  36 x 4 bytes of neighbour item numbers (0xFF none); pointer lists at 0x08103200 / 0x08103214
+08106720 0810672C data   CLAUDE       BN4_FLAGS_8106720                32-byte flag array, first byte 6 (pointer table dat_081066F8)
+08106740 0810674C data   CLAUDE       BN4_FLAGS_8106740                32-byte flag array, 7 bytes of 4
+08106760 0810676C data   CLAUDE       BN4_FLAGS_8106760                32-byte flag array, 3 bytes of 3

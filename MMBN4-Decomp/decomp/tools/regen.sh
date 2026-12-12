@@ -67,7 +67,7 @@ if [ $EMIT -eq 1 ]; then
              emit_field_layouts emit_u16_rows emit_sine_table emit_map_event_points \
              emit_prop_sprites emit_ncp_programs emit_hp_links emit_warps emit_encounters \
              emit_coll_masks emit_navi_wait emit_drop_picks emit_spawn_spots emit_fire_params emit_shop_rows \
-             emit_folder_templates emit_follower_paths emit_roam_scripts emit_marker_paths emit_script_gaps emit_b7_03 emit_b7_05 emit_b7_02 emit_b7_04 emit_b7_06 emit_b7_01 emit_b7_07 emit_b7_08 emit_b7_10 emit_b7_09 emit_b7_11; do
+             emit_folder_templates emit_follower_paths emit_roam_scripts emit_marker_paths emit_script_gaps emit_b7_03 emit_b7_05 emit_b7_02 emit_b7_04 emit_b7_06 emit_b7_01 emit_b7_07 emit_b7_08 emit_b7_10 emit_b7_09 emit_b7_11 emit_b7_12; do
         [ -f "tools/$t.py" ] || continue
         echo "== $t"
         $PY "tools/$t.py" || echo "   ($t: table not in its incrom form, skipped)"
