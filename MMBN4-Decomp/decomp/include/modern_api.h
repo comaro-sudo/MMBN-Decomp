@@ -1042,6 +1042,64 @@ void RomBgScrollReset(struct RomBgScrollState *st);
 void RomBgScrollStep(struct RomBgScrollState *st, struct RomRenderRegs *regs,
                      enum RomBgScrollMode mode);
 
+/* --- core_oam_rom.c (ROM-traced: 0x080028C4..0x0800309C) --- */
+struct RomSpriteObj {
+    u8 animIndex;
+    u8 animDelay;
+    u8 animStatus;
+    u8 flags;
+    u8 paletteIndex;
+    u8 pad05;
+    u16 flashColor;
+    u16 vramTile;
+    u16 pad0A;
+    u16 screenX;
+    u16 screenY;
+    u8 attr0Lo;
+    u8 attr0Hi;
+    u8 attr1Lo;
+    u8 attr1Hi;
+    u8 attr2Lo;
+    u8 attr2Hi;
+    u16 flags16;
+    const u8 *spriteData;
+    const u8 *curFrameTiles;
+    u32 frameMeta[2];
+    s32 lastTileOffset;
+    u32 subOamMask;
+    u32 field30;
+    const u16 *customPalettePtr;
+};
+
+struct RomSpriteCache {
+    u8 count;
+    u16 keys[8];
+    const void *ptrs[8];
+};
+
+void RomSpriteObjInit(struct RomSpriteObj *sp, const u8 *archiveBase);
+void RomSpriteObjSetPaletteIndex(struct RomSpriteObj *sp, u8 palIdx);
+u8 RomSpriteObjGetPaletteIndex(const struct RomSpriteObj *sp);
+void RomSpriteObjSetAnimIndex(struct RomSpriteObj *sp, u8 animIdx);
+void RomSpriteObjSetPaletteBank(struct RomSpriteObj *sp, u8 bank0to15);
+u8 RomSpriteObjGetPaletteBank(const struct RomSpriteObj *sp);
+void RomSpriteObjClearPaletteBank(struct RomSpriteObj *sp);
+u8 RomSpriteObjGetAnimFrameStatus(const struct RomSpriteObj *sp);
+void RomSpriteObjSetPriority(struct RomSpriteObj *sp, u8 prio0to3);
+void RomSpriteObjPauseAnim(struct RomSpriteObj *sp);
+void RomSpriteObjResumeAnim(struct RomSpriteObj *sp);
+void RomSpriteObjSetFlashColor(struct RomSpriteObj *sp, u16 rgb555);
+u16 RomSpriteObjGetFlashColor(const struct RomSpriteObj *sp);
+void RomSpriteObjSetMosaic(struct RomSpriteObj *sp, u8 enable);
+void RomSpriteObjSetFlip(struct RomSpriteObj *sp, u8 flip2bit);
+u8 RomSpriteObjGetFlip(const struct RomSpriteObj *sp);
+void RomSpriteObjSetSubOamBit(struct RomSpriteObj *sp, u32 bitIndex);
+void RomSpriteObjClearSubOamBit(struct RomSpriteObj *sp, u32 bitIndex);
+
+void RomSpriteCacheInit(struct RomSpriteCache *cache);
+u32 RomSpriteCacheInsert(struct RomSpriteCache *cache, u16 key, const void *dataPtr);
+const void *RomSpriteCacheLookup(const struct RomSpriteCache *cache, u16 key);
+
 #ifdef __cplusplus
 }
 #endif

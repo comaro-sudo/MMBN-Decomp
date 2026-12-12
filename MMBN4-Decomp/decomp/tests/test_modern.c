@@ -1503,6 +1503,57 @@ static void test_rom_traced_engine(void) {
         }
         assert(st.acc0 == -0x40000);
     }
+
+    /* core_oam_rom.c: SpriteObj (0x080028C4..0x0800309C) & 8-slot SpriteCache (0x08002A18..0x08002ACA) */
+    {
+        struct RomSpriteObj sp;
+        struct RomSpriteCache cache;
+        const u8 dummyArchive[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+
+        RomSpriteObjInit(&sp, dummyArchive);
+        assert(sp.spriteData == dummyArchive + 4 && sp.lastTileOffset == -1);
+        assert(sp.attr2Hi == 8u && sp.flags16 == 8u);
+
+        RomSpriteObjSetPaletteIndex(&sp, 3u);
+        assert(RomSpriteObjGetPaletteIndex(&sp) == 3u);
+        RomSpriteObjSetPaletteBank(&sp, 11u);
+        assert(RomSpriteObjGetPaletteBank(&sp) == 0xB0u);
+        RomSpriteObjSetPriority(&sp, 1u);
+        assert((sp.attr2Hi & 0xFCu) == 0xB4u);
+        RomSpriteObjClearPaletteBank(&sp);
+        assert(RomSpriteObjGetPaletteBank(&sp) == 0u && (sp.attr2Hi & 0x0Cu) == 0x04u);
+
+        sp.animStatus = 0xC5u; sp.animDelay = 2u;
+        assert(RomSpriteObjGetAnimFrameStatus(&sp) == 0x05u);
+        sp.animDelay = 0u;
+        assert(RomSpriteObjGetAnimFrameStatus(&sp) == 0xC5u);
+
+        RomSpriteObjPauseAnim(&sp);
+        assert((sp.flags & 0x05u) == 0x01u);
+        RomSpriteObjResumeAnim(&sp);
+        assert((sp.flags & 0x05u) == 0x00u);
+
+        RomSpriteObjSetFlashColor(&sp, 0x7FFFu);
+        assert(RomSpriteObjGetFlashColor(&sp) == 0x7FFFu);
+        RomSpriteObjSetMosaic(&sp, 1u);
+        assert((sp.attr0Hi & 0x10u) == 0x10u);
+        RomSpriteObjSetMosaic(&sp, 0u);
+        assert((sp.attr0Hi & 0x10u) == 0u);
+
+        RomSpriteObjSetFlip(&sp, 3u);
+        assert(RomSpriteObjGetFlip(&sp) == 3u && (sp.attr1Hi & 0x30u) == 0x30u);
+        RomSpriteObjSetSubOamBit(&sp, 0u);
+        RomSpriteObjSetSubOamBit(&sp, 3u);
+        assert(sp.subOamMask == 0x90000000u);
+        RomSpriteObjClearSubOamBit(&sp, 0u);
+        assert(sp.subOamMask == 0x10000000u);
+
+        RomSpriteCacheInit(&cache);
+        assert(cache.count == 0u && RomSpriteCacheLookup(&cache, 0x0405u) == NULL);
+        assert(RomSpriteCacheInsert(&cache, 0x0405u, dummyArchive) == 1u);
+        assert(RomSpriteCacheLookup(&cache, 0x0405u) == dummyArchive);
+        assert(RomSpriteCacheLookup(&cache, 0x0406u) == NULL);
+    }
 }
 
 int main(void) {
