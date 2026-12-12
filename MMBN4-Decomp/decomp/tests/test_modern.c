@@ -1554,6 +1554,49 @@ static void test_rom_traced_engine(void) {
         assert(RomSpriteCacheLookup(&cache, 0x0405u) == dummyArchive);
         assert(RomSpriteCacheLookup(&cache, 0x0406u) == NULL);
     }
+
+    /* core_battle_field_rom.c: BN4_PANEL_CRACK/BREAK, BN4_OBSTACLE_ADD/REMOVE, BN4_BARRIER_KINDS */
+    {
+        u8 pt = (u8)ROM_PANEL_NORMAL;
+        u32 pf = RomPanelBaseFlags(ROM_PANEL_NORMAL);
+        struct RomObstacleRegistry oreg;
+        int obs1 = 1, obs2 = 2, obs3 = 3, obsS = 4;
+        struct RomBarrierSpec bspec;
+
+        /* Normal -> Cracked -> Broken */
+        assert(RomPanelCrack(&pt, &pf, 0u) == 1u && pt == (u8)ROM_PANEL_CRACKED && (pf & 0x40u) != 0u);
+        assert(RomPanelCrack(&pt, &pf, 0u) == 1u && pt == (u8)ROM_PANEL_BROKEN);
+
+        /* Metal panel refused unless ignoreMetal=1 */
+        pt = (u8)ROM_PANEL_METAL;
+        pf = RomPanelBaseFlags(ROM_PANEL_METAL);
+        assert(RomPanelCrack(&pt, &pf, 0u) == 0u && pt == (u8)ROM_PANEL_METAL);
+        assert(RomPanelCrack(&pt, &pf, 1u) == 1u && pt == (u8)ROM_PANEL_CRACKED);
+
+        /* BN4_PANEL_BREAK with occupant flag (0x00080000) cracks instead of breaking (returns 0) */
+        pt = (u8)ROM_PANEL_NORMAL;
+        pf = RomPanelBaseFlags(ROM_PANEL_NORMAL) | 0x00080000u;
+        assert(RomPanelBreak(&pt, &pf) == 0u && pt == (u8)ROM_PANEL_CRACKED);
+        /* BN4_PANEL_BREAK_FREE on empty normal panel breaks directly */
+        pt = (u8)ROM_PANEL_NORMAL;
+        pf = RomPanelBaseFlags(ROM_PANEL_NORMAL);
+        assert(RomPanelBreakFree(&pt, &pf) == 1u && pt == (u8)ROM_PANEL_BROKEN);
+
+        /* 6-slot obstacle registry: 2-slot FIFO eviction + 1 special slot per side */
+        RomObstacleRegistryClear(&oreg);
+        assert(RomObstacleRegistryAdd(&oreg, &obs1, 0u, 0u) == NULL);
+        assert(RomObstacleRegistryAdd(&oreg, &obs2, 0u, 0u) == NULL);
+        assert(RomObstacleRegistryAdd(&oreg, &obs3, 0u, 0u) == &obs1); /* evicts oldest */
+        assert(oreg.slots[0] == &obs2 && oreg.slots[1] == &obs3);
+        assert(RomObstacleRegistryAdd(&oreg, &obsS, 0u, 1u) == NULL);
+        assert(RomObstacleRegistryRemove(&oreg, &obs2) == 1u && oreg.slots[0] == NULL);
+
+        /* BN4_BARRIER_KINDS */
+        bspec = RomBarrierGetSpec(6u); /* LifeAura */
+        assert(bspec.hp == 1u && bspec.auraThreshold == 200u && bspec.durationFrames == 3000u);
+        bspec = RomBarrierGetSpec(3u); /* Barrier200 */
+        assert(bspec.hp == 200u && bspec.auraThreshold == 0u && bspec.durationFrames == 0xFFFFu);
+    }
 }
 
 int main(void) {

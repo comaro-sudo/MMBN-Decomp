@@ -1100,6 +1100,26 @@ void RomSpriteCacheInit(struct RomSpriteCache *cache);
 u32 RomSpriteCacheInsert(struct RomSpriteCache *cache, u16 key, const void *dataPtr);
 const void *RomSpriteCacheLookup(const struct RomSpriteCache *cache, u16 key);
 
+/* --- core_battle_field_rom.c (ROM-traced: 0x08009AEC..0x08009BF0, 0x0800B230..0x0800B272, 0x080185E0) --- */
+struct RomObstacleRegistry {
+    void *slots[6]; /* [0..2]=player (2 FIFO + 1 special), [3..5]=enemy */
+};
+
+struct RomBarrierSpec {
+    u16 hp;
+    u16 auraThreshold;
+    u16 durationFrames;
+};
+
+u32 RomPanelCrack(u8 *panelType, u32 *panelFlags, u8 ignoreMetal);
+u32 RomPanelBreakFree(u8 *panelType, u32 *panelFlags);
+u32 RomPanelBreak(u8 *panelType, u32 *panelFlags);
+void RomObstacleRegistryClear(struct RomObstacleRegistry *reg);
+void *RomObstacleRegistryAdd(struct RomObstacleRegistry *reg, void *obj,
+                             u32 side, u32 specialSlot);
+u32 RomObstacleRegistryRemove(struct RomObstacleRegistry *reg, const void *obj);
+struct RomBarrierSpec RomBarrierGetSpec(u8 kind);
+
 #ifdef __cplusplus
 }
 #endif
