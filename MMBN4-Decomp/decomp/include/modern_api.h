@@ -1120,6 +1120,33 @@ void *RomObstacleRegistryAdd(struct RomObstacleRegistry *reg, void *obj,
 u32 RomObstacleRegistryRemove(struct RomObstacleRegistry *reg, const void *obj);
 struct RomBarrierSpec RomBarrierGetSpec(u8 kind);
 
+/* --- core_form_rom.c (ROM-traced: 0x0800B924..0x0800BFC0) --- */
+struct RomBattleAiFormState {
+    u8 activeForm;
+    u8 turnCount;
+    u8 maxTurns;
+    u8 attackState;
+    u8 attackSubA;
+    u8 attackSubB;
+    u16 durationFrames;
+    u16 attackTimerA;
+    u16 attackTimerB;
+    u8 loadout[4];
+    u32 aiRequests;
+};
+
+u32 RomChipIdToSoulId(u32 chipId, u8 chipUniteClass);
+u8 RomFormGetMaxTurns(u8 form);
+u16 RomFormGetDurationFrames(u8 form);
+void RomBattleIncrementTurnCounts(struct RomBattleAiFormState sides[2]);
+void RomBattleApplyFormTimers(struct RomBattleAiFormState *st, u8 form);
+u8 RomBattleCounterWindowFrames(u8 battleKind);
+void RomBattleLoadFormLoadout(struct RomBattleAiFormState *st, u8 form,
+                              const u8 formLoadout4[4],
+                              u8 busterPlain, u8 busterCharge);
+void RomBattleAttackEndClear(struct RomBattleAiFormState *st);
+void RomBattleAiRequestsClear(struct RomBattleAiFormState *st, u32 clearMask);
+
 #ifdef __cplusplus
 }
 #endif

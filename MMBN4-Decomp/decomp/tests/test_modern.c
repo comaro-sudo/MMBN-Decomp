@@ -1597,6 +1597,37 @@ static void test_rom_traced_engine(void) {
         bspec = RomBarrierGetSpec(3u); /* Barrier200 */
         assert(bspec.hp == 200u && bspec.auraThreshold == 0u && bspec.durationFrames == 0xFFFFu);
     }
+
+    /* core_form_rom.c: Soul pseudo-chips, form timers, turn count, counter window, loadouts */
+    {
+        struct RomBattleAiFormState sides[2];
+        const u8 gutsLoadout[4] = { 0xFFu, 0u, 0xFFu, 36u };
+
+        memset(sides, 0, sizeof(sides));
+        assert(RomChipIdToSoulId(0x161u, 0x0Fu) == 1u); /* RollSoul */
+        assert(RomChipIdToSoulId(0x161u, 0x01u) == 0u); /* non-unite class */
+        assert(RomFormGetMaxTurns(0u) == 0u && RomFormGetMaxTurns(2u) == 3u);
+        assert(RomFormGetDurationFrames(2u) == 600u && RomFormGetDurationFrames(15u) == 960u);
+
+        RomBattleApplyFormTimers(&sides[0], 2u);
+        assert(sides[0].activeForm == 2u && sides[0].maxTurns == 3u && sides[0].durationFrames == 600u);
+        sides[1].turnCount = 0xFFu;
+        RomBattleIncrementTurnCounts(sides);
+        assert(sides[0].turnCount == 1u && sides[1].turnCount == 0xFFu);
+
+        assert(RomBattleCounterWindowFrames(0x45u) == 0u);
+        assert(RomBattleCounterWindowFrames(0x46u) == 0x10u);
+
+        RomBattleLoadFormLoadout(&sides[0], 2u, gutsLoadout, 0u, 1u);
+        assert(sides[0].loadout[3] == 36u);
+        RomBattleLoadFormLoadout(&sides[0], 0u, gutsLoadout, 0u, 1u);
+        assert(sides[0].loadout[0] == 0xFFu && sides[0].loadout[3] == 1u);
+
+        sides[0].attackState = 1u; sides[0].attackTimerA = 30u; sides[0].aiRequests = 0xFFu;
+        RomBattleAttackEndClear(&sides[0]);
+        RomBattleAiRequestsClear(&sides[0], 0x3Fu);
+        assert(sides[0].attackState == 0u && sides[0].attackTimerA == 0u && sides[0].aiRequests == 0xC0u);
+    }
 }
 
 int main(void) {
