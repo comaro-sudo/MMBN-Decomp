@@ -887,6 +887,55 @@ void RomFramesToHms(s32 frames, s32 *outHours, s32 *outMins,
                     s32 *outSecs, s32 *outRemFrames);
 u32 RomWeightedRandomIndex(const u8 *weights, s32 count, u32 *rngState);
 
+/* --- core_queues_rom.c (ROM-traced: 0x08000702..0x080008F4) --- */
+typedef void (*RomSoundCmdFn)(u32 arg0, u32 arg1, u32 arg2);
+
+struct RomSoundEntry {
+    u32 arg0;
+    u32 arg1;
+    u32 arg2;
+    RomSoundCmdFn fn;
+};
+
+struct RomSoundQueue {
+    u32 count;
+    struct RomSoundEntry entries[32];
+};
+
+void RomSoundQueueClear(struct RomSoundQueue *q);
+u32 RomSoundQueueEnqueue(struct RomSoundQueue *q, u32 arg0, u32 arg1, u32 arg2,
+                         RomSoundCmdFn fn);
+u32 RomSoundQueueProcess(struct RomSoundQueue *q);
+
+typedef void (*RomDmaTransferFn)(const void *src, void *dst,
+                                 u32 sizeBytes, u32 mode, u32 ctrl);
+
+struct RomDmaEntry {
+    const void *src;
+    void *dst;
+    u32 sizeBytes;
+    u32 ctrl;
+    u32 mode;
+};
+
+struct RomDmaListItem {
+    const void *src;
+    void *dst;
+    u32 sizeBytes;
+};
+
+struct RomDmaQueue {
+    u32 count;
+    struct RomDmaEntry entries[96];
+};
+
+void RomDmaQueueClear(struct RomDmaQueue *q);
+u32 RomDmaQueuePush(struct RomDmaQueue *q, const void *src, void *dst,
+                    u32 sizeBytes, u32 mode);
+u32 RomDmaQueuePushList(struct RomDmaQueue *q,
+                        const struct RomDmaListItem *list, u32 mode);
+u32 RomDmaQueueProcess(struct RomDmaQueue *q, RomDmaTransferFn transferFn);
+
 #ifdef __cplusplus
 }
 #endif

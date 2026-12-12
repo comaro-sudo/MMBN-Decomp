@@ -1175,6 +1175,11 @@ static void overlay_task_bump(struct RomOverlayTaskState *ov) {
     ov->param++;
 }
 
+static u32 gTestSoundSum = 0u;
+static void sound_queue_accum(u32 a0, u32 a1, u32 a2) {
+    gTestSoundSum += a0 + a1 + a2;
+}
+
 static void test_rom_traced_engine(void) {
     s32 sx = 0, sy = 0;
     struct RomCylinderQueue cq;
@@ -1345,6 +1350,35 @@ static void test_rom_traced_engine(void) {
         for (i = 0u; i < 16u; ++i) {
             assert(RomWeightedRandomIndex(weights, 3, &rng) < 3u);
         }
+    }
+
+    /* core_queues_rom.c: SoundQueue (0x08000702..0x08000754) & DmaQueue (0x08000800..0x080008F4) */
+    {
+        struct RomSoundQueue sq;
+        struct RomDmaQueue dq;
+        const u8 srcA[4] = { 0x11, 0x22, 0x33, 0x44 };
+        const u8 srcB[4] = { 0xAA, 0xBB, 0xCC, 0xDD };
+        u8 dstA[4] = { 0, 0, 0, 0 };
+        u8 dstB[4] = { 0, 0, 0, 0 };
+        struct RomDmaListItem list[3];
+
+        gTestSoundSum = 0u;
+        RomSoundQueueClear(&sq);
+        assert(sq.count == 0u);
+        assert(RomSoundQueueEnqueue(&sq, 10u, 20u, 30u, sound_queue_accum) == 1u);
+        assert(RomSoundQueueEnqueue(&sq, 1u, 2u, 3u, sound_queue_accum) == 1u);
+        assert(RomSoundQueueProcess(&sq) == 2u);
+        assert(sq.count == 0u && gTestSoundSum == 66u);
+
+        RomDmaQueueClear(&dq);
+        list[0].src = srcA; list[0].dst = dstA; list[0].sizeBytes = 4u;
+        list[1].src = srcB; list[1].dst = dstB; list[1].sizeBytes = 4u;
+        list[2].src = NULL; list[2].dst = NULL; list[2].sizeBytes = 0u;
+        assert(RomDmaQueuePushList(&dq, list, 0u) == 2u);
+        assert(dq.entries[0].ctrl == 0x84000000u && dq.entries[0].mode == 0u);
+        assert(RomDmaQueueProcess(&dq, NULL) == 2u);
+        assert(dq.count == 0u);
+        assert(memcmp(dstA, srcA, 4u) == 0 && memcmp(dstB, srcB, 4u) == 0);
     }
 }
 
