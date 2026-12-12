@@ -7350,10 +7350,23 @@ _080F354C:
     .word dat_080F3598
     .global dat_080F3550
 dat_080F3550:
-    incrom 0xF3550, 0x48
+    byte6 0, 1, 1, 2, 2, 3   @ 0
+    byte6 0, 1, 2, 2, 1, 3   @ 1
+    byte6 1, 3, 2, 2, 0, 1   @ 2
+    byte6 2, 3, 1, 2, 0, 1   @ 3
+    byte6 1, 1, 0, 2, 2, 3   @ 4
+    byte6 1, 3, 0, 2, 2, 1   @ 5
+    byte6 2, 1, 0, 2, 1, 3   @ 6
+    byte6 2, 3, 0, 2, 1, 1   @ 7
+    byte6 0, 3, 1, 2, 2, 1   @ 8
+    byte6 0, 3, 2, 2, 1, 1   @ 9
+    byte6 1, 1, 2, 2, 0, 3   @ 10
+    byte6 2, 1, 1, 2, 0, 3   @ 11
     .global dat_080F3598
 dat_080F3598:
-    incrom 0xF3598, 0x18
+    byte8 4, 5, 6, 7, 8, 9, 10, 11   @ 0
+    byte8 0, 1, 3, 4, 8, 9, 10, 11   @ 1
+    byte8 0, 1, 2, 3, 4, 5, 6, 7   @ 2
 
     .global sub_080F35B0
     .thumb_func
@@ -12910,7 +12923,10 @@ _080F5D1C:
     .word dat_080F5D20
     .global dat_080F5D20
 dat_080F5D20:
-    incrom 0xF5D20, 0x40
+    pick16 14, 2
+    pick16 12, 4
+    pick16 8, 8
+    pick16 2, 14
 
     .global sub_080F5D60
     .thumb_func
@@ -24175,7 +24191,37 @@ _08103114:
     .word dat_081031D0
     .word dat_081031E0
     .word dat_081031F0
-    incrom 0x103150, 0xB0
+    ui_slot 0, 0, 0, 5, -48, -106, 0   @ dat_08103150
+    .global dat_08103160
+dat_08103160:
+    ui_slot 1, 0, 0, 3, 150, 220, 0   @ dat_08103160
+    .global dat_08103170
+dat_08103170:
+    ui_slot 2, 0, 0, 3, -212, 20, 0   @ dat_08103170
+    .global dat_08103180
+dat_08103180:
+    ui_slot 3, 0, 0, 3, -114, -126, 16   @ dat_08103180
+    .global dat_08103190
+dat_08103190:
+    ui_slot 0, 1, 0, 4, 0, 0, 0   @ dat_08103190
+    .global dat_081031A0
+dat_081031A0:
+    ui_slot 0, 0, 0, 5, -48, -106, 0   @ dat_081031A0
+    .global dat_081031B0
+dat_081031B0:
+    ui_slot 4, 0, 0, 3, -36, 208, 0   @ dat_081031B0
+    .global dat_081031C0
+dat_081031C0:
+    ui_slot 4, 5, 0, 3, -216, -138, 0   @ dat_081031C0
+    .global dat_081031D0
+dat_081031D0:
+    ui_slot 4, 7, 0, 3, -228, 100, 0   @ dat_081031D0
+    .global dat_081031E0
+dat_081031E0:
+    ui_slot 4, 8, 0, 1, -358, 54, 0   @ dat_081031E0
+    .global dat_081031F0
+dat_081031F0:
+    ui_slot 5, 2, 0, 5, 8, 196, 0   @ dat_081031F0
     @ ptr table 0x08103200..0x081032BC (47 entries)
     .4byte dat_0810322C
     .4byte dat_08103230
@@ -24227,7 +24273,30 @@ _08103114:
     incrom 0x1032BC, 0x22
     .global dat_081032DE
 dat_081032DE:
-    incrom 0x1032DE, 0x60
+    xy_pair 28, 32   @ 0
+    xy_pair 24, 68   @ 1
+    xy_pair 220, 54   @ 2
+    xy_pair 216, 76   @ 3
+    xy_pair 187, 31   @ 4
+    xy_pair 200, 36   @ 5
+    xy_pair 188, 26   @ 6
+    xy_pair 126, 72   @ 7
+    xy_pair 180, 44   @ 8
+    xy_pair 68, 68   @ 9
+    xy_pair 41, 66   @ 10
+    xy_pair 104, 36   @ 11
+    xy_pair 212, 68   @ 12
+    xy_pair 219, 31   @ 13
+    xy_pair 37, 35   @ 14
+    xy_pair 43, 66   @ 15
+    xy_pair 197, 66   @ 16
+    xy_pair 204, 91   @ 17
+    xy_pair 130, 68   @ 18
+    xy_pair 171, 29   @ 19
+    xy_pair 72, 54   @ 20
+    xy_pair 45, 83   @ 21
+    xy_pair 91, 19   @ 22
+    xy_pair 219, 53   @ 23
     .global dat_0810333E
 dat_0810333E:
     incrom 0x10333E, 0x1E
@@ -24239,7 +24308,121 @@ dat_0810336B:
     incrom 0x10336B, 0xF
     .global dat_0810337A
 dat_0810337A:
-    incrom 0x10337A, 0xAA
+    .byte 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0x60, 0x00, 0x70, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0x60, 0x00   @ 15 item bytes
+    .global dat_08103389
+dat_08103389:
+    nav4 0xFF, 0x03, 0x01, 0xFF   @ 0
+    .global dat_0810338D
+dat_0810338D:
+    nav4 0xFF, 0x02, 0xFF, 0x00   @ 1
+    .global dat_08103391
+dat_08103391:
+    nav4 0x01, 0xFF, 0xFF, 0x03   @ 2
+    .global dat_08103395
+dat_08103395:
+    nav4 0x00, 0x04, 0x02, 0xFF   @ 3
+    .global dat_08103399
+dat_08103399:
+    nav4 0x03, 0xFF, 0x02, 0xFF   @ 4
+    .global dat_0810339D
+dat_0810339D:
+    nav4 0xFF, 0xFF, 0xFF, 0xFF   @ 5
+    .global dat_081033A1
+dat_081033A1:
+    nav4 0xFF, 0xFF, 0x01, 0xFF   @ 6
+    .global dat_081033A5
+dat_081033A5:
+    nav4 0xFF, 0xFF, 0xFF, 0x00   @ 7
+    .global dat_081033A9
+dat_081033A9:
+    nav4 0xFF, 0xFF, 0x01, 0xFF   @ 8
+    .global dat_081033AD
+dat_081033AD:
+    nav4 0xFF, 0x02, 0xFF, 0x00   @ 9
+    .global dat_081033B1
+dat_081033B1:
+    nav4 0x01, 0xFF, 0xFF, 0x00   @ 10
+    .global dat_081033B5
+dat_081033B5:
+    nav4 0xFF, 0x03, 0x01, 0xFF   @ 11
+    .global dat_081033B9
+dat_081033B9:
+    nav4 0xFF, 0x02, 0xFF, 0x00   @ 12
+    .global dat_081033BD
+dat_081033BD:
+    nav4 0x01, 0xFF, 0xFF, 0x03   @ 13
+    .global dat_081033C1
+dat_081033C1:
+    nav4 0x00, 0xFF, 0x02, 0xFF   @ 14
+    .global dat_081033C5
+dat_081033C5:
+    nav4 0xFF, 0xFF, 0xFF, 0xFF   @ 15
+    .global dat_081033C9
+dat_081033C9:
+    nav4 0x01, 0xFF, 0xFF, 0xFF   @ 16
+    .global dat_081033CD
+dat_081033CD:
+    nav4 0xFF, 0x00, 0xFF, 0xFF   @ 17
+    .global dat_081033D1
+dat_081033D1:
+    nav4 0x01, 0xFF, 0x02, 0xFF   @ 18
+    .global dat_081033D5
+dat_081033D5:
+    nav4 0xFF, 0x00, 0x02, 0xFF   @ 19
+    .global dat_081033D9
+dat_081033D9:
+    nav4 0x01, 0xFF, 0xFF, 0x00   @ 20
+    .global dat_081033DD
+dat_081033DD:
+    nav4 0x01, 0x03, 0xFF, 0xFF   @ 21
+    .global dat_081033E1
+dat_081033E1:
+    nav4 0xFF, 0x00, 0x02, 0xFF   @ 22
+    .global dat_081033E5
+dat_081033E5:
+    nav4 0xFF, 0x03, 0xFF, 0x00   @ 23
+    .global dat_081033E9
+dat_081033E9:
+    nav4 0x02, 0xFF, 0xFF, 0x00   @ 24
+    .global dat_081033ED
+dat_081033ED:
+    nav4 0x01, 0x03, 0x02, 0xFF   @ 25
+    .global dat_081033F1
+dat_081033F1:
+    nav4 0xFF, 0x00, 0x04, 0xFF   @ 26
+    .global dat_081033F5
+dat_081033F5:
+    nav4 0x04, 0x03, 0xFF, 0x00   @ 27
+    .global dat_081033F9
+dat_081033F9:
+    nav4 0x02, 0xFF, 0xFF, 0x00   @ 28
+    .global dat_081033FD
+dat_081033FD:
+    nav4 0xFF, 0x02, 0x02, 0x01   @ 29
+    .global dat_08103401
+dat_08103401:
+    nav4 0x01, 0x03, 0x02, 0x05   @ 30
+    .global dat_08103405
+dat_08103405:
+    nav4 0xFF, 0x00, 0x04, 0x05   @ 31
+    .global dat_08103409
+dat_08103409:
+    nav4 0x04, 0x03, 0x03, 0x00   @ 32
+    .global dat_0810340D
+dat_0810340D:
+    nav4 0x02, 0xFF, 0xFF, 0x02   @ 33
+    .global dat_08103411
+dat_08103411:
+    nav4 0xFF, 0x02, 0x02, 0x01   @ 34
+    .global dat_08103415
+dat_08103415:
+    nav4 0x01, 0xFF, 0x00, 0xFF   @ 35
+    .global dat_08103419
+dat_08103419:
+    .byte 0x00, 0x01, 0x02, 0x03, 0x04
+    .global dat_0810341E
+dat_0810341E:
+    .byte 0x06, 0x01, 0x02, 0x03, 0x07, 0x08
 
     .global sub_08103424
     .thumb_func

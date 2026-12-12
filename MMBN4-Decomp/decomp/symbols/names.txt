@@ -1620,3 +1620,15 @@
 080A0E3C 080A0E48 data   CLAUDE       BN4_RANGE_TABLE                  4 records of 2 u16 ranges (sub_080A0D04)
 0809FB9C 0809FBA8 data   CLAUDE       BN4_NET_SCENES                   4 net_scene records of 0x30 B (sub_0809FC6A)
 080A2420 080A242C data   CLAUDE       BN4_ITEM_SPOT_LISTS              4 item_spot lists (kind 0x1A spawns with event flags), sub_080A2790
+080B0380 080B038C data   CLAUDE       BN4_SPAWN_POS3                   28 x {x,y,z} s16: spawn position of the kind-5 type-0xD object by index (sub_080B070C)
+080B0494 080B04A0 data   CLAUDE       BN4_PATH_STEPS                   68 x {dx,dy} s16 path steps; lists picked by the 27-entry table at 0x080B0428
+080B84A0 080B84AC data   CLAUDE       BN4_PICK16_ROWS                  4 x 16 bytes (0/1) indexed by [obj+4]*16 + RNG&15 (sub_080B8468)
+080CD2A8 080CD2B4 data   CLAUDE       BN4_T3_01_KINDS                  third kind type 1: 15 x 9 bytes (3 collision args, +3, +4, sprite list/num/anim, +8 panel type or 0xFF) + 1 pad
+080E0F64 080E0F70 data   CLAUDE       BN4_FX_FRAME_LISTS               5 lists of 10 u16 (0xFF skip, 0xFE special), picked via the table at 0x080E0F4C
+080E23D8 080E23E4 data   CLAUDE       BN4_T4_SPRITE_KINDS              8 x 8 bytes: list offset, number, anim, palette, u32 sub-OAM mask (sub_080E243C)
+080E409C 080E40A8 data   CLAUDE       BN4_WORD6_RECORDS                3 x 6 words {0,0x10,0,0x10,0,thumb fn}; reader not traced
+080F3550 080F355C data   CLAUDE       BN4_PERM6_ROWS                   12 x 6 bytes (values 0-3), copied by sub_080F34E8; row-number lists follow at 0x080F3598
+080F5D20 080F5D2C data   CLAUDE       BN4_PICK16_TIERS                 4 x 16 bytes (0/1), tier from the count in sub_080F5C48
+08103150 0810315C data   CLAUDE       BN4_UI_SLOTS                     11 x 16 bytes {4 bytes, x, y, z in 16.16}, pointed to by the table at 0x08103118
+081032DE 081032EA data   CLAUDE       BN4_UI_XY                        24 x (x,y) s16 screen positions (sub_081030A0 / sub_081030C8)
+08103389 08103395 data   CLAUDE       BN4_NAV_RECORDS                  36 x 4 bytes of neighbour item numbers (0xFF none); pointer lists at 0x08103200 / 0x08103214
