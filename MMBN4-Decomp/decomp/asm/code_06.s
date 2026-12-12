@@ -2134,10 +2134,45 @@ _080960DA:
     movs r0, #0
     pop {r4, pc}
     incrom 0x960DE, 0x2
-    @ cutscene script 0x080960E0..0x080960E3
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x960E3, 0x115
+    .global dat_080960E0
+dat_080960E0:   @ pal 0x080960E0
+    pal_anim 4, 0x03002C50, 0x0C, 7, 0x0D, 0xFF
+    pal_color 0x2108, 4
+    pal_color 0x1CE7, 4
+    pal_color 0x18C6, 4
+    pal_color 0x14A5, 4
+    pal_color 0x1084, 4
+    pal_color 0x0C63, 4
+    pal_color 0x0842, 4
+    pal_color 0x0421, 4
+    pal_color 0x0000, 4
+    pal_stop
+    .global dat_08096138
+dat_08096138:   @ pal 0x08096138
+    pal_anim 0, 0x03002C50, 0x0C, 8, 0x0D, 0xFF
+    pal_color 0x0016, 4
+    pal_color 0x0015, 4
+    pal_color 0x0014, 4
+    pal_color 0x0013, 4
+    pal_color 0x0012, 4
+    pal_color 0x0011, 4
+    pal_color 0x000F, 4
+    pal_color 0x000E, 4
+    pal_color 0x000D, 4
+    pal_color 0x000C, 4
+    pal_color 0x000B, 4
+    pal_color 0x000A, 4
+    pal_color 0x0009, 4
+    pal_color 0x0008, 4
+    pal_color 0x0007, 4
+    pal_color 0x0006, 4
+    pal_color 0x0005, 4
+    pal_color 0x0004, 4
+    pal_color 0x0003, 4
+    pal_color 0x0002, 4
+    pal_color 0x0001, 4
+    pal_color 0x0000, 4
+    pal_stop
     @ cutscene script 0x080961F8..0x080961FF
     csc_ptr 0x40, 0x02006164
     csc_op 0x08
@@ -2371,15 +2406,37 @@ _08096374:
     @ cutscene script 0x080964D3..0x080964DB
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809649B
-    incrom 0x964DB, 0x59
-    @ cutscene script 0x08096534..0x08096537
-    csc_b1 0x04, 0x40
-    csc_end_alt
-    incrom 0x96537, 0x7
-    @ cutscene script 0x0809653E..0x08096541
-    csc_b1 0x04, 0xA0
-    csc_end
-    incrom 0x96541, 0x7
+    .byte 0
+    .global dat_080964DC
+dat_080964DC:   @ cam 0x080964DC
+    cam_set -2272, -576, 0x0
+    cam_end
+    .global dat_080964E4
+dat_080964E4:   @ cam 0x080964E4
+    cam_pan 0x50, 0x200, 0x0, 0x0
+    cam_pan 0x18, 0x0, 0x0, 0x200
+    cam_end
+    .global dat_080964F7
+dat_080964F7:   @ cam 0x080964F7
+    cam_set 0x700, -576, 0x400
+    cam_pan 0x48, -256, 0x0, 0x0
+    cam_pan 0x90, -256, 0x0, -128
+    cam_pan 0x28, -256, 0x0, 0x0
+    cam_end
+    .global dat_0809651A
+dat_0809651A:   @ cam 0x0809651A
+    cam_set 0x120, -576, 0x300
+    cam_pan 0x40, 0x80, 0x0, 0x40
+    cam_pan 0x7C, 0x80, 0x0, 0x0
+    cam_end
+    .global dat_08096534
+dat_08096534:   @ cam 0x08096534
+    cam_pan 0x140, 0x0, 0x0, 0x80
+    cam_end
+    .global dat_0809653E
+dat_0809653E:   @ cam 0x0809653E
+    cam_pan 0xA0, 0x0, 0x0, -256
+    cam_end
     @ cutscene script 0x08096548..0x08096661
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -2543,19 +2600,34 @@ _08096374:
     csc_b1 0x04, 0x00
     csc_end
     incrom 0x9671F, 0x35
-    @ cutscene script 0x08096754..0x08096757
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x96757, 0x45
-    @ cutscene script 0x0809679C..0x080967A2
-    csc_op 0x0C
-    csc_b3 0x28, 0x00, 0x04, 0xE4
-    csc_end
-    incrom 0x967A2, 0xF
-    @ cutscene script 0x080967B1..0x080967B4
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x967B4, 0x8
+    .global dat_08096754
+dat_08096754:   @ pal 0x08096754
+    pal_anim 4, 0x03002840, 0x0C, 15, 0x0C, 0xFF
+    pal_color 0x18C6, 2
+    pal_color 0x14A5, 2
+    pal_color 0x1084, 2
+    pal_color 0x0C63, 2
+    pal_color 0x0842, 2
+    pal_color 0x0000, 2
+    pal_stop
+    .global dat_08096794
+dat_08096794:   @ cam 0x08096794
+    cam_set -2368, -768, 0x0
+    cam_end
+    .global dat_0809679C
+dat_0809679C:   @ cam 0x0809679C
+    cam_wait 0x28
+    cam_pan 0xE4, 0x80, 0x80, 0x0
+    cam_end
+    .global dat_080967A9
+dat_080967A9:   @ cam 0x080967A9
+    cam_set -256, 0x300, 0x0
+    cam_end
+    .global dat_080967B1
+dat_080967B1:   @ cam 0x080967B1
+    cam_pan 0x28, 0x0, 0x0, 0x80
+    cam_end
+    .byte 0
     @ cutscene script 0x080967BC..0x0809692A
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -3901,27 +3973,56 @@ sub_080973D4:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08097805
     incrom 0x97836, 0x12
-    @ cutscene script 0x08097848..0x0809784B
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x9784B, 0x4D
-    @ cutscene script 0x08097898..0x0809789B
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x9789B, 0x55
-    @ cutscene script 0x080978F0..0x080978F6
-    csc_b1 0x04, 0x00
-    csc_b2 0x02, 0x00, 0x00
-    csc_end
-    incrom 0x978F6, 0x4
-    @ cutscene script 0x080978FA..0x080978FD
-    csc_b1 0x04, 0x30
-    csc_end
-    incrom 0x978FD, 0x38
-    @ cutscene script 0x08097935..0x08097938
-    csc_b1 0x04, 0x38
-    csc_end
-    incrom 0x97938, 0x8
+    .global dat_08097848
+dat_08097848:   @ pal 0x08097848
+    pal_anim 4, 0x03002C50, 0x0C, 13, 0x0D, 0xFF
+    pal_color 0x0421, 2
+    pal_color 0x0842, 2
+    pal_color 0x0C63, 2
+    pal_color 0x1084, 2
+    pal_color 0x14A5, 2
+    pal_color 0x18C6, 2
+    pal_color 0x1CE7, 2
+    pal_color 0x2108, 2
+    pal_stop
+    .global dat_08097898
+dat_08097898:   @ pal 0x08097898
+    pal_anim 4, 0x03002C50, 0x0C, 13, 0x0D, 0xFF
+    pal_color 0x2108, 2
+    pal_color 0x1CE7, 2
+    pal_color 0x18C6, 2
+    pal_color 0x14A5, 2
+    pal_color 0x1084, 2
+    pal_color 0x0C63, 2
+    pal_color 0x0842, 2
+    pal_color 0x0421, 2
+    pal_stop
+    .global dat_080978E8
+dat_080978E8:   @ cam 0x080978E8
+    cam_set -832, 0x140, 0x9C0
+    cam_end
+    .global dat_080978F0
+dat_080978F0:   @ cam 0x080978F0
+    cam_pan 0x200, 0x0, 0x0, -64
+    cam_end
+    .global dat_080978FA
+dat_080978FA:   @ cam 0x080978FA
+    cam_pan 0x30, -256, 0x0, 0x0
+    cam_pan 0x40, -256, 0x0, -128
+    cam_pan 0x18, -256, 0x0, 0x0
+    cam_end
+    .global dat_08097916
+dat_08097916:   @ cam 0x08097916
+    cam_wait 0x99
+    cam_pan 0x10, 0x80, 0x0, 0x0
+    cam_pan 0x80, 0x80, 0x0, 0x40
+    cam_pan 0x80, 0x80, 0x0, 0x0
+    cam_end
+    .global dat_08097935
+dat_08097935:   @ cam 0x08097935
+    cam_pan 0x38, 0x0, 0x0, 0x80
+    cam_end
+    .byte 0
     @ cutscene script 0x08097940..0x08097A43
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9118,14 +9219,30 @@ sub_0809BAC4:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809BF7F
     incrom 0x9BFB7, 0x1
-    @ cutscene script 0x0809BFB8..0x0809BFBB
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x9BFBB, 0x4D
-    @ cutscene script 0x0809C008..0x0809C00B
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x9C00B, 0x4D
+    .global dat_0809BFB8
+dat_0809BFB8:   @ pal 0x0809BFB8
+    pal_anim 4, 0x03002C50, 0x0C, 13, 0x07, 0xFF
+    pal_color 0x0421, 2
+    pal_color 0x0842, 2
+    pal_color 0x0C63, 2
+    pal_color 0x1084, 2
+    pal_color 0x14A5, 2
+    pal_color 0x18C6, 2
+    pal_color 0x1CE7, 2
+    pal_color 0x2108, 2
+    pal_stop
+    .global dat_0809C008
+dat_0809C008:   @ pal 0x0809C008
+    pal_anim 4, 0x03002840, 0x0C, 12, 0x08, 0xFF
+    pal_color 0x2108, 2
+    pal_color 0x1CE7, 2
+    pal_color 0x18C6, 2
+    pal_color 0x14A5, 2
+    pal_color 0x1084, 2
+    pal_color 0x0C63, 2
+    pal_color 0x0842, 2
+    pal_color 0x0421, 2
+    pal_stop
     .global dat_0809C058
 dat_0809C058:
     @ cutscene script 0x0809C058..0x0809C0D0

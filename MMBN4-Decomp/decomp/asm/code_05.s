@@ -32184,26 +32184,49 @@ sub_0808BFAC:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808C1EB
     incrom 0x8C219, 0x3
-    @ cutscene script 0x0808C21C..0x0808C21F
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x8C21F, 0x4D
-    @ cutscene script 0x0808C26C..0x0808C26F
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x8C26F, 0x15
-    @ cutscene script 0x0808C284..0x0808C287
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x8C287, 0x55
-    @ cutscene script 0x0808C2DC..0x0808C2DF
-    csc_b1 0x04, 0x30
-    csc_end
-    incrom 0x8C2DF, 0x7
-    @ cutscene script 0x0808C2E6..0x0808C2E8
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x8C2E8, 0xC
+    .global dat_0808C21C
+dat_0808C21C:   @ pal 0x0808C21C
+    pal_anim 4, 0x03002C50, 0x0C, 14, 0x0D, 0xFF
+    pal_color 0x0821, 16
+    pal_color 0x1042, 16
+    pal_color 0x1863, 16
+    pal_color 0x2084, 16
+    pal_color 0x28A5, 16
+    pal_color 0x30C6, 16
+    pal_color 0x38E7, 16
+    pal_color 0x4108, 16
+    pal_stop
+    .global dat_0808C26C
+dat_0808C26C:   @ pal 0x0808C26C
+    pal_anim 4, 0x03002C50, 0x0C, 14, 0x0D, 0xFF
+    pal_color 0x4108, 16
+    pal_loop
+    .global dat_0808C284
+dat_0808C284:   @ pal 0x0808C284
+    pal_anim 4, 0x03002C50, 0x0C, 14, 0x0D, 0xFF
+    pal_color 0x4108, 16
+    pal_color 0x38E7, 16
+    pal_color 0x30C6, 16
+    pal_color 0x28A5, 16
+    pal_color 0x2084, 16
+    pal_color 0x1863, 16
+    pal_color 0x1042, 16
+    pal_color 0x0821, 16
+    pal_stop
+    .global dat_0808C2D4
+dat_0808C2D4:   @ cam 0x0808C2D4
+    cam_set 0xA80, -448, -128
+    cam_end
+    .global dat_0808C2DC
+dat_0808C2DC:   @ cam 0x0808C2DC
+    cam_pan 0x30, 0x80, 0x0, 0x0
+    cam_end
+    .global dat_0808C2E6
+dat_0808C2E6:   @ cam 0x0808C2E6
+    cam_wait 0x1
+    cam_pan 0x68, 0x0, 0x0, 0x80
+    cam_end
+    .byte 0
     @ cutscene script 0x0808C2F4..0x0808C480
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -33409,7 +33432,91 @@ _0808D1C4:
     csc_ptr 0x13, 0x00000000
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x8D25D, 0xAB
+    .global dat_0808D25D
+dat_0808D25D:   @ csc 0x0808D25D
+    csc_b2 0x38, 0x00, 0x40
+    csc_jump dat_0808D255
+    .byte 0, 0, 0
+    .global dat_0808D268
+dat_0808D268:   @ cam 0x0808D268
+    cam_set 0x2E0, -992, 0x0
+    cam_end
+    .global dat_0808D270
+dat_0808D270:   @ cam 0x0808D270
+    cam_set -320, 0x240, 0x0
+    cam_end
+    .global dat_0808D278
+dat_0808D278:   @ cam 0x0808D278
+    cam_set -3360, 0x20, 0x0
+    cam_end
+    .global dat_0808D280
+dat_0808D280:   @ cam 0x0808D280
+    cam_set 0x1000, 0x820, 0x0
+    cam_end
+    .global dat_0808D288
+dat_0808D288:   @ cam 0x0808D288
+    cam_set 0x7E0, 0x320, 0x0
+    cam_end
+    .global dat_0808D290
+dat_0808D290:   @ cam 0x0808D290
+    cam_set 0x7E0, 0xB20, 0x0
+    cam_end
+    .global dat_0808D298
+dat_0808D298:   @ cam 0x0808D298
+    cam_set 0x7E0, -2784, 0x0
+    cam_end
+    .global dat_0808D2A0
+dat_0808D2A0:   @ cam 0x0808D2A0
+    cam_set -1056, -1760, 0x0
+    cam_end
+    .global dat_0808D2A8
+dat_0808D2A8:   @ cam 0x0808D2A8
+    cam_set -256, 0x140, 0x0
+    cam_end
+    .global dat_0808D2B0
+dat_0808D2B0:   @ cam 0x0808D2B0
+    cam_set 0xA60, 0x3A0, 0x0
+    cam_end
+    .global dat_0808D2B8
+dat_0808D2B8:   @ cam 0x0808D2B8
+    cam_set -1440, -2144, 0x0
+    cam_end
+    .global dat_0808D2C0
+dat_0808D2C0:   @ cam 0x0808D2C0
+    cam_set 0x660, 0xDA0, 0x0
+    cam_end
+    .global dat_0808D2C8
+dat_0808D2C8:   @ cam 0x0808D2C8
+    cam_set 0x860, -2144, 0x0
+    cam_end
+    .global dat_0808D2D0
+dat_0808D2D0:   @ cam 0x0808D2D0
+    cam_set 0x1780, 0x3C0, 0x0
+    cam_end
+    .global dat_0808D2D8
+dat_0808D2D8:   @ cam 0x0808D2D8
+    cam_set 0xAC0, 0xA40, 0x0
+    cam_end
+    .global dat_0808D2E0
+dat_0808D2E0:   @ cam 0x0808D2E0
+    cam_set -1312, -480, 0x0
+    cam_end
+    .global dat_0808D2E8
+dat_0808D2E8:   @ cam 0x0808D2E8
+    cam_set 0x2E0, 0x220, 0x0
+    cam_end
+    .global dat_0808D2F0
+dat_0808D2F0:   @ cam 0x0808D2F0
+    cam_set -288, 0x1220, 0x0
+    cam_end
+    .global dat_0808D2F8
+dat_0808D2F8:   @ cam 0x0808D2F8
+    cam_set 0x8C0, -960, 0x0
+    cam_end
+    .global dat_0808D300
+dat_0808D300:   @ cam 0x0808D300
+    cam_set 0x2000, -960, 0x0
+    cam_end
     @ cutscene script 0x0808D308..0x0808D3A7
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -33800,14 +33907,20 @@ sub_0808D750:
 _0808D77C:
     .word dat_0808D780
     .global dat_0808D780
-dat_0808D780:
-    @ map script 0x0808D780..0x0808D781
-    ms_end
-    incrom 0x8D781, 0x47
-    @ cutscene script 0x0808D7C8..0x0808D7CB
-    csc_b1 0x04, 0x1C
-    csc_end
-    incrom 0x8D7CB, 0x9
+dat_0808D780:   @ actors 0x0808D780
+    cs_actor_pos 0x002C0000, 0x01640000, 0x00400000, 255
+    cs_actor_pos 0xFE9C0000, 0x00140000, 0x00400000, 255
+    cs_actor_pos 0xFEA40000, 0x003C0000, 0x00400000, 255
+    cs_actor_pos 0xFE6C0000, 0xFFE40000, 0x00400000, 255
+    .global dat_0808D7C0
+dat_0808D7C0:   @ cam 0x0808D7C0
+    cam_set 0x60, -800, 0x0
+    cam_end
+    .global dat_0808D7C8
+dat_0808D7C8:   @ cam 0x0808D7C8
+    cam_pan 0x1C, 0x40, 0x40, 0x0
+    cam_end
+    .byte 0, 0
     @ cutscene script 0x0808D7D4..0x0808D8BA
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -38242,10 +38355,11 @@ dat_08091040:
     csc_b1 0x3B, 0x04
     csc_end
     .global dat_0809105C
-dat_0809105C:
-    @ map script 0x0809105C..0x0809105D
-    ms_end
-    incrom 0x9105D, 0x7F
+dat_0809105C:   @ zones 0x0809105C
+    zone 0xFF1C0000, 0xFF940000, 0x00000000, 0xFF2C0000, 0xFF940000, 0x00000000, 5, 5, dat_0807A910
+    zone 0xFFC40000, 0xFF1C0000, 0x00400000, 0xFFC40000, 0xFF2C0000, 0x00400000, 7, 7, dat_0807B18C
+    zone 0x01440000, 0xFEFC0000, 0x00000000, 0x01340000, 0xFEFC0000, 0x00000000, 1, 1, dat_0807B220
+    zone 0xFFCC0000, 0x00E40000, 0x00400000, 0xFFDC0000, 0x00E40000, 0x00400000, 5, 5, dat_0807BE48
     @ cutscene script 0x080910DC..0x08091145
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -38353,7 +38467,58 @@ sub_080911AC:
     pop {r4, r5, r6, r7, pc}
 _080911E0:
     .word dat_0809105C
-    incrom 0x911E4, 0x150
+    .global dat_080911E4
+dat_080911E4:   @ pal 0x080911E4
+    pal_anim 0, 0x03002C50, 0x0C, 14, 0x0D, 0xFF
+    pal_color 0x0002, 2
+    pal_color 0x0004, 2
+    pal_color 0x0006, 2
+    pal_color 0x0008, 2
+    pal_color 0x000A, 2
+    pal_color 0x000C, 2
+    pal_stop
+    .global dat_08091224
+dat_08091224:   @ pal 0x08091224
+    pal_anim 0, 0x03002860, 0x0C, 15, 0x0B, 0xFF
+    pal_color 0x0002, 2
+    pal_color 0x0004, 2
+    pal_color 0x0006, 2
+    pal_color 0x0008, 2
+    pal_color 0x000A, 2
+    pal_color 0x000C, 2
+    pal_stop
+    .global dat_08091264
+dat_08091264:   @ pal 0x08091264
+    pal_anim 0, 0x03002C50, 0x0C, 14, 0x0D, 0xFF
+    pal_color 0x000A, 2
+    pal_color 0x0008, 2
+    pal_color 0x0006, 2
+    pal_color 0x0004, 2
+    pal_color 0x0002, 2
+    pal_color 0x0000, 2
+    pal_stop
+    .global dat_080912A4
+dat_080912A4:   @ pal 0x080912A4
+    pal_anim 0, 0x03002860, 0x0C, 15, 0x0B, 0xFF
+    pal_color 0x000A, 2
+    pal_color 0x0008, 2
+    pal_color 0x0006, 2
+    pal_color 0x0004, 2
+    pal_color 0x0002, 2
+    pal_color 0x0000, 2
+    pal_stop
+    .global dat_080912E4
+dat_080912E4:   @ pal 0x080912E4
+    pal_anim 0, 0x03002840, 0x0C, 13, 0x01, 0xFF
+    pal_color 0x7FFF, 4
+    pal_color 0x0000, 4
+    pal_color 0x7FFF, 4
+    pal_color 0x0000, 4
+    pal_color 0x7FFF, 4
+    pal_color 0x0000, 4
+    pal_color 0x7FFF, 4
+    pal_color 0x0000, 4
+    pal_stop
     .global dat_08091334
 dat_08091334:
     @ cutscene script 0x08091334..0x08091398
@@ -40547,18 +40712,58 @@ _0809211C:
     @ cutscene script 0x08092EB4..0x08092EBC
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08092E93
-    @ cutscene script 0x08092EBC..0x08092EBF
-    csc_b1 0x04, 0x00
-    csc_end
-    incrom 0x92EBF, 0x109
-    @ cutscene script 0x08092FC8..0x08092FCA
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x92FCA, 0xB
-    @ cutscene script 0x08092FD5..0x08092FD8
-    csc_b1 0x04, 0x14
-    csc_end
-    incrom 0x92FD8, 0x8
+    .global dat_08092EBC
+dat_08092EBC:   @ pal 0x08092EBC
+    pal_anim 4, 0x03002C50, 0x0C, 13, 0x0D, 0xFF
+    pal_color 0x0401, 3
+    pal_color 0x0802, 3
+    pal_stop
+    .global dat_08092EDC
+dat_08092EDC:   @ pal 0x08092EDC
+    pal_anim 0, 0x03002C50, 0x0C, 15, 0x0D, 0xFF
+    pal_color 0x0422, 3
+    pal_color 0x0844, 3
+    pal_color 0x0C66, 3
+    pal_color 0x1088, 3
+    pal_color 0x14AD, 3
+    pal_color 0x18D0, 3
+    pal_color 0x1CF2, 3
+    pal_color 0x2114, 3
+    pal_color 0x2536, 3
+    pal_color 0x2998, 6
+    pal_color 0x2DBB, 6
+    pal_color 0x31DF, 12
+    pal_color 0x2DBB, 12
+    pal_color 0x2998, 6
+    pal_color 0x2536, 6
+    pal_color 0x2114, 3
+    pal_color 0x1CF2, 3
+    pal_color 0x18D0, 3
+    pal_color 0x14AD, 3
+    pal_color 0x108A, 3
+    pal_color 0x0C68, 3
+    pal_color 0x0846, 3
+    pal_color 0x0422, 3
+    pal_stop
+    .global dat_08092FA4
+dat_08092FA4:   @ pal 0x08092FA4
+    pal_anim 0, 0x03002840, 0x0C, 14, 0x0C, 0xFF
+    pal_color 0x0424, 3
+    pal_goto dat_08092EF0
+    .global dat_08092FC0
+dat_08092FC0:   @ cam 0x08092FC0
+    cam_set 0x540, -5312, 0x0
+    cam_end
+    .global dat_08092FC8
+dat_08092FC8:   @ cam 0x08092FC8
+    cam_wait 0x1
+    cam_pan 0x40, -256, 0x0, 0x0
+    cam_end
+    .global dat_08092FD5
+dat_08092FD5:   @ cam 0x08092FD5
+    cam_pan 0x14, -128, 0x0, 0x0
+    cam_end
+    .byte 0
     @ cutscene script 0x08092FE0..0x0809312C
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40833,7 +41038,23 @@ _0809211C:
     @ cutscene script 0x08093373..0x0809337B
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809333B
-    incrom 0x9337B, 0x41
+    .byte 0
+    .global dat_0809337C
+dat_0809337C:   @ cam 0x0809337C
+    cam_set -2240, -576, 0x0
+    cam_end
+    .global dat_08093384
+dat_08093384:   @ cam 0x08093384
+    cam_pan 0x4C, -128, 0x0, 0x0
+    cam_pan 0x80, -256, 0x0, -128
+    cam_pan 0x80, -128, 0x0, 0x0
+    cam_end
+    .global dat_080933A0
+dat_080933A0:   @ cam 0x080933A0
+    cam_pan 0x40, 0x100, 0x0, 0x0
+    cam_pan 0x80, 0x100, 0x0, 0x80
+    cam_pan 0x26, 0x100, 0x0, 0x0
+    cam_end
     @ cutscene script 0x080933BC..0x080934B2
     csc_b1 0x3B, 0x00
     csc_op 0x06

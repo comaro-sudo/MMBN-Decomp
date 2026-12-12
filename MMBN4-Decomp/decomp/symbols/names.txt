@@ -1598,3 +1598,7 @@
 080188E0 080188E0 data   CLAUDE       BN4_RANDOM_PICK_ROWS             8 rows of 8 u16, sub_080CFA56 returns one at random (tentative: drops)
 08017CC8 08017CC8 data   CLAUDE       BN4_PRESET_FOLDERS               12 folders of 30 chips (id | code<<9); folder 11 differs in BM
 0801DD90 0801DD90 data   CLAUDE       BN4_BG_RECT_LIST                 25 BG rectangle fills {x,y,w,h,pal,mode} ended by FF
+0808D780 0808D78C data   CLAUDE       BN4_CS_ACTOR_POS                 4 cutscene actor positions {x,y,z 16.16, param 0xFF}
+0809105C 08091068 data   CLAUDE       BN4_CS_TRIGGER_ZONES             4 trigger zones, 32 B: 2 corners, 2 u16, script ptr
+0808D268 0808D274 data   CLAUDE       BN4_CAM_SET_SCRIPTS              20 one-shot camera scripts (cam_set; cam_end), 8 B each
+0808C21C 0808C228 data   CLAUDE       PalAnim_ColorRamp                first of the palette animation descriptors (type 0x0C, slot 14)
