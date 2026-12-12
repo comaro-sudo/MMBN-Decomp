@@ -221,3 +221,4 @@
 .include "include/b7_09.inc"
 .include "include/b7_11.inc"
 .include "include/b7_12.inc"
+.include "include/b8_01_tables.inc"

@@ -14943,7 +14943,23 @@ dat_08017F5C:
     .endif
     .global dat_08017F98
 dat_08017F98:   @ BN4_STATS_SPRITES
-    incrom 0x17F98, 0x20
+    @ b8-01: BN4_STATS_SPRITES (16 form/DoubleSoul sprite sub-IDs)
+    form_sprite_entry 0x0000   @ form 0
+    form_sprite_entry 0x0108   @ form 1
+    form_sprite_entry 0x0208   @ form 2
+    form_sprite_entry 0x0308   @ form 3
+    form_sprite_entry 0x0408   @ form 4
+    form_sprite_entry 0x0508   @ form 5
+    form_sprite_entry 0x0608   @ form 6
+    form_sprite_entry 0x0708   @ form 7
+    form_sprite_entry 0x0808   @ form 8
+    form_sprite_entry 0x0908   @ form 9
+    form_sprite_entry 0x0A08   @ form 10
+    form_sprite_entry 0x0B08   @ form 11
+    form_sprite_entry 0x0C08   @ form 12
+    form_sprite_entry 0x0D08   @ form 13
+    form_sprite_entry 0x0008   @ form 14
+    form_sprite_entry 0x0000   @ form 15
     .global dat_08017FB8
 dat_08017FB8:   @ BN4_BATTLE_TABLES
     .word dat_08017FC0
@@ -15201,7 +15217,15 @@ dat_08018550:
     status_dur 0x40, 4, 0x16
     .global dat_080185E0
 dat_080185E0:   @ BN4_BARRIER_KINDS
-    incrom 0x185E0, 0x30
+    @ b8-01: BN4_BARRIER_KINDS (8 x {hp, aura_thresh, duration_frames})
+    barrier_kind 0, 0, 0xFFFF   @ 0: None
+    barrier_kind 10, 0, 0xFFFF   @ 1: Barrier
+    barrier_kind 100, 0, 0xFFFF   @ 2: Barrier100
+    barrier_kind 200, 0, 0xFFFF   @ 3: Barrier200
+    barrier_kind 150, 0, 0xFFFF   @ 4: Barrier150
+    barrier_kind 1, 0, 0xFFFF   @ 5: BubbleWrap
+    barrier_kind 1, 200, 0x0BB8   @ 6: LifeAura
+    barrier_kind 1, 300, 0x0BB8   @ 7: BassAura300
     .global dat_08018610
 dat_08018610:   @ BN4_MODE_FOLDER_PTRS
     .fill 64, 4, 0   @ b7-01: battle modes 0..63: no fixed folder (modes 64..67 follow, 68..74 after)

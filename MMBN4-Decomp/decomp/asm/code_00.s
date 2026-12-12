@@ -684,7 +684,11 @@ _080007AC:
     .word dat_080007B0   @ gDmaChannelRegs
     .global dat_080007B0
 dat_080007B0:   @ gDmaChannelRegs
-    incrom 0x7B0, 0x10
+    @ b8-01: GBA DMA0..DMA3 register base addresses
+    dma_reg_base 0x040000B0   @ DMA0
+    dma_reg_base 0x040000BC   @ DMA1
+    dma_reg_base 0x040000C8   @ DMA2
+    dma_reg_base 0x040000D4   @ DMA3
 
     .global sub_080007C0
     .thumb_func
@@ -838,7 +842,10 @@ _080008AC:
     .word dat_080008B0   @ gDmaQueueModeControl
     .global dat_080008B0
 dat_080008B0:   @ gDmaQueueModeControl
-    incrom 0x8B0, 0xC
+    @ b8-01: DMA queue mode control words (modes 0..2)
+    dma_ctrl_word 0x84000000   @ mode 0
+    dma_ctrl_word 0xFFFFFFFF   @ mode 1
+    dma_ctrl_word 0xFFFFFFFF   @ mode 2
 _080008BC:
     .word 0x0200B134
 _080008C0:
@@ -1125,7 +1132,15 @@ _08000A68:
     .word dat_08000A6C   @ gBcdPowersOfTen
     .global dat_08000A6C
 dat_08000A6C:   @ gBcdPowersOfTen
-    incrom 0xA6C, 0x20
+    @ b8-01: BCD powers of ten (10^7..10^0)
+    bcd_divisor 10000000   @ 0x989680
+    bcd_divisor 1000000   @ 0xF4240
+    bcd_divisor 100000   @ 0x186A0
+    bcd_divisor 10000   @ 0x2710
+    bcd_divisor 1000   @ 0x3E8
+    bcd_divisor 100   @ 0x64
+    bcd_divisor 10   @ 0xA
+    bcd_divisor 1   @ 0x1
 _08000A8C:
     .word 0x05F5E0FF
 _08000A90:
@@ -1349,7 +1364,15 @@ _08000BFC:
     .word dat_08000C00   @ gBcdTimeDivisors
     .global dat_08000C00
 dat_08000C00:   @ gBcdTimeDivisors
-    incrom 0xC00, 0x20
+    @ b8-01: BCD time divisors (10h, 1h, 10m, 1m, 10s, 1s, 10, 1)
+    bcd_divisor 2160000   @ 0x20F580
+    bcd_divisor 216000   @ 0x34BC0
+    bcd_divisor 36000   @ 0x8CA0
+    bcd_divisor 3600   @ 0xE10
+    bcd_divisor 600   @ 0x258
+    bcd_divisor 60   @ 0x3C
+    bcd_divisor 10   @ 0xA
+    bcd_divisor 1   @ 0x1
 _08000C20:
     .word 0x01499700
 _08000C24:
@@ -4219,7 +4242,13 @@ _08002130:
     .word dat_0800214C   @ gTileAnimHandlers
     .global dat_08002134
 dat_08002134:   @ gTileAnimFrameStrides
-    incrom 0x2134, 0x18
+    @ b8-01: TileAnim frame entry strides (handler types 0..5)
+    stride_word 0x8   @ type 0
+    stride_word 0x8   @ type 1
+    stride_word 0x8   @ type 2
+    stride_word 0x8   @ type 3
+    stride_word 0x8   @ type 4
+    stride_word 0x8   @ type 5
     .global dat_0800214C
 dat_0800214C:   @ gTileAnimHandlers
     @ ptr table 0x0800214C..0x08002164 (6 entries)
@@ -5118,7 +5147,10 @@ dat_08002770:   @ gWindowBoxBgRegOffsets
     incrom 0x2770, 0x8
     .global dat_08002778
 dat_08002778:
-    incrom 0x2778, 0x40
+    @ b8-01: RGB555 white-flash and black-flash 16-color palettes
+    .2byte 0x0000
+    .fill 15, 2, 0x7FFF   @ white flash colors 1..15
+    .fill 16, 2, 0x0000   @ black flash colors 0..15
 
     .global sub_080027B8
     .thumb_func
@@ -6614,7 +6646,13 @@ dat_080030FC:   @ gObjectAllocMaskPtrTable
     .4byte 0x0200B140
     .global dat_08003114
 dat_08003114:   @ gObjectStrideTable
-    incrom 0x3114, 0x18
+    @ b8-01: object pool struct strides (kinds 0..5)
+    stride_word 0xA8   @ kind 0
+    stride_word 0xD8   @ kind 1
+    stride_word 0xD8   @ kind 2
+    stride_word 0xD8   @ kind 3
+    stride_word 0xC8   @ kind 4
+    stride_word 0xB8   @ kind 5
 
     .global sub_0800312C
     .thumb_func
@@ -9201,7 +9239,17 @@ _0800477C:
     .word dat_08004780   @ gDebugPrintDecDivisors
     .global dat_08004780
 dat_08004780:   @ gDebugPrintDecDivisors
-    incrom 0x4780, 0x28
+    @ b8-01: debug print decimal divisors (10^9..10^0)
+    bcd_divisor 1000000000   @ 0x3B9ACA00
+    bcd_divisor 100000000   @ 0x5F5E100
+    bcd_divisor 10000000   @ 0x989680
+    bcd_divisor 1000000   @ 0xF4240
+    bcd_divisor 100000   @ 0x186A0
+    bcd_divisor 10000   @ 0x2710
+    bcd_divisor 1000   @ 0x3E8
+    bcd_divisor 100   @ 0x64
+    bcd_divisor 10   @ 0xA
+    bcd_divisor 1   @ 0x1
 
     .global sub_080047A8
     .thumb_func
@@ -9217,7 +9265,15 @@ _080047B8:
     .word dat_080047BC   @ gDebugPrintHexDivisors
     .global dat_080047BC
 dat_080047BC:   @ gDebugPrintHexDivisors
-    incrom 0x47BC, 0x20
+    @ b8-01: debug print hex divisors (16^7..16^0)
+    bcd_divisor 0x10000000
+    bcd_divisor 0x01000000
+    bcd_divisor 0x00100000
+    bcd_divisor 0x00010000
+    bcd_divisor 0x00001000
+    bcd_divisor 0x00000100
+    bcd_divisor 0x00000010
+    bcd_divisor 0x00000001
 
     .global sub_080047DC
     .thumb_func
@@ -18582,7 +18638,12 @@ _08009214:
     .word dat_08009218   @ BN4_PANEL_SIDES
     .global dat_08009218
 dat_08009218:   @ BN4_PANEL_SIDES
-    incrom 0x9218, 0x28
+    @ b8-01: BN4_PANEL_SIDES (5x8 initial battle grid ownership)
+    panel_side_row 0, 0, 0, 0, 0, 0, 0, 0   @ row 0
+    panel_side_row 0, 0, 0, 0, 1, 1, 1, 0   @ row 1
+    panel_side_row 0, 0, 0, 0, 1, 1, 1, 0   @ row 2
+    panel_side_row 0, 0, 0, 0, 1, 1, 1, 0   @ row 3
+    panel_side_row 0, 0, 0, 0, 0, 0, 0, 0   @ row 4
 
     .global sub_08009240
     .thumb_func
@@ -21036,7 +21097,19 @@ _0800A3A4:
     .word dat_0800A3A8   @ BN4_PANEL_FLAGS_OF
     .global dat_0800A3A8
 dat_0800A3A8:   @ BN4_PANEL_FLAGS_OF
-    incrom 0xA3A8, 0x30
+    @ b8-01: BN4_PANEL_FLAGS_OF (12 panel type bitmasks)
+    panel_flags_entry 0x00018000   @ 0: None
+    panel_flags_entry 0x00014000   @ 1: Broken
+    panel_flags_entry 0x00010010   @ 2: Normal
+    panel_flags_entry 0x00010050   @ 3: Cracked
+    panel_flags_entry 0x00010110   @ 4: Poison
+    panel_flags_entry 0x00030010   @ 5: Metal
+    panel_flags_entry 0x00010410   @ 6: Grass
+    panel_flags_entry 0x00010810   @ 7: Ice
+    panel_flags_entry 0x00011010   @ 8: Lava
+    panel_flags_entry 0x00012010   @ 9: Holy
+    panel_flags_entry 0x00010210   @ 10: Sand
+    panel_flags_entry 0x00010010   @ 11: DarkHole
 
     .global sub_0800A3D8
     .thumb_func
