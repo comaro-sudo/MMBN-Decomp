@@ -3356,6 +3356,47 @@ static void test_custom_unite_rom(void) {
         assert(RomNaviPaletteIndexForPlayer(0u, 2u, 1u, palNums, 4u) == 9u);
         assert(RomNaviPaletteBaseStep(2u, palNums, 4u) == 3u);
     }
+
+    /* core_panel_fx_rom.c: BN4_PANEL_BLINK_SET, BN4_ON_FLOOR, BN4_PANEL_PATTERN & BN4_PANEL_COUNT */
+    {
+        u8 blinkTypes[40];
+        u8 blinkSides[40];
+        u8 hiMap[40];
+        struct RomPanelGridCell grid[40];
+        const s8 wideSwrd[7] = { 1, -1, 1, 0, 1, 1, 0x7F };
+
+        memset(blinkTypes, 0, sizeof(blinkTypes));
+        memset(blinkSides, 0, sizeof(blinkSides));
+        memset(hiMap, 0, sizeof(hiMap));
+        memset(grid, 0, sizeof(grid));
+
+        RomPanelBlinkSetBit40(blinkTypes, 2u, 1u);
+        RomPanelBlinkSet(blinkTypes, blinkSides, 2u, 1u, 0x05u, 1u);
+        /* Preserves bit 0x40 in high nibble while setting 0x80 | 0x05 */
+        assert(blinkTypes[(1u << 3) + 2u] == 0xC5u && blinkSides[(1u << 3) + 2u] == 0x81u);
+        RomPanelBlinkClearBit40(blinkTypes, 2u, 1u);
+        assert(blinkTypes[(1u << 3) + 2u] == 0x85u);
+
+        grid[(2u << 3) + 3u].flags = 0x10u;
+        assert(RomPanelGridIsFloor(grid, 3, 2) == 0x10u);
+        assert(RomActorOnFloor(grid, 3u, 2u) == 0x10u);
+        assert(RomActorOnFloor(grid, 4u, 2u) == 0u);
+
+        /* WideSword pattern from (2,2) facing right (side 0) -> (3,1), (3,2), (3,3) */
+        assert(RomPanelHighlightPattern(hiMap, 2, 2, wideSwrd, 0u) == 3u);
+        assert(hiMap[(1u << 3) + 3u] == 1u && hiMap[(2u << 3) + 3u] == 1u && hiMap[(3u << 3) + 3u] == 1u);
+        /* Same pattern from (4,2) facing left (side 1) -> (3,1), (3,2), (3,3) */
+        memset(hiMap, 0, sizeof(hiMap));
+        assert(RomPanelHighlightPattern(hiMap, 4, 2, wideSwrd, 1u) == 3u);
+        assert(hiMap[(2u << 3) + 3u] == 1u);
+
+        /* BN4_PANEL_COUNT: count Hole (0x0B) on side 1 */
+        grid[(1u << 3) + 4u].owner = 1u; grid[(1u << 3) + 4u].type = 0x0Bu;
+        grid[(3u << 3) + 6u].owner = 1u; grid[(3u << 3) + 6u].type = 0x0Bu;
+        grid[(1u << 3) + 2u].owner = 0u; grid[(1u << 3) + 2u].type = 0x0Bu;
+        assert(RomPanelCountByTypeAndSide(grid, 0x0Bu, 1u) == 2u);
+        assert(RomPanelCountByTypeAndSide(grid, 0x0Bu, 0u) == 1u);
+    }
 }
 
 int main(void) {

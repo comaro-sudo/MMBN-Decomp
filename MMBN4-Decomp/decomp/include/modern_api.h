@@ -2256,6 +2256,26 @@ u32 RomNaviPaletteBaseStep(u8 naviStat23,
                            const u8 *naviPaletteNumbers,
                            u32 tableLen);
 
+/* --- core_panel_fx_rom.c (ROM-traced: 0x08009E38..0x08009F74; 85 callers, 28 CPSR Z-flag) --- */
+void RomPanelBlinkSet(u8 blinkTypes[40],
+                      u8 blinkSides[40],
+                      u8 col,
+                      u8 row,
+                      u8 panelType,
+                      u8 side);
+void RomPanelBlinkSetBit40(u8 blinkTypes[40], u8 col, u8 row);
+void RomPanelBlinkClearBit40(u8 blinkTypes[40], u8 col, u8 row);
+u32 RomPanelGridIsFloor(const struct RomPanelGridCell grid[40], s32 col, s32 row);
+u32 RomActorOnFloor(const struct RomPanelGridCell grid[40], u8 actorCol, u8 actorRow);
+u32 RomPanelHighlightPattern(u8 highlightMap[40],
+                             s32 col,
+                             s32 row,
+                             const s8 *patternPairs,
+                             u8 side);
+u32 RomPanelCountByTypeAndSide(const struct RomPanelGridCell grid[40],
+                               u8 panelType,
+                               u8 side);
+
 #ifdef __cplusplus
 }
 #endif
