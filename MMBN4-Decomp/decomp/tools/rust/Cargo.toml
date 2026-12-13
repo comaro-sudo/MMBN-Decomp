@@ -8,4 +8,5 @@ members = [
     "mmbn-diff",
     "mmbn-net",
     "mmbn-analyze",
+    "mmbn-disasm",
 ]

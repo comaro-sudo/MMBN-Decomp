@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-disasm"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency ARMv4T Thumb-1 disassembler & RS/BM dual-version merger (Phase R6)"
