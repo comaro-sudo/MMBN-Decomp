@@ -1641,6 +1641,23 @@ struct RomRewardDrop RomRewardDecodeEntry(u16 entry);
 u32 RomRewardRowForEncounter(u32 baseRow, u8 encounterId, u16 karma,
                              u8 darkAttackUsed, u8 darkSupportUsed);
 
+/* --- core_inventory_rom.c (ROM-traced: 0x0802D410..0x0802D730) --- */
+struct RomInventoryState {
+    u8 items[0x190]; /* 400 bytes; 0xA2..0xA4 RegUP1..3, 0xA5 SubMemory, 0xB0..0xB5 SubChips, >=0xC0 NCP */
+    u8 regMem;
+    u8 pad[3];
+};
+
+void RomInventoryInit(struct RomInventoryState *inv);
+u8 RomInventoryRecomputeRegMem(struct RomInventoryState *inv);
+u32 RomInventoryAddItem(struct RomInventoryState *inv, u32 itemId, u8 qty);
+u32 RomInventorySetItem(struct RomInventoryState *inv, u32 itemId, u8 qty);
+u32 RomInventorySubItem(struct RomInventoryState *inv, u32 itemId, u8 qty);
+u8 RomInventoryGetItem(const struct RomInventoryState *inv, u32 itemId, u8 shadowValid);
+u16 RomInventoryRecomputeMaxHp(u16 baseMaxHp, u8 hasHubBatch, u16 navicustHpBonus,
+                               u16 *ioCurHp);
+u32 RomInventoryAddCap99(u8 *ioVal, u8 delta);
+
 #ifdef __cplusplus
 }
 #endif

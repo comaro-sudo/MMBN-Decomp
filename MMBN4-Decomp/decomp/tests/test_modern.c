@@ -2418,6 +2418,39 @@ static void test_rom_traced_engine(void) {
         assert(RomRewardRowForEncounter(5u, 0x83u, 500u, 0u, 0u) == 5u);
         assert(RomRewardRowForEncounter(5u, 0x83u, 500u, 1u, 0u) == 0x100u);
     }
+
+    /* 0x0802D410..0x0802D730 core_inventory_rom.c (items, SubMemory, RegMem, HubBatch MaxHP) */
+    {
+        struct RomInventoryState inv;
+        u16 curHp = 800u;
+        u8 v99 = 95u;
+
+        RomInventoryInit(&inv);
+        assert(RomInventoryGetItem(&inv, 0xA5u, 1u) == 4u);
+        assert(RomInventoryGetItem(&inv, 0xA5u, 0u) == 0u); /* tampered */
+
+        /* SubChip 0xB0 capped by SubMemory (4) */
+        assert(RomInventoryAddItem(&inv, 0xB0u, 6u) == 2u && inv.items[0xB0u] == 4u);
+        assert(RomInventoryAddItem(&inv, 0xB0u, 1u) == 1u);
+        assert(RomInventorySubItem(&inv, 0xB0u, 2u) == 0u && inv.items[0xB0u] == 2u);
+        assert(RomInventorySubItem(&inv, 0xB0u, 5u) == 2u && inv.items[0xB0u] == 2u);
+
+        /* NaviCust program >= 0xC0 capped at 9 */
+        assert(RomInventorySetItem(&inv, 0xC5u, 12u) == 2u && inv.items[0xC5u] == 9u);
+
+        /* RegMem = RegUP1 + 2*RegUP2 + 3*RegUP3 */
+        RomInventoryAddItem(&inv, 0xA2u, 2u);
+        RomInventoryAddItem(&inv, 0xA3u, 3u);
+        RomInventoryAddItem(&inv, 0xA4u, 4u);
+        assert(inv.regMem == 20u);
+
+        /* HubBatch halves baseMaxHp (800 -> 400) + 150 NaviCust HP = 550, clamps curHp */
+        assert(RomInventoryRecomputeMaxHp(800u, 1u, 150u, &curHp) == 550u && curHp == 550u);
+        assert(RomInventoryRecomputeMaxHp(1u, 1u, 0u, 0) == 1u); /* min 1 */
+
+        assert(RomInventoryAddCap99(&v99, 10u) == 2u && v99 == 99u);
+        assert(RomInventoryAddCap99(&v99, 1u) == 1u);
+    }
 }
 
 int main(void) {
