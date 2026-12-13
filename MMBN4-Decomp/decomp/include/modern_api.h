@@ -1994,6 +1994,16 @@ u32 RomSoulProtoSwordBonus(u8 chipSubKind07, u8 chipFlags09, u8 soulId);
 void RomBattleIncSoulCounter(u32 *ioCounter);
 void RomBattleResetSoulCounter(u32 *ioCounter);
 
+/* --- core_battle_hp_rom.c (ROM-traced: 0x0800ABBA..0x0800AC98, 0x080CDCE4) --- */
+u16 RomBattleActorAddHP(u16 *ioHp, u16 maxHp, u16 amount);
+u16 RomBattleSumHitSlots(const u16 hitSlots[5], u16 *outTotal);
+u16 RomBattleSumHitSlotsHolyPanel(u16 hitSlots[5], u8 panelType, u16 *outTotal);
+s32 RomBattleHitTaken(s16 *ioHp,
+                      const u16 hitSlots[5],
+                      u8 dryRun,
+                      u8 *outFlashWhite,
+                      u16 *outTotalDmg);
+
 #ifdef __cplusplus
 }
 #endif

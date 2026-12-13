@@ -2949,6 +2949,26 @@ static void test_rom_traced_engine(void) {
         RomBattleResetSoulCounter(&cnt);
         assert(cnt == 0u);
     }
+
+    /* core_battle_hp_rom.c: AddHP, SumHitSlots, HolyPanel ceil-half & BN4_HIT_TAKEN */
+    {
+        u16 hp = 80u;
+        u16 slots[5] = { 15u, 20u, 0u, 5u, 1u };
+        u16 tot = 0u;
+        s16 actorHp = 50;
+        u8 flash = 0u;
+
+        assert(RomBattleActorAddHP(&hp, 100u, 35u) == 100u && hp == 100u);
+        assert(RomBattleSumHitSlots(slots, &tot) == 41u && tot == 41u);
+        /* Holy Panel (9): ceil-half each slot: 8 + 10 + 0 + 3 + 1 = 22 */
+        assert(RomBattleSumHitSlotsHolyPanel(slots, 9u, &tot) == 22u && tot == 22u);
+        assert(slots[0] == 8u && slots[4] == 1u);
+
+        assert(RomBattleHitTaken(&actorHp, slots, 1u, &flash, &tot) == 1 && actorHp == 50 && flash == 1u);
+        assert(RomBattleHitTaken(&actorHp, slots, 0u, &flash, &tot) == 0 && actorHp == 28 && flash == 1u);
+        assert(RomBattleHitTaken(&actorHp, slots, 0u, &flash, &tot) == 0 && actorHp == 6);
+        assert(RomBattleHitTaken(&actorHp, slots, 0u, &flash, &tot) == -1 && actorHp == -16);
+    }
 }
 
 int main(void) {
