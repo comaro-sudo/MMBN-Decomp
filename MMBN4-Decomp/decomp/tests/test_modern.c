@@ -3469,6 +3469,69 @@ static void test_custom_unite_rom(void) {
         assert(slots[0].ownerObj08 == NULL && slots[1].ownerObj08 == NULL);
         assert(RomSupportObjEnd(&eObj, slots, &clearFlag) == 1u && clearFlag == 0u);
     }
+
+    /* core_turn_transition_rom.c: BN4_FORM_TURN_START, HandQueueAdvance, ClearPanelsAhead & Battle/Bracket transitions */
+    {
+        struct RomBattleHandQueue hq;
+        struct RomChipRecord44 chips[368];
+        s16 darkFrames = 2;
+        u8 pending = 0xFFu;
+        u32 aiReq = 0u;
+        struct RomPanelGridCell grid[40];
+        struct RomGameTransitionState gs;
+        struct RomBracketLaunchParams br;
+        struct RomPlayerOverworldPos pos = { 10, 20, 30, 2u };
+        u8 entered[16];
+        u8 freeList[14];
+
+        memset(&hq, 0, sizeof(hq));
+        memset(chips, 0, sizeof(chips));
+        memset(grid, 0, sizeof(grid));
+        memset(&gs, 0, sizeof(gs));
+        memset(&br, 0, sizeof(br));
+        memset(entered, 0, sizeof(entered));
+        memset(freeList, 0xFF, sizeof(freeList));
+
+        /* Soul pseudo-chip 353 (RollSoul) -> pending form 1 */
+        chips[353].subKind = 0x0Fu;
+        hq.cursor = 0u;
+        hq.chips[0] = 353u;
+        hq.chips[1] = 0xFFFFu;
+        assert(RomFormTurnStart(0u, 0u, &hq, chips, 368u, 0u, 0u, 3u, &darkFrames, &pending, &aiReq) == 1u);
+        assert(pending == 1u);
+        assert(RomHandQueueAdvance(&hq) == 1u && hq.cursor == 1u);
+        assert(RomHandQueueAdvance(&hq) == 0u && hq.cursor == 1u); /* stops at 0xFFFF */
+
+        /* DoubleSoul expiry (turnsUsed 3 >= maxTurns 3) -> pending 0 + AI request 0x40 */
+        assert(RomFormTurnStart(0u, 0u, &hq, chips, 368u, 5u, 3u, 3u, &darkFrames, &pending, &aiReq) == 0u);
+        assert(pending == 0u && (aiReq & 0x40u) != 0u);
+
+        /* DarkSoul frame countdown: 2 -> 1 (still active), 1 -> 0 (expires + AI request 0x40) */
+        aiReq = 0u;
+        assert(RomFormTurnStart(0u, 0u, &hq, chips, 368u, 0x0Fu, 0u, 0u, &darkFrames, &pending, &aiReq) == 0xFFu);
+        assert(darkFrames == 1);
+        assert(RomFormTurnStart(0u, 0u, &hq, chips, 368u, 0x0Fu, 0u, 0u, &darkFrames, &pending, &aiReq) == 0u);
+        assert(darkFrames == 0 && (aiReq & 0x40u) != 0u);
+
+        /* Clear panels ahead: 3 clear floor panels then blocked at col 5 */
+        grid[(2u << 3) + 2u].flags = 0x10u;
+        grid[(2u << 3) + 3u].flags = 0x10u;
+        grid[(2u << 3) + 4u].flags = 0x10u;
+        grid[(2u << 3) + 5u].flags = 0x90u; /* blocked by 0x80 */
+        assert(RomBattleCountClearPanelsAhead(grid, 2, 2, 0u, 0u, NULL) == 3u);
+
+        /* Battle & Bracket transitions */
+        assert(RomStartBattleTransition(&gs, 0x1234u, 0x81u, 1u, 1u, 2u, &pos) == 0x07u);
+        assert(gs.mode00 == 8u && gs.battleRecord2C == 0x1234u && gs.lastBattleRecord38 == 0x1234u && gs.savedPos.x == 10);
+
+        RomOpenBracketTransition(&gs, entered, &br, 2u, 1u, 5u, &pos);
+        assert(gs.mode00 == 0x1Cu && entered[2] == 1u && br.tournamentId05 == 2u && br.scriptArg07 == 5u);
+
+        assert(RomOpenFreeBracketTransition(&gs, entered, &br, freeList, &pos) == 0u);
+        freeList[4] = 4u;
+        assert(RomOpenFreeBracketTransition(&gs, entered, &br, freeList, &pos) == 1u);
+        assert(gs.mode00 == 0x2Cu && entered[4] == 1u && br.tournamentId05 == 3u && br.scriptArg07 == 3u);
+    }
 }
 
 int main(void) {

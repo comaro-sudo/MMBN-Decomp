@@ -2360,6 +2360,73 @@ u8 RomSupportObjEnd(struct RomSupportObjState *obj,
                     struct RomTimeFreezeSlot slots[2],
                     u8 *outClearTimeStopFlag);
 
+/* --- core_turn_transition_rom.c (ROM-traced: 0x08005490, 0x08005792..0x08005828, 0x0800B658..0x0800B7CC; 15 callers) --- */
+struct RomBattleHandQueue {
+    u8 cursor;    /* +0x00 */
+    u16 chips[6]; /* +0x02..+0x0D (0xFFFF terminated) */
+};
+
+struct RomPlayerOverworldPos {
+    s32 x;      /* +0x24 -> gs+0x38 */
+    s32 y;      /* +0x28 -> gs+0x3C */
+    s32 z;      /* +0x2C -> gs+0x40 */
+    u32 facing; /* +0x10 -> gs+0x44 */
+};
+
+struct RomGameTransitionState {
+    u8 mode00;                           /* gs +0x00 */
+    u8 field0B;                          /* gs +0x0B */
+    u8 field0F;                          /* gs +0x0F */
+    u32 battleRecord2C;                  /* gs +0x2C */
+    u32 field34;                         /* gs +0x34 */
+    u32 lastBattleRecord38;              /* progress +0x38 */
+    struct RomPlayerOverworldPos savedPos; /* gs +0x38..+0x44 */
+};
+
+struct RomBracketLaunchParams {
+    u8 tournamentId05; /* 0x0200ACC0 +5 */
+    u8 scriptWaits06;  /* 0x0200ACC0 +6 */
+    u8 scriptArg07;    /* 0x0200ACC0 +7 */
+};
+
+u8 RomFormTurnStart(u8 timeStopped,
+                    u32 statusBits,
+                    const struct RomBattleHandQueue *handQueue,
+                    const struct RomChipRecord44 *chipTable,
+                    u32 chipCount,
+                    u8 curNaviForm24,
+                    u8 turnsUsed18,
+                    u8 maxTurns19,
+                    s16 *ioDarkSoulFrames2C,
+                    u8 *ioPendingForm10,
+                    u32 *ioAiRequests);
+u8 RomHandQueueAdvance(struct RomBattleHandQueue *handQueue);
+u8 RomBattleCountClearPanelsAhead(const struct RomPanelGridCell grid[40],
+                                  s32 col,
+                                  s32 row,
+                                  u8 side,
+                                  u32 rowIdx,
+                                  const u8 *lookupTable);
+u8 RomStartBattleTransition(struct RomGameTransitionState *gs,
+                            u32 battleRecordId,
+                            u8 flags,
+                            u8 param0B,
+                            u8 saveLastRecord,
+                            u8 param0F,
+                            const struct RomPlayerOverworldPos *playerPos);
+void RomOpenBracketTransition(struct RomGameTransitionState *gs,
+                              u8 enteredFlags[16],
+                              struct RomBracketLaunchParams *bracket,
+                              u8 tournamentId,
+                              u8 scriptWaits,
+                              u8 scriptArg,
+                              const struct RomPlayerOverworldPos *playerPos);
+u32 RomOpenFreeBracketTransition(struct RomGameTransitionState *gs,
+                                 u8 enteredFlags[16],
+                                 struct RomBracketLaunchParams *bracket,
+                                 const u8 freeEntrants[14],
+                                 const struct RomPlayerOverworldPos *playerPos);
+
 #ifdef __cplusplus
 }
 #endif
