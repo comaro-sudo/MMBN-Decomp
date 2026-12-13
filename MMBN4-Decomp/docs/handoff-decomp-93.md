@@ -20,6 +20,24 @@
   - `e94b10a` is pushed. All 12 agents were resumed again at 15:07 CST on 2026-12-13, told to finish, commit on their branches and report.
   - The modern-C numbers in the collection `README.md` and `docs/handoff-violet-eclipse.md` (43/97) are now stale.
 
+- **Batch-8 results (2026-12-13 evening):**
+  - **Merged:** b8-05 in `a74a76e`. Main is at 91.6%, both compares OK. Its tool runs after `emit_b8_01_tables` in `regen.sh`.
+  - **Committed on their branches, not merged yet:**
+
+    | Task | Commit | Bytes (worktree coverage) | Notes |
+    |---|---|---|---|
+    | b8-01 | `d51ce65` | 1,934 B (91.7%) | Tool `emit_b8_01` |
+    | b8-02 | `67e5e26` | 1,084 B | |
+    | b8-03 | `2dcb350` | 748 B | Tool only, no include (uses b7_03 macros). Run after `emit_b7_03` |
+    | b8-04 | `2a4876e` | about 1,012 B | |
+    | b8-10 | `72f76de` | 2,572 B | |
+    | b8-11 | `271a645` | 3,439 B | CRLF tool: normalise it |
+    | b8-12 | `c96c835` | 3,326 B | Its `oam_arg` blocks (5 blocks, 336 B at 0x0810798C..0x08107B04) are OAM, i.e. graphics: **drop them** before merging |
+
+  - **Still running:** b8-06, b8-07, b8-08, b8-09.
+  - Each committed task needs `.include "include/b8_NN.inc"` at the end of `data_macros.inc` (not b8-03), then its tool, then its `regen.sh` entry.
+  - Expected total about 92.5-92.8% before b8-06..09. Reaching 93% likely needs one more family pass.
+
 ## Key Decisions & Constraints
 
 - Decode only legitimately: structured tables and scripts. Graphics, text and audio stay `incrom`. No unstructured `.byte` dumps.
