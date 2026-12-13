@@ -29,4 +29,5 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
 
 ## Status
 
-- 2026-12-13: plan written; R-1 to R-4 started.
+- 2026-12-13: plan written; R-1 to R-4 started in worktrees `C:\proyectos\MMBN-wtust-1`..`rust-4` (branches `claude-agent/rust-N`). Agent ids (for SendMessage): R-1 a9b1ad1caf90e08aa, R-2 af3cd36284d5510d0, R-3 ac47842f2a34ea5cc, R-4 a148a95ccb5a9ebe1. Worktree helper: create with junctions (`tools`, `ext`, `ref/*`) and ROM hardlinks; remove junctions with `cmd /c rmdir` before `git worktree remove`.
+- Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
