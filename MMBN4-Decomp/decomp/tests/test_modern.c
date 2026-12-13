@@ -1722,6 +1722,34 @@ static void test_rom_traced_engine(void) {
         assert(RomDsChipPowerColumn(0u) == 10u && RomDsChipPowerColumn(3u) == 7u
             && RomDsChipPowerColumn(14u) == 0u);
     }
+
+    /* core_battle_queue_rom.c: 2P battle input, time-stop, side count, 8-slot turn queue */
+    {
+        struct RomBattleInputState binp[2];
+        struct RomBattleTurnQueue bq;
+        u8 alive[2] = { 1u, 3u };
+
+        assert(RomBattleIsTimeStop(0x04u) == 1u && RomBattleIsTimeStop(0x02u) == 0u);
+        RomBattleInputClear(binp);
+        RomBattleInputUpdate(binp, 0u, 0x0003u);
+        assert(binp[0].held == 0x0003u && binp[0].pressed == 0x0003u && binp[0].released == 0u);
+        RomBattleInputUpdate(binp, 0u, 0x0002u);
+        assert(binp[0].held == 0x0002u && binp[0].pressed == 0u && binp[0].released == 0x0001u);
+
+        RomBattleSideCountDown(alive, 1u);
+        assert(alive[1] == 2u);
+        assert(RomBattleScaleByPlaythrough(10u, 0u, 0u) == 10u);
+        assert(RomBattleScaleByPlaythrough(10u, 0u, 2u) == 10u + 0x78u);
+        assert(RomBattleScaleByPlaythrough(10u, 0x80u, 2u) == 10u);
+
+        RomBattleQueueClear(&bq);
+        assert(RomBattleQueueEnter(&bq, 2u) == 1u);
+        assert(RomBattleQueueEnter(&bq, 2u) == 0u); /* duplicate refused */
+        assert(RomBattleQueueEnter(&bq, 5u) == 1u);
+        assert(RomBattleQueueIsHead(&bq, 2u) == 1u && RomBattleQueueIsHead(&bq, 5u) == 0u);
+        RomBattleQueueLeave(&bq, 2u);
+        assert(RomBattleQueueIsHead(&bq, 5u) == 1u && bq.slots[1] == 0xFFu);
+    }
 }
 
 int main(void) {

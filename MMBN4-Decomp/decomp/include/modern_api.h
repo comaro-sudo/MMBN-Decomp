@@ -1204,6 +1204,28 @@ u32 RomChipPackCountById(const struct RomChipPack *pack, u32 chipId);
 u32 RomSpChipPowerTier(u16 bestDeletionFrames, u8 forceMidTier);
 u32 RomDsChipPowerColumn(u32 totalDarkHoles);
 
+/* --- core_battle_queue_rom.c (ROM-traced: 0x08007948..0x08007F8C) --- */
+struct RomBattleInputState {
+    u16 reserved;
+    u16 held;
+    u16 pressed;
+    u16 released;
+};
+
+struct RomBattleTurnQueue {
+    u8 slots[8]; /* 0xFF = empty */
+};
+
+u32 RomBattleIsTimeStop(u32 battleFlags);
+void RomBattleInputClear(struct RomBattleInputState sides[2]);
+void RomBattleInputUpdate(struct RomBattleInputState sides[2], u32 side, u16 newHeld);
+void RomBattleSideCountDown(u8 sideAliveCount[2], u32 side);
+u32 RomBattleScaleByPlaythrough(u8 baseVal, u8 recordFlags, u8 playthrough);
+void RomBattleQueueClear(struct RomBattleTurnQueue *q);
+u32 RomBattleQueueIsHead(const struct RomBattleTurnQueue *q, u8 actorId);
+u32 RomBattleQueueEnter(struct RomBattleTurnQueue *q, u8 actorId);
+void RomBattleQueueLeave(struct RomBattleTurnQueue *q, u8 actorId);
+
 #ifdef __cplusplus
 }
 #endif
