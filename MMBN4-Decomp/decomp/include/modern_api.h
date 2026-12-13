@@ -2325,6 +2325,41 @@ u32 RomSoundSongNumStop(struct RomSoundQueue *q,
                         const struct RomM4aBackend *m4a,
                         u32 songId);
 
+/* --- core_timefreeze_rom.c (ROM-traced: 0x08008B4C..0x0800911C; 52 direct callers) --- */
+struct RomSupportObjState {
+    u8 state08;       /* +0x08 (0=begin, 4=run, 8=end) */
+    u8 step09;        /* +0x09 */
+    u8 sub0A;         /* +0x0A */
+    u8 sub0B;         /* +0x0B */
+    u8 side16;        /* +0x16 (0=player, 1=enemy) */
+    u16 waitFrames20; /* +0x20 */
+};
+
+struct RomTimeFreezeSlot {
+    u8 activeSide00;               /* +0x00 */
+    u8 state01;                    /* +0x01 */
+    u8 initiatorSide03;            /* +0x03 */
+    struct RomSupportObjState *ownerObj08; /* +0x08 */
+};
+
+struct RomTimeFreezeSlot *RomTimeFreezeSlotGet(struct RomTimeFreezeSlot slots[2], u8 side);
+void RomTimeFreezeClearAll(struct RomTimeFreezeSlot slots[2]);
+void RomTimeFreezeSetState(struct RomTimeFreezeSlot slots[2], u8 side, u8 state);
+u8 RomTimeFreezeGetState(const struct RomTimeFreezeSlot slots[2], u8 side);
+void RomTimeFreezeRelease(struct RomTimeFreezeSlot slots[2], u8 side);
+void RomTimeFreezeSetActiveSide(struct RomTimeFreezeSlot slots[2], u8 side);
+u32 RomTimeFreezeIsActiveSide(const struct RomTimeFreezeSlot slots[2], u8 side);
+u32 RomTimeFreezeIsInitiator(const struct RomTimeFreezeSlot slots[2], u8 side);
+u8 RomSupportObjBegin(struct RomSupportObjState *obj,
+                      const struct RomTimeFreezeSlot slots[2]);
+u8 RomSupportObjWait(struct RomSupportObjState *obj, u8 fadeBusy);
+u8 RomSupportObjDone(struct RomSupportObjState *obj,
+                     const struct RomTimeFreezeSlot slots[2],
+                     u8 fadeBusy);
+u8 RomSupportObjEnd(struct RomSupportObjState *obj,
+                    struct RomTimeFreezeSlot slots[2],
+                    u8 *outClearTimeStopFlag);
+
 #ifdef __cplusplus
 }
 #endif

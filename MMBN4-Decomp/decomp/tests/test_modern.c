@@ -3433,6 +3433,42 @@ static void test_custom_unite_rom(void) {
         assert(RomSoundSongNumStop(&sq, &m4a, 0x95u) == 1u);
         assert(RomSoundQueueProcess(&sq) == 12u && g_test_m4a_calls == 12u && g_test_m4a_last0 == 0x95u);
     }
+
+    /* core_timefreeze_rom.c: Time-Freeze Turn Arbiter & Support-Object lifecycle */
+    {
+        struct RomTimeFreezeSlot slots[2];
+        struct RomSupportObjState pObj, eObj;
+        u8 clearFlag = 0u;
+
+        RomTimeFreezeClearAll(slots);
+        memset(&pObj, 0, sizeof(pObj));
+        memset(&eObj, 0, sizeof(eObj));
+        pObj.side16 = 0u;
+        eObj.side16 = 1u;
+
+        slots[0].initiatorSide03 = 0u;
+        slots[0].ownerObj08 = &pObj;
+        slots[1].ownerObj08 = &eObj;
+        RomTimeFreezeSetActiveSide(slots, 0u);
+        assert(RomTimeFreezeIsActiveSide(slots, 0u) == 1u && RomTimeFreezeIsActiveSide(slots, 1u) == 0u);
+        assert(RomTimeFreezeIsInitiator(slots, 0u) == 1u && RomTimeFreezeIsInitiator(slots, 1u) == 0u);
+
+        assert(RomSupportObjBegin(&pObj, slots) == 0x04u && pObj.state08 == 4u);
+        assert(RomSupportObjWait(&pObj, 1u) == 1u && pObj.sub0B == 4u && pObj.waitFrames20 == 1u);
+        assert(RomSupportObjWait(&pObj, 0u) == 0u && pObj.step09 == 4u && pObj.sub0B == 0u && pObj.waitFrames20 == 2u);
+
+        /* Opponent counter-dimming (state 2): Done skips undim straight to state 8, End waits */
+        RomTimeFreezeSetState(slots, 1u, 2u);
+        assert(RomSupportObjDone(&pObj, slots, 1u) == 0u && pObj.state08 == 8u);
+        assert(RomSupportObjEnd(&pObj, slots, &clearFlag) == 0u && RomTimeFreezeGetState(slots, 0u) == 5u);
+
+        /* Once opponent reaches state 5, initiator frees both & clears time-stop flag 0x04 */
+        RomTimeFreezeSetState(slots, 1u, 5u);
+        assert(RomSupportObjEnd(&pObj, slots, &clearFlag) == 1u && clearFlag == 0x04u);
+        assert(eObj.state08 == 8u && eObj.sub0B == 4u);
+        assert(slots[0].ownerObj08 == NULL && slots[1].ownerObj08 == NULL);
+        assert(RomSupportObjEnd(&eObj, slots, &clearFlag) == 1u && clearFlag == 0u);
+    }
 }
 
 int main(void) {
