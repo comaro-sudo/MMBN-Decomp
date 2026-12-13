@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**71 / 125**)
+## Verified ROM-Traced Modules (**72 / 126**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -23,6 +23,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_battle_queue_rom.c` | `0x08007948..0x08007F8C` | `BN4_TIME_STOP`, 2P `BattleInput` (`0x02037C40`), `BN4_SIDE_COUNT_DOWN`, `BN4_QUEUE_{HEAD,ENTER,LEAVE}` |
 | `core_battle_score.c` | `code_07` battle rank / score | Busting level & rank helpers |
 | `core_battle_soul.c` | `code_07` DoubleSoul table | DoubleSoul unite eligibility & flags |
+| `core_battle_state_rom.c` | `0x08007A74..0x08007AE6`, `0x08007BE4..0x08007C68` | `BattleFlags` (+0x32), `BN4_STORY_BATTLE`, pre-battle meta init, `BattleGetClock`, `SideCanAppear`/`SideCanAct` (99 callers) |
 | `core_battle_target_rom.c` | `0x0800F734..0x0800FC94` | `BN4_RANDOM_PANEL`, rel/abs pattern pickers, nearest-enemy-row, adj-vertical, `BN4_RANDOM_FREE_PANEL`, `BN4_ROW_PANEL_ACROSS` |
 | `core_bgscroll_rom.c` | `0x08001CD8`, `0x08001D80`, `0x08001ED0..0x08001F88` | Display shadow regs (`RenderRegs`/`BlendRegs`) & all 10 `BgScroll_*` modes |
 | `core_busting_rom.c` | `0x08007EEC..0x08008558`, `0x08018787` | `BattleGetModeFlags`, 2×8 `BattleStats`, multi-delete window, boss index, 3-round match, `BattleScoreBustingLevel`/`BattleCalcBustingLevel` |
@@ -80,7 +81,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 125**)
+## Port Scaffolding / Untraced Drafts (**54 / 126**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

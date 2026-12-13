@@ -3599,6 +3599,41 @@ static void test_custom_unite_rom(void) {
         assert(RomSaveGameClear(12345u, test_clear_load, test_clear_flag, test_clear_save, &clearTime, &cctx) == 1u);
         assert(cctx.flagsSet == 3u && cctx.saved == 1u && clearTime == 12345u);
     }
+
+    /* core_battle_state_rom.c: BattleState flags, BN4_STORY_BATTLE, meta init & SideCanAct */
+    {
+        u16 bflags = 0u;
+        u32 clock40 = 420u;
+        struct RomBattleRecord12 recs[2];
+        struct RomBattleInitMeta meta;
+
+        memset(recs, 0, sizeof(recs));
+        recs[1].bg01 = 7u;
+        recs[1].bgm04 = 0x15u;
+
+        RomBattleFlagsSet(&bflags, 0x0014u);
+        assert(RomBattleFlagsGet(&bflags) == 0x0014u);
+        RomBattleFlagsClear(&bflags, 0x0004u);
+        assert(RomBattleFlagsGet(&bflags) == 0x0010u);
+
+        assert(RomBattleRecord12Get(recs, 2u, 1u) == &recs[1]);
+        assert(RomBattleRecord12Get(recs, 2u, 2u) == NULL);
+
+        RomBattleInitMetaFromGameState(&meta, 1u, 2u, 350u, 0xFFu, &recs[1]);
+        assert(meta.metaTier25 == 3u && meta.bgm0F == 0x15u && meta.bg06 == 7u && meta.recordPtr3C == &recs[1]);
+        RomBattleInitMetaFromGameState(&meta, 1u, 2u, 50u, 0x09u, &recs[1]);
+        assert(meta.metaTier25 == 1u && meta.bgm0F == 0x09u);
+
+        assert(RomBattleGetClock(&clock40) == 420u);
+        assert(RomBattleIsNotFightingMode8(8u, 0u) == 0u);
+        assert(RomBattleIsNotFightingMode8(8u, 2u) == 1u);
+        assert(RomBattleIsNotFightingMode8(4u, 0u) == 1u);
+
+        assert(RomBattleSideCanAppear(0x04u, 0u) == 1u && RomBattleSideCanAppear(0x04u, 1u) == 0u);
+        assert(RomBattleSideCanAppear(0x08u, 1u) == 1u);
+        assert(RomBattleSideCanAct(0x04u, 0u, 0u) == 1u);
+        assert(RomBattleSideCanAct(0x04u, 5u, 0u) == 0u); /* lockout blocks */
+    }
 }
 
 int main(void) {

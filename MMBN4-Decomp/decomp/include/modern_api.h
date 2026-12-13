@@ -2462,6 +2462,43 @@ u8 RomSaveGameClear(u32 clearTimeFrames,
                     u32 *outClearTime2C,
                     void *ctx);
 
+/* --- core_battle_state_rom.c (ROM-traced: 0x08007A74..0x08007AE6, 0x08007BE4..0x08007C68; 99 callers) --- */
+struct RomBattleRecord12 {
+    u8 field00;    /* +0x00 */
+    u8 bg01;       /* +0x01 */
+    u8 field02;    /* +0x02 */
+    u8 field03;    /* +0x03 */
+    u8 bgm04;      /* +0x04 */
+    u8 rest[7];    /* +0x05..+0x0B (total 12 bytes) */
+};
+
+struct RomBattleInitMeta {
+    u16 metaField30;
+    u16 metaField32;
+    u16 metaField34;
+    u8 metaTier25;
+    u8 bgm0F;
+    u8 bg06;
+    const struct RomBattleRecord12 *recordPtr3C;
+};
+
+void RomBattleFlagsSet(u16 *ioBattleFlags32, u16 mask);
+void RomBattleFlagsClear(u16 *ioBattleFlags32, u16 mask);
+u16 RomBattleFlagsGet(const u16 *battleFlags32);
+const struct RomBattleRecord12 *RomBattleRecord12Get(const struct RomBattleRecord12 *table,
+                                                     u32 count,
+                                                     u32 index);
+void RomBattleInitMetaFromGameState(struct RomBattleInitMeta *outMeta,
+                                    u16 gsField20,
+                                    u16 gsField22,
+                                    u16 progressVal16,
+                                    u8 gsBgmOverride0B,
+                                    const struct RomBattleRecord12 *record);
+u32 RomBattleGetClock(const u32 *battleClock40);
+u32 RomBattleIsNotFightingMode8(u8 mainMode00, u8 linkState01);
+u32 RomBattleSideCanAppear(u32 appearBits, u8 side);
+u32 RomBattleSideCanAct(u32 appearBits, u16 aiLockoutTimer3A, u8 side);
+
 #ifdef __cplusplus
 }
 #endif
