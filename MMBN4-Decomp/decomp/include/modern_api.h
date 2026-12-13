@@ -2427,6 +2427,41 @@ u32 RomOpenFreeBracketTransition(struct RomGameTransitionState *gs,
                                  const u8 freeEntrants[14],
                                  const struct RomPlayerOverworldPos *playerPos);
 
+/* --- core_field_hud_rom.c (ROM-traced: 0x08000DC2, 0x08009240, 0x08009556, 0x08014B78) --- */
+struct RomPanelPaletteAnimState {
+    u8 frame[6]; /* ch 0..5: palettes 1, 5, 3, 7, 4, 8 */
+    u8 delay[6]; /* reload = 0x0E (14 frames) */
+};
+
+struct RomFaceWindowState {
+    u8 prevTurns01;    /* +0x01 */
+    u8 curTurns02;     /* +0x02 */
+    u8 overrideFace03; /* +0x03 (0xFF = use live face) */
+    u8 curFace14;      /* +0x14 */
+    u8 prevFace15;     /* +0x15 */
+    u8 blinkTimer17;   /* +0x17 (0xFF = init, 0x0C = blink on change) */
+};
+
+u32 RomPanelGridGetFlagsLast(const struct RomPanelGridCell grid[40], s32 col, s32 row);
+u8 RomPanelFieldStep(struct RomPanelGridCell grid[40],
+                     u8 battlePaused,
+                     u8 timeStopped,
+                     void (*panelStepFn)(s32 col, s32 row, void *ctx),
+                     void *ctx);
+u8 RomPanelPaletteAnimateStep(struct RomPanelPaletteAnimState *anim);
+u8 RomFaceWindowStep(struct RomFaceWindowState *fw,
+                     u8 liveFace,
+                     u8 liveTurns,
+                     const u8 *formTurnsTable,
+                     u32 formTurnsLen,
+                     u8 isBlueMoon);
+u8 RomSaveGameClear(u32 clearTimeFrames,
+                    u32 (*loadFn)(void *ctx),
+                    void (*setFlagFn)(u16 flag, void *ctx),
+                    void (*saveFn)(void *ctx),
+                    u32 *outClearTime2C,
+                    void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

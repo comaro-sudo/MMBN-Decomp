@@ -3176,6 +3176,15 @@ static void test_m4a_stub(u32 a0, u32 a1, u32 a2) {
     g_test_m4a_last0 = a0;
 }
 
+struct TestClearCtx { u32 loadRet; u32 flagsSet; u32 saved; };
+static u32 test_clear_load(void *ctx) { return ((struct TestClearCtx *)ctx)->loadRet; }
+static void test_clear_flag(u16 flag, void *ctx) {
+    struct TestClearCtx *c = (struct TestClearCtx *)ctx;
+    if (flag == 0x0500u) c->flagsSet |= 1u;
+    if (flag == 0x006Eu) c->flagsSet |= 2u;
+}
+static void test_clear_save(void *ctx) { ((struct TestClearCtx *)ctx)->saved = 1u; }
+
 static void test_custom_unite_rom(void) {
     u8 customRam[0x60];
     u16 deck[30];
@@ -3531,6 +3540,64 @@ static void test_custom_unite_rom(void) {
         freeList[4] = 4u;
         assert(RomOpenFreeBracketTransition(&gs, entered, &br, freeList, &pos) == 1u);
         assert(gs.mode00 == 0x2Cu && entered[4] == 1u && br.tournamentId05 == 3u && br.scriptArg07 == 3u);
+    }
+
+    /* core_field_hud_rom.c: BN4_PANEL_FIELD_STEP, BN4_PANEL_ANIMATE, BN4_FACE_STEP & SaveGameClear */
+    {
+        struct RomPanelGridCell grid[40];
+        struct RomPanelPaletteAnimState palAnim;
+        struct RomFaceWindowState fw;
+        struct TestClearCtx cctx;
+        u8 formTurns[16];
+        u32 clearTime = 0u;
+        u8 dirty;
+
+        memset(grid, 0, sizeof(grid));
+        grid[(2u << 3) + 3u].type = 3u; /* cracked */
+        grid[(2u << 3) + 3u].flags = 0x12340010u;
+        grid[(2u << 3) + 4u].type = 0u; /* normal */
+        grid[(2u << 3) + 4u].flags = 0x00000010u;
+
+        assert(RomPanelFieldStep(grid, 1u, 0u, NULL, NULL) == 0u);
+        assert(RomPanelFieldStep(grid, 0u, 1u, NULL, NULL) == 2u);
+        assert(RomPanelFieldStep(grid, 0u, 0u, NULL, NULL) == 1u);
+        assert(RomPanelGridGetFlagsLast(grid, 3, 2) == 0x12340010u);
+        assert(RomPanelGridGetFlagsLast(grid, 4, 2) == 0u);
+
+        /* Panel palette animate: ch 2 wraps mod 6, ch 0 wraps mod 10, reload = 0x0E */
+        memset(&palAnim, 0, sizeof(palAnim));
+        palAnim.delay[0] = 1u; palAnim.frame[0] = 9u;
+        palAnim.delay[1] = 2u;
+        palAnim.delay[2] = 1u; palAnim.frame[2] = 5u;
+        palAnim.delay[3] = 2u; palAnim.delay[4] = 2u; palAnim.delay[5] = 2u;
+        dirty = RomPanelPaletteAnimateStep(&palAnim);
+        assert(dirty == ((1u << 0) | (1u << 2)));
+        assert(palAnim.frame[0] == 0u && palAnim.delay[0] == 0x0Eu);
+        assert(palAnim.frame[2] == 0u && palAnim.delay[2] == 0x0Eu);
+
+        /* Face window step: init -> mood change (12f blink) -> RS/BM soul override */
+        memset(&fw, 0, sizeof(fw));
+        memset(formTurns, 0, sizeof(formTurns));
+        formTurns[1] = 3u; /* RS face 5 -> idx 1 */
+        formTurns[7] = 4u; /* BM face 5 -> idx 7 */
+        fw.blinkTimer17 = 0xFFu;
+        fw.overrideFace03 = 0xFFu;
+        assert(RomFaceWindowStep(&fw, 0u, 0u, formTurns, 16u, 0u) == 0u && fw.blinkTimer17 == 0u);
+        /* Change mood 0 -> 1: arms blinkTimer17 = 0x0C, t=0x0C has bit 1 clear -> returns 1, timer -> 0x0B */
+        assert(RomFaceWindowStep(&fw, 1u, 0u, formTurns, 16u, 0u) == 1u && fw.blinkTimer17 == 0x0Bu);
+        /* Next frame t=0x0B has bit 1 set -> flashes prevFace15 (0) */
+        assert(RomFaceWindowStep(&fw, 1u, 0u, formTurns, 16u, 0u) == 0u && fw.blinkTimer17 == 0x0Au);
+        /* Override Soul face 5: RS reads formTurns[1]=3, BM reads formTurns[7]=4 */
+        fw.overrideFace03 = 5u;
+        assert(RomFaceWindowStep(&fw, 0u, 0u, formTurns, 16u, 0u) == 5u && fw.curTurns02 == 3u);
+        assert(RomFaceWindowStep(&fw, 0u, 0u, formTurns, 16u, 1u) == 5u && fw.curTurns02 == 4u);
+
+        /* SaveGameClear */
+        cctx.loadRet = 1u; cctx.flagsSet = 0u; cctx.saved = 0u;
+        assert(RomSaveGameClear(12345u, test_clear_load, test_clear_flag, test_clear_save, &clearTime, &cctx) == 0u);
+        cctx.loadRet = 0u;
+        assert(RomSaveGameClear(12345u, test_clear_load, test_clear_flag, test_clear_save, &clearTime, &cctx) == 1u);
+        assert(cctx.flagsSet == 3u && cctx.saved == 1u && clearTime == 12345u);
     }
 }
 
