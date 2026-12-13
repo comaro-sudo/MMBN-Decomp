@@ -2711,6 +2711,45 @@ static void test_rom_traced_engine(void) {
         assert(((u8 *)ptrs[0])[0] == 0xAAu);
         assert(((u8 *)ptrs[22])[0] == 0x55u);
     }
+
+    /* core_battle_deck_rom.c: BN4_BATTLE_DECK init/shuffle, top-15 Giga check, col count, bg scale */
+    {
+        u16 folder[30];
+        u16 deck[30];
+        u8 classes[64];
+        u32 rng = 0x12345678u;
+        u8 hasReg = 0u;
+        u32 attempts;
+        u8 cols[4] = { 1u, 3u, 5u, 2u };
+        u8 act[4] = { 1u, 1u, 1u, 0u };
+        u32 i;
+
+        memset(classes, 0, sizeof(classes));
+        classes[50] = 2u; /* Giga chip */
+        for (i = 0u; i < 30u; i++) {
+            folder[i] = (u16)(1u + i);
+        }
+        folder[0] = 42u; /* Regular chip at slot 0 */
+        folder[29] = 50u;
+
+        attempts = RomBattleDeckInitAndShuffle(deck, folder, 1u, 0u, classes, 64u, &rng, &hasReg);
+        assert(attempts >= 1u && attempts <= 2u);
+        assert(hasReg == 1u && deck[0] == 42u);
+
+        /* Count actors in cols [1..3]: idx 0 (col 1) and idx 1 (col 3), idx 3 inactive */
+        assert(RomBattleCountActorsInColRange(cols, act, 4u, 1u, 3u) == 2u);
+
+        /* Side input bits */
+        assert(RomBattleCheckFleeOrPauseInput(0u, 0x0080u) == 1u);
+        assert(RomBattleCheckFleeOrPauseInput(1u, 0x0040u) == 8u);
+        assert(RomBattleCheckFleeOrPauseInput(0u, 0x0000u) == 0u);
+
+        /* Background scaling by playthrough * 0x3C (clamped at playthrough 2, 0xFF) */
+        assert(RomBattleGetBackgroundOrMode(0x10u, 0x00u, 0u) == 0x10u);
+        assert(RomBattleGetBackgroundOrMode(0x10u, 0x00u, 1u) == 0x4Cu);
+        assert(RomBattleGetBackgroundOrMode(0x10u, 0x00u, 5u) == 0x88u);
+        assert(RomBattleGetBackgroundOrMode(0x10u, 0x80u, 2u) == 0x10u);
+    }
 }
 
 int main(void) {

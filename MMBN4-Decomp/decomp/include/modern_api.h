@@ -1827,6 +1827,26 @@ u32 RomToolkitRelocateSaveBlock(u8 *saveRegionBase,
                                 u32 rngValue,
                                 void *savePtrsOut[23]);
 
+/* --- core_battle_deck_rom.c (ROM-traced: 0x08007AE8..0x08007DC0) --- */
+u32 RomBattleDeckHasGigaInTop15(const u16 deck[30],
+                                const u8 *chipClasses,
+                                u32 chipCount);
+u32 RomBattleDeckInitAndShuffle(u16 deckOut[30],
+                                const u16 srcFolder[30],
+                                u8 shouldShuffle,
+                                u8 activeRegularChip,
+                                const u8 *chipClasses,
+                                u32 chipCount,
+                                u32 *rngState,
+                                u8 *outHasRegular);
+u32 RomBattleCountActorsInColRange(const u8 *actorCols,
+                                   const u8 *actorActive,
+                                   u32 actorCount,
+                                   u8 minCol,
+                                   u8 maxCol);
+u32 RomBattleCheckFleeOrPauseInput(u8 side, u16 sideInputWord);
+u8 RomBattleGetBackgroundOrMode(u8 specBg, u8 specFlags, u8 playthrough);
+
 #ifdef __cplusplus
 }
 #endif
