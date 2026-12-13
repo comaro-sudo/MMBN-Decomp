@@ -1,6 +1,6 @@
 # Plan: PC extras (save manager, launcher and settings, netplay) — draft, 2026-12-13
 
-Status: **plan only, waiting for the owner's go-ahead.** These are new features for the PC port (`ports/pc/`, see [10-pc-port.md](10-pc-port.md)), not ports of existing tools. They sit after v1.0.0 unless the owner says otherwise.
+Status: **decided 2026-12-13** (see Owner decisions at the end): E-1 before v1.0.0, E-2 and E-3 after. These are new features for the PC port (`ports/pc/`, see [10-pc-port.md](10-pc-port.md)), not ports of existing tools. They sit after v1.0.0 unless the owner says otherwise.
 
 What already exists:
 - **PC port:** an SDL3 app with an embedded mGBA core. It has a config file (`ports/pc/src/config.c`), SRAM saves at `%APPDATA%\MMBN4Overhaul\PC\B4WE.sav` / `B4BE.sav` (named by game code), save states, and a PET window. Milestones PC-6 (settings and polish) and PC-7 (link / NetBattle, stretch) are still open.
@@ -64,3 +64,11 @@ What already exists:
 3. **Imports:** should E-1c try the Legacy Collection save format (needs research first)?
 4. **Netplay hosting:** host a public relay (where, and who runs it), or ship only direct IP plus a self-hosted relay?
 5. **Update check:** include the opt-in "check for updates" link, or leave it out?
+
+## Owner decisions (2026-12-13)
+
+1. **Scope:** E-1 (save manager) goes in **before v1.0.0**. E-2 and E-3 come after v1.0.0.
+2. **Settings:** inside the existing SDL3 app (C, no new dependencies).
+3. **Imports:** yes, attempt the Legacy Collection save format (research first).
+4. **Netplay hosting:** no public relay. Ship direct IP plus `mmbn-relay` for players to run themselves.
+5. **Update check:** yes, as an opt-in link to the GitHub releases page (no automatic download).
