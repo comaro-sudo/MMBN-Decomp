@@ -2487,6 +2487,43 @@ static void test_rom_traced_engine(void) {
         RomComputeCenteredWindowBox(10, 150, 40u, 40u, &wb);
         assert(wb.winLeft == 0u && wb.winRight == 30u && wb.winTop == 130u && wb.winBottom == 160u);
     }
+
+    /* 0x08024FFC..0x080251D6 & 0x0804DFC8..0x0804E040 core_number_trader_rom.c */
+    {
+        struct RomEventFlags ef;
+        u8 logBuf[0x80];
+        u32 logCount = 0u;
+        const u8 digitsOk[8]  = { 1, 2, 3, 4, 5, 6, 7, 8 };
+        const u8 digitsBad[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        struct RomNumberTraderEntry tbl[2];
+        struct RomNumberTraderResult res;
+        u32 i;
+
+        RomEventFlagsClearAll(&ef);
+        RomEventFlagSetRange(&ef, 0x17u, 6u); /* RS 6 DoubleSouls */
+        assert(RomEventFlagTestRangeAll(&ef, 0x17u, 6u) == 1u);
+        RomEventFlagToggle(&ef, 0x19u);
+        assert(RomEventFlagTestRangeAll(&ef, 0x17u, 6u) == 0u);
+        RomEventFlagToggleRange(&ef, 0x19u, 1u);
+        assert(RomEventFlagTestRangeAll(&ef, 0x17u, 6u) == 1u);
+        RomEventFlagClearRange(&ef, 0x17u, 6u);
+        assert(RomEventFlagTest(&ef, 0x17u) == 0u);
+
+        memset(logBuf, 0x80, sizeof(logBuf));
+        RomEventFlagSetLogged15C0(&ef, 0x15C5u, logBuf, &logCount);
+        assert(RomEventFlagTest(&ef, 0x15C5u) == 1u && RomEventFlagTest(&ef, 0x1645u) == 1u);
+        assert(logCount == 1u && logBuf[0] == 5u);
+
+        tbl[0].kind = 1u; tbl[0].param = 2u; tbl[0].rewardId = 0x0055u;
+        for (i = 0u; i < 8u; ++i) tbl[0].encodedCode[i] = RomNumberTraderEncodeDigit(digitsOk[i]);
+        tbl[1].kind = 0xFFu;
+
+        assert(RomNumberTraderCheckCode(&ef, digitsBad, tbl, &res) == 0u);
+        assert(RomNumberTraderCheckCode(&ef, digitsOk, tbl, &res) == 1u);
+        assert(res.kind == 1u && res.param == 2u && res.rewardId == 0x0055u && res.flagId == 0x1EC0u);
+        assert(RomEventFlagTest(&ef, 0x1EC0u) == 1u);
+        assert(RomNumberTraderCheckCode(&ef, digitsOk, tbl, &res) == 2u); /* already used */
+    }
 }
 
 int main(void) {

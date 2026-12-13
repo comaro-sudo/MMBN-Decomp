@@ -1699,6 +1699,43 @@ void RomDisplayRunFadeUpdate(const struct RomDisplayCallbacks *cb);
 void RomComputeCenteredWindowBox(s32 centerX, s32 centerY, u32 width, u32 height,
                                  struct RomWindowBoxOut *out);
 
+/* --- core_number_trader_rom.c (ROM-traced: 0x08024FFC..0x080251D6, 0x0804DFC8..0x0804E040) --- */
+struct RomEventFlags {
+    u8 bytes[0x3E0]; /* 7,936 event flags, MSB-first per byte */
+};
+
+struct RomNumberTraderEntry {
+    u8 kind;           /* 0xFF = terminator */
+    u8 param;
+    u16 rewardId;
+    u8 encodedCode[8]; /* encoded with BN4_NUMBER_TRADER_LUT */
+};
+
+struct RomNumberTraderResult {
+    u8 kind;
+    u8 param;
+    u16 rewardId;
+    u16 flagId;        /* 0x1EC0 + entryIndex, or 0xFFFF */
+    u16 pad;
+};
+
+void RomEventFlagsClearAll(struct RomEventFlags *ef);
+void RomEventFlagSet(struct RomEventFlags *ef, u32 flag);
+void RomEventFlagClear(struct RomEventFlags *ef, u32 flag);
+void RomEventFlagToggle(struct RomEventFlags *ef, u32 flag);
+u32 RomEventFlagTest(const struct RomEventFlags *ef, u32 flag);
+void RomEventFlagSetRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
+void RomEventFlagClearRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
+void RomEventFlagToggleRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
+u32 RomEventFlagTestRangeAll(const struct RomEventFlags *ef, u32 firstFlag, u32 count);
+void RomEventFlagSetLogged15C0(struct RomEventFlags *ef, u32 flag,
+                               u8 logBuf[0x80], u32 *ioLogCount);
+u8 RomNumberTraderEncodeDigit(u8 digit0to9);
+u32 RomNumberTraderCheckCode(struct RomEventFlags *ef,
+                             const u8 digits8[8],
+                             const struct RomNumberTraderEntry *table,
+                             struct RomNumberTraderResult *outRes);
+
 #ifdef __cplusplus
 }
 #endif
