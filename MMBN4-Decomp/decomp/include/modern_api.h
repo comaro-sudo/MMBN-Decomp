@@ -2086,6 +2086,17 @@ u32 RomBattleSanitizeQueuedChip(u16 *ioChipId,
                                 u8 limitGiga,
                                 u8 keyValid);
 
+/* --- core_navi_pal_rom.c (ROM-traced: 0x0800BFD6..0x0800C078; 72 ROM callers) --- */
+u32 RomBattleChipQueueAddr(u8 side);
+u32 RomBattleAiAddrOfSide(u8 side);
+u16 RomBattleCurrentQueuedChip(const u8 queueBuf[0x50]);
+u32 RomKarmaToPaletteIndex(s32 karma);
+u32 RomNaviGetBasePaletteIndex(u8 altFlag,
+                               u8 stat24,
+                               u8 stat00,
+                               s32 karma,
+                               u8 naviColorStat27);
+
 #ifdef __cplusplus
 }
 #endif

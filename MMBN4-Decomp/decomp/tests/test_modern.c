@@ -3102,6 +3102,32 @@ static void test_rom_traced_engine(void) {
         qid = 0x0120u;
         assert(RomBattleSanitizeQueuedChip(&qid, 0u, 2u, 0u, 1u, 5u, 1u, 1u) == 1u && qid == 0x0184u);
     }
+
+    /* core_navi_pal_rom.c: Karma/Color palette & side-slot address helpers */
+    {
+        u8 qbuf[0x50];
+
+        assert(RomBattleChipQueueAddr(0u) == 0x02035CB0u);
+        assert(RomBattleChipQueueAddr(1u) == 0x02035D00u);
+        assert(RomBattleAiAddrOfSide(0u) == 0x02035B20u);
+        assert(RomBattleAiAddrOfSide(1u) == 0x02035BE0u);
+
+        memset(qbuf, 0, sizeof(qbuf));
+        qbuf[0] = 2u; /* index 2 -> offset 6 */
+        qbuf[6] = 0x37u;
+        qbuf[7] = 0x01u;
+        assert(RomBattleCurrentQueuedChip(qbuf) == 0x0137u);
+
+        assert(RomKarmaToPaletteIndex(1000) == 4u);
+        assert(RomKarmaToPaletteIndex(500) == 0u);
+        assert(RomKarmaToPaletteIndex(470) == 3u);
+        assert(RomKarmaToPaletteIndex(469) == 2u);
+
+        assert(RomNaviGetBasePaletteIndex(0u, 0u, 0u, 500, 2u) == 10u);  /* Normal + color 2*5 */
+        assert(RomNaviGetBasePaletteIndex(0u, 0u, 0u, 100, 1u) == 7u);   /* Dark (2) + color 1*5 */
+        assert(RomNaviGetBasePaletteIndex(0u, 1u, 0u, 100, 3u) == 0u);   /* stat24 != 0 -> 0 */
+        assert(RomNaviGetBasePaletteIndex(1u, 0u, 0u, 100, 1u) == 6u);   /* altFlag -> 1 + 5 */
+    }
 }
 
 int main(void) {
