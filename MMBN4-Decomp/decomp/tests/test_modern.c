@@ -2524,6 +2524,68 @@ static void test_rom_traced_engine(void) {
         assert(RomEventFlagTest(&ef, 0x1EC0u) == 1u);
         assert(RomNumberTraderCheckCode(&ef, digitsOk, tbl, &res) == 2u); /* already used */
     }
+
+    /* core_library_rom.c: GetLibraryCount{Standard,Mega,Giga,Secret,PA} & GetCompletionStars */
+    {
+        struct RomEventFlags ef;
+        struct RomLibraryChipMeta chips[240];
+        struct RomCompletionStars stars;
+        const u16 rsSouls[7] = { 0x17u, 0x18u, 0x19u, 0x1Au, 0x1Bu, 0x1Cu, 0u };
+        u32 i;
+
+        RomEventFlagsClearAll(&ef);
+        memset(chips, 0, sizeof(chips));
+        /* 150 Standard chips (0..149) */
+        for (i = 0u; i < 150u; i++) {
+            chips[i].chipClass = 0u;
+            chips[i].flags09 = 0x40u;
+            RomLibraryMarkChip(&ef, (u16)i);
+        }
+        /* 60 RS Mega chips (150..209), plus 1 BM-only Mega chip (210) excluded in RS */
+        for (i = 150u; i < 210u; i++) {
+            chips[i].chipClass = 1u;
+            chips[i].flags09 = 0x40u;
+            RomLibraryMarkChip(&ef, (u16)i);
+        }
+        chips[210].chipClass = 1u;
+        chips[210].flags09 = 0x40u;
+        chips[210].flags16 = 0x08u; /* BM-only */
+        RomLibraryMarkChip(&ef, 210u);
+        /* 5 Giga chips (211..215) */
+        for (i = 211u; i < 216u; i++) {
+            chips[i].chipClass = 2u;
+            chips[i].flags09 = 0x40u;
+            RomLibraryMarkChip(&ef, (u16)i);
+        }
+        /* 2 Secret chips (216..217) + 1 unlisted e-Reader chip (218: Duo) */
+        chips[216].chipClass = 1u; chips[216].flags09 = 0x40u; chips[216].flags16 = 0x01u;
+        chips[217].chipClass = 2u; chips[217].flags09 = 0x40u; chips[217].flags16 = 0x01u;
+        chips[218].chipClass = 2u; chips[218].flags09 = 0x00u; /* unlisted */
+        RomLibraryMarkChip(&ef, 216u);
+        RomLibraryMarkChip(&ef, 217u);
+        RomLibraryMarkChip(&ef, 218u);
+
+        assert(RomLibraryHasChip(&ef, 218u) == 1u);
+        assert(RomLibraryCountStandard(&ef, chips, 240u) == 150u);
+        assert(RomLibraryCountMega(&ef, chips, 240u, 0u) == 60u); /* RS skips 210 */
+        assert(RomLibraryCountMega(&ef, chips, 240u, 1u) == 61u); /* BM includes 210 */
+        assert(RomLibraryCountGiga(&ef, chips, 240u, 0u) == 5u);  /* skips unlisted 218 */
+        assert(RomLibraryCountSecret(&ef, chips, 240u) == 2u);
+
+        /* Mark 30 PAs + Story clear + 6 RS Souls + BassXX -> all 7 stars */
+        RomEventFlagSetRange(&ef, 0x1800u, 30u);
+        assert(RomLibraryCountPA(&ef) == 30u);
+        RomEventFlagSet(&ef, 0x0500u);
+        RomEventFlagSetRange(&ef, 0x17u, 6u);
+        RomEventFlagSet(&ef, 0x006Fu);
+
+        RomGetCompletionStars(&ef, chips, 240u, 0u, rsSouls, 6u, &stars);
+        assert(stars.count == 7u && stars.mask == 0xFEu);
+
+        /* Exact equality check: in BM (Mega == 61 != 60), Mega star is NOT awarded */
+        RomGetCompletionStars(&ef, chips, 240u, 1u, rsSouls, 6u, &stars);
+        assert(stars.count == 6u && stars.mask == 0xEEu);
+    }
 }
 
 int main(void) {

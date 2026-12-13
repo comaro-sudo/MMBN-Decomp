@@ -1736,6 +1736,44 @@ u32 RomNumberTraderCheckCode(struct RomEventFlags *ef,
                              const struct RomNumberTraderEntry *table,
                              struct RomNumberTraderResult *outRes);
 
+/* --- core_library_rom.c (ROM-traced: 0x080373A8..0x080374F0, 0x08000D28) --- */
+struct RomLibraryChipMeta {
+    u8 chipClass; /* chip[+0x08]: 0=Standard, 1=Mega, 2=Giga */
+    u8 flags09;   /* chip[+0x09]: bit 0x40 = listed in Library */
+    u8 flags16;   /* chip[+0x16]: 0x01=Secret, 0x04=RS-only, 0x08=BM-only */
+    u8 pad;
+};
+
+struct RomCompletionStars {
+    u32 count; /* 0..7 (returned in r0) */
+    u32 mask;  /* 0x80 Story | 0x40 Souls | 0x20 Std | 0x10 Mega | 0x08 Giga | 0x04 PA | 0x02 BassXX (r1) */
+};
+
+void RomLibraryMarkChip(struct RomEventFlags *ef, u16 chipId);
+u32 RomLibraryHasChip(const struct RomEventFlags *ef, u16 chipId);
+u32 RomLibraryCountStandard(const struct RomEventFlags *ef,
+                            const struct RomLibraryChipMeta *chips,
+                            u32 chipCount);
+u32 RomLibraryCountMega(const struct RomEventFlags *ef,
+                        const struct RomLibraryChipMeta *chips,
+                        u32 chipCount,
+                        u8 versionIndex);
+u32 RomLibraryCountGiga(const struct RomEventFlags *ef,
+                        const struct RomLibraryChipMeta *chips,
+                        u32 chipCount,
+                        u8 versionIndex);
+u32 RomLibraryCountSecret(const struct RomEventFlags *ef,
+                          const struct RomLibraryChipMeta *chips,
+                          u32 chipCount);
+u32 RomLibraryCountPA(const struct RomEventFlags *ef);
+void RomGetCompletionStars(const struct RomEventFlags *ef,
+                           const struct RomLibraryChipMeta *chips,
+                           u32 chipCount,
+                           u8 versionIndex,
+                           const u16 *soulFlags,
+                           u32 requiredSouls,
+                           struct RomCompletionStars *outStars);
+
 #ifdef __cplusplus
 }
 #endif
