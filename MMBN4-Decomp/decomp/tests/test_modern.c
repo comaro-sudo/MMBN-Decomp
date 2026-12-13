@@ -3025,6 +3025,38 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleAreaRevertStep(grid, timers, dispOwners) == 3u);
         assert(RomPanelGridGetPtr(grid, 4, 2)->owner == 1u);
     }
+
+    /* core_panel_mut_rom.c: BreakOrCrack, Poison, Highlight, SetType, SetOwner, ArmStealTimer */
+    {
+        struct RomPanelGridCell grid[40];
+        struct RomAreaColTimer timers[6];
+        u8 hi[40];
+        struct RomPanelGridCell *p;
+
+        memset(grid, 0, sizeof(grid));
+        memset(timers, 0, sizeof(timers));
+        memset(hi, 0, sizeof(hi));
+        p = RomPanelGridGetPtr(grid, 2, 2);
+        p->type = 2u;
+        p->flags = 0x00020010u; /* Metal floor */
+
+        assert(RomPanelBreakOrCrack(grid, 2, 2, 1u) == 0u); /* Metal blocks when respectMetal=1 */
+        assert(RomPanelBreakOrCrack(grid, 2, 2, 0u) == 1u && p->type == 3u); /* 0x20000 in 0x0F8A0080 -> Cracked */
+        p->flags = 0x00000010u;
+        assert(RomPanelBreakOrCrack(grid, 2, 2, 1u) == 1u && p->type == 1u); /* unoccupied floor -> Broken */
+
+        p->type = 2u;
+        p->flags = 0x00000010u;
+        assert(RomPanelMakePoison(grid, 2, 2) == 1u && p->type == 4u && (p->flags & 0x114u) == 0x114u);
+        assert(RomPanelSetTypeIfNormal(grid, 2, 2, 7u) == 0u); /* not Normal */
+        assert(RomPanelSetType(grid, 2, 2, 7u) == 1u && p->type == 7u && p->rest[10] == 0xBEu);
+        assert(RomPanelSetOwner(grid, 2, 2, 1u) == 1u && p->owner == 1u);
+
+        RomPanelHighlight(hi, 2, 2);
+        assert(hi[(2u << 3) + 2u] == 1u);
+        RomAreaArmColStealTimer(timers, 4);
+        assert(timers[3].stealTimer == 1800u);
+    }
 }
 
 int main(void) {

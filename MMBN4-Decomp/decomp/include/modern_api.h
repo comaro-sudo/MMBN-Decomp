@@ -2037,6 +2037,18 @@ u32 RomBattleAreaRevertStep(struct RomPanelGridCell grid[40],
                             struct RomAreaColTimer colTimers[6],
                             u8 displayOwners[40]);
 
+/* --- core_panel_mut_rom.c (ROM-traced: 0x08009C4C..0x08009E36) --- */
+u32 RomPanelBreakOrCrack(struct RomPanelGridCell grid[40],
+                         s32 col,
+                         s32 row,
+                         u8 respectMetal);
+u32 RomPanelMakePoison(struct RomPanelGridCell grid[40], s32 col, s32 row);
+void RomPanelHighlight(u8 highlightMap[40], s32 col, s32 row);
+u32 RomPanelSetType(struct RomPanelGridCell grid[40], s32 col, s32 row, u8 newType);
+u32 RomPanelSetTypeIfNormal(struct RomPanelGridCell grid[40], s32 col, s32 row, u8 newType);
+u32 RomPanelSetOwner(struct RomPanelGridCell grid[40], s32 col, s32 row, u8 newOwner);
+void RomAreaArmColStealTimer(struct RomAreaColTimer colTimers[6], s32 col);
+
 #ifdef __cplusplus
 }
 #endif
