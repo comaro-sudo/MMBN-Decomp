@@ -2499,6 +2499,51 @@ u32 RomBattleIsNotFightingMode8(u8 mainMode00, u8 linkState01);
 u32 RomBattleSideCanAppear(u32 appearBits, u8 side);
 u32 RomBattleSideCanAct(u32 appearBits, u16 aiLockoutTimer3A, u8 side);
 
+/* --- core_obj_hud_rom.c (ROM-traced: 0x080143A8..0x08014478, 0x0801472C, 0x08016A20; 543 callers) --- */
+struct RomHudHpGaugeState {
+    u8 colorState04; /* +0x04 (0=normal, 1=green/heal, 2=red/damage/low) */
+    u8 colorHold06;  /* +0x06 (0x0F frames after roll finishes) */
+    u8 lowHpTimer19; /* +0x19 (beeps SFX 0x82 every 0x2D = 45 frames) */
+    u16 displayHp22; /* +0x22 (smoothed displayed HP) */
+};
+
+u32 RomPanelReserve(struct RomPanelGridCell grid[40],
+                    void *panelReservers[40],
+                    s32 col,
+                    s32 row,
+                    void *actorToken);
+u32 RomPanelUnreserve(struct RomPanelGridCell grid[40],
+                      void *panelReservers[40],
+                      s32 col,
+                      s32 row,
+                      const void *actorToken);
+void *RomPanelGetReserver(const struct RomPanelGridCell grid[40],
+                          void *const panelReservers[40],
+                          s32 col,
+                          s32 row);
+u8 RomObjSpriteStepT1(u8 battlePaused,
+                      u8 timeStopped,
+                      u8 objFlags00,
+                      u8 hasCollData,
+                      u8 frozen18,
+                      u8 animReq10,
+                      u8 *ioAnimCur11);
+u8 RomObjSpriteStepT3(u8 battlePaused,
+                      u8 objFlags00,
+                      u8 animReq10,
+                      u8 *ioAnimCur11);
+u8 RomHudHpGaugeStep(struct RomHudHpGaugeState *hud,
+                     u16 curHp,
+                     u16 maxHp,
+                     u8 battlePaused,
+                     u8 suppressBeep);
+u8 RomHudFaceGet(u8 emotion,
+                 u8 form,
+                 u8 turnsUsed18,
+                 s8 maxTurns19,
+                 u8 isBlueMoon,
+                 u8 *outTurnsLeft);
+
 #ifdef __cplusplus
 }
 #endif

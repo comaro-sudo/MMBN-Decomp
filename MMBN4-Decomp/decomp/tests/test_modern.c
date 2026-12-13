@@ -3634,6 +3634,48 @@ static void test_custom_unite_rom(void) {
         assert(RomBattleSideCanAct(0x04u, 0u, 0u) == 1u);
         assert(RomBattleSideCanAct(0x04u, 5u, 0u) == 0u); /* lockout blocks */
     }
+
+    /* core_obj_hud_rom.c: BN4_RESERVE_PANEL, T1/T3 sprite step, BN4_HP_LOW_STEP & BN4_FACE_GET */
+    {
+        struct RomPanelGridCell grid[40];
+        void *reservers[40];
+        int actorA = 1, actorB = 2;
+        u8 animCur = 0u;
+        struct RomHudHpGaugeState hud;
+        u8 turnsLeft = 0u;
+
+        memset(grid, 0, sizeof(grid));
+        memset(reservers, 0, sizeof(reservers));
+        assert(RomPanelReserve(grid, reservers, 3, 2, &actorA) == 1u);
+        assert((grid[(2u << 3) + 3u].flags & 0x80u) != 0u);
+        assert(RomPanelGetReserver(grid, reservers, 3, 2) == &actorA);
+        assert(RomPanelReserve(grid, reservers, 3, 2, &actorB) == 0u); /* already reserved */
+        assert(RomPanelUnreserve(grid, reservers, 3, 2, &actorB) == 0u); /* wrong owner */
+        assert(RomPanelUnreserve(grid, reservers, 3, 2, &actorA) == 1u);
+        assert((grid[(2u << 3) + 3u].flags & 0x80u) == 0u && RomPanelGetReserver(grid, reservers, 3, 2) == NULL);
+
+        /* T1 vs T3 sprite step difference */
+        assert(RomObjSpriteStepT1(0u, 1u, 0x01u, 0u, 0u, 2u, &animCur) == 0u); /* blocked by timeStop */
+        assert(RomObjSpriteStepT1(0u, 0u, 0x01u, 0u, 0u, 2u, &animCur) == 3u && animCur == 2u); /* setAnim+update */
+        assert(RomObjSpriteStepT3(0u, 0x01u, 5u, &animCur) == 2u && animCur == 5u); /* setAnim ONLY */
+        assert(RomObjSpriteStepT3(0u, 0x01u, 5u, &animCur) == 1u); /* update only */
+
+        /* HP Gauge smooth roll & low-HP beep */
+        memset(&hud, 0, sizeof(hud));
+        hud.displayHp22 = 100u;
+        hud.lowHpTimer19 = 0x2Cu;
+        assert(RomHudHpGaugeStep(&hud, 20u, 100u, 0u, 0u) == 1u); /* 45th frame -> beep 0x82 */
+        assert(hud.lowHpTimer19 == 0u && hud.colorState04 == 2u && hud.displayHp22 == 86u && hud.colorHold06 == 0x0Fu);
+        hud.displayHp22 = 20u; hud.colorHold06 = 1u;
+        assert(RomHudHpGaugeStep(&hud, 20u, 100u, 0u, 0u) == 0u && hud.colorState04 == 2u); /* stays red at <=25% */
+        hud.displayHp22 = 80u; hud.colorHold06 = 1u;
+        assert(RomHudHpGaugeStep(&hud, 80u, 100u, 0u, 0u) == 0u && hud.colorState04 == 0u); /* returns normal */
+
+        /* BN4_FACE_GET (RS vs BM Soul face & turns left) */
+        assert(RomHudFaceGet(1u, 0u, 0u, 0, 0u, &turnsLeft) == 2u && turnsLeft == 0u);
+        assert(RomHudFaceGet(4u, 1u, 1u, 3, 0u, &turnsLeft) == 5u && turnsLeft == 2u); /* RS RollSoul */
+        assert(RomHudFaceGet(4u, 7u, 0xFFu, 3, 1u, &turnsLeft) == 5u && turnsLeft == 5u); /* BM ProtoSoul inf */
+    }
 }
 
 int main(void) {
