@@ -2073,6 +2073,67 @@ static void test_rom_traced_engine(void) {
         assert((po.statusBits & 0x00020020u) == 0x00020020u && po.collRegion == 0x10u);
         assert(RomNaviStatGetU8(&nt, 1u, 0x01u) == 1u && RomNaviStatGetU8(&nt, 1u, 0x02u) == 1u);
     }
+
+    /* 0x08046F68..0x0804767A core_navicust_rom.c (5x5 grid, 4-way rotation, 5 bug rules) */
+    {
+        u8 grid[25];
+        u8 shapeDot[25];
+        u8 shapeL[25];
+        u8 rotOut[25];
+        struct RomNaviCustProgramDesc progs[96];
+        struct RomNaviCustPlaced placed[25];
+        u8 bugs[16];
+
+        memset(grid, 0, sizeof(grid));
+        memset(shapeDot, 0, sizeof(shapeDot));
+        shapeDot[2 * 5 + 2] = 1u; /* single cell at center (2,2) */
+        memset(shapeL, 0, sizeof(shapeL));
+        shapeL[1 * 5 + 2] = 1u; /* (2,1) -> rot 90 CW moves to (3,2) */
+        shapeL[2 * 5 + 2] = 1u;
+
+        RomNaviCustRotateShape5x5(shapeL, 1u, rotOut);
+        assert(rotOut[2 * 5 + 3] == 1u && rotOut[2 * 5 + 2] == 1u && rotOut[1 * 5 + 2] == 0u);
+        RomNaviCustRotateShape5x5(shapeL, 2u, rotOut);
+        assert(rotOut[3 * 5 + 2] == 1u && rotOut[2 * 5 + 2] == 1u);
+        RomNaviCustRotateShape5x5(shapeL, 3u, rotOut);
+        assert(rotOut[2 * 5 + 1] == 1u && rotOut[2 * 5 + 2] == 1u);
+
+        memset(progs, 0, sizeof(progs));
+        memset(placed, 0, sizeof(placed));
+        /* prog 1: Plus part on row 2 -> Rule 1 (bug 2) */
+        progs[1].isPlusPart = 1u; progs[1].color = 1u; progs[1].bugId = 2u;
+        memcpy(progs[1].shape, shapeDot, 25u);
+        /* prog 2: Solid program off row 2 -> Rule 2 (bug 4) */
+        progs[2].isPlusPart = 0u; progs[2].color = 2u; progs[2].bugId = 4u;
+        memcpy(progs[2].shape, shapeDot, 25u);
+        /* prog 3: Same color (2) adjacent to prog 2 -> Rule 3 (bug 5 & bug 4) */
+        progs[3].isPlusPart = 1u; progs[3].color = 2u; progs[3].bugId = 5u;
+        memcpy(progs[3].shape, shapeDot, 25u);
+        /* prog 0x5C (92): Inherent bug ((92>>2)==0x17) -> Rule 4 (bug 6) */
+        progs[0x5C].isPlusPart = 1u; progs[0x5C].color = 3u; progs[0x5C].bugId = 6u;
+        memcpy(progs[0x5C].shape, shapeDot, 25u);
+
+        placed[0].progId = 1u; placed[0].x = 2u; placed[0].y = 2u;
+        RomNaviCustPlaceOnGrid(grid, 0u, progs[1].shape, 0u, 2, 2);
+        placed[1].progId = 2u; placed[1].x = 0u; placed[1].y = 0u;
+        RomNaviCustPlaceOnGrid(grid, 1u, progs[2].shape, 0u, 0, 0);
+        placed[2].progId = 3u; placed[2].x = 1u; placed[2].y = 0u;
+        RomNaviCustPlaceOnGrid(grid, 2u, progs[3].shape, 0u, 1, 0);
+        placed[3].progId = 0x5Cu; placed[3].x = 4u; placed[3].y = 4u;
+        RomNaviCustPlaceOnGrid(grid, 3u, progs[0x5C].shape, 0u, 4, 4);
+
+        assert(RomNaviCustGetCell(grid, 2, 2) == 1u);
+        /* colorCount = 5 -> Rule 5 (+1 to bugs 1 & 3) */
+        RomNaviCustCompileBugs(grid, placed, progs, 96u, 5u, bugs);
+        assert(bugs[2] == 1u); /* Rule 1 */
+        assert(bugs[4] == 2u); /* Rule 2 (+1) + Rule 3 from prog 3 (+1) */
+        assert(bugs[5] == 1u); /* Rule 3 from prog 2 */
+        assert(bugs[6] == 1u); /* Rule 4 */
+        assert(bugs[1] == 1u && bugs[3] == 1u); /* Rule 5 */
+
+        RomNaviCustRemoveFromGrid(grid, 0u);
+        assert(RomNaviCustGetCell(grid, 2, 2) == 0u);
+    }
 }
 
 int main(void) {

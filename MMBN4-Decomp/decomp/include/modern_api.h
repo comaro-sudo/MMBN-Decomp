@@ -1434,6 +1434,36 @@ u32 RomBattleStepFullSynchroAndUndershirt(struct RomNaviBattleStatsTable *tbl, u
 void RomBattleApplySoulPassives(struct RomNaviBattleStatsTable *tbl, u32 side,
                                 struct RomNaviPassiveOut *out);
 
+/* --- core_navicust_rom.c (ROM-traced: 0x08046F68..0x0804767A) --- */
+struct RomNaviCustProgramDesc {
+    u8 isPlusPart; /* 0 = solid program (must touch row 2), 1 = plus part (must avoid row 2) */
+    u8 color;
+    u8 bugId;      /* 0..15 */
+    u8 pad;
+    u8 shape[25];  /* 5x5 occupancy mask centered at (2,2) */
+};
+
+struct RomNaviCustPlaced {
+    u8 progId;     /* 0 = empty slot */
+    u8 pad;
+    u8 x;          /* center X (0..4) */
+    u8 y;          /* center Y (0..4) */
+    u8 rot;        /* 0..3 */
+    u8 pad2[3];
+};
+
+u8 RomNaviCustGetCell(const u8 grid[25], s32 x, s32 y);
+void RomNaviCustRotateShape5x5(const u8 src[25], u32 rot0to3, u8 dst[25]);
+void RomNaviCustPlaceOnGrid(u8 grid[25], u8 slotIdx,
+                            const u8 shape5x5[25], u32 rot0to3,
+                            s32 centerX, s32 centerY);
+void RomNaviCustRemoveFromGrid(u8 grid[25], u8 slotIdx);
+void RomNaviCustCompileBugs(const u8 grid[25],
+                            const struct RomNaviCustPlaced placed[25],
+                            const struct RomNaviCustProgramDesc *progTable,
+                            u32 progCount, u8 colorCount,
+                            u8 outBugCounts[16]);
+
 #ifdef __cplusplus
 }
 #endif
