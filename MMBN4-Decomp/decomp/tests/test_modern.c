@@ -2921,6 +2921,34 @@ static void test_rom_traced_engine(void) {
         RomBattleResolveKnockback(0x01000000u, 0x02000000u, 0x04u, &kv);
         assert(kv.dx == 0 && kv.dy == 0 && kv.maxDist == 0u);
     }
+
+    /* core_soul_bonus_rom.c: BN4_FIND_PLAYER & DoubleSoul chip bonus flags */
+    {
+        int p0 = 1, e1 = 2, e2 = 3;
+        void *opps[3] = { NULL, &e1, &e2 };
+        u16 t18 = 0u;
+        u32 sb = 0u;
+        u32 cnt = 0u;
+
+        assert(RomBattleFindPlayer(0u, 0u, &p0, opps) == &p0);
+        assert(RomBattleFindPlayer(1u, 0u, &p0, opps) == &e1);
+        opps[1] = NULL; opps[2] = NULL;
+        assert(RomBattleFindPlayer(1u, 0u, &p0, opps) == NULL);
+
+        assert(RomSoulChipSpecialBonus(0x0Bu, 9u) == 0x8000u);  /* ThunderSoul */
+        assert(RomSoulChipSpecialBonus(1u, 11u) == 0x8000u);    /* MetalSoul */
+        assert(RomSoulChipSpecialBonus(6u, 7u) == 0x8000u);     /* AquaSoul */
+        assert(RomSoulChipSpecialBonus(6u, 1u) == 0u);
+
+        assert(RomSoulProtoSwordBonus(2u, 0x02u, 6u) == 0x4000u);
+        assert(RomSoulProtoSwordBonus(2u, 0x03u, 6u) == 0u);    /* bit 0 set blocks */
+
+        assert(RomBattleApplyAutoBarrier3(0x0Fu, &t18, &sb) == 1u && t18 == 3u && sb == 2u);
+        RomBattleIncSoulCounter(&cnt);
+        assert(cnt == 1u);
+        RomBattleResetSoulCounter(&cnt);
+        assert(cnt == 0u);
+    }
 }
 
 int main(void) {

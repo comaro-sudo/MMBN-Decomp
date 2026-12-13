@@ -1983,6 +1983,17 @@ void RomBattleResolveKnockback(u32 hitsWord54,
                                u8 dirBits0D,
                                struct RomKnockbackVec *outVec);
 
+/* --- core_soul_bonus_rom.c (ROM-traced: 0x0800C43C..0x0800C50E) --- */
+u32 RomBattleApplyAutoBarrier3(u8 stat24, u16 *ioTimer18, u32 *ioStatusBits);
+void *RomBattleFindPlayer(u8 side,
+                          u8 battleSide,
+                          void *playerActor,
+                          void *const opponents[3]);
+u32 RomSoulChipSpecialBonus(u8 chipSubKind07, u8 soulId);
+u32 RomSoulProtoSwordBonus(u8 chipSubKind07, u8 chipFlags09, u8 soulId);
+void RomBattleIncSoulCounter(u32 *ioCounter);
+void RomBattleResetSoulCounter(u32 *ioCounter);
+
 #ifdef __cplusplus
 }
 #endif
