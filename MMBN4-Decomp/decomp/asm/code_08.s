@@ -919,7 +919,8 @@ _080D07B0:
     .word dat_080D07B4
     .global dat_080D07B4
 dat_080D07B4:
-    incrom 0xD07B4, 0x10
+    tbl_u32 0x00000020, 0x00000080
+    tbl_u32 0x00000000, 0x000000A0
 
     .global sub_080D07C4
     .thumb_func
@@ -1027,7 +1028,7 @@ _080D0888:
     .word dat_080D088C
     .global dat_080D088C
 dat_080D088C:
-    incrom 0xD088C, 0x8
+    tbl_u32 0x00200000, 0x00400000
 
     .global sub_080D0894
     .thumb_func
@@ -1231,7 +1232,10 @@ _080D0A1C:
     .word dat_080D0A20
     .global dat_080D0A20
 dat_080D0A20:
-    incrom 0xD0A20, 0x20
+    tbl_u32 0x00008000, 0x00028000
+    tbl_u32 0xFFFF8000, 0x00030000
+    tbl_u32 0x00010000, 0x00028000
+    tbl_u32 0xFFFF8000, 0x00018000
 
     .global sub_080D0A40
     .thumb_func
@@ -1834,7 +1838,8 @@ _080D0F0C:
     .word dat_080D0F10
     .global dat_080D0F10
 dat_080D0F10:
-    incrom 0xD0F10, 0xA
+    tbl_s8 0, 0, -1, -1, 1, -1, 1, 1
+    tbl_s8 -1, 1
 
     .global sub_080D0F1A
     .thumb_func
@@ -2060,7 +2065,8 @@ _080D109C:
     .word dat_080D10A0
     .global dat_080D10A0
 dat_080D10A0:
-    incrom 0xD10A0, 0x10
+    tbl_s8 0, 0, 0, -1, 1, -1, 2, -1
+    tbl_s8 2, 0, 2, 1, 1, 1, 0, 1
 
     .global sub_080D10B0
     .thumb_func
@@ -2191,7 +2197,7 @@ _080D11A8:
     .word dat_080D11AC
     .global dat_080D11AC
 dat_080D11AC:
-    incrom 0xD11AC, 0x8
+    tbl_u8 0x06, 0x05, 0x04, 0x04, 0x05, 0x00, 0x00, 0x00
 
     .global sub_080D11B4
     .thumb_func
@@ -2802,7 +2808,7 @@ _080D1644:
     .word dat_080D1648
     .global dat_080D1648
 dat_080D1648:
-    incrom 0xD1648, 0x10
+    tbl_u32 0x00000000, 0x0405020A, 0x04050210, 0x00000000
 
     .global sub_080D1658
     .thumb_func
@@ -3158,7 +3164,7 @@ _080D1904:
     .word dat_080D1908
     .global dat_080D1908
 dat_080D1908:
-    incrom 0xD1908, 0x10
+    tbl_u32 0x0705FF01, 0x0705FF04, 0x0705FF02, 0x0705FF02
 _080D1918:
     .word dat_080D191C   @ BN4_SPARK_EFFECTS
     .global dat_080D191C
@@ -4748,7 +4754,7 @@ _080D2500:
     .word dat_080D2504
     .global dat_080D2504
 dat_080D2504:
-    incrom 0xD2504, 0x8
+    tbl_u32 0x01800000, 0x02800000
 
     .global sub_080D250C
     .thumb_func
@@ -5654,7 +5660,8 @@ _080D2BF8:
     .word dat_080D2BFC
     .global dat_080D2BFC
 dat_080D2BFC:
-    incrom 0xD2BFC, 0x18
+    tbl_u32 0x00020000, 0x00028000, 0x00035555, 0x00040000
+    tbl_u32 0x00050000, 0x00050000
 _080D2C14:
     .word dat_080D2C18
     .global dat_080D2C18
@@ -5799,7 +5806,8 @@ _080D2D38:
     .word dat_080D2D3C
     .global dat_080D2D3C
 dat_080D2D3C:
-    incrom 0xD2D3C, 0x18
+    tbl_u32 0x00006000, 0x00007800, 0x0000A000, 0x0000C000
+    tbl_u32 0x0000F000, 0x0000F000
 _080D2D54:
     .word 0x00038000
 
@@ -6603,12 +6611,14 @@ _080D3408:
     .word dat_080D340C
     .global dat_080D340C
 dat_080D340C:
-    incrom 0xD340C, 0xC
+    @ b8-11 080D340C u32 12 B
+    u32_tab 0xFF9C0000, 0xFFC40000, 0xFFEC0000
 _080D3418:
     .word dat_080D341C
     .global dat_080D341C
 dat_080D341C:
-    incrom 0xD341C, 0xC
+    @ b8-11 080D341C u32 12 B
+    u32_tab 0x640000, 0x3C0000, 0x140000
 _080D3428:
     .word 0x00040000
 _080D342C:
@@ -7663,7 +7673,8 @@ _080D3BE0:
     .word dat_080D3BE4
     .global dat_080D3BE4
 dat_080D3BE4:
-    incrom 0xD3BE4, 0x10
+    @ b8-11 080D3BE4 u32 16 B
+    u32_tab 0xA050101, 0xA050201, 0xA050401, 0xA050301
 _080D3BF4:
     .word dat_080D3BF8
     .global dat_080D3BF8
@@ -7673,7 +7684,8 @@ _080D3BFC:
     .word dat_080D3C00
     .global dat_080D3C00
 dat_080D3C00:
-    incrom 0xD3C00, 0x8
+    @ b8-11 080D3C00 u16 8 B
+    u16_tab 0x3, 0x3, 0x2001, 0x3
 _080D3C08:
     .word dat_080D3C0C
     .global dat_080D3C0C
@@ -8561,7 +8573,8 @@ _080D4250:
     .word dat_080D4254
     .global dat_080D4254
 dat_080D4254:
-    incrom 0xD4254, 0x8
+    @ b8-11 080D4254 u32 8 B
+    u32_tab 0x340000, 0x40000
 _080D425C:
     .word 0x00048000
 _080D4260:
@@ -9298,7 +9311,8 @@ _080D479C:
     .word dat_080D47A0
     .global dat_080D47A0
 dat_080D47A0:
-    incrom 0xD47A0, 0x8
+    @ b8-11 080D47A0 u32 8 B
+    u32_tab 0x88000, 0xFFF78000
 
     .global sub_080D47A8
     .thumb_func
@@ -9618,7 +9632,12 @@ _080D49E4:
     .word dat_080D49E8
     .global dat_080D49E8
 dat_080D49E8:
-    incrom 0xD49E8, 0x24
+    @ b8-11 080D49E8 u8 36 B
+    u8_tab 0x0, 0x0, 0x3, 0x0, 0x0, 0x80, 0x3, 0x0
+    u8_tab 0x0, 0x0, 0x4, 0x0, 0x0, 0x0, 0x6, 0x0
+    u8_tab 0x0, 0x80, 0x6, 0x0, 0x0, 0x0, 0x7, 0x0
+    u8_tab 0x0, 0x0, 0x6, 0x0, 0x0, 0x80, 0x6, 0x0
+    u8_tab 0x0, 0x0, 0x7, 0x0
 
     .global sub_080D4A0C
     .thumb_func
@@ -9845,7 +9864,8 @@ _080D4BC8:
     .word dat_080D4BCC
     .global dat_080D4BCC
 dat_080D4BCC:
-    incrom 0xD4BCC, 0x10
+    @ b8-11 080D4BCC u32 16 B
+    u32_tab 0xCCCD, 0x33333, 0xCCCD, 0xFFFE5555
 _080D4BDC:
     .word 0x00080000
 _080D4BE0:
@@ -9959,7 +9979,9 @@ _080D4CBC:
     .word dat_080D4CC0
     .global dat_080D4CC0
 dat_080D4CC0:
-    incrom 0xD4CC0, 0x18
+    @ b8-11 080D4CC0 u32 24 B
+    u32_tab 0x30000, 0x34CCD, 0x3999A, 0x3E666
+    u32_tab 0x43333, 0x48000
 
     .global sub_080D4CD8
     .thumb_func
@@ -10171,7 +10193,8 @@ dat_080D4E68:
     .word dat_080D4E75
     .global dat_080D4E6C
 dat_080D4E6C:
-    incrom 0xD4E6C, 0x8
+    @ b8-11 080D4E6C u32 8 B
+    u32_tab 0x5800000, 0xA800000
 
     .global sub_080D4E74
     .thumb_func
@@ -10264,7 +10287,9 @@ _080D4F0C:
     .word dat_080D4F10
     .global dat_080D4F10
 dat_080D4F10:
-    incrom 0xD4F10, 0x10
+    @ b8-11 080D4F10 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
 
     .global sub_080D4F20
     .thumb_func
@@ -10591,7 +10616,8 @@ _080D519C:
     .word dat_080D51A0
     .global dat_080D51A0
 dat_080D51A0:
-    incrom 0xD51A0, 0x8
+    @ b8-11 080D51A0 u32 8 B
+    u32_tab 0x405FF82, 0x405FF81
 _080D51A8:
     .word dat_080D51AC
     .global dat_080D51AC
@@ -10847,7 +10873,8 @@ _080D53A8:
     .word dat_080D53AC
     .global dat_080D53AC
 dat_080D53AC:
-    incrom 0xD53AC, 0x8
+    @ b8-11 080D53AC pair 8 B
+    wpair 0x10, 0xB800000   @ 0
 _080D53B4:
     .word 0x00000010
 _080D53B8:
@@ -11456,7 +11483,9 @@ _080D587C:
     .word dat_080D5880
     .global dat_080D5880
 dat_080D5880:
-    incrom 0xD5880, 0x14
+    @ b8-11 080D5880 u16 20 B
+    u16_tab 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x10A
+    u16_tab 0xFF0C, 0x512
 
     .global sub_080D5894
     .thumb_func
@@ -11930,7 +11959,9 @@ _080D5C1C:
     .word 0x04050201
     .global dat_080D5C20
 dat_080D5C20:
-    incrom 0xD5C20, 0x10
+    @ b8-11 080D5C20 s8 16 B
+    s8_tab -1, 0, 0, -1, 1, 0, 0, 1
+    s8_tab -1, -1, 1, -1, -1, 1, 1, 1
 
     .global sub_080D5C30
     .thumb_func
@@ -12374,10 +12405,14 @@ _080D5F5C:
     .word dat_080D5F70
     .global dat_080D5F60
 dat_080D5F60:
-    incrom 0xD5F60, 0x10
+    @ b8-11 080D5F60 pair 16 B
+    wpair 0xF880080, 0x20   @ 0
+    wpair 0xF8800A0, 0x0   @ 1
     .global dat_080D5F70
 dat_080D5F70:
-    incrom 0xD5F70, 0x10
+    @ b8-11 080D5F70 pair 16 B
+    wpair 0xF880080, 0x30   @ 0
+    wpair 0xF8800A0, 0x10   @ 1
 
     .global sub_080D5F80
     .thumb_func
@@ -12988,7 +13023,8 @@ _080D63FC:
     .word dat_080D6400
     .global dat_080D6400
 dat_080D6400:
-    incrom 0xD6400, 0x8
+    @ b8-11 080D6400 u32 8 B
+    u32_tab 0x405FF82, 0x405FF81
 
     .global sub_080D6408
     .thumb_func
@@ -13059,7 +13095,9 @@ _080D647C:
     .word 0x04000000
     .global dat_080D6480
 dat_080D6480:
-    incrom 0xD6480, 0x8
+    @ b8-11 080D6480 rec_bbh 8 B
+    rec_bbh 0x1, 0x0, 0x64   @ 0
+    rec_bbh 0x1, 0x1, 0x64   @ 1
 
     .global sub_080D6488
     .thumb_func
@@ -13382,7 +13420,9 @@ _080D66E4:
     .word 0x00800000
     .global dat_080D66E8
 dat_080D66E8:
-    incrom 0xD66E8, 0x10
+    @ b8-11 080D66E8 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
 
     .global sub_080D66F8
     .thumb_func
@@ -13599,7 +13639,8 @@ _080D6898:
     .word dat_080D689C
     .global dat_080D689C
 dat_080D689C:
-    incrom 0xD689C, 0x10
+    @ b8-11 080D689C u32 16 B
+    u32_tab 0x20, 0x0, 0x0, 0x20
 
     .global sub_080D68AC
     .thumb_func
@@ -14026,7 +14067,9 @@ _080D6BB8:
     .word dat_080D6BBC
     .global dat_080D6BBC
 dat_080D6BBC:
-    incrom 0xD6BBC, 0x10
+    @ b8-11 080D6BBC pair 16 B
+    wpair 0x30, 0x20000   @ 0
+    wpair 0x10, 0x20020   @ 1
 
     .global sub_080D6BCC
     .thumb_func
@@ -14360,7 +14403,8 @@ _080D6E60:
     .word dat_080D6E64
     .global dat_080D6E64
 dat_080D6E64:
-    incrom 0xD6E64, 0x8
+    @ b8-11 080D6E64 u32 8 B
+    u32_tab 0x405FF82, 0x405FF81
 
     .global sub_080D6E6C
     .thumb_func
@@ -14672,7 +14716,9 @@ _080D70C8:
     .word dat_080D70CC
     .global dat_080D70CC
 dat_080D70CC:
-    incrom 0xD70CC, 0x10
+    @ b8-11 080D70CC pair 16 B
+    wpair 0x30, 0xF8C0080   @ 0
+    wpair 0x10, 0xF8C00A0   @ 1
 
     .global sub_080D70DC
     .thumb_func
@@ -14871,7 +14917,9 @@ _080D724C:
     .word dat_080D7250
     .global dat_080D7250
 dat_080D7250:
-    incrom 0xD7250, 0x10
+    @ b8-11 080D7250 pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
 
     .global sub_080D7260
     .thumb_func
@@ -15629,7 +15677,9 @@ _080D77DC:
     .word dat_080D77F0
     .global dat_080D77E0
 dat_080D77E0:
-    incrom 0xD77E0, 0x10
+    @ b8-11 080D77E0 pair 16 B
+    wpair 0x10020, 0x0   @ 0
+    wpair 0x10000, 0x20   @ 1
     .global dat_080D77F0
 dat_080D77F0:
     .hword 0x0700
@@ -15758,7 +15808,9 @@ _080D78C0:
     .word dat_080D78D4
     .global dat_080D78C4
 dat_080D78C4:
-    incrom 0xD78C4, 0x10
+    @ b8-11 080D78C4 pair 16 B
+    wpair 0x10020, 0x0   @ 0
+    wpair 0x10000, 0x20   @ 1
     .global dat_080D78D4
 dat_080D78D4:
     .hword 0x0007
@@ -16566,7 +16618,9 @@ _080D7ED4:
     .word dat_080D7ED8
     .global dat_080D7ED8
 dat_080D7ED8:
-    incrom 0xD7ED8, 0x10
+    @ b8-11 080D7ED8 pair 16 B
+    wpair 0x0, 0xF8800B0   @ 0
+    wpair 0x20, 0xF880090   @ 1
 
     .global sub_080D7EE8
     .thumb_func
@@ -16633,7 +16687,9 @@ _080D7F5C:
     .word dat_080D7F60
     .global dat_080D7F60
 dat_080D7F60:
-    incrom 0xD7F60, 0x10
+    @ b8-11 080D7F60 pair 16 B
+    wpair 0x0, 0xF8800B0   @ 0
+    wpair 0x20, 0xF880090   @ 1
 
     .global sub_080D7F70
     .thumb_func
@@ -16762,7 +16818,9 @@ _080D804C:
     .word dat_080D8050
     .global dat_080D8050
 dat_080D8050:
-    incrom 0xD8050, 0x10
+    @ b8-11 080D8050 pair 16 B
+    wpair 0x5800000, 0x0   @ 0
+    wpair 0xA800000, 0x0   @ 1
 
     .global sub_080D8060
     .thumb_func
@@ -17134,7 +17192,9 @@ _080D82E4:
     .hword 0x0000
     .global dat_080D82E8
 dat_080D82E8:
-    incrom 0xD82E8, 0x10
+    @ b8-11 080D82E8 sprec8 16 B
+    sprec8 0xC, 0x30, 0x6, 0x0, 0x64, 0x0   @ 0
+    sprec8 0xC, 0x30, 0x1, 0x1, 0x12C, 0x0   @ 1
 
     .global sub_080D82F8
     .thumb_func
@@ -17386,7 +17446,8 @@ _080D84F8:
     .word dat_080D84FC
     .global dat_080D84FC
 dat_080D84FC:
-    incrom 0xD84FC, 0x8
+    @ b8-11 080D84FC u32 8 B
+    u32_tab 0x3100FF82, 0x3100FF81
 
     .global sub_080D8504
     .thumb_func
@@ -17426,7 +17487,9 @@ _080D8540:
     .word dat_080D8544
     .global dat_080D8544
 dat_080D8544:
-    incrom 0xD8544, 0x10
+    @ b8-11 080D8544 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
 
     .global sub_080D8554
     .thumb_func
@@ -17454,7 +17517,14 @@ _080D857C:
     .hword 0x0000
     .global dat_080D8580
 dat_080D8580:   @ BN4_STAR_KINDS
-    incrom 0xD8580, 0x2A
+    @ b8-11 080D8580 byte6 42 B
+    byte6 0x31, 0x0, 0xA, 0x5, 0x1, 0x0   @ 0
+    byte6 0x31, 0x0, 0xA, 0x5, 0x1, 0x0   @ 1
+    byte6 0x49, 0x1, 0xA, 0x5, 0x0, 0x0   @ 2
+    byte6 0x49, 0x1, 0xA, 0x5, 0x0, 0x0   @ 3
+    byte6 0x49, 0x1, 0xA, 0x5, 0x0, 0x0   @ 4
+    byte6 0x49, 0x1, 0xA, 0x5, 0x0, 0x0   @ 5
+    byte6 0x31, 0x0, 0xA, 0x5, 0x1, 0x0   @ 6
 
     .global sub_080D85AA
     .thumb_func
@@ -17900,7 +17970,8 @@ _080D8924:
     .word dat_080D8928
     .global dat_080D8928
 dat_080D8928:
-    incrom 0xD8928, 0x8
+    @ b8-11 080D8928 u8 8 B
+    u8_tab 0x0, 0x2, 0x5, 0x4, 0x8, 0x0, 0x0, 0x0
 
     .global sub_080D8930
     .thumb_func
@@ -17982,7 +18053,11 @@ _080D89BC:
     .hword 0x0000
     .global dat_080D89C0
 dat_080D89C0:
-    incrom 0xD89C0, 0x18
+    @ b8-11 080D89C0 byte6 24 B
+    byte6 0x1, 0xC8, 0x0, 0x0, 0x95, 0x0   @ 0
+    byte6 0x1, 0xC8, 0x64, 0x0, 0x95, 0x0   @ 1
+    byte6 0x1, 0xC8, 0xFA, 0x0, 0x95, 0x0   @ 2
+    byte6 0x2, 0xC8, 0x32, 0x1, 0xA3, 0x0   @ 3
 
     .global sub_080D89D8
     .thumb_func
@@ -19406,7 +19481,8 @@ _080D9470:
     .word dat_080D9474
     .global dat_080D9474
 dat_080D9474:
-    incrom 0xD9474, 0x8
+    @ b8-11 080D9474 u8 8 B
+    u8_tab 0x18, 0x15, 0x12, 0xF, 0x4, 0xFF, 0x5, 0x4
 _080D947C:
     .word 0x2A800000
 
@@ -20848,7 +20924,8 @@ _080D9F38:
     .word dat_080D9F3C
     .global dat_080D9F3C
 dat_080D9F3C:
-    incrom 0xD9F3C, 0x8
+    @ b8-11 080D9F3C u32 8 B
+    u32_tab 0x500000, 0x780000
 _080D9F44:
     .word 0x00300000
 _080D9F48:
@@ -21294,12 +21371,14 @@ _080DA2CC:
     .word dat_080DA2D0
     .global dat_080DA2D0
 dat_080DA2D0:
-    incrom 0xDA2D0, 0x8
+    @ b8-11 080DA2D0 u32 8 B
+    u32_tab 0x60000, 0xE0000
 _080DA2D8:
     .word dat_080DA2DC
     .global dat_080DA2DC
 dat_080DA2DC:
-    incrom 0xDA2DC, 0x8
+    @ b8-11 080DA2DC u32 8 B
+    u32_tab 0xA0000, 0x118000
 
     .global sub_080DA2E4
     .thumb_func
@@ -21395,7 +21474,8 @@ _080DA390:
     .word dat_080DA394
     .global dat_080DA394
 dat_080DA394:
-    incrom 0xDA394, 0x8
+    @ b8-11 080DA394 u32 8 B
+    u32_tab 0x7800, 0xD200
 
     .global sub_080DA39C
     .thumb_func
@@ -22134,7 +22214,8 @@ _080DA930:
     .word dat_080DA934
     .global dat_080DA934
 dat_080DA934:
-    incrom 0xDA934, 0x10
+    @ b8-11 080DA934 u32 16 B
+    u32_tab 0x18000, 0x20000, 0x30000, 0x40000
 _080DA944:
     .word dat_080DA948
     .global dat_080DA948
@@ -22279,7 +22360,9 @@ _080DAA50:
     .word dat_080DAA54
     .global dat_080DAA54
 dat_080DAA54:
-    incrom 0xDAA54, 0x18
+    @ b8-11 080DAA54 u32 24 B
+    u32_tab 0xFFF80000, 0x100000, 0x100000, 0x280000
+    u32_tab 0x280000, 0x400000
 
     .global sub_080DAA6C
     .thumb_func
@@ -22490,7 +22573,9 @@ _080DAC08:
     .word dat_080DAC0C
     .global dat_080DAC0C
 dat_080DAC0C:
-    incrom 0xDAC0C, 0x10
+    @ b8-11 080DAC0C u8 16 B
+    u8_tab 0x0, 0x0, 0x3, 0x0, 0x0, 0x80, 0x3, 0x0
+    u8_tab 0x0, 0x80, 0x3, 0x0, 0x0, 0x0, 0x4, 0x0
 _080DAC1C:
     .word dat_080DAC20
     .global dat_080DAC20
@@ -22964,7 +23049,11 @@ _080DAFAE:
     pop {r5, pc}
     .global dat_080DAFB0
 dat_080DAFB0:   @ BN4_RING_KINDS
-    incrom 0xDAFB0, 0xC
+    @ b8-11 080DAFB0 byte3 12 B
+    byte3 0xA, 0x10, 0x91   @ 0
+    byte3 0xE, 0x11, 0x91   @ 1
+    byte3 0x12, 0x12, 0x91   @ 2
+    byte3 0xA, 0x0, 0x8D   @ 3
 
     .global sub_080DAFBC
     .thumb_func
@@ -24499,17 +24588,21 @@ _080DBB3C:
     .word dat_080DBB40
     .global dat_080DBB40
 dat_080DBB40:
-    incrom 0xDBB40, 0xC
+    @ b8-11 080DBB40 u32 12 B
+    u32_tab 0x2199A, 0x26666, 0x78000
 _080DBB4C:
     .word dat_080DBB50
     .global dat_080DBB50
 dat_080DBB50:
-    incrom 0xDBB50, 0x10
+    @ b8-11 080DBB50 pair 16 B
+    wpair 0x4000000, 0x0   @ 0
+    wpair 0x8000000, 0x0   @ 1
 _080DBB60:
     .word dat_080DBB64
     .global dat_080DBB64
 dat_080DBB64:
-    incrom 0xDBB64, 0xC
+    @ b8-11 080DBB64 u32 12 B
+    u32_tab 0x38000, 0x40000, 0xC8000
 _080DBB70:
     .word dat_080DBB78
 _080DBB74:
@@ -25508,7 +25601,8 @@ _080DC2E8:
     .word dat_080DC2EC
     .global dat_080DC2EC
 dat_080DC2EC:
-    incrom 0xDC2EC, 0x8
+    @ b8-11 080DC2EC u32 8 B
+    u32_tab 0x405FF82, 0x405FF81
 
     .global sub_080DC2F4
     .thumb_func
@@ -25545,7 +25639,11 @@ _080DC328:
     .word 0x3F800000
     .global dat_080DC32C
 dat_080DC32C:
-    incrom 0xDC32C, 0x10
+    @ b8-11 080DC32C byte4 16 B
+    byte4 0x55, 0x3, 0x0, 0x40   @ 0
+    byte4 0x55, 0x3, 0x2, 0x40   @ 1
+    byte4 0x55, 0x3, 0x4, 0x40   @ 2
+    byte4 0x55, 0x3, 0x6, 0x40   @ 3
 
     .global sub_080DC33C
     .thumb_func
@@ -25827,7 +25925,8 @@ dat_080DC53C:
     .4byte dat_080DC62D
     .global dat_080DC54C
 dat_080DC54C:
-    incrom 0xDC54C, 0x8
+    @ b8-11 080DC54C u16 8 B
+    u16_tab 0x12A, 0x12B, 0x12C, 0x12D
 
     .global sub_080DC554
     .thumb_func
@@ -25928,7 +26027,8 @@ _080DC5F8:
     .word dat_080DC5FC
     .global dat_080DC5FC
 dat_080DC5FC:
-    incrom 0xDC5FC, 0x8
+    @ b8-11 080DC5FC u32 8 B
+    u32_tab 0x3200FF82, 0x3200FF81
 
     .global sub_080DC604
     .thumb_func
@@ -26125,7 +26225,8 @@ _080DC77C:
     .word dat_080DC780
     .global dat_080DC780
 dat_080DC780:
-    incrom 0xDC780, 0xA
+    @ b8-11 080DC780 u16 10 B
+    u16_tab 0x6, 0x7, 0x8, 0x4, 0xA
 
     .global sub_080DC78A
     .thumb_func
@@ -27207,7 +27308,8 @@ _080DCFD8:
     .word dat_080DCFDC
     .global dat_080DCFDC
 dat_080DCFDC:
-    incrom 0xDCFDC, 0x8
+    @ b8-11 080DCFDC u32 8 B
+    u32_tab 0x1705FF85, 0x1705FF84
 
     .global sub_080DCFE4
     .thumb_func
@@ -27523,7 +27625,9 @@ _080DD210:
     .word dat_080DD214
     .global dat_080DD214
 dat_080DD214:
-    incrom 0xDD214, 0x10
+    @ b8-11 080DD214 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
     .global dat_080DD224
 dat_080DD224:
     .hword 0x0104
@@ -27912,7 +28016,11 @@ _080DD4F8:
     .word dat_080DD4FC
     .global dat_080DD4FC
 dat_080DD4FC:
-    incrom 0xDD4FC, 0x1A
+    @ b8-11 080DD4FC s8 26 B
+    s8_tab 0, 0, 0, 10, 0, 0, -4, 24
+    s8_tab 0, 8, 0, 16, 0, 10, 0, 4
+    s8_tab 0, 4, 0, 18, 0, 0, 0, -8
+    s8_tab -2, 13
 
     .global sub_080DD516
     .thumb_func
@@ -28470,7 +28578,9 @@ _080DD93C:
     .word dat_080DD940
     .global dat_080DD940
 dat_080DD940:
-    incrom 0xDD940, 0x10
+    @ b8-11 080DD940 u8 16 B
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x0, 0x0, 0x0
 
     .global sub_080DD950
     .thumb_func
@@ -29065,7 +29175,10 @@ _080DDD80:
     .word 0x1505FF01
     .global dat_080DDD84
 dat_080DDD84:
-    incrom 0xDDD84, 0x12
+    @ b8-11 080DDD84 s8 18 B
+    s8_tab -1, -1, -1, 0, -1, 1, 0, -1
+    s8_tab 0, 0, 0, 1, 1, -1, 1, 0
+    s8_tab 1, 1
 
     .global sub_080DDD96
     .thumb_func
@@ -29739,7 +29852,10 @@ _080DE280:
     .word dat_080DE284
     .global dat_080DE284
 dat_080DE284:
-    incrom 0xDE284, 0x24
+    @ b8-11 080DE284 u32 36 B
+    u32_tab 0x10001, 0x20001, 0x30001, 0x40001
+    u32_tab 0x50001, 0x60001, 0x70001, 0x10A0001
+    u32_tab 0xFF0C0001
 
     .global sub_080DE2A8
     .thumb_func
@@ -30491,7 +30607,9 @@ _080DE818:
     .word dat_080DE81C
     .global dat_080DE81C
 dat_080DE81C:
-    incrom 0xDE81C, 0x10
+    @ b8-11 080DE81C pair 16 B
+    wpair 0x0, 0x20   @ 0
+    wpair 0x20, 0x0   @ 1
 
     .global sub_080DE82C
     .thumb_func
@@ -31517,7 +31635,8 @@ _080DEFDC:
     .word dat_080DEFE0
     .global dat_080DEFE0
 dat_080DEFE0:
-    incrom 0xDEFE0, 0x8
+    @ b8-11 080DEFE0 u32 8 B
+    u32_tab 0x4000000, 0x8000000
 _080DEFE8:
     .word 0xFFFFD000
 
@@ -31654,7 +31773,9 @@ _080DF0F4:
     .word dat_080DF0F8
     .global dat_080DF0F8
 dat_080DF0F8:
-    incrom 0xDF0F8, 0x10
+    @ b8-11 080DF0F8 s8 16 B
+    s8_tab 0, -1, 1, 1, -1, 0, 0, 1
+    s8_tab -1, -1, 1, 0, -1, 1, 1, -1
 
     .global sub_080DF108
     .thumb_func
@@ -31909,7 +32030,8 @@ _080DF2F0:
     .word dat_080DF2F4
     .global dat_080DF2F4
 dat_080DF2F4:
-    incrom 0xDF2F4, 0x10
+    @ b8-11 080DF2F4 u32 16 B
+    u32_tab 0x40000, 0x48000, 0x50000, 0x60000
 
     .global sub_080DF304
     .thumb_func
@@ -32140,7 +32262,9 @@ _080DF4A0:
     .word dat_080DF4A4
     .global dat_080DF4A4
 dat_080DF4A4:
-    incrom 0xDF4A4, 0x10
+    @ b8-11 080DF4A4 u8 16 B
+    u8_tab 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x0, 0x1
+    u8_tab 0x1, 0x0, 0x1, 0x1, 0x0, 0x1, 0x1, 0x1
 _080DF4B4:
     .word 0x00000010
 _080DF4B8:
@@ -32379,7 +32503,13 @@ _080DF670:
     .word 0x3FFFFC00
     .global dat_080DF674
 dat_080DF674:   @ BN4_GEYSER_KINDS
-    incrom 0xDF674, 0x18
+    @ b8-11 080DF674 byte4 24 B
+    byte4 0xC, 0x25, 0x0, 0xB   @ 0
+    byte4 0x1, 0x3, 0x2, 0x8   @ 1
+    byte4 0x3, 0x0, 0x20, 0x1   @ 2
+    byte4 0xC, 0xB, 0x0, 0xB   @ 3
+    byte4 0xFF, 0x3, 0x1, 0x9   @ 4
+    byte4 0x1, 0x0, 0x3E, 0x1   @ 5
 
     .global sub_080DF68C
     .thumb_func
@@ -32722,7 +32852,9 @@ _080DF8F4:
     .word dat_080DF8F8
     .global dat_080DF8F8
 dat_080DF8F8:
-    incrom 0xDF8F8, 0x10
+    @ b8-11 080DF8F8 pair 16 B
+    wpair 0x4000000, 0x0   @ 0
+    wpair 0x8000000, 0x0   @ 1
 
     .global sub_080DF908
     .thumb_func
@@ -32765,7 +32897,9 @@ _080DF950:
     .word dat_080DF954
     .global dat_080DF954
 dat_080DF954:
-    incrom 0xDF954, 0x10
+    @ b8-11 080DF954 pair 16 B
+    wpair 0x4000000, 0x0   @ 0
+    wpair 0x8000000, 0x0   @ 1
 
     .global sub_080DF964
     .thumb_func
@@ -33014,7 +33148,8 @@ _080DFB34:
     .word dat_080DFB38
     .global dat_080DFB38
 dat_080DFB38:
-    incrom 0xDFB38, 0x10
+    @ b8-11 080DFB38 u32 16 B
+    u32_tab 0x10000, 0x18000, 0x20000, 0x20000
 
     .global sub_080DFB48
     .thumb_func
@@ -33522,7 +33657,8 @@ _080DFF30:
     .word dat_080DFF34
     .global dat_080DFF34
 dat_080DFF34:
-    incrom 0xDFF34, 0xC
+    @ b8-11 080DFF34 u32 12 B
+    u32_tab 0x20000, 0x30000, 0x3C000
 _080DFF40:
     .word 0x0000C000
 
@@ -33541,7 +33677,8 @@ _080DFF54:
     .word dat_080DFF58   @ hits_test_table
     .global dat_080DFF58
 dat_080DFF58:   @ hits_test_table
-    incrom 0xDFF58, 0x8
+    @ b8-11 080DFF58 u32 8 B
+    u32_tab 0x55000000, 0xAA000000
 
     .global sub_080DFF60
     .thumb_func
@@ -34851,7 +34988,8 @@ _080E091C:
     .word dat_080E0920
     .global dat_080E0920
 dat_080E0920:
-    incrom 0xE0920, 0x10
+    @ b8-11 080E0920 u32 16 B
+    u32_tab 0x10000, 0x14CCD, 0x1999A, 0x20000
 _080E0930:
     .word 0x000001E0
 _080E0934:
@@ -35058,12 +35196,15 @@ _080E0AA0:
     .word dat_080E0AA4
     .global dat_080E0AA4
 dat_080E0AA4:
-    incrom 0xE0AA4, 0x8
+    @ b8-11 080E0AA4 s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 _080E0AAC:
     .word dat_080E0AB0
     .global dat_080E0AB0
 dat_080E0AB0:
-    incrom 0xE0AB0, 0x10
+    @ b8-11 080E0AB0 u8 16 B
+    u8_tab 0x9A, 0x99, 0x0, 0x0, 0x32, 0xC6, 0x0, 0x0
+    u8_tab 0xC2, 0xF5, 0x0, 0x0, 0x33, 0x33, 0x1, 0x0
 _080E0AC0:
     .word dat_080E0AC4
     .global dat_080E0AC4
@@ -35587,7 +35728,9 @@ _080E0E98:
     .word dat_080E0E9C
     .global dat_080E0E9C
 dat_080E0E9C:
-    incrom 0xE0E9C, 0x18
+    @ b8-11 080E0E9C u32 24 B
+    u32_tab 0x0, 0xB060, 0xA80A, 0x0
+    u32_tab 0xB9C0, 0xB9C0
 
     .global sub_080E0EB4
     .thumb_func
@@ -36040,7 +36183,9 @@ _080E1254:
     .word dat_080E1258
     .global dat_080E1258
 dat_080E1258:
-    incrom 0xE1258, 0xC
+    @ b8-11 080E1258 u8 12 B
+    u8_tab 0x1, 0xFF, 0x0, 0x1, 0xFF, 0x0, 0x1, 0xFF
+    u8_tab 0x0, 0x0, 0x0, 0x0
 
     .global sub_080E1264
     .thumb_func
@@ -36563,7 +36708,8 @@ _080E1668:
     .word dat_080E166C
     .global dat_080E166C
 dat_080E166C:
-    incrom 0xE166C, 0x8
+    @ b8-11 080E166C u32 8 B
+    u32_tab 0x50000000, 0xA0000000
 _080E1674:
     .word 0x00004000
 
@@ -37355,7 +37501,11 @@ _080E1D90:
     .word 0x02037AB0
     .global dat_080E1D98
 dat_080E1D98:
-    incrom 0xE1D98, 0x10
+    @ b8-11 080E1D98 byte4 16 B
+    byte4 0x5, 0x0, 0x2, 0x0   @ 0
+    byte4 0x14, 0x0, 0x2, 0x2   @ 1
+    byte4 0xA, 0x0, 0x2, 0x4   @ 2
+    byte4 0x19, 0x0, 0x2, 0x6   @ 3
     .4byte dat_0802000F
     .4byte 0x08030005
     incrom 0xE1DB0, 0x10
@@ -37740,7 +37890,9 @@ _080E2058:
     .word dat_080E205C
     .global dat_080E205C
 dat_080E205C:
-    incrom 0xE205C, 0x10
+    @ b8-11 080E205C pair 16 B
+    wpair 0x0, 0x20   @ 0
+    wpair 0x20, 0x0   @ 1
 
     .global sub_080E206C
     .thumb_func
@@ -37765,7 +37917,20 @@ _080E208C:
     .hword 0x0000
     .global dat_080E2090
 dat_080E2090:
-    incrom 0xE2090, 0x34
+    @ b8-11 080E2090 byte4 52 B
+    byte4 0x14, 0x5, 0x0, 0x0   @ 0
+    byte4 0x14, 0x5, 0x2, 0x0   @ 1
+    byte4 0x14, 0x5, 0x3, 0x0   @ 2
+    byte4 0x14, 0x5, 0x4, 0x0   @ 3
+    byte4 0x14, 0x5, 0x5, 0x0   @ 4
+    byte4 0x14, 0x4, 0x0, 0x0   @ 5
+    byte4 0x14, 0x5, 0x8, 0x0   @ 6
+    byte4 0x14, 0x1, 0x0, 0x0   @ 7
+    byte4 0x14, 0x6, 0x0, 0x0   @ 8
+    byte4 0x14, 0xC, 0x0, 0x0   @ 9
+    byte4 0x14, 0x5, 0x1, 0x0   @ 10
+    byte4 0x14, 0x0, 0x0, 0x0   @ 11
+    byte4 0x14, 0x4, 0x0, 0x2   @ 12
 
     .global sub_080E20C4
     .thumb_func
@@ -37997,7 +38162,11 @@ _080E2270:
     .word dat_080E2274
     .global dat_080E2274
 dat_080E2274:
-    incrom 0xE2274, 0x1A
+    @ b8-11 080E2274 s8 26 B
+    s8_tab 0, 0, 0, 8, 0, 0, -4, 20
+    s8_tab 0, 0, 0, 8, 0, 8, 0, 0
+    s8_tab 0, 0, 0, 16, 0, 0, 0, -10
+    s8_tab -3, 10
 
     .global sub_080E228E
     .thumb_func
@@ -38033,7 +38202,9 @@ sub_080E22B2:
     mov pc, lr
     .global dat_080E22B8
 dat_080E22B8:
-    incrom 0xE22B8, 0x10
+    @ b8-11 080E22B8 byte8 16 B
+    byte8 0x14, 0xB, 0x0, 0x0, 0x0, 0x80, 0x0, 0x0   @ 0
+    byte8 0x14, 0x9, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0   @ 1
 
     .global sub_080E22C8
     .thumb_func
@@ -38495,7 +38666,8 @@ _080E2660:
     .word 0x02000000
     .global dat_080E2664
 dat_080E2664:
-    incrom 0xE2664, 0x8
+    @ b8-11 080E2664 u8 8 B
+    u8_tab 0x10, 0x6, 0x10, 0xC, 0x10, 0x28, 0x10, 0x29
 
     .global sub_080E266C
     .thumb_func
@@ -40763,7 +40935,8 @@ _080E35F8:
     .word dat_080E35FC
     .global dat_080E35FC
 dat_080E35FC:
-    incrom 0xE35FC, 0x8
+    @ b8-11 080E35FC u8 8 B
+    u8_tab 0x2, 0x1, 0x2, 0x3, 0x5, 0x1, 0x5, 0x3
 
     .global sub_080E3604
     .thumb_func
@@ -40849,7 +41022,9 @@ _080E36A8:
     .word dat_080E36AC
     .global dat_080E36AC
 dat_080E36AC:
-    incrom 0xE36AC, 0x10
+    @ b8-11 080E36AC u8 16 B
+    u8_tab 0xFF, 0xFF, 0xFF, 0x34, 0xFF, 0x12, 0xFF, 0xFF
+    u8_tab 0x14, 0xFF, 0xFF, 0x13, 0xFF, 0xFF, 0xFF, 0xFF
 
     .global sub_080E36BC
     .thumb_func
@@ -42203,10 +42378,12 @@ _080E3FC8:
     .word dat_080E3FD8
     .global dat_080E3FCC
 dat_080E3FCC:
-    incrom 0xE3FCC, 0xC
+    @ b8-11 080E3FCC dma3 12 B
+    dma3 dat_0870B060, 0x6016C00, 0x100
     .global dat_080E3FD8
 dat_080E3FD8:
-    incrom 0xE3FD8, 0xC
+    @ b8-11 080E3FD8 dma3 12 B
+    dma3 dat_0870C3A0, 0x30027E0, 0x20
 
     .global sub_080E3FE4
     .thumb_func
@@ -43088,7 +43265,9 @@ _080E4704:
     .word dat_080E4708
     .global dat_080E4708
 dat_080E4708:
-    incrom 0xE4708, 0x10
+    @ b8-11 080E4708 pair 16 B
+    wpair 0x0, 0x20   @ 0
+    wpair 0x20, 0x0   @ 1
 
     .global sub_080E4718
     .thumb_func
@@ -43314,7 +43493,9 @@ _080E4884:
     .word dat_080E4888
     .global dat_080E4888
 dat_080E4888:
-    incrom 0xE4888, 0x10
+    @ b8-11 080E4888 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
     .global dat_080E4898
 dat_080E4898:
     .hword 0x0401
@@ -43358,7 +43539,9 @@ _080E48D8:
     .word dat_080E48DC
     .global dat_080E48DC
 dat_080E48DC:
-    incrom 0xE48DC, 0x10
+    @ b8-11 080E48DC pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
 
     .global sub_080E48EC
     .thumb_func
@@ -43492,7 +43675,8 @@ _080E49CC:
     .word dat_080E49D0
     .global dat_080E49D0
 dat_080E49D0:
-    incrom 0xE49D0, 0x8
+    @ b8-11 080E49D0 u32 8 B
+    u32_tab 0x3405FF82, 0x3405FF81
 _080E49D8:
     .word 0x00003000
 
@@ -43519,7 +43703,9 @@ _080E49FC:
     .hword 0x0000
     .global dat_080E4A00
 dat_080E4A00:   @ BN4_BLASTS_KINDS
-    incrom 0xE4A00, 0xA
+    @ b8-11 080E4A00 u8 10 B
+    u8_tab 0x25, 0x0, 0x0, 0x0, 0x61, 0x0, 0x29, 0x0
+    u8_tab 0xC, 0x0
 
     .global sub_080E4A0A
     .thumb_func
@@ -44021,16 +44207,20 @@ _080E4D70:
     .word dat_080E4D8C
     .global dat_080E4D74
 dat_080E4D74:
-    incrom 0xE4D74, 0x8
+    @ b8-11 080E4D74 u32 8 B
+    u32_tab 0x30, 0x10
     .global dat_080E4D7C
 dat_080E4D7C:
-    incrom 0xE4D7C, 0x8
+    @ b8-11 080E4D7C u32 8 B
+    u32_tab 0x0, 0x20
     .global dat_080E4D84
 dat_080E4D84:
-    incrom 0xE4D84, 0x8
+    @ b8-11 080E4D84 u32 8 B
+    u32_tab 0x30, 0x10
     .global dat_080E4D8C
 dat_080E4D8C:
-    incrom 0xE4D8C, 0x8
+    @ b8-11 080E4D8C u32 8 B
+    u32_tab 0xF880080, 0xF8800A0
 
     .global sub_080E4D94
     .thumb_func
@@ -44793,13 +44983,21 @@ _080E52D4:
     .word dat_080E5310
     .global dat_080E52D8
 dat_080E52D8:
-    incrom 0xE52D8, 0x10
+    @ b8-11 080E52D8 pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
     .global dat_080E52E8
 dat_080E52E8:
-    incrom 0xE52E8, 0x28
+    @ b8-11 080E52E8 byte8 40 B
+    byte8 0x1, 0xA, 0x5, 0x17, 0x3, 0x0, 0x0, 0x0   @ 0
+    byte8 0x1, 0x1, 0x5, 0x17, 0x3, 0x0, 0x0, 0x0   @ 1
+    byte8 0x1, 0x2, 0x5, 0x17, 0x3, 0x0, 0x0, 0x0   @ 2
+    byte8 0x1, 0x3, 0x5, 0x17, 0x3, 0x10, 0x0, 0x0   @ 3
+    byte8 0x1, 0x4, 0x5, 0x17, 0x3, 0x20, 0x0, 0x0   @ 4
     .global dat_080E5310
 dat_080E5310:
-    incrom 0xE5310, 0xA
+    @ b8-11 080E5310 u16 10 B
+    u16_tab 0x0, 0xBC, 0x9F, 0x143, 0xBF
     .global dat_080E531A
 dat_080E531A:
     .hword 0x0303
@@ -44853,7 +45051,9 @@ _080E5378:
     .word dat_080E537C
     .global dat_080E537C
 dat_080E537C:
-    incrom 0xE537C, 0x10
+    @ b8-11 080E537C pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
 
     .global sub_080E538C
     .thumb_func
@@ -45275,7 +45475,10 @@ _080E5684:
     .word dat_080E5688
     .global dat_080E5688
 dat_080E5688:
-    incrom 0xE5688, 0x18
+    @ b8-11 080E5688 u8 24 B
+    u8_tab 0x3, 0x2, 0x3, 0x3, 0x2, 0x3, 0x2, 0x2
+    u8_tab 0x2, 0x1, 0x1, 0x1, 0x1, 0x2, 0x1, 0x3
+    u8_tab 0x2, 0x3, 0x3, 0x3, 0x0, 0x0, 0x0, 0x0
 
     .global sub_080E56A0
     .thumb_func
@@ -45457,7 +45660,8 @@ _080E57CC:
     .word dat_080E57D0
     .global dat_080E57D0
 dat_080E57D0:
-    incrom 0xE57D0, 0x8
+    @ b8-11 080E57D0 u8 8 B
+    u8_tab 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x0
 
     .global sub_080E57D8
     .thumb_func
@@ -45577,7 +45781,13 @@ _080E5898:
     .hword 0x0000
     .global dat_080E589C
 dat_080E589C:   @ kinds_sprites
-    incrom 0xE589C, 0x18
+    @ b8-11 080E589C byte4 24 B
+    byte4 0x10, 0x23, 0x0, 0x0   @ 0
+    byte4 0x10, 0x1F, 0x0, 0x0   @ 1
+    byte4 0x10, 0x21, 0x0, 0x0   @ 2
+    byte4 0xC, 0x1B, 0x2, 0x0   @ 3
+    byte4 0x10, 0x34, 0x0, 0x0   @ 4
+    byte4 0x10, 0x39, 0x0, 0x0   @ 5
 
     .global sub_080E58B4
     .thumb_func
@@ -46371,7 +46581,9 @@ _080E5E0C:
     .word dat_080E5E10
     .global dat_080E5E10
 dat_080E5E10:
-    incrom 0xE5E10, 0x10
+    @ b8-11 080E5E10 pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
 _080E5E20:
     .word dat_080E5E24
     .global dat_080E5E24
@@ -46379,7 +46591,11 @@ dat_080E5E24:
     .word 0x00000106
     .global dat_080E5E28
 dat_080E5E28:
-    incrom 0xE5E28, 0x10
+    @ b8-11 080E5E28 byte4 16 B
+    byte4 0x2D, 0xA, 0x5, 0x0   @ 0
+    byte4 0x1E, 0xA, 0x5, 0x0   @ 1
+    byte4 0x28, 0xA, 0x5, 0x0   @ 2
+    byte4 0xF, 0x6, 0x3, 0x0   @ 3
 
     .global sub_080E5E38
     .thumb_func
@@ -46747,7 +46963,9 @@ _080E6094:
     .word 0x1A050601
     .global dat_080E6098
 dat_080E6098:
-    incrom 0xE6098, 0x10
+    @ b8-11 080E6098 pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
 _080E60A8:
     .word 0x0000FFFF
 
@@ -47673,7 +47891,9 @@ _080E6708:
     .word dat_080E670C
     .global dat_080E670C
 dat_080E670C:
-    incrom 0xE670C, 0xC
+    @ b8-11 080E670C u8 12 B
+    u8_tab 0x0, 0x2, 0x0, 0x1, 0x3, 0x0, 0x0, 0x0
+    u8_tab 0x0, 0x0, 0x0, 0x0
 
     .global sub_080E6718
     .thumb_func
@@ -47788,7 +48008,11 @@ _080E67EC:
     .word dat_080E67F0
     .global dat_080E67F0
 dat_080E67F0:
-    incrom 0xE67F0, 0x1A
+    @ b8-11 080E67F0 s8 26 B
+    s8_tab 0, 0, -2, 12, -4, 3, -5, 21
+    s8_tab 0, 6, 0, 12, -2, 8, 0, 3
+    s8_tab 0, 3, -3, 18, 0, 0, 0, -5
+    s8_tab -2, 13
 
     .global sub_080E680A
     .thumb_func
@@ -48041,7 +48265,9 @@ _080E69A8:
     .word 0x00800000
     .global dat_080E69AC
 dat_080E69AC:
-    incrom 0xE69AC, 0x10
+    @ b8-11 080E69AC pair 16 B
+    wpair 0x20, 0x0   @ 0
+    wpair 0x0, 0x20   @ 1
 
     .global sub_080E69BC
     .thumb_func
@@ -49401,7 +49627,9 @@ _080E72D8:
     .word dat_080E72DC
     .global dat_080E72DC
 dat_080E72DC:
-    incrom 0xE72DC, 0x10
+    @ b8-11 080E72DC pair 16 B
+    wpair 0x30, 0xF800000   @ 0
+    wpair 0x10, 0xF800020   @ 1
 
     .global sub_080E72EC
     .thumb_func
@@ -49512,7 +49740,9 @@ _080E73A4:
     .word dat_080E73A8
     .global dat_080E73A8
 dat_080E73A8:
-    incrom 0xE73A8, 0x10
+    @ b8-11 080E73A8 pair 16 B
+    wpair 0x10, 0xF880080   @ 0
+    wpair 0x10, 0xF880080   @ 1
 
     .global sub_080E73B8
     .thumb_func
@@ -50071,7 +50301,9 @@ _080E77B0:
     .word dat_080E77B4
     .global dat_080E77B4
 dat_080E77B4:
-    incrom 0xE77B4, 0x10
+    @ b8-11 080E77B4 pair 16 B
+    wpair 0x10, 0xF880080   @ 0
+    wpair 0x10, 0xF880080   @ 1
 
     .global sub_080E77C4
     .thumb_func
@@ -50210,10 +50442,12 @@ _080E78B4:
     .word dat_080E78C4
     .global dat_080E78B8
 dat_080E78B8:
-    incrom 0xE78B8, 0xC
+    @ b8-11 080E78B8 dma3 12 B
+    dma3 dat_0870B060, 0x6016C00, 0x100
     .global dat_080E78C4
 dat_080E78C4:
-    incrom 0xE78C4, 0xC
+    @ b8-11 080E78C4 dma3 12 B
+    dma3 dat_0870C3A0, 0x30027E0, 0x20
 
     .global sub_080E78D0
     .thumb_func
@@ -50315,7 +50549,9 @@ _080E796C:
     .word 0x17050601
     .global dat_080E7974
 dat_080E7974:
-    incrom 0xE7974, 0x10
+    @ b8-11 080E7974 pair 16 B
+    wpair 0x200000, 0x0   @ 0
+    wpair 0x400000, 0x0   @ 1
 
     .global sub_080E7984
     .thumb_func
@@ -50626,7 +50862,9 @@ _080E7B98:
     .word dat_080E7B9C
     .global dat_080E7B9C
 dat_080E7B9C:
-    incrom 0xE7B9C, 0xC
+    @ b8-11 080E7B9C s8 12 B
+    s8_tab 1, 0, 0, -1, 0, 1, -1, 0
+    s8_tab 127, 0, 0, 0
 
     .global sub_080E7BA8
     .thumb_func
@@ -50667,7 +50905,9 @@ _080E7BDC:
     .word dat_080E7BE0
     .global dat_080E7BE0
 dat_080E7BE0:
-    incrom 0xE7BE0, 0x10
+    @ b8-11 080E7BE0 pair 16 B
+    wpair 0x10, 0xF8800A0   @ 0
+    wpair 0x30, 0xF880080   @ 1
 
     .global sub_080E7BF0
     .thumb_func
@@ -50798,7 +51038,9 @@ _080E7CC8:
     .word dat_080E7CCC
     .global dat_080E7CCC
 dat_080E7CCC:
-    incrom 0xE7CCC, 0x10
+    @ b8-11 080E7CCC pair 16 B
+    wpair 0x0, 0x20   @ 0
+    wpair 0x20, 0x0   @ 1
 _080E7CDC:
     .word 0x0F880080
 
@@ -52653,10 +52895,12 @@ _080E8968:
     .word dat_080E8978
     .global dat_080E896C
 dat_080E896C:
-    incrom 0xE896C, 0xC
+    @ b8-11 080E896C dma3 12 B
+    dma3 dat_0870B060, 0x6016C00, 0x100
     .global dat_080E8978
 dat_080E8978:
-    incrom 0xE8978, 0xC
+    @ b8-11 080E8978 dma3 12 B
+    dma3 dat_0870C3A0, 0x30027E0, 0x20
 
     .global sub_080E8984
     .thumb_func
@@ -52733,7 +52977,8 @@ _080E89F4:
     .word dat_080E89F8
     .global dat_080E89F8
 dat_080E89F8:
-    incrom 0xE89F8, 0x8
+    @ b8-11 080E89F8 u32 8 B
+    u32_tab 0x200000, 0x400000
 
     .global sub_080E8A00
     .thumb_func
@@ -52773,7 +53018,8 @@ _080E8A3C:
     .word dat_080E8A40
     .global dat_080E8A40
 dat_080E8A40:
-    incrom 0xE8A40, 0x8
+    @ b8-11 080E8A40 u32 8 B
+    u32_tab 0x200000, 0x400000
 
     .global sub_080E8A48
     .thumb_func
@@ -54146,7 +54392,9 @@ _080E93A0:
     .word dat_080E93A4
     .global dat_080E93A4
 dat_080E93A4:
-    incrom 0xE93A4, 0x10
+    @ b8-11 080E93A4 pair 16 B
+    wpair 0x10, 0xF8800A0   @ 0
+    wpair 0x30, 0xF880080   @ 1
 
     .global sub_080E93B4
     .thumb_func
@@ -54452,10 +54700,14 @@ _080E95BC:
     .word dat_080E95D0
     .global dat_080E95C0
 dat_080E95C0:
-    incrom 0xE95C0, 0x10
+    @ b8-11 080E95C0 pair 16 B
+    wpair 0x10, 0xF8800A0   @ 0
+    wpair 0x30, 0xF880080   @ 1
     .global dat_080E95D0
 dat_080E95D0:
-    incrom 0xE95D0, 0x10
+    @ b8-11 080E95D0 pair 16 B
+    wpair 0x0, 0x20   @ 0
+    wpair 0x20, 0x0   @ 1
 
     .global sub_080E95E0
     .thumb_func
@@ -55569,7 +55821,8 @@ _080E9D34:
     .word dat_080E9D38
     .global dat_080E9D38
 dat_080E9D38:
-    incrom 0xE9D38, 0x8
+    @ b8-11 080E9D38 u32 8 B
+    u32_tab 0x5800000, 0xA800000
 
     .global sub_080E9D40
     .thumb_func
@@ -57283,7 +57536,9 @@ _080EA8EC:
     .word dat_080EA8F0
     .global dat_080EA8F0
 dat_080EA8F0:
-    incrom 0xEA8F0, 0x10
+    @ b8-11 080EA8F0 pair 16 B
+    wpair 0x4000000, 0x0   @ 0
+    wpair 0x8000000, 0x0   @ 1
 
     .global sub_080EA900
     .thumb_func
@@ -58798,7 +59053,9 @@ dat_080EB4C4:   @ BN4_BOMBS_SPAWNERS
     .word sub_080DEEF2   @ BN4_SEEKBOM_THROW
     .global dat_080EB4EC
 dat_080EB4EC:   @ BN4_BOMBS_ARMS
-    incrom 0xEB4EC, 0x14
+    @ b8-11 080EB4EC u16 20 B
+    u16_tab 0x4, 0x204, 0x11, 0x4, 0x2A, 0x4, 0x2A, 0x404
+    u16_tab 0x4, 0x2F
 
     .global sub_080EB500
     .thumb_func
@@ -59147,10 +59404,19 @@ _080EB7AC:
     .word 0x0000001E
     .global dat_080EB7B0
 dat_080EB7B0:
-    incrom 0xEB7B0, 0x34
+    @ b8-11 080EB7B0 u32 52 B
+    u32_tab 0x705FF01, 0x705FF04, 0x705FF02, 0x705FF04
+    u32_tab 0x705FF02, 0x705FF11, 0x1105FF11, 0x705FF11
+    u32_tab 0x705FF02, 0x705FF06, 0x705FF0B, 0x705FF11
+    u32_tab 0x705FF01
     .global dat_080EB7E4
 dat_080EB7E4:
-    incrom 0xEB7E4, 0x28
+    @ b8-11 080EB7E4 u8 40 B
+    u8_tab 0x19, 0x17, 0x18, 0x1A, 0x1B, 0x1D, 0x1E, 0x41
+    u8_tab 0x4A, 0x4B, 0x62, 0x1D, 0x19, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x1, 0x3, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1
+    u8_tab 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x3, 0x0
 
     .global sub_080EB80C
     .thumb_func
@@ -59649,7 +59915,11 @@ _080EBBFC:
     .word dat_080EBC00
     .global dat_080EBC00
 dat_080EBC00:
-    incrom 0xEBC00, 0x20
+    @ b8-11 080EBC00 u8 32 B
+    u8_tab 0x0, 0x0, 0x0, 0x0, 0x32, 0x2, 0x0, 0x0
+    u8_tab 0x0, 0x0, 0x32, 0x2, 0x0, 0x0, 0x0, 0x0
+    u8_tab 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    u8_tab 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
 
     .global sub_080EBC20
     .thumb_func
@@ -60463,7 +60733,9 @@ _080EC1FC:
     .word dat_080EC200
     .global dat_080EC200
 dat_080EC200:
-    incrom 0xEC200, 0x10
+    @ b8-11 080EC200 u8 16 B
+    u8_tab 0x1, 0x2, 0x2, 0x3, 0x3, 0x3, 0x4, 0x4
+    u8_tab 0x4, 0x4, 0x5, 0x5, 0x5, 0x6, 0x6, 0x6
 
     .global sub_080EC210
     .thumb_func
@@ -60687,7 +60959,9 @@ _080EC390:
     .word dat_080EC394
     .global dat_080EC394
 dat_080EC394:
-    incrom 0xEC394, 0x10
+    @ b8-11 080EC394 pair 16 B
+    wpair 0x30, 0x3800000   @ 0
+    wpair 0x10, 0x3800020   @ 1
 
     .global sub_080EC3A4
     .thumb_func
@@ -60877,7 +61151,11 @@ _080EC4FC:
     .word dat_080EC500
     .global dat_080EC500
 dat_080EC500:
-    incrom 0xEC500, 0x1C
+    @ b8-11 080EC500 u8 28 B
+    u8_tab 0xFC, 0x1A, 0xF3, 0x24, 0xFC, 0x1B, 0xF6, 0x22
+    u8_tab 0xFC, 0x20, 0xF6, 0x1E, 0xF6, 0x20, 0xF9, 0x1B
+    u8_tab 0xF6, 0x19, 0xF9, 0x22, 0xFD, 0x10, 0xF3, 0xC
+    u8_tab 0xFD, 0x24, 0x0, 0x0
 
     .global sub_080EC51C
     .thumb_func
@@ -60926,7 +61204,8 @@ _080EC568:
     .word dat_080EC56C
     .global dat_080EC56C
 dat_080EC56C:
-    incrom 0xEC56C, 0x8
+    @ b8-11 080EC56C u8 8 B
+    u8_tab 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x0
 
     .global sub_080EC574
     .thumb_func
@@ -61129,7 +61408,8 @@ _080EC6E8:
     .word dat_080EC6EC
     .global dat_080EC6EC
 dat_080EC6EC:
-    incrom 0xEC6EC, 0xC
+    @ b8-11 080EC6EC u32 12 B
+    u32_tab 0x9050001, 0x4050001, 0x4050001
 
     .global sub_080EC6F8
     .thumb_func
@@ -61179,7 +61459,9 @@ _080EC748:
     .word dat_080EC74C
     .global dat_080EC74C
 dat_080EC74C:
-    incrom 0xEC74C, 0x14
+    @ b8-11 080EC74C u16 20 B
+    u16_tab 0xA, 0x1E, 0x32, 0x50, 0x78, 0x96, 0xC8, 0x12C
+    u16_tab 0x3E8, 0x0
 
     .global sub_080EC760
     .thumb_func
@@ -62068,7 +62350,11 @@ _080ECDE0:
     incrom 0xECDE4, 0xC
     .global dat_080ECDF0
 dat_080ECDF0:
-    incrom 0xECDF0, 0x20
+    @ b8-11 080ECDF0 u8 32 B
+    u8_tab 0x10, 0x0, 0x10, 0x6, 0x18, 0x0, 0xE, 0x10
+    u8_tab 0x18, 0x0, 0x10, 0x0, 0x10, 0x0, 0x10, 0x0
+    u8_tab 0x10, 0x0, 0x10, 0x6, 0x1C, 0x0, 0x14, 0x0
+    u8_tab 0x18, 0x6, 0x10, 0x0, 0x10, 0x0, 0x10, 0x0
     .global dat_080ECE10
 dat_080ECE10:
     .word 0x00070706
@@ -63420,7 +63706,8 @@ _080ED7D4:
     .word 0x0C000000
     .global dat_080ED7DC
 dat_080ED7DC:
-    incrom 0xED7DC, 0xA
+    @ b8-11 080ED7DC u16 10 B
+    u16_tab 0x32, 0x172, 0x31, 0x158, 0x173
 
     .global sub_080ED7E6
     .thumb_func
@@ -64399,7 +64686,8 @@ _080EDEE8:
     .word dat_080EDEEC
     .global dat_080EDEEC
 dat_080EDEEC:
-    incrom 0xEDEEC, 0x10
+    @ b8-11 080EDEEC u16 16 B
+    u16_tab 0x0, 0x0, 0x0, 0x1, 0x200, 0x200, 0x200, 0x301
     .global dat_080EDEFC
 dat_080EDEFC:
     .word 0x78785A3C
@@ -64710,7 +64998,8 @@ _080EE144:
     .word dat_080EE148
     .global dat_080EE148
 dat_080EE148:
-    incrom 0xEE148, 0x8
+    @ b8-11 080EE148 u32 8 B
+    u32_tab 0x1E05FF82, 0x1E05FF81
 
     .global sub_080EE150
     .thumb_func
@@ -65032,7 +65321,11 @@ _080EE3CC:
     .word dat_080EE3F4
     .global dat_080EE3D0
 dat_080EE3D0:
-    incrom 0xEE3D0, 0x1A
+    @ b8-11 080EE3D0 u8 26 B
+    u8_tab 0xFC, 0x1A, 0xF3, 0x24, 0xFC, 0x1B, 0xF6, 0x22
+    u8_tab 0xFC, 0x20, 0xF6, 0x1E, 0xF6, 0x20, 0xF9, 0x1B
+    u8_tab 0xF6, 0x19, 0xF9, 0x22, 0xFD, 0x10, 0xF3, 0xC
+    u8_tab 0xFD, 0x24
     .global dat_080EE3EA
 dat_080EE3EA:
     .hword 0x0100
@@ -65044,7 +65337,8 @@ dat_080EE3EA:
     .word 0x040A0607
     .global dat_080EE3F4
 dat_080EE3F4:
-    incrom 0xEE3F4, 0x8
+    @ b8-11 080EE3F4 u8 8 B
+    u8_tab 0x4, 0x4, 0x4, 0x4, 0x44, 0x0, 0x0, 0x0
 
     .global sub_080EE3FC
     .thumb_func
@@ -65188,7 +65482,9 @@ _080EE4FC:
     .word dat_080EE500
     .global dat_080EE500
 dat_080EE500:
-    incrom 0xEE500, 0x10
+    @ b8-11 080EE500 u8 16 B
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x0, 0x0, 0x0
 
     .global sub_080EE510
     .thumb_func
@@ -65289,7 +65585,9 @@ _080EE5B8:
     .word dat_080EE5BC   @ BN4_PROPBOM_SPEEDS
     .global dat_080EE5BC
 dat_080EE5BC:   @ BN4_PROPBOM_SPEEDS
-    incrom 0xEE5BC, 0x10
+    @ b8-11 080EE5BC u8 16 B
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14
+    u8_tab 0x14, 0x14, 0x14, 0x14, 0x14, 0x0, 0x0, 0x0
 
     .global sub_080EE5CC
     .thumb_func
@@ -65752,7 +66050,8 @@ _080EE904:
     .word dat_080EE914
     .global dat_080EE908
 dat_080EE908:
-    incrom 0xEE908, 0xC
+    @ b8-11 080EE908 u32 12 B
+    u32_tab 0x705FF02, 0x705FF04, 0x705FF06
     .global dat_080EE914
 dat_080EE914:
     .word 0x00676665
@@ -66572,7 +66871,8 @@ _080EEF60:
     .word dat_080EEF64
     .global dat_080EEF64
 dat_080EEF64:
-    incrom 0xEEF64, 0x8
+    @ b8-11 080EEF64 s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 
     .global sub_080EEF6C
     .thumb_func
@@ -66724,10 +67024,12 @@ _080EF084:
     .word dat_080EF088
     .global dat_080EF088
 dat_080EF088:
-    incrom 0xEF088, 0x8
+    @ b8-11 080EF088 u8 8 B
+    u8_tab 0x0, 0x0, 0x0, 0x50, 0x0, 0x0, 0x0, 0xA0
     .global dat_080EF090
 dat_080EF090:
-    incrom 0xEF090, 0x8
+    @ b8-11 080EF090 s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 
     .global sub_080EF098
     .thumb_func
@@ -66747,7 +67049,12 @@ _080EF0B0:
     .word dat_080EF0B4
     .global dat_080EF0B4
 dat_080EF0B4:
-    incrom 0xEF0B4, 0x28
+    @ b8-11 080EF0B4 u8 40 B
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x5, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x0
 
     .global sub_080EF0DC
     .thumb_func
@@ -66950,7 +67257,8 @@ _080EF2A4:
     .word dat_080EF2A8
     .global dat_080EF2A8
 dat_080EF2A8:
-    incrom 0xEF2A8, 0x8
+    @ b8-11 080EF2A8 s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 
     .global sub_080EF2B0
     .thumb_func
@@ -67054,10 +67362,12 @@ _080EF370:
     .word dat_080EF374
     .global dat_080EF374
 dat_080EF374:
-    incrom 0xEF374, 0x8
+    @ b8-11 080EF374 u8 8 B
+    u8_tab 0x0, 0x0, 0x0, 0x50, 0x0, 0x0, 0x0, 0xA0
     .global dat_080EF37C
 dat_080EF37C:
-    incrom 0xEF37C, 0x8
+    @ b8-11 080EF37C s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 
     .global sub_080EF384
     .thumb_func
@@ -67077,7 +67387,12 @@ _080EF39C:
     .word dat_080EF3A0
     .global dat_080EF3A0
 dat_080EF3A0:
-    incrom 0xEF3A0, 0x28
+    @ b8-11 080EF3A0 u8 40 B
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3
+    u8_tab 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x0
 
     .global sub_080EF3C8
     .thumb_func
@@ -67218,7 +67533,8 @@ _080EF4C4:
     .word dat_080EF4C8
     .global dat_080EF4C8
 dat_080EF4C8:
-    incrom 0xEF4C8, 0x8
+    @ b8-11 080EF4C8 s8 8 B
+    s8_tab 0, -1, 0, 1, 127, 0, 0, 0
 
     .global sub_080EF4D0
     .thumb_func
@@ -67529,7 +67845,9 @@ _080EF6DC:
     .word dat_080EF6E0
     .global dat_080EF6E0
 dat_080EF6E0:
-    incrom 0xEF6E0, 0x10
+    @ b8-11 080EF6E0 u8 16 B
+    u8_tab 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    u8_tab 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1
 
     .global sub_080EF6F0
     .thumb_func
@@ -67560,10 +67878,14 @@ _080EF720:
     .word dat_080EF72F
     .global dat_080EF724
 dat_080EF724:
-    incrom 0xEF724, 0xB
+    @ b8-11 080EF724 u8 11 B
+    u8_tab 0x1E, 0x1E, 0x1E, 0x1E, 0x19, 0x19, 0x19, 0x14
+    u8_tab 0x14, 0x14, 0x14
     .global dat_080EF72F
 dat_080EF72F:
-    incrom 0xEF72F, 0xB
+    @ b8-11 080EF72F u8 11 B
+    u8_tab 0xA, 0xA, 0xA, 0xA, 0x14, 0x14, 0x14, 0x28
+    u8_tab 0x28, 0x28, 0x28
 
     .global sub_080EF73A
     .thumb_func
@@ -67595,7 +67917,9 @@ _080EF76C:
     .word dat_080EF77B
     .global dat_080EF770
 dat_080EF770:
-    incrom 0xEF770, 0xB
+    @ b8-11 080EF770 u8 11 B
+    u8_tab 0x6, 0x6, 0x6, 0x6, 0x7, 0x7, 0x7, 0x8
+    u8_tab 0x8, 0x8, 0x8
     .global dat_080EF77B
 dat_080EF77B:
     incrom 0xEF77B, 0x25
@@ -67659,7 +67983,9 @@ _080EF800:
     .word dat_080EF804
     .global dat_080EF804
 dat_080EF804:
-    incrom 0xEF804, 0x10
+    @ b8-11 080EF804 pair 16 B
+    wpair 0x10, 0xF8800A0   @ 0
+    wpair 0x30, 0xF880080   @ 1
 
     .global sub_080EF814
     .thumb_func

@@ -26185,7 +26185,7 @@ _080A6C60:
     .word dat_080A6C64
     .global dat_080A6C64
 dat_080A6C64:
-    incrom 0xA6C64, 0x8
+    tbl_u8 0x01, 0x03, 0x02, 0x06, 0x04, 0x0C, 0x08, 0x09
 
     .global sub_080A6C6C
     .thumb_func
@@ -26816,7 +26816,9 @@ _080A6FDC:
     pop {pc}
     .global dat_080A6FDE
 dat_080A6FDE:
-    incrom 0xA6FDE, 0x12
+    tbl_u8 0x00, 0x03, 0x07, 0xFF, 0x01, 0x02, 0x08, 0xFF
+    tbl_u8 0x05, 0x04, 0x06, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    tbl_u8 0x00, 0x00
 _080A6FF0:
     .word dat_080A6FDE
 
@@ -26940,7 +26942,8 @@ _080A70C8:
     .word 0x0200A610
     .global dat_080A70CC
 dat_080A70CC:
-    incrom 0xA70CC, 0x12
+    tbl_u16 0x0292, 0x0293, 0x0191, 0x0291, 0x0192, 0x0093, 0x0393, 0x0394
+    tbl_u16 0xFFFF
 
     .global sub_080A70DE
     .thumb_func
@@ -28125,10 +28128,15 @@ sub_080A8244:
     pop {pc}
     .global dat_080A82BE
 dat_080A82BE:
-    incrom 0xA82BE, 0x20
+    tbl_s16 0, 0, 8, 0, 0, 0, 0, 8
+    tbl_s16 0, 0, -8, 0, 0, 0, 0, -8
     .global dat_080A82DE
 dat_080A82DE:
-    incrom 0xA82DE, 0x22
+    tbl_s8 0, 0, 1, 0, 0, 0, 0, 1
+    tbl_s8 0, 0, -1, 0, 0, 0, 0, -1
+    tbl_s8 0, 8, 0, 9, 0, 10, 0, 11
+    tbl_s8 0, 1, 0, 3, 0, 5, 0, 7
+    tbl_s8 0, 0
 _080A8300:
     .word dat_080A82DE
 _080A8304:
@@ -35855,7 +35863,9 @@ _080AE570:
     .word dat_080AE574
     .global dat_080AE574
 dat_080AE574:
-    incrom 0xAE574, 0x30
+    tbl_s16 -12, -12, 8, -16, 0, 8, -12, 12
+    tbl_s16 8, 0, -16, 8, 0, 16, 8, 12
+    tbl_s16 -12, 8, 16, 0, 8, 12, 12, 8
 
     .global sub_080AE5A4
     .thumb_func
@@ -36943,7 +36953,9 @@ _080AF2DC:
     .word dat_080AF2E0
     .global dat_080AF2E0
 dat_080AF2E0:
-    incrom 0xAF2E0, 0x30
+    tbl_s16 -48, -48, 8, -64, 0, 8, -48, 48
+    tbl_s16 8, 0, -64, 8, 0, 64, 8, 48
+    tbl_s16 -48, 8, 64, 0, 8, 48, 48, 8
 
     .global sub_080AF310
     .thumb_func
@@ -37434,7 +37446,7 @@ _080AFB44:
     .word dat_080AFB48
     .global dat_080AFB48
 dat_080AFB48:
-    incrom 0xAFB48, 0x10
+    tbl_u32 0x00000018, 0x00000018, 0x00000028, 0x00000030
 
     .global sub_080AFB58
     .thumb_func

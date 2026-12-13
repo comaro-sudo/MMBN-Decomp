@@ -295,15 +295,15 @@ dat_08067C6C:
     .word dat_08067CC0
     .word dat_08067CD0
     .word dat_08067CE0
-    @ map script 0x08067CB0..0x08067CB1
-    ms_end
-    incrom 0x67CB1, 0xF
+    .global dat_08067CB0
+dat_08067CB0:
+    map_obj_row 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
     @ map script 0x08067CC0..0x08067CC1
     ms_end
     incrom 0x67CC1, 0x1F
-    @ map script 0x08067CE0..0x08067CE1
-    ms_end
-    incrom 0x67CE1, 0xF
+    .global dat_08067CE0
+dat_08067CE0:
+    map_obj_row 0x00, 0x01, 0x03, 0x04, 0x05
     .global dat_08067CF0
 dat_08067CF0:
     @ ptr table 0x08067CF0..0x08067D00 (4 entries)
@@ -3557,29 +3557,152 @@ dat_0806A16C:
     incrom 0x6A3F5, 0x1F
     @ map script 0x0806A414..0x0806A415
     ms_end
-    incrom 0x6A415, 0x1F
+    @ script tail 0x0806A415
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_jump_if_u8 0x0D, 0x00, 0x000F000E
+    ms_jump_if_u8 0x10, 0x00, 0x00110000
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A434..0x0806A435
     ms_end
-    incrom 0x6A435, 0x1F
+    @ script tail 0x0806A435
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_jump_if_flag_clear 0x00, 0x0005, 0x00070012
+    ms_ptr 0x18, 0x00000100
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A454..0x0806A455
     ms_end
-    incrom 0x6A455, 0x1F
+    @ script tail 0x0806A455
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_jump_if_u16 0x13, 0x0900, 0x0B000A00
+    ms_end
+    ms_jump_if_u16 0x14, 0x0000, 0x00000300
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A474..0x0806A475
     ms_end
     incrom 0x6A475, 0x5F
     @ map script 0x0806A4D4..0x0806A4D5
     ms_end
-    incrom 0x6A4D5, 0x1F
+    @ script tail 0x0806A4D5
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_ptr 0x19, 0x1A000000
+    ms_end
+    ms_clear_flag2 0x00, 0x0020
+    ms_ptr 0x21, 0x23002200
+    ms_end
+    ms_write_u8 0x25000000, 0x00
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A4F4..0x0806A4F5
     ms_end
-    incrom 0x6A4F5, 0x1F
+    @ script tail 0x0806A4F5
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_set_flag 0x00, 0x0027
+    ms_u8x2 0x28, 0x00, 0x29
+    ms_end
+    ms_ptr 0x2A, 0x2C002B00
+    ms_end
+    ms_end
+    ms_end
+    ms_u16 0x2D, 0x0000
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A514..0x0806A515
     ms_end
-    incrom 0x6A515, 0x1F
+    @ script tail 0x0806A515
+    ms_end
+    ms_end
+    ms_end
+    ms_u8x2 0x2F, 0x00, 0x30
+    ms_end
+    ms_u8x3 0x31, 0x00, 0x32, 0x00
+    ms_start_cutscene 0x34003300, 0x00000000
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A534..0x0806A538
     ms_u8x2 0x27, 0x00, 0x2E
     ms_end
-    incrom 0x6A538, 0x1C
+    @ script tail 0x0806A538
+    ms_ptr 0x29, 0x2B003700
+    ms_end
+    ms_op 0x38
+    ms_end
+    ms_end
+    ms_end
+    ms_op 0x39
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    ms_end
+    .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A554..0x0806A55A
     ms_ptr 0x21, 0x23002200
     ms_end

@@ -143,7 +143,10 @@ _08020E40:
     .4byte 0x02036440
     .4byte 0x02036170
     .4byte 0x0203BE80
-    incrom 0x20E50, 0xC
+    @ b8-01: pool words: 0x1FF, VRAM address, 0x103
+    .4byte 0x000001FF
+    .4byte 0x06009BC0
+    .4byte 0x00000103
     .global dat_08020E5C
 dat_08020E5C:
     incrom 0x20E5C, 0x40
@@ -1512,7 +1515,9 @@ _08021974:
     .word dat_08021978
     .global dat_08021978
 dat_08021978:
-    incrom 0x21978, 0xC
+    @ b8-01: DmaQueue_PushMode2 record
+    ptr_v 0x08753A90, 0x08753520   @ source
+    .4byte 0x03002B70, 0x60   @ destination, length
 _08021984:
     .word dat_08021988
     .global dat_08021988
@@ -1526,7 +1531,10 @@ _08021998:
     .word dat_0802199C
     .global dat_0802199C
 dat_0802199C:
-    incrom 0x2199C, 0x10
+    @ b8-01: DmaQueue_PushMode2 record + one extra word (tentative)
+    ptr_v 0x08753C70, 0x08753700   @ source
+    .4byte 0x06009400, 0x5E0   @ destination, length
+    .4byte 0xFFFF
 
     .global sub_080219AC
     .thumb_func
@@ -2341,7 +2349,11 @@ sub_08021FC0:
     movs r0, #4
     str r0, [r5]
     pop {pc}
-    incrom 0x21FC8, 0x10
+    @ b8-01: pool words: ROM pointer, IWRAM, VRAM, ROM pointer
+    ptr_v 0x08755D90, 0x08755820
+    .4byte 0x02035D50
+    .4byte 0x0600A600
+    ptr_v 0x086C7C50, 0x086C7744
 
     .global sub_08021FD8
     .thumb_func
@@ -3480,7 +3492,11 @@ _08022AE8:
     .word dat_08022AEC
     .global dat_08022AEC
 dat_08022AEC:
-    incrom 0x22AEC, 0x10
+    @ b8-01: 4 records of 2 u16 (ldrh [r1]; r1 += 4; loop up to 3), second u16 tentative
+    half_row 0x1500, 0x19
+    half_row 0x2900, 0xC
+    half_row 0x4000, 0xC
+    half_row 0x4000, 0xC
 
     .global sub_08022AFC
     .thumb_func
@@ -3915,7 +3931,8 @@ _08022DD4:
     .word dat_08022DD8
     .global dat_08022DD8
 dat_08022DD8:
-    incrom 0x22DD8, 0x10
+    @ b8-01: ldrb [r1, r0]: 13 values + 3 pad
+    byte_row 0xC, 0x5, 0x1E, 0xA, 0x5, 0xF, 0x14, 0x3, 0x14, 0x1E, 0x1E, 0xA, 0x28, 0x0, 0x0, 0x0
 
     .global sub_08022DE8
     .thumb_func
@@ -4047,7 +4064,18 @@ _08022EC8:
     .4byte dat_08022ED8
     .4byte dat_08022EDF
     .4byte dat_08022EFA
-    incrom 0x22ED8, 0x34
+    @ b8-01: debug-print strings {pos x, pos y, text}, pointers at dat_08022EDF/EFA
+    .byte 0xD, 0x2
+    .asciz "%04x"
+    .global dat_08022EDF
+dat_08022EDF:
+    .byte 0x19, 0x2
+    .asciz "%04x\n%04x\n%04x\n%04x\n%04x"
+    .global dat_08022EFA
+dat_08022EFA:
+    .byte 0x14, 0x8
+    .asciz "%02x,%02x,%04x"
+    .fill 1, 1, 0
 
     .global sub_08022F0C
     .thumb_func
@@ -4876,7 +4904,9 @@ _080234D0:
     .word dat_080234D4
     .global dat_080234D4
 dat_080234D4:
-    incrom 0x234D4, 0x8
+    @ b8-01: 2 words (ldr [r5, r3])
+    word_row 0x1800000
+    word_row 0x2800000
 
     .global sub_080234DC
     .thumb_func
@@ -5247,7 +5277,9 @@ _08023768:
     .word dat_0802376C
     .global dat_0802376C
 dat_0802376C:
-    incrom 0x2376C, 0x8
+    @ b8-01: 2 words (ldr [r1, r0])
+    word_row 0x4000000
+    word_row 0x8000000
 
     .global sub_08023774
     .thumb_func
@@ -5361,7 +5393,11 @@ _0802382C:
 _0802384C:
     add sp, #0x44
     pop {r4, r6, r7, pc}
-    incrom 0x23850, 0xC
+    @ b8-01: pool word (self pointer) + two panel-flag masks (0x04000000, 0x08000000), as at 0x0802376C
+    .4byte dat_08023854
+    .global dat_08023854
+dat_08023854:
+    word_row 0x4000000, 0x8000000
 
     .global sub_0802385C
     .thumb_func
@@ -5651,7 +5687,9 @@ _08023A64:
     .word dat_08023A68
     .global dat_08023A68
 dat_08023A68:
-    incrom 0x23A68, 0xC
+    @ b8-01: 2 rows of 6 bytes (ldrb [r4, r0]; +6 for id 0xD9)
+    byte_row 0x9, 0x3, 0x8, 0xB, 0x20, 0x7
+    byte_row 0x10, 0x20, 0xB, 0x7, 0x0, 0x0
 
     .global sub_08023A74
     .thumb_func
@@ -5719,7 +5757,9 @@ _08023AE0:
     .word dat_08023AE4
     .global dat_08023AE4
 dat_08023AE4:
-    incrom 0x23AE4, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A000
+    word_row 0x4000000, 0x20
+    word_row 0x8000020, 0x0
 
     .global sub_08023AF4
     .thumb_func
@@ -5890,7 +5930,9 @@ _08023C18:
     .word dat_08023C1C
     .global dat_08023C1C
 dat_08023C1C:
-    incrom 0x23C1C, 0x10
+    @ b8-01: 2 pairs of u32 -> BN4_FREE_PANELS
+    word_row 0x10, 0xF8800A0
+    word_row 0x30, 0xF880080
 
     .global sub_08023C2C
     .thumb_func
@@ -5954,7 +5996,9 @@ _08023C90:
     .word dat_08023C94
     .global dat_08023C94
 dat_08023C94:
-    incrom 0x23C94, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A000
+    word_row 0x0, 0x30
+    word_row 0x20, 0x10
 
     .global sub_08023CA4
     .thumb_func
@@ -6054,16 +6098,20 @@ _08023D4C:
     .word dat_08023D68
     .global dat_08023D50
 dat_08023D50:
-    incrom 0x23D50, 0x8
+    @ b8-01: 2 words (ldr [r7, r3])
+    word_row 0x30, 0x10
     .global dat_08023D58
 dat_08023D58:
-    incrom 0x23D58, 0x8
+    @ b8-01: 2 words (ldr [r7, r3])
+    word_row 0x0, 0x20
     .global dat_08023D60
 dat_08023D60:
-    incrom 0x23D60, 0x8
+    @ b8-01: 2 words (ldr [r6, r5])
+    word_row 0x30, 0x10
     .global dat_08023D68
 dat_08023D68:
-    incrom 0x23D68, 0x8
+    @ b8-01: 2 words (ldr [r6, r5])
+    word_row 0xF880080, 0xF8800A0
 
     .global sub_08023D70
     .thumb_func
@@ -6281,7 +6329,9 @@ _08023EE8:
     .word dat_08023EEC
     .global dat_08023EEC
 dat_08023EEC:
-    incrom 0x23EEC, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A000
+    word_row 0x0, 0x20
+    word_row 0x20, 0x0
 
     .global sub_08023EFC
     .thumb_func
@@ -6857,7 +6907,9 @@ _080242F8:
     .word dat_080242FC
     .global dat_080242FC
 dat_080242FC:
-    incrom 0x242FC, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A1AE
+    word_row 0x20, 0x0
+    word_row 0x0, 0x20
 _0802430C:
     .word 0x0F800000
 
@@ -7010,7 +7062,7 @@ _08024420:
     .word dat_08024424
     .global dat_08024424
 dat_08024424:
-    incrom 0x24424, 0x8
+    u32_row 0x4000000, 0x8000000   @ 0
 _0802442C:
     .word 0x0F800000
 
@@ -7077,7 +7129,8 @@ _08024494:
     .word dat_08024498
     .global dat_08024498
 dat_08024498:
-    incrom 0x24498, 0x10
+    u32_row 0x4000060, 0x0   @ 0
+    u32_row 0x8000040, 0x20   @ 1
 
     .global sub_080244A8
     .thumb_func
@@ -7142,7 +7195,8 @@ _0802450C:
     .word dat_08024510
     .global dat_08024510
 dat_08024510:
-    incrom 0x24510, 0x10
+    u32_row 0x4000420, 0x0   @ 0
+    u32_row 0x8000400, 0x20   @ 1
 
     .global sub_08024520
     .thumb_func
@@ -7308,7 +7362,8 @@ _08024644:
     .word dat_08024648
     .global dat_08024648
 dat_08024648:
-    incrom 0x24648, 0x10
+    u32_row 0x4000020, 0x0   @ 0
+    u32_row 0x8000000, 0x20   @ 1
 
     .global sub_08024658
     .thumb_func
@@ -7790,7 +7845,7 @@ _080249B0:
     .word dat_080249B4
     .global dat_080249B4
 dat_080249B4:
-    incrom 0x249B4, 0x8
+    u32_row 0x4000000, 0x8000000   @ 0
 _080249BC:
     .word 0x0F800000
 
@@ -7911,7 +7966,15 @@ _08024A94:
     .word dat_08024A98
     .global dat_08024A98
 dat_08024A98:
-    incrom 0x24A98, 0x14
+    step_off 1, -1
+    step_off 1, 0
+    step_off 1, 1
+    step_off 0, 1
+    step_off -1, 1
+    step_off -1, 0
+    step_off -1, -1
+    step_off 0, -1
+    step_off_end
 _08024AAC:
     .word 0x0F800000
 
@@ -8154,7 +8217,7 @@ _08024C70:
     .word dat_08024C74
     .global dat_08024C74
 dat_08024C74:
-    incrom 0x24C74, 0x8
+    u32_row 0x5800000, 0xA800000   @ 0
 
     .global sub_08024C7C
     .thumb_func
@@ -8618,7 +8681,7 @@ _08024FE8:
     .word dat_08024FEC
     .global dat_08024FEC
 dat_08024FEC:
-    incrom 0x24FEC, 0x8
+    u32_row 0x50000000, 0xA0000000   @ 0
     .global dat_08024FF4
 dat_08024FF4:
     incrom 0x24FF4, 0x8
@@ -9009,10 +9072,23 @@ _08025268:
     .word 0x02001520
     .global dat_0802526C
 dat_0802526C:
-    incrom 0x2526C, 0x50
+    pal_anim 4, 0x03002C50, 0x0C, 0, 0x0E, 0xFF
+    pal_color 0x0842, 1
+    .global dat_08025280
+dat_08025280:
+    pal_color 0x1084, 1
+    pal_color 0x18C6, 1
+    pal_color 0x2108, 1
+    pal_color 0x294A, 1
+    pal_color 0x318C, 1
+    pal_color 0x39CE, 1
+    pal_color 0x4210, 1
+    pal_stop
     .global dat_080252BC
 dat_080252BC:
-    incrom 0x252BC, 0x1C
+    pal_anim 4, 0x03002840, 0x0C, 1, 0x01, 0xFF
+    pal_color 0x0842, 1
+    pal_goto dat_08025280
     .global dat_080252D8
 dat_080252D8:
     anim_hdr 0x03002BF0, 0x20
@@ -12075,7 +12151,7 @@ dat_08026928:
     .4byte dat_08026FEB
     .4byte dat_08027019
     .4byte dat_08027047
-    incrom 0x2696C, 0x24
+    null_ptrs 9
 _08026990:
     .word 0x00001100
 
@@ -13437,14 +13513,14 @@ _08027374:
     .word dat_08027378
     .global dat_08027378
 dat_08027378:
-    incrom 0x27378, 0x44
+    null_ptrs 17
     @ ptr table 0x080273BC..0x080273D0 (5 entries)
     .4byte dat_08027473
     .4byte dat_08027481
     .4byte dat_080274A3
     .4byte dat_080274CB
     .4byte dat_080274ED
-    incrom 0x273D0, 0x10
+    null_ptrs 4
 
     .global sub_080273E0
     .thumb_func
@@ -13709,13 +13785,15 @@ dat_08027590:
     .4byte dat_0802762F
     .4byte dat_08027647
     .4byte dat_0802765F
-    incrom 0x275A4, 0x10
+    null_ptrs 4
     @ ptr table 0x080275B4..0x080275C4 (4 entries)
     .4byte dat_08027677
     .4byte dat_0802768F
     .4byte dat_080276A7
     .4byte dat_080276BF
-    incrom 0x275C4, 0x34
+    null_ptrs 4
+    .4byte sub_080276D6
+    null_ptrs 8
 
     .global sub_080275F8
     .thumb_func
@@ -13955,13 +14033,13 @@ dat_08027788:
     .4byte dat_0802782B
     .4byte dat_08027843
     .4byte dat_0802785B
-    incrom 0x2779C, 0x10
+    null_ptrs 4
     @ ptr table 0x080277AC..0x080277BC (4 entries)
     .4byte dat_08027873
     .4byte dat_0802788B
     .4byte dat_080278A3
     .4byte dat_080278BB
-    incrom 0x277BC, 0x10
+    null_ptrs 4
     @ ptr table 0x080277CC..0x080277F0 (9 entries)
     .4byte dat_080278D3
     .4byte dat_080278D3
@@ -16969,10 +17047,10 @@ dat_08029CC4:   @ where_bn4_plays.each_map_group_scripts_2
     .4byte dat_0806AACC
     .4byte dat_0806D9F4
     .4byte dat_0806DA08
-    incrom 0x29CDC, 0x28
+    null_ptrs 10
     .4byte dat_080700E0
     .4byte dat_08070100
-    incrom 0x29D0C, 0x18
+    null_ptrs 6
     @ ptr table 0x08029D24..0x08029D3C (6 entries)
     .4byte dat_0807174C
     .4byte dat_0807178C
@@ -16980,7 +17058,7 @@ dat_08029CC4:   @ where_bn4_plays.each_map_group_scripts_2
     .4byte dat_0807406C
     .4byte dat_08075E78
     .4byte dat_08075EB8
-    incrom 0x29D3C, 0x8
+    null_ptrs 2
     @ ptr table 0x08029D44..0x08029D6C (10 entries)
     .4byte dat_08077470
     .4byte dat_0807747C
@@ -17013,7 +17091,9 @@ dat_08029DC0:
     .4byte sub_08069540
     .4byte sub_0806AA54
     .4byte sub_0806D8DC
-    incrom 0x29DCC, 0x24
+    null_ptrs 5
+    .4byte sub_0806FDD4
+    null_ptrs 3
     .4byte sub_080714C0
     .4byte sub_08073B3C
     .4byte sub_08075B68
@@ -17045,7 +17125,9 @@ dat_08029E68:
     .4byte sub_08069564
     .4byte sub_0806AA84
     .4byte sub_0806D912
-    incrom 0x29E74, 0x24
+    null_ptrs 5
+    .4byte sub_0806FF0C
+    null_ptrs 3
     .4byte sub_08071574
     .4byte sub_08073B86
     .4byte sub_08075BC2
@@ -17326,7 +17408,8 @@ _0802A0E4:
     .word dat_0802A0E8
     .global dat_0802A0E8
 dat_0802A0E8:
-    incrom 0x2A0E8, 0x10
+    key_val 0x704, 0x200000
+    key_val 0xFF, 0xFF
 
     .global sub_0802A0F8
     .thumb_func
@@ -23797,7 +23880,20 @@ _0802D910:
     .word 0x00000040
     .global dat_0802D914
 dat_0802D914:
-    incrom 0x2D914, 0x38
+    menu_sprite4 21, 0, 0x0
+    menu_sprite4 21, 1, 0x1
+    menu_sprite4 21, 2, 0x2
+    menu_sprite4 21, 3, 0x3
+    menu_sprite4 21, 4, 0x4
+    menu_sprite4 21, 5, 0x5
+    menu_sprite4 21, 6, 0x6
+    menu_sprite4 21, 7, 0x7
+    menu_sprite4 22, 9, 0x0
+    menu_sprite4 22, 8, 0x1
+    menu_sprite4 22, 10, 0x2
+    menu_sprite4 22, 11, 0x3
+    menu_sprite4 22, 12, 0x4
+    menu_sprite4_end
     .global dat_0802D94C
 dat_0802D94C:   @ BN4_OBJ_RECORDS
     obj_rec 0x15, 0x00, 0xFFFF, 0x00, 0x01, 0x0000
@@ -23816,10 +23912,17 @@ dat_0802D94C:   @ BN4_OBJ_RECORDS
     obj_rec 0xFF, 0xFF, 0xFFFF, 0xFF, 0xFF, 0xFFFF
     .global dat_0802D9BC
 dat_0802D9BC:
-    incrom 0x2D9BC, 0x18
+    pal_anim 50342928, 0x00000020, 0x00, 17, 0xFF, 0xFF
+    pal_frame 0x0200A1A0, 1
+    pal_stop
     .global dat_0802D9D4
 dat_0802D9D4:
-    incrom 0x2D9D4, 0x30
+    pal_anim 50342928, 0x00000020, 0x00, 17, 0xFF, 0xFF
+    pal_frame 0x0200A1C0, 6
+    pal_frame 0x0200A1E0, 6
+    pal_frame 0x0200A200, 6
+    pal_frame 0x0200A1E0, 6
+    pal_loop
 
     .global sub_0802DA04
     .thumb_func
@@ -31462,10 +31565,22 @@ sub_08031788:
     .hword 0x0000
     .global dat_08031798
 dat_08031798:
-    incrom 0x31798, 0xC
+    menu_sprite4 6, 10, 0x0
+    menu_sprite4 11, 11, 0x0
+    menu_sprite4_end
     .global dat_080317A4
 dat_080317A4:
-    incrom 0x317A4, 0x2C
+    menu_sprite4 7, 0, 0x0
+    menu_sprite4 7, 1, 0x0
+    menu_sprite4 7, 2, 0x0
+    menu_sprite4 7, 3, 0x0
+    menu_sprite4 7, 4, 0x0
+    menu_sprite4 7, 5, 0x0
+    menu_sprite4 7, 6, 0x0
+    menu_sprite4 7, 7, 0x0
+    menu_sprite4 7, 8, 0x0
+    menu_sprite4 7, 9, 0x0
+    menu_sprite4_end
     .global dat_080317D0
 dat_080317D0:
     incrom 0x317D0, 0x20
@@ -34317,19 +34432,31 @@ dat_080331CC:
     incrom 0x331CC, 0x80
     .global dat_0803324C
 dat_0803324C:   @ BN4_STATUS_BASE_UI_LIST
-    incrom 0x3324C, 0x10
+    menu_sprite4 19, 1, 0xFFFF
+    menu_sprite4 20, 2, 0xFFFF
+    menu_sprite4 73, 3, 0xFFFF
+    menu_sprite4_end
     .global dat_0803325C
 dat_0803325C:   @ BN4_STATUS_SOUL_SPAWN_LIST
-    incrom 0x3325C, 0x1C
+    menu_sprite4 69, 4, 0xFF00
+    menu_sprite4 69, 5, 0xFF01
+    menu_sprite4 69, 6, 0xFF02
+    menu_sprite4 69, 7, 0xFF03
+    menu_sprite4 69, 8, 0xFF04
+    menu_sprite4 69, 9, 0xFF05
+    menu_sprite4_end
     .global dat_08033278
 dat_08033278:
-    incrom 0x33278, 0x8
+    menu_sprite4 80, 10, 0xFF00
+    menu_sprite4_end
     .global dat_08033280
 dat_08033280:
-    incrom 0x33280, 0x8
+    menu_sprite4 80, 11, 0xFF01
+    menu_sprite4_end
     .global dat_08033288
 dat_08033288:
-    incrom 0x33288, 0x8
+    menu_sprite4 80, 11, 0xFF02
+    menu_sprite4_end
 
     .global sub_08033290
     .thumb_func

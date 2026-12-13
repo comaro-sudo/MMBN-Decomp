@@ -204,37 +204,58 @@ _08035204:
     .word 0x00000560
     .global dat_08035208
 dat_08035208:
-    incrom 0x35208, 0x30
+    menu_sprite4 23, 0, 0xFF00
+    menu_sprite4 23, 1, 0xFF00
+    menu_sprite4 23, 2, 0xFF00
+    menu_sprite4 23, 3, 0xFF00
+    menu_sprite4 23, 4, 0xFF00
+    menu_sprite4 23, 5, 0xFF00
+    menu_sprite4 23, 6, 0xFF00
+    menu_sprite4 24, 9, 0xFF01
+    menu_sprite4 25, 8, 0xFF01
+    menu_sprite4 26, 15, 0xFF00
+    menu_sprite4 27, 13, 0xFF00
+    menu_sprite4_end
     .global dat_08035238
 dat_08035238:
-    incrom 0x35238, 0x8
+    menu_sprite4 25, 8, 0xFF00
+    menu_sprite4_end
     .global dat_08035240
 dat_08035240:
-    incrom 0x35240, 0x8
+    menu_sprite4 29, 10, 0xFF64
+    menu_sprite4_end
     .global dat_08035248
 dat_08035248:
-    incrom 0x35248, 0x8
+    menu_sprite4 30, 11, 0xFF00
+    menu_sprite4_end
     .global dat_08035250
 dat_08035250:
-    incrom 0x35250, 0x8
+    menu_sprite4 31, 15, 0xFF00
+    menu_sprite4_end
     .global dat_08035258
 dat_08035258:
-    incrom 0x35258, 0x8
+    menu_sprite4 26, 15, 0xFF04
+    menu_sprite4_end
     .global dat_08035260
 dat_08035260:
-    incrom 0x35260, 0x8
+    menu_sprite4 26, 15, 0xFF00
+    menu_sprite4_end
     .global dat_08035268
 dat_08035268:
-    incrom 0x35268, 0x8
+    menu_sprite4 29, 10, 0xFF67
+    menu_sprite4_end
     .global dat_08035270
 dat_08035270:
-    incrom 0x35270, 0x8
+    menu_sprite4 32, 12, 0xFF00
+    menu_sprite4_end
     .global dat_08035278
 dat_08035278:
-    incrom 0x35278, 0x8
+    menu_sprite4 28, 7, 0xFF00
+    menu_sprite4_end
     .global dat_08035280
 dat_08035280:
-    incrom 0x35280, 0x8
+    menu_sprite4 29, 10, 0xFF6A
+    menu_sprite4_end
     .global dat_08035288
 dat_08035288:
     incrom 0x35288, 0x28
@@ -1663,7 +1684,10 @@ _08035E30:
     .word dat_08035E34
     .global dat_08035E34
 dat_08035E34:
-    incrom 0x35E34, 0x8
+    u8_row 0x4, 0x4   @ 0
+    u8_row 0x5, 0x4   @ 1
+    u8_row 0x5, 0x5   @ 2
+    u8_row 0x0, 0x0   @ 3
 
     .global sub_08035E3C
     .thumb_func
@@ -2019,7 +2043,10 @@ _080360F8:
     .word dat_080360FC
     .global dat_080360FC
 dat_080360FC:
-    incrom 0x360FC, 0x8
+    u8_row 0x4, 0x4   @ 0
+    u8_row 0x5, 0x4   @ 1
+    u8_row 0x5, 0x5   @ 2
+    u8_row 0x0, 0x0   @ 3
 
     .global sub_08036104
     .thumb_func
@@ -2272,7 +2299,10 @@ _080362E8:
     .word dat_080362EC
     .global dat_080362EC
 dat_080362EC:
-    incrom 0x362EC, 0x8
+    u8_row 0x4, 0x4   @ 0
+    u8_row 0x5, 0x4   @ 1
+    u8_row 0x5, 0x5   @ 2
+    u8_row 0x0, 0x0   @ 3
 
     .global sub_080362F4
     .thumb_func
@@ -2482,7 +2512,10 @@ _0803645C:
     .word dat_08036460
     .global dat_08036460
 dat_08036460:
-    incrom 0x36460, 0x8
+    u8_row 0x2, 0x2   @ 0
+    u8_row 0x2, 0x2   @ 1
+    u8_row 0x2, 0x2   @ 2
+    u8_row 0x0, 0x0   @ 3
 
     .global sub_08036468
     .thumb_func
@@ -2505,7 +2538,9 @@ _08036484:
     .word dat_08036488
     .global dat_08036488
 dat_08036488:
-    incrom 0x36488, 0x18
+    u16_row 0x3, 0x3, 0x3, 0x103   @ 0
+    u16_row 0x4, 0x4, 0x104, 0x204   @ 1
+    u16_row 0x4, 0x4, 0x104, 0x204   @ 2
 
     .global sub_080364A0
     .thumb_func
@@ -2534,7 +2569,9 @@ _080364C4:
     .word dat_080364C8
     .global dat_080364C8
 dat_080364C8:
-    incrom 0x364C8, 0x18
+    u8_row 0x2, 0x3, 0x3, 0x3, 0xFF, 0xFF, 0xFF, 0xFF   @ 0
+    u8_row 0x1, 0x2, 0x3, 0x3, 0xFF, 0xFF, 0xFF, 0xFF   @ 1
+    u8_row 0x1, 0x2, 0x3, 0x3, 0x3, 0xFF, 0xFF, 0xFF   @ 2
 
     .global sub_080364E0
     .thumb_func
@@ -3597,10 +3634,17 @@ dat_08036ED4:
     incrom 0x36ED4, 0x24
     .global dat_08036EF8
 dat_08036EF8:
-    incrom 0x36EF8, 0x10
+    menu_sprite4 34, 0, 0xFF00
+    menu_sprite4 34, 1, 0xFF01
+    menu_sprite4 34, 2, 0xFF02
+    menu_sprite4_end
     .global dat_08036F08
 dat_08036F08:
-    incrom 0x36F08, 0x14
+    menu_sprite4 35, 0, 0xFF00
+    menu_sprite4 35, 1, 0xFF04
+    menu_sprite4 35, 2, 0xFF08
+    menu_sprite4 35, 3, 0xFF0C
+    menu_sprite4_end
     .global dat_08036F1C
 dat_08036F1C:   @ BN4_MENU_SPRITES_4
     menu_sprite4 33, 4, 0xFF00
@@ -7124,22 +7168,52 @@ dat_08039004:
     incrom 0x39004, 0x258
     .global dat_0803925C
 dat_0803925C:
-    incrom 0x3925C, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF00FF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF01FF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFF02FF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFF03FF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_0803928C
 dat_0803928C:
-    incrom 0x3928C, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF08FF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_080392BC
 dat_080392BC:
-    incrom 0x392BC, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF0DFF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF0EFF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_080392EC
 dat_080392EC:
-    incrom 0x392EC, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF0BFF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF0CFF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_0803931C
 dat_0803931C:
-    incrom 0x3931C, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF04FF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF05FF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFF06FF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFF07FF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_0803934C
 dat_0803934C:
-    incrom 0x3934C, 0x30
+    menu_sprite8 46, 0, 0xFFFF, 0xFFFF09FF
+    menu_sprite8 46, 1, 0xFFFF, 0xFFFF0AFF
+    menu_sprite8 46, 2, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8 46, 3, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8 45, 4, 0xFFFF, 0xFFFFFFFF
+    menu_sprite8_end
     .global dat_0803937C
 dat_0803937C:
     incrom 0x3937C, 0x58
@@ -12164,13 +12238,20 @@ _0803BAC0:
     pop {r1, r2, r3, r4, r5, r6, r7, pc}
     .global dat_0803BAC4
 dat_0803BAC4:
-    incrom 0x3BAC4, 0x8
+    menu_sprite4 48, 5, 0xFFAB
+    menu_sprite4_end
     .global dat_0803BACC
 dat_0803BACC:
-    incrom 0x3BACC, 0x8
+    menu_sprite4 48, 5, 0xFFAC
+    menu_sprite4_end
     .global dat_0803BAD4
 dat_0803BAD4:
-    incrom 0x3BAD4, 0x18
+    menu_sprite4 49, 0, 0xFF00
+    menu_sprite4 49, 1, 0xFF00
+    menu_sprite4 49, 2, 0xFF00
+    menu_sprite4 49, 3, 0xFF00
+    menu_sprite4 49, 4, 0xFF00
+    menu_sprite4_end
 
     .global sub_0803BAEC
     .thumb_func
@@ -13555,22 +13636,39 @@ _0803C590:
     .word 0x00828282
     .global dat_0803C594
 dat_0803C594:
-    incrom 0x3C594, 0x10
+    menu_sprite4 52, 0, 0xFF02
+    menu_sprite4 52, 1, 0xFF01
+    menu_sprite4 52, 2, 0xFF00
+    menu_sprite4_end
     .global dat_0803C5A4
 dat_0803C5A4:
-    incrom 0x3C5A4, 0x1C
+    menu_sprite4 53, 0, 0xFF02
+    menu_sprite4 53, 1, 0xFF01
+    menu_sprite4 53, 2, 0xFF00
+    menu_sprite4 53, 3, 0xFF02
+    menu_sprite4 53, 4, 0xFF01
+    menu_sprite4 53, 5, 0xFF00
+    menu_sprite4_end
     .global dat_0803C5C0
 dat_0803C5C0:
-    incrom 0x3C5C0, 0x8
+    menu_sprite4 54, 6, 0x0000
+    menu_sprite4_end
     .global dat_0803C5C8
 dat_0803C5C8:
-    incrom 0x3C5C8, 0x8
+    menu_sprite4 48, 7, 0x00AF
+    menu_sprite4_end
     .global dat_0803C5D0
 dat_0803C5D0:
-    incrom 0x3C5D0, 0x8
+    menu_sprite4 48, 7, 0x00AE
+    menu_sprite4_end
     .global dat_0803C5D8
 dat_0803C5D8:
-    incrom 0x3C5D8, 0x18
+    menu_sprite4 48, 7, 0x00AD
+    menu_sprite4_end
+    menu_sprite4 48, 7, 0x00A9
+    menu_sprite4_end
+    menu_sprite4 48, 7, 0x00A8
+    menu_sprite4_end
     .global dat_0803C5F0
 dat_0803C5F0:
     incrom 0x3C5F0, 0x20
@@ -15894,13 +15992,33 @@ _0803D824:
     .word 0x0201C000
     .global dat_0803D828
 dat_0803D828:
-    incrom 0x3D828, 0x20
+    menu_sprite4 67, 0, 0xFF00
+    menu_sprite4 67, 1, 0xFF00
+    menu_sprite4 67, 2, 0xFF00
+    menu_sprite4 67, 3, 0xFF00
+    menu_sprite4 67, 4, 0xFF00
+    menu_sprite4 67, 5, 0xFF00
+    menu_sprite4 66, 6, 0xFF00
+    menu_sprite4_end
     .global dat_0803D848
 dat_0803D848:
-    incrom 0x3D848, 0x34
+    menu_sprite4 66, 0, 0xFF01
+    menu_sprite4 66, 1, 0xFF02
+    menu_sprite4_end
+    menu_sprite4 48, 8, 0xFFAE
+    menu_sprite4_end
+    menu_sprite4 48, 8, 0xFFAF
+    menu_sprite4_end
+    menu_sprite4 48, 8, 0xFFAD
+    menu_sprite4_end
+    menu_sprite4 48, 8, 0xFFA9
+    menu_sprite4_end
+    menu_sprite4 48, 8, 0xFFA8
+    menu_sprite4_end
     .global dat_0803D87C
 dat_0803D87C:
-    incrom 0x3D87C, 0x8
+    menu_sprite4 68, 7, 0x0000
+    menu_sprite4_end
     .global dat_0803D884
 dat_0803D884:
     incrom 0x3D884, 0x78
@@ -18631,7 +18749,16 @@ _0803EE78:
     movs r0, #0
 _0803EE7A:
     pop {pc}
-    incrom 0x3EE7C, 0x28
+    menu_sprite4 48, 5, 0xFFAB
+    menu_sprite4_end
+    menu_sprite4 48, 5, 0xFFAC
+    menu_sprite4_end
+    menu_sprite4 49, 0, 0xFF00
+    menu_sprite4 49, 1, 0xFF00
+    menu_sprite4 49, 2, 0xFF00
+    menu_sprite4 49, 3, 0xFF00
+    menu_sprite4 49, 4, 0xFF00
+    menu_sprite4_end
 
     .global sub_0803EEA4
     .thumb_func
@@ -20388,7 +20515,16 @@ sub_0803FBF0:
     pop {r4, r5, r6, r7, pc}
 _0803FBFC:
     .word 0x00000400
-    incrom 0x3FC00, 0x28
+    menu_sprite4 48, 5, 0xFFAB
+    menu_sprite4_end
+    menu_sprite4 48, 5, 0xFFAC
+    menu_sprite4_end
+    menu_sprite4 49, 0, 0xFF00
+    menu_sprite4 49, 1, 0xFF00
+    menu_sprite4 49, 2, 0xFF00
+    menu_sprite4 49, 3, 0xFF00
+    menu_sprite4 49, 4, 0xFF00
+    menu_sprite4_end
 
     .global sub_0803FC28
     .thumb_func
@@ -21613,7 +21749,9 @@ dat_0804055C:
     incrom 0x4055C, 0x60
     .global dat_080405BC
 dat_080405BC:
-    incrom 0x405BC, 0xC
+    menu_sprite4 72, 0, 0xFFFF
+    menu_sprite4 76, 1, 0xFFFF
+    menu_sprite4_end
 
     .global sub_080405C8
     .thumb_func
@@ -30553,13 +30691,31 @@ _08044840:
     pop {r4, r6, r7, pc}
     .global dat_08044844
 dat_08044844:   @ BN4_FREE_SPAWN_LISTS
-    incrom 0x44844, 0x24
+    menu_sprite4 60, 7, 0xFF00
+    menu_sprite4 60, 8, 0xFF01
+    menu_sprite4 60, 9, 0xFF02
+    menu_sprite4 60, 10, 0xFF03
+    menu_sprite4 60, 11, 0xFF04
+    menu_sprite4 60, 12, 0xFF05
+    menu_sprite4 60, 13, 0xFF06
+    menu_sprite4 60, 14, 0xFF07
+    menu_sprite4_end
     .global dat_08044868
 dat_08044868:
-    incrom 0x44868, 0x20
+    menu_sprite4 61, 0, 0xFF08
+    menu_sprite4 61, 1, 0xFF09
+    menu_sprite4 61, 2, 0xFF0A
+    menu_sprite4 61, 3, 0xFF0B
+    menu_sprite4 61, 4, 0xFF0C
+    menu_sprite4 61, 5, 0xFF0D
+    menu_sprite4 61, 6, 0xFF0E
+    menu_sprite4_end
     .global dat_08044888
 dat_08044888:
-    incrom 0x44888, 0x14
+    menu_sprite4 63, 15, 0xFF00
+    menu_sprite4 63, 16, 0xFF01
+    menu_sprite4_end
+    incrom 0x44894, 0x8
 
     .global sub_0804489C
     .thumb_func
@@ -37113,7 +37269,8 @@ _08048CA0:
     .word 0x02019000
     .global dat_08048CA4
 dat_08048CA4:
-    incrom 0x48CA4, 0x8
+    menu_sprite4 37, 0, 0xFF00
+    menu_sprite4_end
     .global dat_08048CAC
 dat_08048CAC:
     incrom 0x48CAC, 0x2E0
@@ -38348,10 +38505,14 @@ dat_08049C70:
     incrom 0x49C70, 0x1C
     .global dat_08049C8C
 dat_08049C8C:
-    incrom 0x49C8C, 0x10
+    menu_sprite4 39, 1, 0xFF00
+    menu_sprite4 39, 2, 0xFF04
+    menu_sprite4 39, 3, 0xFF08
+    menu_sprite4_end
     .global dat_08049C9C
 dat_08049C9C:
-    incrom 0x49C9C, 0x8
+    menu_sprite4 40, 0, 0xFF00
+    menu_sprite4_end
     .global dat_08049CA4
 dat_08049CA4:   @ BN4_SHOP_RECORDS
     .word 0x00000000
@@ -42734,13 +42895,18 @@ _0804BEB4:
     .word dat_0804BB30
     .global dat_0804BEB8
 dat_0804BEB8:
-    incrom 0x4BEB8, 0x8
+    menu_sprite4 41, 0, 0xFF00
+    menu_sprite4_end
     .global dat_0804BEC0
 dat_0804BEC0:
-    incrom 0x4BEC0, 0x8
+    menu_sprite4 42, 1, 0xFF00
+    menu_sprite4_end
     .global dat_0804BEC8
 dat_0804BEC8:
-    incrom 0x4BEC8, 0x10
+    menu_sprite4 77, 2, 0xFF00
+    menu_sprite4 77, 3, 0xFF04
+    menu_sprite4 77, 4, 0xFF08
+    menu_sprite4_end
 
     .global sub_0804BED8
     .thumb_func

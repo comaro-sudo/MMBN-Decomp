@@ -223,3 +223,8 @@
 .include "include/b7_12.inc"
 .include "include/b8_01_tables.inc"
 .include "include/b8_05.inc"
+.include "include/b8_01.inc"
+.include "include/b8_02.inc"
+.include "include/b8_04.inc"
+.include "include/b8_10.inc"
+.include "include/b8_11.inc"

@@ -1626,7 +1626,12 @@ _08000DB0:
     .word dat_08000DB4   @ BN4_STAR_SOUL_FLAGS
     .global dat_08000DB4
 dat_08000DB4:   @ BN4_STAR_SOUL_FLAGS
-    incrom 0xDB4, 0xE
+    @ b8-01: BN4_STAR_SOUL_FLAGS: event flags 0x17..0x1C, 0-terminated (ldrh, TestEventFlag)
+    .if VERSION_BM
+    half_row 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x0
+    .else
+    half_row 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x0
+    .endif
 
     .global sub_08000DC2
     .thumb_func
@@ -3352,7 +3357,19 @@ _08001ADC:
     .word 0x0200A3C8
     .global dat_08001AE0
 dat_08001AE0:
-    incrom 0x1AE0, 0x18
+    @ b8-01: 12 (w, h) byte pairs: ldrb [r,0] and [r,1] scale the two sizes (tentative meaning)
+    byte_row 0x8, 0x8
+    byte_row 0x10, 0x10
+    byte_row 0x20, 0x20
+    byte_row 0x40, 0x40
+    byte_row 0x10, 0x8
+    byte_row 0x20, 0x8
+    byte_row 0x20, 0x10
+    byte_row 0x40, 0x20
+    byte_row 0x8, 0x10
+    byte_row 0x8, 0x20
+    byte_row 0x10, 0x20
+    byte_row 0x20, 0x40
 
     .global sub_08001AF8
     .thumb_func
@@ -5865,7 +5882,13 @@ sub_08002C72:
     .hword 0x0000
 _08002C78:
     .word 0x0200F720
-    incrom 0x2C7C, 0x14
+    @ b8-01: debug string record for the LZ77 decompress error print (tentative)
+    .4byte dat_08002C80
+    .global dat_08002C80
+dat_08002C80:
+    .hword 0x0016
+    .asciz "UNCOMP\n%8x"
+    .fill 3, 1, 0
 
     .global sub_08002C90
     .thumb_func
@@ -6737,7 +6760,8 @@ _080031B4:
     .word dat_080031B8   @ BN4_OBJECT_KINDS
     .global dat_080031B8
 dat_080031B8:   @ BN4_OBJECT_KINDS
-    incrom 0x31B8, 0xC
+    @ b8-01: BN4_OBJECT_KINDS: [kind-group][kind] -> handler table, three words; middle one is BN4_T1_TYPES
+    word_row 0x00000000, dat_08003A24, 0x00000000
     .4byte dat_08003C40
     .4byte dat_08003F78
 _080031CC:
@@ -6749,7 +6773,17 @@ _080031CC:
     .4byte dat_080031F8
     .4byte dat_08003200
     .4byte dat_08003208
-    incrom 0x31E8, 0x28
+    @ b8-01: 5 format strings ('P', 'E', 'M', 'S', 'F' + %02x), 8 B each, interior pointer dat_08003208
+    .hword 0x001B
+    .asciz "P%02x"
+    .hword 0x001B
+    .asciz "E%02x"
+    .hword 0x001B
+    .asciz "M%02x"
+    .hword 0x001B
+    .asciz "S%02x"
+    .hword 0x001B
+    .asciz "F%02x"
 
     .global sub_08003210
     .thumb_func
@@ -6802,7 +6836,8 @@ _08003264:
     .word dat_08003268
     .global dat_08003268
 dat_08003268:
-    incrom 0x3268, 0x10
+    @ b8-01: struct template read by ldr [r7], [r7,8], [r7,4], [r7,0xc]: all zero
+    .fill 16, 1, 0
     .4byte 0x02035800
     .4byte 0x0203B170
     .4byte 0x0203B830
@@ -9161,7 +9196,9 @@ _080046F0:
     .word dat_080046F4   @ gDebugPrintFmtChars
     .global dat_080046F4
 dat_080046F4:   @ gDebugPrintFmtChars
-    incrom 0x46F4, 0x14
+    @ b8-01: debug-print conversion characters, searched with ldrb until NUL; index picks the handler
+    .ascii "DdXxSs%0123456789Bb"
+    .byte 0
 
     .global sub_08004708
     .thumb_func
@@ -9477,7 +9514,9 @@ _08004910:
     .word dat_08004914
     .global dat_08004914
 dat_08004914:
-    incrom 0x4914, 0x14
+    @ b8-01: hex digit characters, indexed by nibble (ldrb [r6, r3])
+    .ascii "0123456789ABCDEF"
+    .fill 4, 1, 0
 
     .global sub_08004928
     .thumb_func
@@ -9724,7 +9763,8 @@ _08004B78:
     .word dat_08004B7C
     .global dat_08004B7C
 dat_08004B7C:
-    incrom 0x4B7C, 0xC
+    @ b8-01: 3 words read by ldr [r1], [r1,4], [r1,8] (tentative: initial fixed-point values)
+    word_row 0x40000, 0x1000000, 0x0
 _08004B88:
     .word 0x00000064
 _08004B8C:
@@ -11740,7 +11780,9 @@ _08005D70:
     .word dat_08005D74
     .global dat_08005D74
 dat_08005D74:
-    incrom 0x5D74, 0x24
+    @ b8-01: 18 u16 (ldrh [r1, r2*2], r2 = [r5+0xD]); y positions (tentative)
+    half_row 0x1000, 0x1800, 0x2000, 0x2800, 0x3000, 0x3800, 0x4000, 0x4800, 0x5000
+    half_row 0x5800, 0x6000, 0x6800, 0x7000, 0x7800, 0x7C00, 0x7C00, 0x7C00, 0x0
     .global dat_08005D98
 dat_08005D98:   @ BN4_SIN_TABLE
     .hword    0,    6,   12,   18,   25,   31,   37,   43,   49,   56,   62,   68,   74,   80,   86,   92
@@ -13134,7 +13176,7 @@ dat_08006A68:
     incrom 0x6A68, 0x4
     dma_desc 0x03002A70, 0x00000100, dat_087074C0
     dma_desc 0x03002A50, 0x00000020, dat_087074C0
-    incrom 0x6A84, 0xC
+    dma_desc 0x03002780, 0x00000020, 0   @ zero source word (tentative: list tail)
 _08006A90:
     .word 0x06008000
 _08006A94:
@@ -14470,7 +14512,8 @@ _0800750C:
     .word 0x00004000
     .global dat_08007510
 dat_08007510:   @ BN4_MODE_SONGS
-    incrom 0x7510, 0x8
+    @ b8-01: BN4_MODE_SONGS: song id per mode (ldrb [r1, r0])
+    byte_row 0x14, 0x14, 0x15, 0x15, 0x17, 0x17, 0x17, 0x0
 
     .global sub_08007518
     .thumb_func
@@ -15828,7 +15871,9 @@ _08007DE4:
     pop {pc}
 _08007DE8:
     .word 0x02037C40
-    incrom 0x7DEC, 0x8
+    @ b8-01: pool words: two work RAM pointers
+    .4byte 0x0203AC10
+    .4byte 0x02037BC0
 _08007DF4:
     .word 0x0203BE80
 _08007DF8:
@@ -16372,7 +16417,9 @@ _08008140:
     .word dat_08008144
     .global dat_08008144
 dat_08008144:
-    incrom 0x8144, 0x18
+    @ b8-01: two 12-entry byte rows (ldrb [r2 + row, r0])
+    byte_row 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x3, 0x3, 0x0
+    byte_row 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x3, 0x0, 0x0
 
     .global sub_0800815C
     .thumb_func
@@ -16635,10 +16682,16 @@ _08008338:
     .word dat_08008360
     .global dat_0800833C
 dat_0800833C:
-    incrom 0x833C, 0x24
+    @ b8-01: 3 rows of 3 ascending u32 thresholds (ldr loop, up to 3 per row, row offset in r1)
+    word_row 0x500, 0x1200, 0x3600
+    word_row 0x3000, 0x4000, 0x5000
+    word_row 0x3000, 0x4500, 0x10000
     .global dat_08008360
 dat_08008360:
-    incrom 0x8360, 0xC
+    @ b8-01: 3 rows of 4 bytes (ldrb [r7 + row, r2])
+    byte_row 0x7, 0x6, 0x5, 0x4
+    byte_row 0xA, 0x8, 0x6, 0x4
+    byte_row 0xA, 0x8, 0x6, 0x4
 
     .global sub_0800836C
     .thumb_func
@@ -16744,7 +16797,9 @@ _08008408:
     .word dat_0800840C
     .global dat_0800840C
 dat_0800840C:
-    incrom 0x840C, 0x18
+    @ b8-01: 22 u8 keys searched with ldrb until a match (cmp r0, #0x16), 2 pad bytes
+    byte_row 0x83, 0x87, 0x8B, 0x8F, 0x93, 0x97, 0x9B, 0x9F, 0xA3, 0xA7, 0xAB, 0xAF
+    byte_row 0xB3, 0xB7, 0xBB, 0xBF, 0xC3, 0xD3, 0xD7, 0xDB, 0xE5, 0xE3, 0x0, 0x0
 
     .global sub_08008424
     .thumb_func
@@ -16900,7 +16955,8 @@ _08008520:
     .word dat_08008524
     .global dat_08008524
 dat_08008524:
-    incrom 0x8524, 0x10
+    @ b8-01: ldrb [r1, r0] (OAM/tile offsets, step 4)
+    byte_row 0x38, 0x3C, 0x40, 0x44, 0x48, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C, 0x70, 0x0
 
     .global sub_08008534
     .thumb_func
@@ -16916,7 +16972,8 @@ _08008544:
     .word dat_08008548
     .global dat_08008548
 dat_08008548:
-    incrom 0x8548, 0x10
+    @ b8-01: ldrb [r1, r0] (OAM/tile offsets, step 4)
+    byte_row 0x8, 0x74, 0x78, 0x7C, 0x80, 0x84, 0x88, 0x8C, 0x90, 0x94, 0x98, 0x9C, 0xA0, 0x8, 0x8, 0x0
 
     .global sub_08008558
     .thumb_func
@@ -18567,7 +18624,9 @@ _0800918C:
     .hword 0x0000
 _08009198:
     .word 0x02037AB0
-    incrom 0x919C, 0x8
+    @ b8-01: pool words: field layouts, work RAM
+    .4byte dat_0800A424
+    .4byte 0x0203BF60
 _080091A4:
     .word 0x0203BF40
 _080091A8:
@@ -18937,7 +18996,8 @@ dat_0800945C:
     incrom 0x945C, 0x1E
     .global dat_0800947A
 dat_0800947A:
-    incrom 0x947A, 0x10
+    @ b8-01: ldrb [r6, r0]: 16 x offset ramp (signed -5..30..-5)
+    byte_row 0xFB, 0x0, 0x5, 0xA, 0xF, 0x14, 0x19, 0x1E, 0x1E, 0x19, 0x14, 0xF, 0xA, 0x5, 0x0, 0xFB
 
     .global sub_0800948A
     .thumb_func
@@ -19041,7 +19101,8 @@ dat_0800953C:
     incrom 0x953C, 0xA
     .global dat_08009546
 dat_08009546:
-    incrom 0x9546, 0x10
+    @ b8-01: ldrb [r6, r0]: 16 x offset ramp (same as 0x0800947A)
+    byte_row 0xFB, 0x0, 0x5, 0xA, 0xF, 0x14, 0x19, 0x1E, 0x1E, 0x19, 0x14, 0xF, 0xA, 0x5, 0x0, 0xFB
 
     .global sub_08009556
     .thumb_func
@@ -19658,10 +19719,13 @@ _08009A20:
     .word dat_08009A30
 _08009A24:
     .word 0x02037B0E
-    incrom 0x9A28, 0x8
+    @ b8-01: pool words: two work RAM pointers
+    .4byte 0x0203BF40
+    .4byte 0x0203AC70
     .global dat_08009A30
 dat_08009A30:
-    incrom 0x9A30, 0x8
+    @ b8-01: ldrb [r6, r0]: per-index flag
+    byte_row 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x0
 
     .global sub_08009A38
     .thumb_func
@@ -21601,7 +21665,15 @@ _0800ACD8:
     .word dat_0800ACDC
     .global dat_0800ACDC
 dat_0800ACDC:
-    incrom 0xACDC, 0x18
+    @ b8-01: 8 step records {dx, dy (ldrsb), extra (ldrb)}
+    step_rec 1, 0, 6
+    step_rec -1, 0, 6
+    step_rec 1, 0, 1
+    step_rec -1, 0, 1
+    step_rec 0, -1, 1
+    step_rec 0, 1, 1
+    step_rec 0, 0, 0
+    step_rec 0, 0, 0
 
     .global sub_0800ACF4
     .thumb_func
@@ -21748,7 +21820,11 @@ _0800ADEC:
     .word dat_0800ADF0
     .global dat_0800ADF0
 dat_0800ADF0:
-    incrom 0xADF0, 0x20
+    @ b8-01: 4 pairs of u32 (ldr r2,[r1]; ldr r3,[r1,4]) -> sub_08009EAC: panel-column bit masks (tentative)
+    word_row 0x10, 0xB8800A0
+    word_row 0x30, 0x7880080
+    word_row 0x0, 0xB8800A0
+    word_row 0x20, 0x7880080
 
     .global sub_0800AE10
     .thumb_func
@@ -22346,7 +22422,15 @@ _0800B214:
     .word 0x51000000
     .global dat_0800B218
 dat_0800B218:
-    incrom 0xB218, 0x18
+    @ b8-01: 8 step records {dx, dy (ldrsb), extra (ldrb)}
+    step_rec 1, 0, 6
+    step_rec -1, 0, 6
+    step_rec 1, 0, 1
+    step_rec -1, 0, 1
+    step_rec 0, -1, 1
+    step_rec 0, 1, 1
+    step_rec 0, 0, 0
+    step_rec 0, 0, 0
 
     .global sub_0800B230
     .thumb_func
@@ -22521,10 +22605,14 @@ _0800B358:
     .word dat_0800B36C
     .global dat_0800B35C
 dat_0800B35C:
-    incrom 0xB35C, 0x10
+    @ b8-01: 2 pairs of u32 (ldr r2,[r6]; ldr r3,[r6,4]) -> sub_0800A000
+    word_row 0x4000000, 0x0
+    word_row 0x8000000, 0x0
     .global dat_0800B36C
 dat_0800B36C:
-    incrom 0xB36C, 0x10
+    @ b8-01: 2 pairs of u32 (ldr r2,[r6]; ldr r3,[r6,4]) -> sub_08009FC4
+    word_row 0x20, 0x0
+    word_row 0x0, 0x20
 
     .global sub_0800B37C
     .thumb_func
@@ -22643,7 +22731,8 @@ _0800B440:
     .word dat_0800B444
     .global dat_0800B444
 dat_0800B444:
-    incrom 0xB444, 0x8
+    @ b8-01: ldrb [r0, r1]
+    byte_row 0x0, 0x0, 0x1, 0x0, 0x0, 0x1, 0xFF, 0x0
 
     .global sub_0800B44C
     .thumb_func
@@ -22783,7 +22872,15 @@ _0800B53C:
     .word dat_0800B550
     .global dat_0800B540
 dat_0800B540:
-    incrom 0xB540, 0x10
+    @ b8-01: 8 signed (dx, dy) pairs (ldrsb [r2], [r2,1])
+    byte_row 0, 1
+    byte_row 0, -1
+    byte_row -1, 0
+    byte_row 1, 0
+    byte_row 0, 1
+    byte_row 0, -1
+    byte_row 1, 0
+    byte_row -1, 0
     .global dat_0800B550
 dat_0800B550:
     .word 0x02030001
@@ -23505,7 +23602,20 @@ _0800B9E0:
     .word dat_0800B9E4
     .global dat_0800B9E4
 dat_0800B9E4:
-    incrom 0xB9E4, 0x1A
+    @ b8-01: 13 signed (dx, dy) pairs (ldrsb [r2], [r2,1])
+    byte_row 0, -55
+    byte_row 0, -67
+    byte_row -8, -59
+    byte_row -12, -84
+    byte_row 0, -64
+    byte_row 3, -72
+    byte_row -4, -72
+    byte_row -1, -62
+    byte_row -5, -70
+    byte_row -5, -79
+    byte_row 4, -60
+    byte_row -6, -60
+    byte_row -9, -77
 
     .global sub_0800B9FE
     .thumb_func
@@ -23694,7 +23804,8 @@ _0800BB3C:
     .word dat_0800BB40
     .global dat_0800BB40
 dat_0800BB40:
-    incrom 0xBB40, 0x10
+    @ b8-01: ldrb [r1, r0]: triangle wave 4..31..4, shifted << 10 and passed to sub_08002F22
+    byte_row 0x4, 0x8, 0xC, 0x10, 0x14, 0x18, 0x1C, 0x1F, 0x1F, 0x1C, 0x18, 0x14, 0x10, 0xC, 0x8, 0x4
 
     .global sub_0800BB50
     .thumb_func
@@ -24801,7 +24912,11 @@ _0800C418:
     .word dat_0800C41C
     .global dat_0800C41C
 dat_0800C41C:
-    incrom 0xC41C, 0x20
+    @ b8-01: 4 pairs of u32 (ldr r2,[r1]; ...) picked by [r5+0x16]*8, +0x10 for a flag
+    word_row 0x10, 0xF8800A0
+    word_row 0x30, 0xF880080
+    word_row 0x0, 0xF8800A0
+    word_row 0x20, 0xF880080
 
     .global sub_0800C43C
     .thumb_func
@@ -26536,7 +26651,8 @@ _0800D090:
     .word dat_0800D094
     .global dat_0800D094
 dat_0800D094:
-    incrom 0xD094, 0x10
+    @ b8-01: 8 u16 ids 0x8C..0x93 (ldrh [r0, r1*2]) passed to sub_0800D406
+    half_row 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92, 0x93
 
     .global sub_0800D0A4
     .thumb_func
@@ -27210,7 +27326,9 @@ _0800D470:
     .word dat_0800D484
     .global dat_0800D474
 dat_0800D474:
-    incrom 0xD474, 0x10
+    @ b8-01: 2 pairs of u32 (ldr r2,[r7]; ldr r3,[r7,4])
+    word_row 0x200000, 0x20
+    word_row 0x400020, 0x0
     .global dat_0800D484
 dat_0800D484:
     .hword 0x0601
@@ -28277,7 +28395,8 @@ _0800DBD4:
     .word dat_0800DBD8
     .global dat_0800DBD8
 dat_0800DBD8:
-    incrom 0xDBD8, 0xC
+    @ b8-01: ldrb [r3, r2]
+    byte_row 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x2, 0x0
 
     .global sub_0800DBE4
     .thumb_func
@@ -28302,7 +28421,8 @@ _0800DC08:
     .word dat_0800DC0C
     .global dat_0800DC0C
 dat_0800DC0C:
-    incrom 0xDC0C, 0xC
+    @ b8-01: ldrb [r1, r0]
+    byte_row 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x2, 0x0
 
     .global sub_0800DC18
     .thumb_func
@@ -28332,7 +28452,8 @@ _0800DC44:
     .word dat_0800DC48
     .global dat_0800DC48
 dat_0800DC48:
-    incrom 0xDC48, 0xC
+    @ b8-01: ldrb [r1, r0]
+    byte_row 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x2, 0x0
 
     .global sub_0800DC54
     .thumb_func
@@ -28356,7 +28477,8 @@ _0800DC78:
     .word dat_0800DC7C
     .global dat_0800DC7C
 dat_0800DC7C:
-    incrom 0xDC7C, 0xC
+    @ b8-01: ldrb [r1, r0]
+    byte_row 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x2, 0x2, 0x2, 0x2, 0x0
 
     .global sub_0800DC88
     .thumb_func
@@ -28722,7 +28844,8 @@ _0800DE44:
     .word dat_0800DE48
     .global dat_0800DE48
 dat_0800DE48:
-    incrom 0xDE48, 0x10
+    @ b8-01: 13 u8 + 3 pad (ldrb [r1, r0])
+    byte_row 0x50, 0x46, 0x64, 0x50, 0x50, 0x5A, 0x50, 0x50, 0x46, 0x64, 0x5A, 0x46, 0x64, 0x0, 0x0, 0x0
 
     .global sub_0800DE58
     .thumb_func
@@ -28740,7 +28863,8 @@ _0800DE6C:
     .word dat_0800DE70
     .global dat_0800DE70
 dat_0800DE70:
-    incrom 0xDE70, 0x1A
+    @ b8-01: 13 u16 (ldrh [r1, r0*2], stored to [r5+0x2C])
+    half_row 0x0, 0xC8, 0xA0, 0xC8, 0xC8, 0xA0, 0xC8, 0x28, 0xA0, 0xC8, 0xC8, 0xA0, 0xC8
 
     .global sub_0800DE8A
     .thumb_func
@@ -28810,7 +28934,8 @@ dat_0800DEFC:
     .4byte sub_0800DF7E
     .global dat_0800DF08
 dat_0800DF08:
-    incrom 0xDF08, 0x1A
+    @ b8-01: 13 u16 (ldrh [r1, r0], stored to [r5+0x24] and [r5+0x26])
+    half_row 0x320, 0x2BC, 0x3E8, 0x320, 0x320, 0x384, 0x320, 0x320, 0x2BC, 0x3E8, 0x384, 0x2BC, 0x3E8
 
     .global sub_0800DF22
     .thumb_func
@@ -28851,7 +28976,8 @@ _0800DF60:
     .word dat_0800DF64
     .global dat_0800DF64
 dat_0800DF64:
-    incrom 0xDF64, 0x1A
+    @ b8-01: 13 u16 (ldrh [r1, r0*2], multiplied by 100)
+    half_row 0x0, 0x1F4, 0x1F4, 0x1F4, 0x2BC, 0x258, 0x1F4, 0x1F4, 0x1F4, 0x1F4, 0x258, 0x1F4, 0x320
 
     .global sub_0800DF7E
     .thumb_func
@@ -28881,7 +29007,8 @@ _0800DFAC:
     .word dat_0800DFB0
     .global dat_0800DFB0
 dat_0800DFB0:
-    incrom 0xDFB0, 0x1C
+    @ b8-01: 14 u16 (ldrh [r1, r0*2], multiplied by 100)
+    half_row 0x0, 0x0, 0x1F4, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x12C, 0x0, 0x0
 
     .global sub_0800DFCC
     .thumb_func
@@ -29138,7 +29265,8 @@ _0800E164:
     .word dat_0800E168
     .global dat_0800E168
 dat_0800E168:
-    incrom 0xE168, 0x8
+    @ b8-01: 2 words (ldr [r4, r6])
+    word_row 0x1705FF85, 0x1705FF84
 _0800E170:
     .word 0x00002100
 
@@ -31494,7 +31622,8 @@ _0800F1F4:
     .word dat_0800F1F8
     .global dat_0800F1F8
 dat_0800F1F8:
-    incrom 0xF1F8, 0x10
+    @ b8-01: 16 run lengths (ldrb [r1, r3], loop of strh)
+    byte_row 0x4, 0x4, 0x2, 0x2, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1
 
     .global sub_0800F208
     .thumb_func
@@ -32224,7 +32353,9 @@ _0800F76C:
     .word dat_0800F770   @ BN4_RANDOM_PANEL_MASKS
     .global dat_0800F770
 dat_0800F770:   @ BN4_RANDOM_PANEL_MASKS
-    incrom 0xF770, 0x10
+    @ b8-01: BN4_RANDOM_PANEL_MASKS: 2 pairs of u32 -> sub_08009FC4
+    word_row 0x10, 0xF8800A0
+    word_row 0x30, 0xF880080
 
     .global sub_0800F780
     .thumb_func
@@ -32321,7 +32452,9 @@ _0800F830:
     .word dat_0800F834
     .global dat_0800F834
 dat_0800F834:
-    incrom 0xF834, 0x8
+    @ b8-01: 2 words (ldr [r1, r0*4])
+    word_row 0x1800000
+    word_row 0x2800000
 
     .global sub_0800F83C
     .thumb_func
@@ -32577,7 +32710,9 @@ _0800FA00:
     .word 0x00010000
     .global dat_0800FA04
 dat_0800FA04:
-    incrom 0xFA04, 0x8
+    @ b8-01: 2 words (ldr [r1, r2])
+    word_row 0x1800000
+    word_row 0x2800000
 
     .global sub_0800FA0C
     .thumb_func
@@ -32641,10 +32776,14 @@ _0800FA78:
     .word dat_0800FA84
     .global dat_0800FA7C
 dat_0800FA7C:
-    incrom 0xFA7C, 0x8
+    @ b8-01: 2 words (ldr [r1, r0])
+    word_row 0x4000000
+    word_row 0x8000000
     .global dat_0800FA84
 dat_0800FA84:
-    incrom 0xFA84, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A10E
+    word_row 0x10, 0xF8800A0
+    word_row 0x30, 0xF880080
 
     .global sub_0800FA94
     .thumb_func
@@ -32668,7 +32807,9 @@ _0800FAB4:
     .word dat_0800FAB8
     .global dat_0800FAB8
 dat_0800FAB8:
-    incrom 0xFAB8, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800F83C
+    word_row 0x10, 0xF8800A0
+    word_row 0x30, 0xF880080
     .global dat_0800FAC8
 dat_0800FAC8:
     incrom 0xFAC8, 0x8
@@ -32726,7 +32867,9 @@ _0800FB28:
     .word dat_0800FB2C
     .global dat_0800FB2C
 dat_0800FB2C:
-    incrom 0xFB2C, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A000
+    word_row 0x200000, 0x0
+    word_row 0x400000, 0x0
 
     .global sub_0800FB3C
     .thumb_func
@@ -32877,7 +33020,9 @@ _0800FC34:
     .word dat_0800FC38
     .global dat_0800FC38
 dat_0800FC38:
-    incrom 0xFC38, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_08009FC4
+    word_row 0x200000, 0x0
+    word_row 0x400000, 0x0
 
     .global sub_0800FC48
     .thumb_func
@@ -32913,10 +33058,14 @@ _0800FC80:
     .word dat_0800FC94
     .global dat_0800FC84
 dat_0800FC84:
-    incrom 0xFC84, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A1AE
+    word_row 0x200020, 0x0
+    word_row 0x400000, 0x20
     .global dat_0800FC94
 dat_0800FC94:
-    incrom 0xFC94, 0x10
+    @ b8-01: 2 pairs of u32 -> sub_0800A1AE
+    word_row 0x20, 0x0
+    word_row 0x0, 0x20
 _0800FCA4:
     .word dat_080125B0   @ BN4_PANEL_PATTERNS
 _0800FCA8:
