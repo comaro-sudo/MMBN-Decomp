@@ -1943,6 +1943,53 @@ static void test_rom_traced_engine(void) {
         drained = 0x1F3u;
         assert(RomDarkChipDrainMaxHp(&maxHp, &drained, 0u, 0x10u, 1u, 0u) == 0u);
     }
+
+    /* 0x08009E98..0x0800A2AA core_panel_query_rom.c (bounds, masks, collectors, frontline) */
+    {
+        struct RomPanelGrid pg;
+        u8 out[18];
+        s32 x, y;
+
+        assert(RomPanelInBounds(1, 1) == 1u && RomPanelInBounds(6, 3) == 1u);
+        assert(RomPanelInBounds(0, 1) == 0u && RomPanelInBounds(7, 1) == 0u && RomPanelInBounds(1, 4) == 0u);
+        assert(RomPanelMatchesMasks(0x13u, 0x11u, 0x04u) == 1u);
+        assert(RomPanelMatchesMasks(0x15u, 0x11u, 0x04u) == 0u);
+        assert(RomPanelMatchesMasks(0u, 0u, 0u) == 0u);
+        assert(RomPanelIsFloor(0x10u) == 1u && RomPanelIsFloor(0x0Fu) == 0u);
+
+        memset(&pg, 0, sizeof(pg));
+        for (y = 1; y <= 3; ++y) {
+            for (x = 1; x <= 6; ++x) {
+                pg.cells[y - 1][x - 1].type = 2u;
+                pg.cells[y - 1][x - 1].owner = (x <= 3) ? 0u : 1u;
+                pg.cells[y - 1][x - 1].flags = (x <= 3) ? 0x11u : 0x12u;
+            }
+        }
+        /* Give side 0 panel (4, 2) via AreaGrab and mark (3, 1) broken (no floor bit) */
+        pg.cells[1][3].owner = 0u;
+        pg.cells[1][3].flags = 0x11u;
+        pg.cells[0][2].type = 0u;
+        pg.cells[0][2].flags = 0x01u;
+
+        assert(RomPanelCountByTypeOwner(&pg, 2u, 0u) == 9u);
+        assert(RomPanelCountNotTypeByOwner(&pg, 2u, 0u) == 1u);
+        assert(RomPanelCollectMatching(&pg, 0x11u, 0x02u, out) == 9u);
+        assert(RomPanelCollectMatchingExcept(&pg, 0x11u, 0x02u, 4, 2, out) == 8u);
+        assert(RomPanelCollectRow(&pg, 2, 0x11u, 0u, out) == 4u);
+        assert(RomPanelCollectCol(&pg, 4, 0x11u, 0u, out) == 1u && out[0] == 0x24u);
+        assert(RomPanelCollectColExceptRow(&pg, 1, 2, 0x11u, 0u, out) == 2u);
+        assert(RomPanelCollectExceptRow(&pg, 2, 0x11u, 0u, out) == 5u);
+        assert(RomPanelCollectExceptCol(&pg, 1, 0x11u, 0u, out) == 6u);
+
+        assert(RomPanelFindFrontmostInRow(&pg, 0u, 2, 0x11u, 0u) == 4u);
+        assert(RomPanelFindFrontmostInRow(&pg, 1u, 2, 0x12u, 0u) == 5u);
+        assert(RomPanelFindFrontmostCol(&pg, 0u, 0x11u, 0u) == 4u);
+        assert(RomPanelFindFrontmostCol(&pg, 1u, 0x12u, 0u) == 4u);
+
+        /* Frontline owned by side 0 with floor bit: row1=(3,1) lacks floor, row2=(4,2), row3=(3,3) */
+        assert(RomPanelCollectFrontlineOwned(&pg, 0u, 0x10u, 0u, out) == 2u);
+        assert(out[0] == 0x24u && out[1] == 0x33u);
+    }
 }
 
 int main(void) {

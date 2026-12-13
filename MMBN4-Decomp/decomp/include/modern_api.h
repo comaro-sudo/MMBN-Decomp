@@ -1338,6 +1338,48 @@ u32 RomDarkChipDrainMaxHp(u16 *baseMaxHp, u16 *darkHpDrained,
                           u8 recordFlags, u32 bgOrMode,
                           u8 darkAttackUsed, u8 darkSupportUsed);
 
+/* --- core_panel_query_rom.c (ROM-traced: 0x08009E98..0x0800A2AA) --- */
+struct RomPanelCell {
+    u8 type;
+    u8 owner;
+    u16 pad;
+    u32 flags;
+};
+
+struct RomPanelGrid {
+    struct RomPanelCell cells[3][6]; /* [y-1][x-1] for 1<=x<=6, 1<=y<=3 */
+};
+
+u32 RomPanelInBounds(s32 x, s32 y);
+u32 RomPanelMatchesMasks(u32 flags, u32 reqMask, u32 forbidMask);
+u32 RomPanelIsFloor(u32 flags);
+u32 RomPanelCountByTypeOwner(const struct RomPanelGrid *g, u8 type, u8 owner);
+u32 RomPanelCountNotTypeByOwner(const struct RomPanelGrid *g, u8 excludedType, u8 owner);
+u32 RomPanelCollectMatchingExcept(const struct RomPanelGrid *g,
+                                  u32 reqMask, u32 forbidMask,
+                                  s32 exclX, s32 exclY,
+                                  u8 outPacked[18]);
+u32 RomPanelCollectMatching(const struct RomPanelGrid *g,
+                            u32 reqMask, u32 forbidMask,
+                            u8 outPacked[18]);
+u32 RomPanelCollectColExceptRow(const struct RomPanelGrid *g, s32 x, s32 exclY,
+                                u32 reqMask, u32 forbidMask, u8 outPacked[3]);
+u32 RomPanelCollectExceptRow(const struct RomPanelGrid *g, s32 exclY,
+                             u32 reqMask, u32 forbidMask, u8 outPacked[18]);
+u32 RomPanelCollectCol(const struct RomPanelGrid *g, s32 x,
+                       u32 reqMask, u32 forbidMask, u8 outPacked[3]);
+u32 RomPanelCollectRow(const struct RomPanelGrid *g, s32 y,
+                       u32 reqMask, u32 forbidMask, u8 outPacked[6]);
+u32 RomPanelCollectExceptCol(const struct RomPanelGrid *g, s32 exclX,
+                             u32 reqMask, u32 forbidMask, u8 outPacked[18]);
+u32 RomPanelFindFrontmostInRow(const struct RomPanelGrid *g, u32 side, s32 y,
+                               u32 reqMask, u32 forbidMask);
+u32 RomPanelFindFrontmostCol(const struct RomPanelGrid *g, u32 side,
+                             u32 reqMask, u32 forbidMask);
+u32 RomPanelCollectFrontlineOwned(const struct RomPanelGrid *g, u32 side,
+                                  u32 reqMask, u32 forbidMask,
+                                  u8 outPacked[3]);
+
 #ifdef __cplusplus
 }
 #endif
