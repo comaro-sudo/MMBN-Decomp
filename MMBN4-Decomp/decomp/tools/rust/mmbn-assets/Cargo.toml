@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-assets"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency legal-ROM SHA-1 verifier & GBA tile/palette/LZ77 asset extractor (Phase R9)"

@@ -11,4 +11,5 @@ members = [
     "mmbn-disasm",
     "mmbn-patcher",
     "mmbn-text",
+    "mmbn-assets",
 ]
