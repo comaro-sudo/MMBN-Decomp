@@ -2174,6 +2174,43 @@ static void test_rom_traced_engine(void) {
         assert(m.matchStart == 0u && m.resultChipId == 0x0158u && m.libraryFlag == 0x1818u);
         assert(m.collapsedCount == 1u && m.collapsedIds[0] == 0x0158u && m.collapsedIds[1] == 0xFFFFu);
     }
+
+    /* 0x08012C94..0x080131E2 core_damage_rom.c (weakness, panel bonus, barrier/aura, lava) */
+    {
+        struct RomBarrierState b;
+        const u16 dmg80[5] = { 0u, 80u, 0u, 0u, 0u };
+        const u16 dmg101[5] = { 101u, 0u, 0u, 0u, 0u };
+        const u16 dmg0[5] = { 0u, 0u, 0u, 0u, 0u };
+        u8 resetPanel = 0u;
+
+        /* Aqua > Fire > Wood > Elec > Aqua */
+        assert(RomElemWeaknessShift(1u, 2u) == 1u && RomElemWeaknessShift(2u, 1u) == 0u);
+        assert(RomElemWeaknessShift(2u, 3u) == 1u && RomElemWeaknessShift(3u, 4u) == 1u);
+        assert(RomElemWeaknessShift(4u, 1u) == 1u && RomElemWeaknessShift(0u, 1u) == 0u);
+
+        assert(RomEmotionDamageScaleQ4(1u, 1u, ROM_EMOTION_FULL_SYNCHRO) == 0x18u);
+        assert(RomEmotionDamageScaleQ4(0u, 1u, ROM_EMOTION_FULL_SYNCHRO) == 0x10u);
+        assert(RomPanelElemBonusDamage(6u, 1u, 60u) == 60u); /* Fire on Grass */
+        assert(RomPanelElemBonusDamage(7u, 3u, 40u) == 40u); /* Elec on Ice */
+        assert(RomPanelElemBonusDamage(2u, 1u, 60u) == 0u);
+
+        /* HolyPanel (9) halves with +1 rounding: (101+1)>>1 == 51 */
+        assert(RomSumElemDamages(dmg101, 9u) == 51u);
+
+        /* Aura with minThreshold=100 ignores 80 dmg, breaks on 101 dmg */
+        b.kind = 3u; b.pad = 0u; b.hp = 100u; b.minThreshold = 100u; b.timer = 0xFFFFu;
+        assert(RomBarrierStepAndAbsorb(&b, 0u, dmg80, 2u, 0u) == 1u && b.hp == 100u && b.kind == 3u);
+        assert(RomBarrierStepAndAbsorb(&b, 0u, dmg101, 2u, 0u) == 1u && b.hp == 0u && b.kind == 0u);
+
+        /* Kind 4 regenerating aura: at timer 179 -> 180 restores 150 HP */
+        b.kind = 4u; b.hp = 0u; b.minThreshold = 100u; b.timer = 179u;
+        assert(RomBarrierStepAndAbsorb(&b, 0u, dmg0, 2u, 0u) == 0u && b.hp == 150u);
+
+        /* Lava panel: Wood takes 100, Fire immune, FireSoul heals -50 */
+        assert(RomLavaPanelStep(8u, 1u, 4u, 0u, 0u, 0u, &resetPanel) == 100 && resetPanel == 1u);
+        assert(RomLavaPanelStep(8u, 1u, 1u, 0u, 0u, 0u, &resetPanel) == 0 && resetPanel == 0u);
+        assert(RomLavaPanelStep(8u, 1u, 1u, 5u, 0u, 0u, &resetPanel) == -50 && resetPanel == 1u);
+    }
 }
 
 int main(void) {

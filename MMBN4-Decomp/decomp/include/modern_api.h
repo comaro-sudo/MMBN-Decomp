@@ -1490,6 +1490,24 @@ u32 RomPaCheckHand(const u16 *packedHand, u32 handCount,
                    const struct RomPaRecipe *recipes, u32 recipeCount,
                    struct RomPaMatch *outMatch);
 
+/* --- core_damage_rom.c (ROM-traced: 0x08012C94..0x080131E2) --- */
+struct RomBarrierState {
+    u8 kind;          /* 0=none, 1..3=barrier/aura, 4=regenerating aura (180f -> 150 HP) */
+    u8 pad;
+    u16 hp;           /* coll[+0x20] */
+    u16 minThreshold; /* coll[+0x22] (minimum hit required to damage aura) */
+    u16 timer;        /* coll[+0x24] (0xFFFF = permanent) */
+};
+
+u32 RomElemWeaknessShift(u8 defenderElem, u8 attackerElem);
+u32 RomEmotionDamageScaleQ4(u8 defenderCounterFlag, u8 attackerChipFlags, u32 attackerEmotion);
+u16 RomPanelElemBonusDamage(u8 panelType, u8 attackElem, u16 basePower);
+u32 RomSumElemDamages(const u16 elemDmg[5], u8 panelType);
+u32 RomBarrierStepAndAbsorb(struct RomBarrierState *b, u32 hitBits,
+                            const u16 elemDmg[5], u8 panelType, u8 timeStop);
+s32 RomLavaPanelStep(u8 panelType, u8 actorActive, u8 actorElem, u8 formId,
+                     u32 statusBits, u8 timeStop, u8 *outResetPanelToNormal);
+
 #ifdef __cplusplus
 }
 #endif
