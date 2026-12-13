@@ -1,0 +1,82 @@
+# Handoff: decomp toward 93% (Claude, 2026-12-13, written at 98% context)
+
+## Goal & Current Status
+
+- Owner's goal: "continue with the decomp until 93%". Measured by `decomp/tools/coverage.py` (TOTAL line). **Verified now: 91.5%** (`main` @ `de87a53`, 46 commits ahead of `origin/main`, not pushed).
+- The batch-7 tools, merged and verified, reached 91.0%: a full `regen.sh` reproduces it (`540102a`). Gemini then added 14 tables in `code_00`..`code_02`, reaching 91.5% (`a78bf35`..`a9a4d33`).
+- **Batch 8 (in progress):** 12 Claude agents, one per address range (`docs/tasks-claude-agent-2026-12-12.md`, about 3.9 KB each). They were resumed on 2026-12-13 at about 00:40 CST, after their worktrees were fast-forwarded to `aeea85e`.
+  - At the last check, every worktree had 2-7 uncommitted files and **no agent had committed or reported**.
+  - Several agents said they were "waiting on background work". They may hit the 5-hour usage limit again.
+- Done this session: the 207 duplicate uncommitted lines in `decomp/include/modern_api.h` were discarded (owner OK). `make modern-check`, `modern-lib` and `modern-test` all pass. The Markdown status files are updated (`de87a53`).
+
+## Key Decisions & Constraints
+
+- Decode only legitimately: structured tables and scripts. Graphics, text and audio stay `incrom`. No unstructured `.byte` dumps.
+- Both ROMs byte-identical, run from PowerShell: `wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/proyectos/MMBN-Decomp/MMBN4-Decomp/decomp && make -B compare VERSION=rs && make -B compare VERSION=bm"`.
+- Stage by explicit path. Never push without the owner's OK. Never commit ROM bytes.
+- Emitter conventions:
+  - Assert the exact `incrom` text replaced, and accept an optional `@ NAME` comment after labels (names.txt adds these; this is the b7-08 lesson).
+  - Check RS == BM at the segment delta; pointers become `dat_XXXXXXXX`.
+  - Safe to run twice.
+  - Macros go in `include/b8_NN.inc`, included at the end of `include/data_macros.inc`.
+- `regen.sh` must reproduce the committed tree: add each new tool to its single-table list after `emit_b7_12`.
+- In Python, write Windows paths in raw strings. A `\b` in a normal string became a backspace in HANDOFF.md this session.
+
+## Modified & Relevant Files
+
+| What | Where |
+|---|---|
+| Agent worktrees | `C:\proyectos\MMBN-wt\b8-01` .. `b8-12`, branches `claude-agent/b8-NN` (uncommitted agent work inside) |
+| Agent scratch, don't commit | `C:\proyectos\MMBN-wt\b8-06-cam.py`, `b8-06-survey.txt`, `b8-11\.scratch11\` |
+| Task sheet | `MMBN4-Decomp/docs/tasks-claude-agent-2026-12-12.md` |
+| Gemini's latest handoff | `MMBN4-Decomp/decomp/notes/handoff-2026-12-13-0032.md` |
+| My decomp handoff | `MMBN4-Decomp/decomp/notes/handoff-2026-11-28-claude-decomp.md` (update it after the merges) |
+| Helper scripts (may be gone after a reboot) | scratchpad `b7merge.py` (include + run tool + regen.sh entry + names) and `rmwt.ps1` (junction-safe worktree removal) |
+
+On `main`, nothing is uncommitted except this file.
+
+Agent IDs, for SendMessage:
+
+| Task | Agent ID |
+|---|---|
+| b8-01 | `a7f0e8863a51fc72f` |
+| b8-02 | `a5f8a98fe6016551b` |
+| b8-03 | `a032a57e149bd9b44` |
+| b8-04 | `a848dd4074608e880` |
+| b8-05 | `ac3a1352b62f090d2` |
+| b8-06 | `af7a8a192757116bf` |
+| b8-07 | `a90b5e7cf32cd7f60` |
+| b8-08 | `ac6c658212171de81` |
+| b8-09 | `a804bdd5002ca2e1a` |
+| b8-10 | `ae8083392b4764f52` |
+| b8-11 | `a9e5a9f3428b90dbb` |
+| b8-12 | `aaf581d0c162bc021` |
+
+If an agent no longer exists after `/clear`, start a fresh agent on the same worktree and tell it to read the task sheet and its worktree's uncommitted files.
+
+## Open Issues / Blockers
+
+- **Tentative:** whether the agents survive the context reset or the usage limit. Check each with `git -C C:/proyectos/MMBN-wt/b8-NN log --oneline -1` and `status --short`.
+- Reaching 93% needs about 17.7 KB more. The fragments are small (8-64 B), so batch 8 may fall short. If it does, look for more families: more script gaps (`emit_script_gaps.py`), u16/u32 rows, pointer tables.
+- Still open with the owner:
+  - pushing `main`;
+  - the patch licence;
+  - the 3DS toolchain, blocked by Cloudflare (Docker is an option);
+  - starting BN6.
+- `MMBN4-Decomp/TODO.md` (Gemini's) still says 82.6%. Tell Gemini or the owner; don't edit it.
+
+## Immediate Next Steps
+
+1. In `C:\proyectos\MMBN-Decomp`, run `git status --short` and `git log --oneline -3`. Then check all 12 worktrees: committed or not, and how many files changed.
+2. Ask any unfinished agents to finish and commit: SendMessage with its ID, "commit your tool + include on your branch, report bytes".
+3. For each committed branch, on `main`:
+   1. Cherry-pick the tool and include.
+   2. Add the `.include` to `data_macros.inc`.
+   3. Run the tool from `decomp/`.
+   4. Append the tool to `regen.sh` and add any names.
+   5. Run both compares (they must print OK).
+   6. Commit by explicit path.
+4. After all merges, run a full `tools/regen.sh` and check that it reproduces the tree and the coverage. Both compares OK.
+5. Remove the worktrees with the junction-safe cleanup (never `rm -rf`: the junctions point at the shared `tools/`, `ext/` and ROMs).
+6. Update `HANDOFF.md`, the collection `README.md` coverage line, `decomp/notes/handoff-2026-11-28-claude-decomp.md`, the `docs/README.md` index (batch 8 done) and the memory `mmbn4-decomp-state.md`.
+7. If still under 93%, make a batch-9 sheet with new families, or decode directly on `main`. Ask the owner before pushing.

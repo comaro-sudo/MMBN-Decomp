@@ -1,5 +1,7 @@
 # Handoff: Claude main session (2026-11-27, written at 97% context)
 
+> **Latest (2026-12-13): decomp toward 93% is in progress; read `MMBN4-Decomp/docs/handoff-decomp-93.md` first.**
+
 Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with: "Read HANDOFF.md and continue from Immediate Next Steps."
 
 ## Goal & Current Status
