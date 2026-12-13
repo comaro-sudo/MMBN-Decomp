@@ -51,7 +51,7 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
   - armips labels are case-insensitive.
   - `*.tpl` only under `patch/src/scripts/`.
 - **Chip art is Capcom art:** local only (`ref/chip-art/`); public builds use `--public` until placeholder art is decided.
-- **Decomp metrics:** only the 63 functions in `decomp/src/*.c` are matching decompilation. `decomp/src/modern/` (97 modules) is portable re-implementation: 43 modules are traced to ROM routines and 54 are untraced port scaffolding (`decomp/notes/modern-c-provenance.md`, 2026-12-13). Neither counts as matching decomp.
+- **Decomp metrics:** only the 63 functions in `decomp/src/*.c` are matching decompilation. `decomp/src/modern/` (127 modules) is portable re-implementation: 73 modules are traced to ROM routines and 54 are untraced port scaffolding (`decomp/notes/modern-c-provenance.md`, 2026-12-13). Neither counts as matching decomp.
 
 ## Modified & Relevant Files
 
@@ -63,7 +63,7 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
 
 - **Owner:**
   - placeholder art for `--public`;
-  - the GBARunner licence for DSi/NDS (`D-EL5`, ask Gericom);
+  - the GBARunner licence for DSi/NDS (`D-EL5`): DSi/NDS port on hold (owner, 2026-12-13);
   - Tier A leftovers (later).
 - **Needs the owner's hardware or setup:**
   - a real Wii U `bench.log` (gate G-WU);
@@ -73,6 +73,6 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
 ## Immediate Next Steps
 
 1. Full playthrough testing on the PC port (TODO step 3).
-2. Ports: the 3DS build once devkitPro is installed; the Wii U hardware bench; DSi after `D-EL5`.
+2. Ports: the 3DS build once devkitPro is installed; the Wii U hardware bench; DSi/NDS on hold (owner, 2026-12-13).
 3. Public-release prep: placeholder Duo/GP Power art, a release checklist, the patch README for players.
 4. Decomp (Gemini): Phase A, and matching C traced to ROM addresses.

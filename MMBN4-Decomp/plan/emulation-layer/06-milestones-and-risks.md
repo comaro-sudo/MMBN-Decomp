@@ -44,4 +44,4 @@ Recommended order: **PC → Wii U → 3DS → NDS.** Wii U goes before 3DS becau
 | D-EL2 | Port order | PC → Wii U → 3DS → NDS |
 | D-EL3 | Project licence for the ports (reuse your GPL-3.0 Silent Hill Wii U GX2/GamePad code, or keep MPL/permissive and write fresh) | If you're fine with GPL-3.0 for the ports, reuse it: it saves weeks. mGBA's MPL-2.0 is compatible with GPL-3.0 |
 | D-EL4 | Old 3DS support via a gpSP backend (GPL-2.0) | No, unless you specifically want it |
-| D-EL5 | Ask Gericom about GBARunner licensing now (for the NDS PET) | Yes, early. It's the NDS blocker |
+| D-EL5 | Ask Gericom about GBARunner licensing now (for the NDS PET) | Yes, early. It's the NDS blocker. **On hold (owner, 2026-12-13):** DSi/NDS port waits until v1.0.0 and the PC, Wii U and New 3DS checks are done |

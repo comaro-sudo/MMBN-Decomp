@@ -23,6 +23,7 @@ Implementation methods:
 - Size: S
 
 ### WP-A3 — Rewards on scripted battles
+- **Status (owner, 2026-12-13): skipped** (cutscene-regression risk).
 - Prereq: RE-08
 - Method: ASM. Bypass or clear the "no reward" condition for scenario battles and gauntlets. Exclude battles where a reward screen would break the script flow (test each one).
 - Accept: every scripted battle shows a results screen with drops, and no script flow breaks.
@@ -35,12 +36,14 @@ Implementation methods:
 - Size: S
 
 ### WP-A5 — Cutscene / bracket-animation skip with START
+- **Status (owner, 2026-12-13): deferred to v1.1.0.**
 - Prereq: RE-10
 - Method: ASM hook in the script interpreter: on START, fast-forward to the script's end marker, or run text at max speed with no waits. Fast-forward is safer than a hard skip because every flag is still set.
 - Accept: skipping any cutscene leaves the same flags and the same position as watching it (compare RAM dumps).
 - Size: M
 
 ### WP-A6 — ToyRobo slide: 1 run instead of 3
+- **Status (owner, 2026-12-13): deferred to v1.1.0.**
 - Prereq: RE-10
 - Method: SCRIPT/ASM. Change the required count, or set the "completed" flag after the first run.
 - Size: S

@@ -1,5 +1,7 @@
 # Owner decisions, 2026-11-24 (after Gemini's round 12 and step-2 build)
 
+> **Update 2026-12-13:** the follow-up decisions (patch licence GPL-3.0-or-later, SemVer v1.0.0, Tier A leftovers, Chip Library, DSi/NDS hold) are recorded in [`patch-licence.md`](patch-licence.md) and [`tier-a-leftovers-and-qol.md`](tier-a-leftovers-and-qol.md).
+
 | Topic | Decision | Facts it rests on |
 |---|---|---|
 | **Duo rematch climb** | **Keep it S-rank only, like the lobby. Research first** how to get a Busting Level for Duo's battle: show its results screen, or compute the rank. Duo's arena skips the results screen natively (header `b4 = 0x33`; `0x3F` broke the battle intro). | Gemini, `decomp/notes/handoff-2026-11-24-gemini-step2.md` |

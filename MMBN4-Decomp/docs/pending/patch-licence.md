@@ -1,4 +1,6 @@
-# Pending owner decision: licence for the patch sources and the `.bps`
+# Decided 2026-12-13: licence for the patch sources and the `.bps`
+
+**DECIDED (owner, 2026-12-13): Option A, `GPL-3.0-or-later`**, same as the ports (`D-EL3`), for `patch/`, the `.bps` and `docs/`. Copyright line: `comaro-sudo and contributors`. Prof. 9's WoodMan fix credit stays in `wp_a1_woodman_fix.asm`. The licence text is `patch/LICENSE`. The analysis below is kept as the record; the questions at the end are answered.
 
 Written 2026-11-27 for the owner. **Facts and consequences only; I recommend nothing.** Not legal advice. Tool licences and their sources are in [`../credits.md`](../credits.md). Open item in `docs/release-checklist.md` section 1.
 

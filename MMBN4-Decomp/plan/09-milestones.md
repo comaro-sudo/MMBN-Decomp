@@ -7,7 +7,7 @@ Effort estimates assume one person working part-time. Treat them as order-of-mag
 | **M0 Setup** | Git, layout, tools, ROM hashes, hello-world patch, verified repo list | — | 1 week | — |
 | **M1 RE baseline** | RE-01..05, RE-14, RE-17 confirmed (BM), symbols file | M0 | 3–6 weeks | — |
 | **M2 Quick wins** | WP-A1, A2, A4, A6 (both versions) | M1 | 2–3 weeks | **v0.1** |
-| **M3 QoL complete** | WP-A3, A5 | M2 | 3–5 weeks | **v0.2** |
+| **M3 QoL complete** | WP-A3 (skipped 2026-12-13), A5 (deferred to v1.1.0) | M2 | 3–5 weeks | **v0.2** |
 | **M4 Progression rework** | WP-B1, B2, B3, B4, B9 | M3, RE-06/07/15/18 | 3–5 months | v0.5 beta |
 | **M5 Polish & balance** | WP-B5, B6, B7, B8, full playthrough tests | M4 | 1–2 months | **v1.0** |
 | **M6 Handheld & console deployment** | GBARunner3 / open_agb_firm / Wii U VC (UWUVCI) testing, bezel, install guides | v0.1+ (can run in parallel from M2) | 1–2 weeks | docs |

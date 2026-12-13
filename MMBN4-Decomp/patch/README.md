@@ -2,6 +2,8 @@
 
 armips patches that turn the player's own *Mega Man Battle Network 4* ROMs into *Violet Eclipse*. The goal is in [`../plan/DEFINITIVE-EDITION.md`](../plan/DEFINITIVE-EDITION.md); the work packages are in [`../plan/03-phase1-rom-overhaul.md`](../plan/03-phase1-rom-overhaul.md).
 
+**Licence:** GPL-3.0-or-later (owner, 2026-12-13), copyright comaro-sudo and contributors; applies to this folder, the `.bps` files and `../docs/`. Full text in [`LICENSE`](LICENSE). Prof. 9's WoodMan fix (`src/common/wp_a1_woodman_fix.asm`) keeps its own credit. Capcom's game, names and art stay Capcom's. Releases use SemVer, first release v1.0.0.
+
 **No ROM data is in this folder.** Everything is built from the player's dumps, and the outputs go to the gitignored `../build/`.
 
 ## Build

@@ -75,6 +75,6 @@ Lista completa (incluidos los puertos): `docs/known-issues.md`.
 - Quienes subieron a GameFAQs las partidas guardadas de GameShark de la comunidad, usadas para las pruebas.
 - **Jeffrey Pfau** y los colaboradores de mGBA, cuyo emulador usan las compilaciones de prueba.
 
-*Mega Man Battle Network* es una marca registrada de **Capcom**. Violet Eclipse es un parche de fans no oficial, sin relación con Capcom ni respaldado por ella. No contiene datos de Capcom: tú aportas tu propia ROM. La licencia del propio parche aún está por elegir.
+*Mega Man Battle Network* es una marca registrada de **Capcom**. Violet Eclipse es un parche de fans no oficial, sin relación con Capcom ni respaldado por ella. No contiene datos de Capcom: tú aportas tu propia ROM. Las fuentes del parche, los `.bps` y estos documentos están bajo GPL-3.0-or-later (copyright comaro-sudo and contributors); versión v1.0.0.
 
 Lista completa con licencias: `docs/credits.md`.

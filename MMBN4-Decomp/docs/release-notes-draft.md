@@ -1,9 +1,9 @@
-# Mega Man Battle Network 4: Violet Eclipse <version>
+# Mega Man Battle Network 4: Violet Eclipse v1.0.0
 
-*Draft filled from the template (`docs/release-notes-template.md`) on 2026-11-29. Open blanks: the version (owner: numbering scheme), the date, the tag, the licence (owner), and the full-playthrough line. Re-copy the SHA-1s from `build/release/RELEASE-SHA1.txt` after the final `python patch/tools/release.py`, and re-run `python patch/tools/bps_audit.py build/release/*.bps`.*
+*Draft filled from the template (`docs/release-notes-template.md`) on 2026-11-29. Version (v1.0.0, SemVer) and licence (GPL-3.0-or-later) were decided on 2026-12-13. Open blanks: the date, the commit id, and the full-playthrough line. Re-copy the SHA-1s from `build/release/RELEASE-SHA1.txt` after the final `python patch/tools/release.py`, and re-run `python patch/tools/bps_audit.py build/release/*.bps`.*
 
 Released: <YYYY-MM-DD>
-Release commit: <git short id> (tag `<tag>`)
+Release commit: <git short id> (tag `v1.0.0`)
 Builds: public (`--public`), so the Duo and Grand Prix Power chips use original placeholder emblems instead of the official art.
 
 ## Files
@@ -70,7 +70,7 @@ Where to find the new content: see the README's "Where to find the new content" 
 ## Known issues
 
 - Public builds: Duo and Grand Prix Power show placeholder emblems, not the official art.
-- Duo and Grand Prix Power can be obtained and used, but they don't appear in the Chip Library (they aren't needed for any completion star).
+- Duo and Grand Prix Power can be obtained and used, but they don't appear in the Chip Library (they aren't needed for any completion star). Owner decision 2026-12-13: they stay out of the Library for v1.0.0.
 - Beating Bass gives both versions' Bass chips, but the results screen names only one.
 - Duo Soul reuses MetalSoul's status icon and sprite, drawn with its own palette in battle.
 - The HP Memory total after the price cut is 83,100 Zenny, not exactly 40% (each price is rounded to 100 Zenny).
@@ -96,4 +96,4 @@ Full list: `docs/known-issues.md`.
 
 ## Credits and licence
 
-See `docs/credits.md` and the README's "Credits". Patch licence: <licence; owner decision pending>. *Mega Man Battle Network* is a trademark of Capcom. This is an unofficial fan patch and contains no Capcom data.
+See `docs/credits.md` and the README's "Credits". Patch sources, `.bps` and docs: GPL-3.0-or-later, copyright comaro-sudo and contributors (`patch/LICENSE`). *Mega Man Battle Network* is a trademark of Capcom. This is an unofficial fan patch and contains no Capcom data.

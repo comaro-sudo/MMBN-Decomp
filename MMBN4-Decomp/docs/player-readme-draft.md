@@ -1,6 +1,6 @@
 # Mega Man Battle Network 4: Violet Eclipse
 
-*Draft player README (2026-11-27). Final wording, credits and licence are still open: see `docs/release-checklist.md`.*
+*Draft player README (2026-11-27). Final wording and credits are still open: see `docs/release-checklist.md`.*
 
 Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you finish the game, with every Double Soul, every chip and every boss, in **one save**: no second cartridge, no link cable, no e-Reader cards. There is one patch for **Red Sun** and one for **Blue Moon**. Each is a complete game.
 
@@ -75,6 +75,6 @@ Full list (including port issues): `docs/known-issues.md`.
 - The uploaders of the community GameShark saves on GameFAQs, used for testing.
 - **Jeffrey Pfau** and the mGBA contributors, whose emulator the test builds run on.
 
-*Mega Man Battle Network* is a trademark of **Capcom**. Violet Eclipse is an unofficial fan patch, not affiliated with or endorsed by Capcom. It contains no Capcom data: you supply your own ROM. The patch's own licence is still to be chosen.
+*Mega Man Battle Network* is a trademark of **Capcom**. Violet Eclipse is an unofficial fan patch, not affiliated with or endorsed by Capcom. It contains no Capcom data: you supply your own ROM. The patch sources, the `.bps` and these docs are under GPL-3.0-or-later (copyright comaro-sudo and contributors); version v1.0.0.
 
 Full list with licences: `docs/credits.md`.

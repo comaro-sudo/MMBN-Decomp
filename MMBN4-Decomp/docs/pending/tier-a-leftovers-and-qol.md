@@ -1,4 +1,13 @@
-# Open Questions: Tier A Leftovers & QoL (saved for later, 2026-11-25)
+# Tier A Leftovers & QoL (saved 2026-11-25; DECIDED 2026-12-13)
+
+**Decided (owner, 2026-12-13):**
+- WP-A3 (story/gauntlet drops): **skip** (cutscene-regression risk; economy already balanced by Zenny x1.5, 40% prices and SP+).
+- Non-Soul boss lobby rematch NPCs: **skip** (roaming SP ghosts + SP+ are enough; NPC slots are full).
+- WP-A5 (START fast-forward): **deferred to v1.1.0**.
+- WP-A6 (ToyRobo 3 runs to 1): **deferred to v1.1.0**.
+- Also decided: Duo and Grand Prix Power stay out of the Chip Library for v1.0.0; the DSi/NDS port (`D-EL5`) is on hold; version scheme SemVer, first release v1.0.0.
+
+The questions below are kept as the record.
 
 Source: [`plan/03-phase1-rom-overhaul.md`](../../plan/03-phase1-rom-overhaul.md).
 

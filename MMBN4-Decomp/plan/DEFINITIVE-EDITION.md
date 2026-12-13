@@ -31,7 +31,8 @@ Also built: the WoodMan fix (WP-A1), Zenny x1.5 (WP-A2), on-demand sprite loadin
 | Duo Soul as the 13th Soul | 2026-11-23 | [`docs/pending/duo-soul.md`](../docs/pending/duo-soul.md) (built) |
 | Duo rematch climb on S ranks; key-item prices at 40% (WP-A3); Waiting Room guard A only | 2026-11-24 | [`docs/pending/owner-decisions-2026-11-24.md`](../docs/pending/owner-decisions-2026-11-24.md) |
 | Hardware owned (`D-EL1`), ports licence GPL-3.0 (`D-EL3`), Principia Trilogy deferred | 2026-11-25 | [`docs/pending/owner-decisions-2026-11-24.md`](../docs/pending/owner-decisions-2026-11-24.md); [`plan/emulation-layer/06-milestones-and-risks.md`](emulation-layer/06-milestones-and-risks.md) |
-| Open: patch licence; Duo/GP Power art for `--public`; Tier A leftovers; §7 q2 and q3; GBARunner licence (`D-EL5`) | n/a | [`docs/pending/`](../docs/pending/), [`TODO.md`](../TODO.md) "Owner decisions still open" |
+| Patch licence GPL-3.0-or-later ("comaro-sudo and contributors"); SemVer, first release v1.0.0; Duo and GP Power stay out of the Chip Library for v1.0.0; WP-A3 and non-Soul boss rematch NPCs skipped; WP-A5 and WP-A6 deferred to v1.1.0; DSi/NDS port (`D-EL5`) on hold | 2026-12-13 | [`docs/pending/`](../docs/pending/) |
+| Open: §7 q2 and q3 | n/a | [`docs/pending/`](../docs/pending/), [`TODO.md`](../TODO.md) "Owner decisions still open" |
 
 ## 1. Completion criteria (testable)
 

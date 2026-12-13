@@ -12,7 +12,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
   - the community chip tables (`ext/mmbn-chip-tables`);
   - the decomp symbol sources (`CE`, `BN6F` names);
   - the community saves used for testing.
-- [ ] ⚠ **Licence:** the ports are GPL-3.0 (`D-EL3`); choose one for the patch sources and the `.bps`.
+- [x] **Licence:** (owner, 2026-12-13) `GPL-3.0-or-later` for `patch/`, the `.bps` and `docs/`, copyright "comaro-sudo and contributors", same as the ports (`D-EL3`). Full text in `patch/LICENSE`; Prof. 9's credit stays in `wp_a1_woodman_fix.asm`. Still to do at release: SPDX headers in the patch sources are optional; bundle `patch/LICENSE` in the release zip.
 
 ## 2. Build and verification
 
@@ -34,7 +34,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 
 ## 4. Player documentation
 
-- [x] A player README: (2026-11-29: `docs/player-readme-draft.md` and the Spanish copy have all six parts. Two blanks wait on the owner: the patch licence, and the version number for the release notes.)
+- [x] A player README: (2026-11-29: `docs/player-readme-draft.md` and the Spanish copy have all six parts. Licence and version are decided (GPL-3.0-or-later, v1.0.0; 2026-12-13): fill them into both READMEs and the release notes at release time.)
   - what Violet Eclipse changes (the package list in plain words);
   - which ROM to use and its SHA-1;
   - how to apply the patch (Flips);
@@ -45,5 +45,5 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 
 ## 5. After release
 
-- [ ] Tag the release commit; keep the release notes in `docs/`.
+- [ ] Tag the release commit `v1.0.0` (SemVer: owner, 2026-12-13); keep the release notes in `docs/`.
 - [ ] Ports (`ports/`) ship separately, under GPL-3.0, with their own READMEs.

@@ -1,6 +1,6 @@
 # docs/
 
-Index of everything in `docs/`, one line each. **Current** = kept up to date and safe to rely on. **Historical** = a record of how or why, no longer maintained. **Open** = waits for an owner decision. Updated 2026-11-27.
+Index of everything in `docs/`, one line each. **Current** = kept up to date and safe to rely on. **Historical** = a record of how or why, no longer maintained. **Open** = waits for an owner decision. Updated 2026-12-13.
 
 The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.md`](../plan/DEFINITIVE-EDITION.md)). The patch packages and their test status are in [`../patch/README.md`](../patch/README.md). Third-party guides and maps used as references live in `../ref/` (local only). Test evidence is Gemini's, in `../decomp/notes/` (for example `patch-test-results-7-c1-c5.md`).
 
@@ -9,8 +9,8 @@ The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.m
 | File | Contents | State |
 |---|---|---|
 | [handoff-violet-eclipse.md](handoff-violet-eclipse.md) | Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`: what is built, how to build and test, what is next | **Current** (read first) |
-| [release-checklist.md](release-checklist.md) | What must be true before a public `.bps`: legal, build, testing, player docs | **Current** draft; has open owner items |
-| [player-readme-draft.md](player-readme-draft.md) | Draft player README (what changes, which ROM, how to apply, where new content is) | **Current** draft; wording, credits and licence still open |
+| [release-checklist.md](release-checklist.md) | What must be true before a public `.bps`: legal, build, testing, player docs | **Current** draft; licence and version items closed 2026-12-13, playthrough and release steps open |
+| [player-readme-draft.md](player-readme-draft.md) | Draft player README (what changes, which ROM, how to apply, where new content is) | **Current** draft; wording and credits still open (licence and version decided 2026-12-13) |
 | [credits.md](credits.md) | Authors, licences and attribution for every tool and third-party work used | **Current** |
 
 ## Content inventory: [completion/](completion/README.md) (WP-D1, criteria C1-C3)
@@ -47,7 +47,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 
 ## Release
 
-- [release-checklist.md](release-checklist.md), [release-notes-template.md](release-notes-template.md) and [release-notes-draft.md](release-notes-draft.md) (filled except for the version, date, tag, licence and playthrough lines).
+- [release-checklist.md](release-checklist.md), [release-notes-template.md](release-notes-template.md) and [release-notes-draft.md](release-notes-draft.md) (version v1.0.0 and licence filled; date, commit id and playthrough lines still open).
 
 ## Test reports: tests/
 
@@ -67,9 +67,9 @@ All are static reading of the decomp, checked against the ROMs and the community
 | File | Contents | State |
 |---|---|---|
 | [pending/owner-decisions-2026-11-24.md](pending/owner-decisions-2026-11-24.md) | Table of decisions: Duo climb, key-item prices, Waiting Room, hardware, ports licence, Principia, Option C | **Decided** (the record of those decisions) |
-| [pending/patch-licence.md](pending/patch-licence.md) | Licence options for the patch sources and `.bps` (GPL-3.0, MIT, CC0) | **Open** |
+| [pending/patch-licence.md](pending/patch-licence.md) | Licence options for the patch sources and `.bps` (GPL-3.0, MIT, CC0) | **Decided 2026-12-13:** GPL-3.0-or-later, "comaro-sudo and contributors" (`patch/LICENSE`) |
 | [pending/public-chip-art.md](pending/public-chip-art.md) | Duo and Grand Prix Power art for `--public` builds | **Decided 2026-11-28:** option A, original emblems (built) |
-| [pending/tier-a-leftovers-and-qol.md](pending/tier-a-leftovers-and-qol.md) | Story-battle rewards, ToyRobo, cutscene skip, other boss rematches | **Open** (saved for later) |
+| [pending/tier-a-leftovers-and-qol.md](pending/tier-a-leftovers-and-qol.md) | Story-battle rewards, ToyRobo, cutscene skip, other boss rematches | **Decided 2026-12-13:** WP-A3 and non-Soul boss rematches skipped; WP-A5 and WP-A6 deferred to v1.1.0 |
 | [pending/free-tournament-secret-chips.md](pending/free-tournament-secret-chips.md) | The Free Tournament fix for the 36 secret chips | Historical: built (WP-D4, PASS in-game); read for the reasoning |
 | [pending/duo-soul.md](pending/duo-soul.md) | Plan for a 13th Soul | Historical: built (WP-D4 Duo, PASS in-game) |
 | [pending/boss-double-hp.md](pending/boss-double-hp.md) | Extra difficulty with double boss HP | Historical: built as SP+ (WP-D3, PASS in-game; 4,095 HP, ATK x1.5, Speed x1.25) |
