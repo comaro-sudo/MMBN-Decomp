@@ -1990,6 +1990,50 @@ static void test_rom_traced_engine(void) {
         assert(RomPanelCollectFrontlineOwned(&pg, 0u, 0x10u, 0u, out) == 2u);
         assert(out[0] == 0x24u && out[1] == 0x33u);
     }
+
+    /* 0x0800F734..0x0800FC94 core_battle_target_rom.c (random/pattern/row-across targeting) */
+    {
+        struct RomPanelGrid tg;
+        const s8 relCross[] = { 1, 0, 0, -1, 0, 1, 0x7F, 0 };
+        const u8 absList[] = { 2, 1, 5, 3, 0x7F, 0 };
+        s32 x, y, px = 0, py = 0;
+
+        memset(&tg, 0, sizeof(tg));
+        for (y = 1; y <= 3; ++y) {
+            for (x = 1; x <= 6; ++x) {
+                tg.cells[y - 1][x - 1].type = 2u;
+                tg.cells[y - 1][x - 1].owner = (x <= 3) ? 0u : 1u;
+                /* side 0 floor=0x10, side 1 floor+side1=0x30 */
+                tg.cells[y - 1][x - 1].flags = (x <= 3) ? 0x00000010u : 0x00000030u;
+            }
+        }
+        /* Mark an enemy on (5, 3) with detect bit 0x04000000 & occupied bit 0x00200000 */
+        tg.cells[2][4].flags |= 0x04200000u;
+
+        assert(RomBattlePickRandomPanel(&tg, 0u, 2, 2, 0u, &px, &py) == 8u);
+        assert(px >= 1 && px <= 3 && !(px == 2 && py == 2));
+
+        assert(RomBattlePickRandomRelPattern(&tg, 0u, 2, 2, relCross, 0x10u, 0x20u, 0u, &px, &py) == 3u);
+        assert(px == 3 && py == 2); /* dx=+1 for side 0 */
+        assert(RomBattlePickRandomAbsList(&tg, absList, 0x10u, 0x20u, 0u, &px, &py) == 1u);
+        assert(px == 2 && py == 1);
+
+        assert(RomBattlePickPanelNearestEnemyRow(&tg, 0u, 2, 2, 0u, &px, &py) == 3u);
+        assert(py == 3 && px >= 1 && px <= 3);
+
+        assert(RomBattlePickRandomAdjVertical(&tg, 0u, 2, 2, 1u, &px, &py) == 2u);
+        assert(px == 2 && py == 3);
+
+        assert(RomBattlePickRandomFreePanel(&tg, 0u, 0x10u, 0u, 1u, &px, &py) == 3u);
+        assert(px == 3 && py == 2);
+
+        assert(RomBattlePickRandomEnemyPanel(&tg, 0u, 0u, &px, &py) == 1u);
+        assert(px == 5 && py == 3);
+
+        /* Row 3 has occupied enemy at (5,3) -> primary returns 5; row 1 has none -> fallback returns 4 */
+        assert(RomBattleRowPanelAcross(&tg, 0u, 3) == 5u);
+        assert(RomBattleRowPanelAcross(&tg, 0u, 1) == 4u);
+    }
 }
 
 int main(void) {

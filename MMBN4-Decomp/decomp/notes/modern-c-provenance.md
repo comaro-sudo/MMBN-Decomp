@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**29 / 83**)
+## Verified ROM-Traced Modules (**30 / 84**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -15,6 +15,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_battle_queue_rom.c` | `0x08007948..0x08007F8C` | `BN4_TIME_STOP`, 2P `BattleInput` (`0x02037C40`), `BN4_SIDE_COUNT_DOWN`, `BN4_QUEUE_{HEAD,ENTER,LEAVE}` |
 | `core_battle_score.c` | `code_07` battle rank / score | Busting level & rank helpers |
 | `core_battle_soul.c` | `code_07` DoubleSoul table | DoubleSoul unite eligibility & flags |
+| `core_battle_target_rom.c` | `0x0800F734..0x0800FC94` | `BN4_RANDOM_PANEL`, rel/abs pattern pickers, nearest-enemy-row, adj-vertical, `BN4_RANDOM_FREE_PANEL`, `BN4_ROW_PANEL_ACROSS` |
 | `core_bgscroll_rom.c` | `0x08001CD8`, `0x08001D80`, `0x08001ED0..0x08001F88` | Display shadow regs (`RenderRegs`/`BlendRegs`) & all 10 `BgScroll_*` modes |
 | `core_busting_rom.c` | `0x08007EEC..0x08008558`, `0x08018787` | `BattleGetModeFlags`, 2×8 `BattleStats`, multi-delete window, boss index, 3-round match, `BattleScoreBustingLevel`/`BattleCalcBustingLevel` |
 | `core_chip_pack_rom.c` | `0x0801913E..0x08019538` | `ChipGive`/`ChipPackTake`/`Count`/`CountById`/`Init` (320 × 12 B) & `BN4_SP_POWER`/`BN4_DS_POWER` tiers |
@@ -38,7 +39,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 83**)
+## Port Scaffolding / Untraced Drafts (**54 / 84**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

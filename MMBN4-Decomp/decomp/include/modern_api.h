@@ -1380,6 +1380,32 @@ u32 RomPanelCollectFrontlineOwned(const struct RomPanelGrid *g, u32 side,
                                   u32 reqMask, u32 forbidMask,
                                   u8 outPacked[3]);
 
+/* --- core_battle_target_rom.c (ROM-traced: 0x0800F734..0x0800FC94) --- */
+u32 RomBattlePickRandomPanel(const struct RomPanelGrid *g, u32 side,
+                             s32 curX, s32 curY, u32 rngVal,
+                             s32 *outX, s32 *outY);
+u32 RomBattlePickRandomRelPattern(const struct RomPanelGrid *g, u32 side,
+                                  s32 originX, s32 originY,
+                                  const s8 *relPairs,
+                                  u32 reqMask, u32 forbidMask,
+                                  u32 rngVal, s32 *outX, s32 *outY);
+u32 RomBattlePickRandomAbsList(const struct RomPanelGrid *g,
+                               const u8 *absPairs,
+                               u32 reqMask, u32 forbidMask,
+                               u32 rngVal, s32 *outX, s32 *outY);
+u32 RomBattlePickPanelNearestEnemyRow(const struct RomPanelGrid *g, u32 side,
+                                      s32 curX, s32 curY, u32 rngVal,
+                                      s32 *outX, s32 *outY);
+u32 RomBattlePickRandomAdjVertical(const struct RomPanelGrid *g, u32 side,
+                                   s32 curX, s32 curY, u32 rngVal,
+                                   s32 *outX, s32 *outY);
+u32 RomBattlePickRandomFreePanel(const struct RomPanelGrid *g, u32 side,
+                                 u32 reqMask, u32 forbidMask,
+                                 u32 rngVal, s32 *outX, s32 *outY);
+u32 RomBattlePickRandomEnemyPanel(const struct RomPanelGrid *g, u32 side,
+                                  u32 rngVal, s32 *outX, s32 *outY);
+u32 RomBattleRowPanelAcross(const struct RomPanelGrid *g, u32 side, s32 y);
+
 #ifdef __cplusplus
 }
 #endif
