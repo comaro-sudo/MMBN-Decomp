@@ -1774,6 +1774,25 @@ void RomGetCompletionStars(const struct RomEventFlags *ef,
                            u32 requiredSouls,
                            struct RomCompletionStars *outStars);
 
+/* --- core_folder_rom.c (ROM-traced: 0x0802EF88..0x0802F00C, 0x08030698..0x080307D4) --- */
+void RomFolderPromoteRegularToTop(u16 folder[30], u8 regIdx);
+void RomFolderRestoreRegularFromTop(u16 folder[30], u8 regIdx);
+void RomFoldersPromoteAllRegularChips(u16 folders[3][30], const u8 regularSlot[3]);
+void RomFoldersRestoreAllRegularChips(u16 folders[3][30], const u8 regularSlot[3]);
+void RomFolderBackupAndDeductPack(u8 pack[320][12],
+                                  u8 backupOut[320][12],
+                                  const u16 *foldersFlat,
+                                  u8 folderCount,
+                                  const u8 chipCodes[][4],
+                                  u32 chipCount);
+u32 RomDebugGiveAllChips(const struct RomLibraryChipMeta *meta,
+                         const u8 chipCodes[][4],
+                         u32 chipCount,
+                         u8 versionIndex,
+                         void (*giveFn)(u16 chipId, u8 code, u8 count, void *ctx),
+                         void *ctx);
+void RomFolderCommitFromUiEntries(u16 folder[30], const u8 uiEntries[30][0x20]);
+
 #ifdef __cplusplus
 }
 #endif

@@ -2586,6 +2586,64 @@ static void test_rom_traced_engine(void) {
         RomGetCompletionStars(&ef, chips, 240u, 1u, rsSouls, 6u, &stars);
         assert(stars.count == 6u && stars.mask == 0xEEu);
     }
+
+    /* core_folder_rom.c: Regular-chip rotate/restore, pack backup/deduct, UI commit */
+    {
+        u16 folders[3][30];
+        u8 regSlots[3] = { 4u, 0xFFu, 2u };
+        u8 pack[320][12];
+        u8 backup[320][12];
+        u8 codes[8][4];
+        u8 uiEntries[30][0x20];
+        u32 i;
+
+        memset(folders, 0, sizeof(folders));
+        memset(pack, 0, sizeof(pack));
+        memset(backup, 0, sizeof(backup));
+        memset(codes, 0xFF, sizeof(codes));
+        memset(uiEntries, 0, sizeof(uiEntries));
+
+        for (i = 0u; i < 30u; i++) {
+            folders[0][i] = (u16)(100u + i);
+            folders[1][i] = (u16)(200u + i);
+            folders[2][i] = (u16)(300u + i);
+        }
+        RomFoldersPromoteAllRegularChips(folders, regSlots);
+        /* Folder 0: index 4 moved to 0, 0..3 shifted right */
+        assert(folders[0][0] == 104u && folders[0][1] == 100u && folders[0][4] == 103u && folders[0][5] == 105u);
+        /* Folder 1: 0xFF unchanged */
+        assert(folders[1][0] == 200u);
+        /* Folder 2: index 2 moved to 0 */
+        assert(folders[2][0] == 302u && folders[2][1] == 300u && folders[2][2] == 301u);
+
+        RomFoldersRestoreAllRegularChips(folders, regSlots);
+        for (i = 0u; i < 30u; i++) {
+            assert(folders[0][i] == (u16)(100u + i));
+            assert(folders[2][i] == (u16)(300u + i));
+        }
+
+        /* Pack backup + deduct across 1 folder */
+        codes[5][0] = 0u; /* A */
+        codes[5][1] = 2u; /* C */
+        pack[5][0] = 4u;
+        pack[5][1] = 3u;
+        memset(folders[0], 0, sizeof(folders[0]));
+        folders[0][0] = (u16)(5u | (0u << 9)); /* chip 5 code A */
+        folders[0][1] = (u16)(5u | (2u << 9)); /* chip 5 code C */
+        folders[0][2] = (u16)(5u | (0u << 9)); /* chip 5 code A */
+        RomFolderBackupAndDeductPack(pack, backup, folders[0], 1u, codes, 8u);
+        assert(backup[5][0] == 4u && backup[5][1] == 3u);
+        assert(pack[5][0] == 2u && pack[5][1] == 2u);
+
+        /* UI commit: 0x20-byte stride u16 copy */
+        for (i = 0u; i < 30u; i++) {
+            u16 v = (u16)(0x0200u + i);
+            uiEntries[i][0] = (u8)(v & 0xFFu);
+            uiEntries[i][1] = (u8)(v >> 8);
+        }
+        RomFolderCommitFromUiEntries(folders[1], uiEntries);
+        assert(folders[1][0] == 0x0200u && folders[1][29] == 0x021Du);
+    }
 }
 
 int main(void) {
