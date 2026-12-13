@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**30 / 84**)
+## Verified ROM-Traced Modules (**31 / 85**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -24,6 +24,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_inventory.c` | `code_01`–`code_02` pack/items | Item/chip inventory add/remove/clamp |
 | `core_karma_rom.c` | `0x0800F49C..0x0800F730` | `BN4_EMOTION`, `BN4_MOOD_SET`/clamps, karma-to-mood, post-battle karma update, DarkChip permanent HP drain (cap 499) |
 | `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
+| `core_navi_stats_rom.c` | `0x0800D742..0x0800DB1C` | 2×64 B Navi battle stats (`0x0203BEC0`, 347 ROM callers), `BattleResetFormPassives`, FullSynchro/Undershirt step, Soul passive jump table |
 | `core_oam_rom.c` | `0x080028C4..0x0800309C` | `SpriteObj` (`0x38` B) OAM/anim/flip/mosaic/sub-OAM APIs & 8-slot `SpriteCache` (`0x0200F720`) |
 | `core_object_list.c` | `0x0800312C..0x080033D4` | Doubly-linked object list & `BN4_OBJECT_RUNNER` (`0x0800314C`) |
 | `core_panel_query_rom.c` | `0x08009E98..0x0800A2AA` | 6×3 panel bounds/mask predicates, row/col/full-grid collectors, frontmost-col & `BN4_FREE_PANELS` (397 ROM callers) |
@@ -39,7 +40,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 84**)
+## Port Scaffolding / Untraced Drafts (**54 / 85**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

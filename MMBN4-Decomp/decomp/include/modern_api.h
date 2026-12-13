@@ -1406,6 +1406,34 @@ u32 RomBattlePickRandomEnemyPanel(const struct RomPanelGrid *g, u32 side,
                                   u32 rngVal, s32 *outX, s32 *outY);
 u32 RomBattleRowPanelAcross(const struct RomPanelGrid *g, u32 side, s32 y);
 
+/* --- core_navi_stats_rom.c (ROM-traced: 0x0800D742..0x0800DB1C) --- */
+struct RomNaviBattleStatsTable {
+    u8 side[2][0x40]; /* 0x0203BEC0: 2 sides x 64 bytes */
+};
+
+struct RomNaviPassiveOut {
+    u32 statusBits;
+    u8 busterAtk;
+    u8 busterSpd;
+    u8 busterChg;
+    u8 collRegion; /* 0x10 with AirShoes, 0x01 without */
+};
+
+void RomNaviBattleStatsClear(struct RomNaviBattleStatsTable *tbl);
+void RomNaviStatSetU8(struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset, u8 val);
+u8 RomNaviStatGetU8(const struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset);
+void RomNaviStatSetU16(struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset, u16 val);
+u16 RomNaviStatGetU16(const struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset);
+void RomBattleApplyNaviPassives(const struct RomNaviBattleStatsTable *tbl, u32 side,
+                                struct RomNaviPassiveOut *out);
+void RomBattleResetFormPassives(const struct RomNaviBattleStatsTable *tbl, u32 side,
+                                struct RomNaviPassiveOut *out);
+u32 RomBattleStepFullSynchroAndUndershirt(struct RomNaviBattleStatsTable *tbl, u32 side,
+                                          u8 subState, u16 hp, u16 angerTimer,
+                                          u32 *statusBits);
+void RomBattleApplySoulPassives(struct RomNaviBattleStatsTable *tbl, u32 side,
+                                struct RomNaviPassiveOut *out);
+
 #ifdef __cplusplus
 }
 #endif

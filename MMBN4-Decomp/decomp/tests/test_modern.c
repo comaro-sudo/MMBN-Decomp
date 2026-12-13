@@ -2034,6 +2034,45 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleRowPanelAcross(&tg, 0u, 3) == 5u);
         assert(RomBattleRowPanelAcross(&tg, 0u, 1) == 4u);
     }
+
+    /* 0x0800D742..0x0800DB1C core_navi_stats_rom.c (2x64B Navi stats & passives) */
+    {
+        struct RomNaviBattleStatsTable nt;
+        struct RomNaviPassiveOut po;
+        u32 bits = 0u;
+
+        RomNaviBattleStatsClear(&nt);
+        RomNaviStatSetU8(&nt, 0u, 0x0Au, 5u);
+        RomNaviStatSetU8(&nt, 0u, 0x0Bu, 3u);
+        RomNaviStatSetU8(&nt, 0u, 0x0Cu, 4u);
+        RomNaviStatSetU8(&nt, 0u, 0x01u, 1u); /* SuperArmor */
+        RomNaviStatSetU8(&nt, 0u, 0x02u, 1u); /* AirShoes */
+        RomNaviStatSetU8(&nt, 0u, 0x03u, 1u); /* FloatShoes */
+        RomNaviStatSetU8(&nt, 0u, 0x04u, 1u); /* StatusGuard */
+        RomNaviStatSetU8(&nt, 0u, 0x28u, 1u); /* Undershirt */
+        RomNaviStatSetU16(&nt, 0u, 0x36u, 512u);
+        assert(RomNaviStatGetU16(&nt, 0u, 0x36u) == 512u);
+
+        memset(&po, 0, sizeof(po));
+        po.statusBits = 0x08000000u;
+        RomBattleResetFormPassives(&nt, 0u, &po);
+        assert(po.busterAtk == 5u && po.busterSpd == 3u && po.busterChg == 4u);
+        assert(po.collRegion == 0x10u);
+        assert((po.statusBits & 0x08000000u) == 0u);
+        assert((po.statusBits & 0x02060031u) == 0x02060031u);
+
+        RomNaviStatSetU8(&nt, 0u, 0x00u, 0xFFu); /* Full Synchro */
+        assert(RomBattleStepFullSynchroAndUndershirt(&nt, 0u, 0u, 100u, 0u, &bits) == 1u);
+        assert(RomNaviStatGetU8(&nt, 0u, 0x22u) == 1u && (bits & 1u) == 1u);
+
+        /* Soul passives jump table: naviId 9 -> SuperArmor + AirShoes */
+        RomNaviBattleStatsClear(&nt);
+        RomNaviStatSetU8(&nt, 1u, 0x23u, 9u);
+        memset(&po, 0, sizeof(po));
+        RomBattleApplySoulPassives(&nt, 1u, &po);
+        assert((po.statusBits & 0x00020020u) == 0x00020020u && po.collRegion == 0x10u);
+        assert(RomNaviStatGetU8(&nt, 1u, 0x01u) == 1u && RomNaviStatGetU8(&nt, 1u, 0x02u) == 1u);
+    }
 }
 
 int main(void) {
