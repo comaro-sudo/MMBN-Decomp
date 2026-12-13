@@ -2211,6 +2211,32 @@ static void test_rom_traced_engine(void) {
         assert(RomLavaPanelStep(8u, 1u, 1u, 0u, 0u, 0u, &resetPanel) == 0 && resetPanel == 0u);
         assert(RomLavaPanelStep(8u, 1u, 1u, 5u, 0u, 0u, &resetPanel) == -50 && resetPanel == 1u);
     }
+
+    /* 0x080F5370 / 0x08018960 / 0x080189E8 core_encounter_rom.c (random encounters) */
+    {
+        struct RomEncounterStepState es = { 0u, 0u };
+
+        assert(RomEncounterGetRateClass(0x00u, 0u) == 7u); /* real world: no encounters */
+        assert(RomEncounterGetRateClass(0x88u, 5u) == 7u); /* safe net group */
+        assert(RomEncounterGetRateClass(0x90u, 0u) == 5u); /* ACDC 1 */
+        assert(RomEncounterGetRateClass(0x90u, 3u) == 7u); /* ACDC safe map */
+        assert(RomEncounterGetRateClass(0x86u, 0u) == 3u);
+
+        assert(RomEncounterGetThreshold(0x0040u, 0u) == 0u);  /* row 1: always 0 */
+        assert(RomEncounterGetThreshold(0x0080u, 0u) == 6u);  /* row 2, class 0: 6/32 */
+        assert(RomEncounterGetThreshold(0xFFFFu, 0u) == 28u); /* clamped row 16: 28/32 */
+        assert(RomEncounterGetThreshold(0x0400u, 6u) == 12u); /* row 16, class 6: 12/32 */
+
+        es.stepCounter = 0x3Fu;
+        assert(RomEncounterCheckStep(&es, 0x90u, 0u, 1u, 0u) == 0u && es.lastCheckStep == 0u);
+        es.stepCounter = 0x80u; /* delta >= 0x40, row 2 -> class 0 threshold 6 */
+        assert(RomEncounterCheckStep(&es, 0x90u, 0u, 1u, 5u) == 1u && es.lastCheckStep == 0x80u);
+        es.stepCounter = 0xC0u; /* row 3 -> class 0 threshold 7, rng=7 fails */
+        assert(RomEncounterCheckStep(&es, 0x90u, 0u, 1u, 7u) == 0u && es.lastCheckStep == 0xC0u);
+
+        assert(RomEncounterIsEnemyWeak(100u, 19u) == 1u); /* (100+4)/5 = 20 > 19 */
+        assert(RomEncounterIsEnemyWeak(100u, 20u) == 0u);
+    }
 }
 
 int main(void) {

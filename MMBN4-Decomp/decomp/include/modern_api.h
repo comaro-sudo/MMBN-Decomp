@@ -1508,6 +1508,19 @@ u32 RomBarrierStepAndAbsorb(struct RomBarrierState *b, u32 hitBits,
 s32 RomLavaPanelStep(u8 panelType, u8 actorActive, u8 actorElem, u8 formId,
                      u32 statusBits, u8 timeStop, u8 *outResetPanelToNormal);
 
+/* --- core_encounter_rom.c (ROM-traced: 0x080F5370, 0x08018960, 0x080189E8) --- */
+struct RomEncounterStepState {
+    u16 stepCounter;   /* walk state +0x26 */
+    u16 lastCheckStep; /* walk state +0x28 */
+};
+
+u8 RomEncounterGetRateClass(u8 mapGroup, u8 mapId);
+u8 RomEncounterGetThreshold(u16 stepCounter, u8 rateClass);
+u32 RomEncounterIsEnemyWeak(u16 baseMaxHp, u32 scaledBgOrMode);
+u32 RomEncounterCheckStep(struct RomEncounterStepState *st,
+                          u8 mapGroup, u8 mapId,
+                          u8 forceClass0Flag, u32 rngVal);
+
 #ifdef __cplusplus
 }
 #endif
