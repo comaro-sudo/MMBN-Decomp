@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-patcher"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency pure-Rust BPS patcher (create, apply, verify, info) (Phase R7)"

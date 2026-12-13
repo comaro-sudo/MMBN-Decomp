@@ -9,4 +9,5 @@ members = [
     "mmbn-net",
     "mmbn-analyze",
     "mmbn-disasm",
+    "mmbn-patcher",
 ]
