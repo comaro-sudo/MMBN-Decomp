@@ -3168,6 +3168,14 @@ static u32 test_unite_flag_cb(const void *ctx, u16 flag) {
     return ((*mask) & (1u << (flag - 0x17u))) != 0u ? 1u : 0u;
 }
 
+static u32 g_test_m4a_calls = 0u;
+static u32 g_test_m4a_last0 = 0u;
+static void test_m4a_stub(u32 a0, u32 a1, u32 a2) {
+    (void)a1; (void)a2;
+    g_test_m4a_calls++;
+    g_test_m4a_last0 = a0;
+}
+
 static void test_custom_unite_rom(void) {
     u8 customRam[0x60];
     u16 deck[30];
@@ -3396,6 +3404,34 @@ static void test_custom_unite_rom(void) {
         grid[(1u << 3) + 2u].owner = 0u; grid[(1u << 3) + 2u].type = 0x0Bu;
         assert(RomPanelCountByTypeAndSide(grid, 0x0Bu, 1u) == 2u);
         assert(RomPanelCountByTypeAndSide(grid, 0x0Bu, 0u) == 1u);
+    }
+
+    /* core_sound_rom.c: BN4_PLAY_SOUND, BN4_PLAY_MUSIC, fade-in & StopAll (0x08000560..0x08000701) */
+    {
+        struct RomSoundQueue sq;
+        struct RomM4aBackend m4a;
+        u8 bgm = 0xFFu;
+
+        RomSoundQueueClear(&sq);
+        m4a.songNumStart = test_m4a_stub;
+        m4a.mplayAllStop = test_m4a_stub;
+        m4a.mplayVolumeControl = test_m4a_stub;
+        m4a.mplayFadeOut = test_m4a_stub;
+        m4a.mplayImmInit = test_m4a_stub;
+        m4a.songNumStop = test_m4a_stub;
+        m4a.mplayFadeIn = test_m4a_stub;
+        g_test_m4a_calls = 0u;
+
+        assert(RomPlaySoundEffect(&sq, &m4a, 0x95u) == 1u);
+        assert(RomPlayMusic(&sq, &m4a, &bgm, 0x05u) == 1u && bgm == 0x05u);
+        assert(RomPlayMusic(&sq, &m4a, &bgm, 0x05u) == 0u); /* deduplicated */
+        assert(RomPlayMusicAgain(&sq, &m4a, &bgm, 0x05u) == 1u); /* forced */
+        assert(RomSoundMPlayVolumeControl(&sq, &m4a, 0u, 0xFFu, 0x80u) == 1u);
+        assert(RomSoundMPlayFadeOut(&sq, &m4a, 0u, 4u) == 1u);
+        assert(RomSoundPlayMusicFadedIn(&sq, &m4a, &bgm, 0x10u, 8u, 0u) == 5u && bgm == 0x10u);
+        assert(RomSoundStopAllAndClearBgm(&sq, &m4a, &bgm) == 1u && bgm == 0xFFu);
+        assert(RomSoundSongNumStop(&sq, &m4a, 0x95u) == 1u);
+        assert(RomSoundQueueProcess(&sq) == 12u && g_test_m4a_calls == 12u && g_test_m4a_last0 == 0x95u);
     }
 }
 

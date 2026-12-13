@@ -2276,6 +2276,55 @@ u32 RomPanelCountByTypeAndSide(const struct RomPanelGridCell grid[40],
                                u8 panelType,
                                u8 side);
 
+/* --- core_sound_rom.c (ROM-traced: 0x08000560..0x08000701; 917 callers) --- */
+struct RomM4aBackend {
+    RomSoundCmdFn songNumStart;       /* m4aSongNumStart (0x08112848) */
+    RomSoundCmdFn mplayAllStop;       /* m4aMPlayAllStop (0x0811297C) */
+    RomSoundCmdFn mplayVolumeControl; /* m4aMPlayVolumeControl (0x081137F0) */
+    RomSoundCmdFn mplayFadeOut;       /* MPlayFadeOut (0x081127A4) */
+    RomSoundCmdFn mplayImmInit;       /* m4aMPlayImmInit (0x08112A38) */
+    RomSoundCmdFn songNumStop;        /* m4aSongNumStop_Real (0x08112914) */
+    RomSoundCmdFn mplayFadeIn;        /* m4aMPlayFadeIn (0x08112A10) */
+};
+
+u32 RomSoundSongNumStart(struct RomSoundQueue *q,
+                         const struct RomM4aBackend *m4a,
+                         u32 songId);
+u32 RomSoundMPlayAllStop(struct RomSoundQueue *q,
+                         const struct RomM4aBackend *m4a);
+u32 RomPlaySoundEffect(struct RomSoundQueue *q,
+                       const struct RomM4aBackend *m4a,
+                       u32 songId);
+u32 RomPlayMusic(struct RomSoundQueue *q,
+                 const struct RomM4aBackend *m4a,
+                 u8 *ioCurrentBgm,
+                 u8 songId);
+u32 RomPlayMusicAgain(struct RomSoundQueue *q,
+                      const struct RomM4aBackend *m4a,
+                      u8 *ioCurrentBgm,
+                      u8 songId);
+u32 RomSoundMPlayVolumeControl(struct RomSoundQueue *q,
+                               const struct RomM4aBackend *m4a,
+                               u32 playerIdx,
+                               u32 trackBits,
+                               u32 volume);
+u32 RomSoundMPlayFadeOut(struct RomSoundQueue *q,
+                         const struct RomM4aBackend *m4a,
+                         u32 playerIdx,
+                         u32 speed);
+u32 RomSoundPlayMusicFadedIn(struct RomSoundQueue *q,
+                             const struct RomM4aBackend *m4a,
+                             u8 *ioCurrentBgm,
+                             u32 songId,
+                             u32 speed,
+                             u32 playerIdx);
+u32 RomSoundStopAllAndClearBgm(struct RomSoundQueue *q,
+                               const struct RomM4aBackend *m4a,
+                               u8 *ioCurrentBgm);
+u32 RomSoundSongNumStop(struct RomSoundQueue *q,
+                        const struct RomM4aBackend *m4a,
+                        u32 songId);
+
 #ifdef __cplusplus
 }
 #endif
