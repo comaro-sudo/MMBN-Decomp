@@ -2969,6 +2969,33 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleHitTaken(&actorHp, slots, 0u, &flash, &tot) == 0 && actorHp == 6);
         assert(RomBattleHitTaken(&actorHp, slots, 0u, &flash, &tot) == -1 && actorHp == -16);
     }
+
+    /* core_panel_grid_rom.c: 8x5 padded grid pointer/flags/snapshot (0x08009A38..0x0800A3D8) */
+    {
+        struct RomPanelGridCell grid[40];
+        u8 types[40];
+        u8 owners[40];
+        struct RomPanelGridCell *p;
+
+        memset(grid, 0, sizeof(grid));
+        assert(RomPanelGridGetPtr(grid, 0, 1) == NULL);
+        assert(RomPanelGridGetPtr(grid, 7, 1) == NULL);
+        assert(RomPanelGridGetPtr(grid, 1, 4) == NULL);
+        p = RomPanelGridGetPtr(grid, 3, 2);
+        assert(p == &grid[(2u << 3) + 3u]);
+        p->type = 9u;
+        p->owner = 1u;
+
+        RomPanelGridWriteFlags(grid, 3, 2, 0x10u);
+        RomPanelGridSetFlags(grid, 3, 2, 0x40u);
+        assert(RomPanelGridGetFlags(grid, 3, 2) == 0x50u);
+        RomPanelGridClearFlags(grid, 3, 2, 0x10u);
+        assert(RomPanelGridGetFlags(grid, 3, 2) == 0x40u);
+        assert(RomPanelGridGetFlags(grid, 0, 0) == 0u);
+
+        RomPanelGridSnapshotTypesAndOwners(grid, types, owners);
+        assert(types[(2u << 3) + 3u] == 9u && owners[(2u << 3) + 3u] == 1u);
+    }
 }
 
 int main(void) {

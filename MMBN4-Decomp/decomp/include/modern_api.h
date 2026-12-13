@@ -2004,6 +2004,27 @@ s32 RomBattleHitTaken(s16 *ioHp,
                       u8 *outFlashWhite,
                       u16 *outTotalDmg);
 
+/* --- core_panel_grid_rom.c (ROM-traced: 0x08009A38..0x08009AC8, 0x0800A3D8; 200+ callers) --- */
+struct RomPanelGridCell {
+    u8 type;       /* +0x00 */
+    u8 owner;      /* +0x01 */
+    u8 pad02[2];   /* +0x02 */
+    u32 flags;     /* +0x04 */
+    u8 rest[0x18]; /* +0x08..+0x1F (total 0x20 bytes per cell) */
+};
+
+struct RomPanelGridCell *RomPanelGridGetPtr(struct RomPanelGridCell grid[40], s32 col, s32 row);
+const struct RomPanelGridCell *RomPanelGridGetConstPtr(const struct RomPanelGridCell grid[40],
+                                                       s32 col,
+                                                       s32 row);
+void RomPanelGridWriteFlags(struct RomPanelGridCell grid[40], s32 col, s32 row, u32 flags);
+u32 RomPanelGridGetFlags(const struct RomPanelGridCell grid[40], s32 col, s32 row);
+void RomPanelGridSetFlags(struct RomPanelGridCell grid[40], s32 col, s32 row, u32 mask);
+void RomPanelGridClearFlags(struct RomPanelGridCell grid[40], s32 col, s32 row, u32 mask);
+void RomPanelGridSnapshotTypesAndOwners(const struct RomPanelGridCell grid[40],
+                                        u8 typesOut[40],
+                                        u8 ownersOut[40]);
+
 #ifdef __cplusplus
 }
 #endif
