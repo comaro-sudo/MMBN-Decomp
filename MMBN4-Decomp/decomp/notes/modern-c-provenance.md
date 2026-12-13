@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**48 / 102**)
+## Verified ROM-Traced Modules (**49 / 103**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -25,6 +25,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_drop_rom.c` | `0x0801881D`, `0x080F5924..0x080F5F50` | `BN4_BUSTING_TABLE`, `RewardPickBustingOffset` (HP ≤ 3/8), `BN4_REWARD_ROWS` decoder, `BN4_REWARD_ROW_OF` (DS Navi drop switch) |
 | `core_economy_rom.c` | `0x0802D59A..0x0802D6AA`, `0x0804BB34..0x0804BBF6` | Shadowed Zenny (cap 999,999) & BugFrag (cap 9,999) wallet ops, `ShopHasStock`, `ShopAddStockList` |
 | `core_encounter_rom.c` | `0x080F5370`, `0x08018960`, `0x080189E8` | `BN4_ENCOUNTER_CHECK`, 17×8 `BN4_ENCOUNTER_CHANCE`, 22×16 `BN4_ENCOUNTER_RATES` (RS == BM) |
+| `core_fade_rom.c` | `0x08005AFC..0x08005C70` | 2-channel `ScreenFade` (`0x0200A7A0`, 368 ROM callers): `Start`, `Clear`, `IsBusy`, `Stop`, `StepIn`, `StepOut` |
 | `core_folder_rom.c` | `0x0802EF88..0x0802F00C`, `0x08030698..0x080307D4` | Regular-chip promote/restore across 3 folders, `0xF00` pack backup/deduct, `DebugGiveAllChips`, UI entry commit |
 | `core_form_rom.c` | `0x0800B924..0x0800BFC0` | `ChipIdToSoulId`, `BN4_FORM_TURNS`/`FRAMES`/`LOADOUTS`, `BN4_TURN_COUNT`, `BN4_COUNTER_WINDOW`, `BN4_ATTACK_END_CLEAR` |
 | `core_hblank_rom.c` | `0x08001E7C..0x08001EC0`, `0x08002678`, `0x080060A4` | `BN4_HBLANK_DMA_SET`/stop, HBlank/VBlank/Fade callback dispatcher, `SetupCenteredWindowBox_{A,B}` |
@@ -57,7 +58,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 102**)
+## Port Scaffolding / Untraced Drafts (**54 / 103**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

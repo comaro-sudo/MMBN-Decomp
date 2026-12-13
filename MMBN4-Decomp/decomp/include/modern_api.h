@@ -1847,6 +1847,50 @@ u32 RomBattleCountActorsInColRange(const u8 *actorCols,
 u32 RomBattleCheckFleeOrPauseInput(u8 side, u16 sideInputWord);
 u8 RomBattleGetBackgroundOrMode(u8 specBg, u8 specFlags, u8 playthrough);
 
+/* --- core_fade_rom.c (ROM-traced: 0x08005AFC..0x08005C70; 368 ROM callers) --- */
+struct RomScreenFadeDesc {
+    u32 palMask0;
+    u32 palMask1;
+    u8 param18;
+    u8 param1C;
+    u8 blendOp;
+    u8 targetAlpha5; /* 0..31; shifted << 4 into Q4 targetAlpha */
+};
+
+struct RomScreenFadeChannel {
+    u8 active;       /* +0x00 */
+    u8 mode;         /* +0x01 */
+    u8 started;      /* +0x02 */
+    u8 busy;         /* +0x03 (IsScreenFadeBusy checks == 1) */
+    u16 step;        /* +0x04 (0xFF speed -> 0x100) */
+    u16 alpha;       /* +0x06 (Q4 fixed-point 0..0x1F0) */
+    u16 blendOp;     /* +0x08 */
+    u16 targetAlpha; /* +0x0A */
+    u8 slotBase;     /* +0x0C (0 for ch0 -> slots 0x12/0x13; 2 for ch1 -> 0x14/0x15) */
+    u8 unk0D;        /* +0x0D */
+    u16 pad0E;
+    u32 palMask0;    /* +0x10 */
+    u32 palMask1;    /* +0x14 */
+    u16 param18;     /* +0x18 */
+    u16 param1C;     /* +0x1C */
+};
+
+struct RomScreenFadeState {
+    struct RomScreenFadeChannel ch[2]; /* 0x0200A7A0, 0x0200A7C0 */
+};
+
+void RomScreenFadeStopChannel(struct RomScreenFadeState *st, u8 ch);
+void RomScreenFadeClearChannel(struct RomScreenFadeState *st, u8 ch);
+void RomScreenFadeClearAll(struct RomScreenFadeState *st);
+void RomScreenFadeStart(struct RomScreenFadeState *st,
+                        u8 ch,
+                        u8 mode,
+                        u8 speed,
+                        const struct RomScreenFadeDesc *desc);
+u32 RomScreenFadeIsBusy(const struct RomScreenFadeState *st, u8 ch);
+u32 RomScreenFadeStepIn(struct RomScreenFadeState *st, u8 ch, u16 *outGrayBgr555);
+u32 RomScreenFadeStepOut(struct RomScreenFadeState *st, u8 ch, u16 *outGrayBgr555);
+
 #ifdef __cplusplus
 }
 #endif

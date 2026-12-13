@@ -2750,6 +2750,33 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleGetBackgroundOrMode(0x10u, 0x00u, 5u) == 0x88u);
         assert(RomBattleGetBackgroundOrMode(0x10u, 0x80u, 2u) == 0x10u);
     }
+
+    /* core_fade_rom.c: 2-channel ScreenFade (0x08005AFC..0x08005C34) */
+    {
+        struct RomScreenFadeState st;
+        struct RomScreenFadeDesc descOut = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0u, 0u, 2u, 16u };
+        struct RomScreenFadeDesc descIn  = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0u, 0u, 2u, 0u };
+        u16 gray = 0u;
+
+        RomScreenFadeClearAll(&st);
+        assert(RomScreenFadeIsBusy(&st, 0u) == 0u);
+
+        /* Fade out to alpha 16 (Q4 = 0x100) with speed 0x80 (2 steps) */
+        RomScreenFadeStart(&st, 0u, 4u, 0x80u, &descOut);
+        assert(RomScreenFadeIsBusy(&st, 0u) == 1u && st.ch[0].targetAlpha == 0x100u);
+        assert(RomScreenFadeStepOut(&st, 0u, &gray) == 1u);
+        assert(st.ch[0].alpha == 0x80u && gray == (8u | (8u << 5) | (8u << 10)));
+        assert(RomScreenFadeStepOut(&st, 0u, &gray) == 0u);
+        assert(st.ch[0].alpha == 0x100u && RomScreenFadeIsBusy(&st, 0u) == 0u);
+
+        /* Fade in from 0x100 down to 0 with speed 0xFF (-> 0x100) */
+        RomScreenFadeStart(&st, 0u, 0u, 0xFFu, &descIn);
+        assert(st.ch[0].step == 0x100u && RomScreenFadeIsBusy(&st, 0u) == 1u);
+        st.ch[0].alpha = 0x100u;
+        assert(RomScreenFadeStepIn(&st, 0u, &gray) == 1u && st.ch[0].alpha == 0x100u); /* 1st tick sets started=1 */
+        assert(RomScreenFadeStepIn(&st, 0u, &gray) == 1u && st.ch[0].alpha == 0x000u);
+        assert(RomScreenFadeStepIn(&st, 0u, &gray) == 0u && RomScreenFadeIsBusy(&st, 0u) == 0u);
+    }
 }
 
 int main(void) {
