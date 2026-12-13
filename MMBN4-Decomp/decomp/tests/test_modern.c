@@ -2237,6 +2237,50 @@ static void test_rom_traced_engine(void) {
         assert(RomEncounterIsEnemyWeak(100u, 19u) == 1u); /* (100+4)/5 = 20 > 19 */
         assert(RomEncounterIsEnemyWeak(100u, 20u) == 0u);
     }
+
+    /* 0x0801F9E0..0x0802033C core_custom_pick_rom.c (Custom Screen chip pick & refill rules) */
+    {
+        const u16 hand[10] = {
+            (u16)(1u | (0u << 9)),     /* 0: Cannon A */
+            (u16)(1u | (1u << 9)),     /* 1: Cannon B */
+            (u16)(5u | (0u << 9)),     /* 2: Sword A */
+            (u16)(5u | (2u << 9)),     /* 3: Sword C */
+            (u16)(9u | (0x1Au << 9)),  /* 4: Recov10 * */
+            (u16)(200u | (0x1Bu << 9)),/* 5: DarkChip (code 0x1B) */
+            0u, 0u, 0u, 0u
+        };
+        u8 flags[10] = { 1, 1, 1, 1, 1, 1, 8, 8, 8, 8 }; /* slots 6..9 special buttons */
+        const u16 picked1[1] = { (u16)(1u | (0u << 9)) }; /* Cannon A */
+        const u16 picked2[2] = { (u16)(1u | (0u << 9)), (u16)(1u | (1u << 9)) }; /* Cannon A + B */
+        const u16 pickedStar[1] = { (u16)(9u | (0x1Au << 9)) }; /* Recov10 * */
+        const u16 pickedSoul[1] = { (u16)(355u | (0u << 9)) };
+        const u8 isSoul[1] = { 1u };
+        u8 regLocked = 0u;
+
+        /* Picked Cannon A: Cannon A/B (same ID), Sword A (same code), Recov10 * allowed; Sword C & DarkChip greyed */
+        RomCustomRecomputeSelectable(picked1, 0, 1u, hand, flags);
+        assert((flags[0] & 4u) == 0u && (flags[1] & 4u) == 0u && (flags[2] & 4u) == 0u);
+        assert((flags[3] & 4u) == 4u && (flags[4] & 4u) == 0u && (flags[5] & 4u) == 4u);
+        assert(flags[6] == 8u); /* untouched button */
+
+        /* Picked Cannon A + Cannon B: codeMismatch=1, so only Cannon (id=1) allowed; even '*' greyed! */
+        RomCustomRecomputeSelectable(picked2, 0, 2u, hand, flags);
+        assert((flags[0] & 4u) == 0u && (flags[1] & 4u) == 0u);
+        assert((flags[2] & 4u) == 4u && (flags[4] & 4u) == 4u);
+
+        /* Picked Recov10 *: matches A/B/C/star, but NOT DarkChip 0x1B! */
+        RomCustomRecomputeSelectable(pickedStar, 0, 1u, hand, flags);
+        assert((flags[0] & 4u) == 0u && (flags[3] & 4u) == 0u && (flags[5] & 4u) == 4u);
+
+        /* Picked only Soul pseudo-chip (kind 15): everything remains selectable */
+        RomCustomRecomputeSelectable(pickedSoul, isSoul, 1u, hand, flags);
+        assert((flags[5] & 4u) == 0u && (flags[3] & 4u) == 0u);
+
+        assert(RomCustomComputeRefillCount(5u, 30u, 2u, 1u, 0u, &regLocked) == 2u && regLocked == 1u);
+        assert(RomCustomComputeRefillCount(5u, 30u, 2u, 1u, 1u, &regLocked) == 3u && regLocked == 0u);
+        assert(RomCustomPickGate(0x01FFu, 0u, 0u) == 0x01FFu);
+        assert(RomCustomPickGate(0x0010u, 0u, 0u) == 0x3784u);
+    }
 }
 
 int main(void) {

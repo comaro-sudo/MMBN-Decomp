@@ -1521,6 +1521,14 @@ u32 RomEncounterCheckStep(struct RomEncounterStepState *st,
                           u8 mapGroup, u8 mapId,
                           u8 forceClass0Flag, u32 rngVal);
 
+/* --- core_custom_pick_rom.c (ROM-traced: 0x0801F9E0..0x0802033C) --- */
+void RomCustomRecomputeSelectable(const u16 *pickedChips, const u8 *pickedIsSoul,
+                                  u32 pickCount,
+                                  const u16 handChips[10], u8 handFlags[10]);
+u32 RomCustomComputeRefillCount(u8 customHandSize, u8 deckRemaining, u8 pickedCount,
+                                u8 hasRegChip, u8 slot0Picked, u8 *outRegChipLocked);
+u16 RomCustomPickGate(u16 packedChip, u32 gatePassed, u32 fallbackValid);
+
 #ifdef __cplusplus
 }
 #endif
