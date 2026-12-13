@@ -3313,6 +3313,49 @@ static void test_custom_unite_rom(void) {
         assert(RomSideLookupThreshold0170(lut, 3u, 0u) == 0x0120u);
         assert(RomSideLookupThreshold0170(lut, 3u, 1u) == 0u);
     }
+
+    /* core_battle_action_rom.c: BN4_SET_ACTION, BN4_CHIP_ATTACK_END, BN4_ATTACK_END, AI requests & BN4_NAVI_PALETTE */
+    {
+        struct RomBattleActionState act;
+        u32 aiReq = 0x1FFu;
+        u16 aiTimer3A = 0u;
+        u32 statusBits = (1u << 22) | 0x05u;
+        u8 palNums[4] = { 1u, 2u, 3u, 4u };
+
+        memset(&act, 0, sizeof(act));
+        act.subState0A = 0x1234u;
+        act.atkState00 = 0x5678u;
+        RomBattleSetAction(&act, 9u);
+        assert(act.curAction09 == 9u && act.subState0A == 0u && act.atkState00 == 0u);
+
+        RomBattleQueueAction7(&act, 0x11u, 0x22u, 0x3344u);
+        assert(act.curAction09 == 7u && act.atkParam16 == 0x11u && act.atkParam17 == 0x22u && act.atkParam18 == 0x3344u);
+
+        RomAiRequestsSet(&aiReq, 0x200u);
+        assert(RomAiRequestsGet(&aiReq) == 0x3FFu);
+        act.atkLockout05 = 18u;
+        act.actorFlag10 = 1u;
+        act.aiField09 = 1u; act.aiField30 = 9u; act.atkState00 = 4u;
+        RomBattleChipAttackEnd(&act, &aiReq, &aiTimer3A, &statusBits);
+        assert(aiReq == 0x3C0u && aiTimer3A == 18u && statusBits == 0x05u);
+        assert(act.curAction09 == 6u && act.actorFlag10 == 0u && act.aiField09 == 0u && act.aiField30 == 0u && act.atkState00 == 0u);
+
+        aiReq = 0x7Fu; statusBits = (1u << 22) | 2u; act.actorFlag10 = 1u; act.curAction09 = 8u;
+        RomBattleAttackEnd(&act, &aiReq, &statusBits);
+        assert(aiReq == 0x40u && statusBits == 2u && act.curAction09 == 6u && act.actorFlag10 == 0u);
+
+        act.actorFlag10 = 1u; act.curAction09 = 10u; act.atkState00 = 3u;
+        RomBattleAttackEndBare(&act);
+        assert(act.actorFlag10 == 0u && act.curAction09 == 6u && act.atkState00 == 0u);
+
+        /* BN4_NAVI_PALETTE: V1..V3 = 0, SP(3) = *2, DS(4) = *3 */
+        assert(RomNaviPaletteIndex(2u, 0u, palNums, 4u) == 0u);
+        assert(RomNaviPaletteIndex(2u, 3u, palNums, 4u) == 6u);
+        assert(RomNaviPaletteIndex(2u, 4u, palNums, 4u) == 9u);
+        assert(RomNaviPaletteIndexForPlayer(1u, 2u, 1u, palNums, 4u) == 0u);
+        assert(RomNaviPaletteIndexForPlayer(0u, 2u, 1u, palNums, 4u) == 9u);
+        assert(RomNaviPaletteBaseStep(2u, palNums, 4u) == 3u);
+    }
 }
 
 int main(void) {

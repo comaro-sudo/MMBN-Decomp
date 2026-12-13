@@ -2213,6 +2213,49 @@ void RomSideActivateMarking(struct RomSideRecord *rec);
 void RomSideSetFlag0F(struct RomSideRecord *rec);
 u8 RomHudSelectPlusIcon(const u16 plusTimers[4], u8 *outHudSlotByte);
 
+/* --- core_battle_action_rom.c (ROM-traced: 0x0800B950..0x0800B9B0, 0x0800BFB6..0x0800BFD4, 0x0800C9AC..0x0800CA60; 452 callers) --- */
+struct RomBattleActionState {
+    u8 curAction09;  /* actor +0x09 */
+    u16 subState0A;  /* actor +0x0A */
+    u8 actorFlag10;  /* actor +0x10 */
+    u8 aiField09;    /* AI +0x09 */
+    u8 aiField0A;    /* AI +0x0A */
+    u8 aiField0B;    /* AI +0x0B */
+    u16 aiField30;   /* AI +0x30 */
+    u16 aiField32;   /* AI +0x32 */
+    u16 atkState00;  /* AI +0x70 */
+    u8 atkLockout05; /* AI +0x75 */
+    u8 atkParam16;   /* AI +0x86 */
+    u8 atkParam17;   /* AI +0x87 */
+    u16 atkParam18;  /* AI +0x88 */
+};
+
+void RomAiRequestsSet(u32 *ioAiRequests, u32 mask);
+void RomAiRequestsClear(u32 *ioAiRequests, u32 mask);
+u32 RomAiRequestsGet(const u32 *aiRequests);
+void RomBattleSetAction(struct RomBattleActionState *act, u8 action);
+void RomBattleQueueAction7(struct RomBattleActionState *act, u8 p0, u8 p1, u16 p2);
+void RomBattleChipAttackEnd(struct RomBattleActionState *act,
+                            u32 *ioAiRequests,
+                            u16 *ioAiTimer3A,
+                            u32 *ioStatusBits);
+void RomBattleAttackEnd(struct RomBattleActionState *act,
+                        u32 *ioAiRequests,
+                        u32 *ioStatusBits);
+void RomBattleAttackEndBare(struct RomBattleActionState *act);
+u32 RomNaviPaletteIndex(u8 naviNum,
+                        u8 version,
+                        const u8 *naviPaletteNumbers,
+                        u32 tableLen);
+u32 RomNaviPaletteIndexForPlayer(u8 inSpecialMode,
+                                 u8 naviStat23,
+                                 u8 naviStat26,
+                                 const u8 *naviPaletteNumbers,
+                                 u32 tableLen);
+u32 RomNaviPaletteBaseStep(u8 naviStat23,
+                           const u8 *naviPaletteNumbers,
+                           u32 tableLen);
+
 #ifdef __cplusplus
 }
 #endif
