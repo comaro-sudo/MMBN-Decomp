@@ -2025,6 +2025,18 @@ void RomPanelGridSnapshotTypesAndOwners(const struct RomPanelGridCell grid[40],
                                         u8 typesOut[40],
                                         u8 ownersOut[40]);
 
+/* --- core_area_revert_rom.c (ROM-traced: 0x08009870..0x08009A37) --- */
+struct RomAreaColTimer {
+    u16 stealTimer;       /* +0x00 */
+    u8 revertReadyCount;  /* +0x02 (0..3) */
+    u8 pad;               /* +0x03 */
+};
+
+u8 RomAreaDefaultOwnerForCol(s32 col);
+u32 RomBattleAreaRevertStep(struct RomPanelGridCell grid[40],
+                            struct RomAreaColTimer colTimers[6],
+                            u8 displayOwners[40]);
+
 #ifdef __cplusplus
 }
 #endif

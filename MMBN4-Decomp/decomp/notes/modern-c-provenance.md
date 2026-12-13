@@ -4,12 +4,13 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**57 / 111**)
+## Verified ROM-Traced Modules (**58 / 112**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
 | `core_actor_status_rom.c` | `0x0800AB92..0x0800C964` | `BattleActorSubHP`, `BN4_CAN_MOVE` (3 masks), `BN4_CONFUSE_STEP`, `BN4_DIRECTION`, `BN4_INVISIBLE_*`/`HIDE`/`SHOW`, `BN4_FORM_ELEMENTS` |
 | `core_anim_rom.c` | `0x08002514..0x0800266C`, `0x080037FC..0x080038C0` | Palette effect slots (`0x0200A230`), screen effect (`0x0200AAC0`), overlay task (`0x020004D0`) |
+| `core_area_revert_rom.c` | `0x08009870..0x08009A37` | AreaGrab column steal timers (`0x0203BF44`), inward column reversion (6→4, 1→3), 90-frame flash blink |
 | `core_battle_col_rom.c` | `0x08012DCE..0x08013054` | `BN4_BARRIER_SET`/wind strip, `Battle*StatusBits{,2}`, `WoodSoulGrassHealStep`, `PoisonAndGrassPanelStep` |
 | `core_battle_coll_rom.c` | `0x0800AFBC..0x0800B0F4` | `BattleCollSetCounter` (84 callers), `ClearTimers`, `GuardTimer`, `BN4_ID_RAISE`, `CheckStunHit`, `CheckOppositeFlag` |
 | `core_battle_coord_rom.c` | `0x0800AB14..0x0800AB90` | `BattleWorldToPanel`, `BattlePanelToWorld`, `ActorSyncWorldFromPanel`/`PanelFromWorld`, `SideFacingDir` (762 callers) |
@@ -66,7 +67,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 111**)
+## Port Scaffolding / Untraced Drafts (**54 / 112**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

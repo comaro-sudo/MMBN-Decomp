@@ -2996,6 +2996,35 @@ static void test_rom_traced_engine(void) {
         RomPanelGridSnapshotTypesAndOwners(grid, types, owners);
         assert(types[(2u << 3) + 3u] == 9u && owners[(2u << 3) + 3u] == 1u);
     }
+
+    /* core_area_revert_rom.c: AreaGrab column reversion & 90-frame blink */
+    {
+        struct RomPanelGridCell grid[40];
+        struct RomAreaColTimer timers[6];
+        u8 dispOwners[40];
+        s32 col, row;
+
+        memset(grid, 0, sizeof(grid));
+        memset(timers, 0, sizeof(timers));
+        memset(dispOwners, 0, sizeof(dispOwners));
+
+        /* Initialize default owners, then steal col 4 for player (owner=0) with timer=2 */
+        for (row = 1; row <= 3; row++) {
+            for (col = 1; col <= 6; col++) {
+                RomPanelGridGetPtr(grid, col, row)->owner = RomAreaDefaultOwnerForCol(col);
+            }
+            RomPanelGridGetPtr(grid, 4, row)->owner = 0u;
+        }
+        timers[3].stealTimer = 2u; /* col 4 */
+
+        /* Tick 1: timer 2 -> 1 (not expired, stays stolen) */
+        assert(RomBattleAreaRevertStep(grid, timers, dispOwners) == 0u);
+        assert(timers[3].stealTimer == 1u && RomPanelGridGetPtr(grid, 4, 2)->owner == 0u);
+
+        /* Tick 2: timer 1 -> 0, unblocked -> all 3 panels in col 4 revert to enemy (1) */
+        assert(RomBattleAreaRevertStep(grid, timers, dispOwners) == 3u);
+        assert(RomPanelGridGetPtr(grid, 4, 2)->owner == 1u);
+    }
 }
 
 int main(void) {
