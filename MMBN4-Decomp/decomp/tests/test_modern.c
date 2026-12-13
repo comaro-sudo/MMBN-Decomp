@@ -1188,6 +1188,11 @@ static void tile_anim_record(struct RomTileAnimSlot *slot,
     *acc = (*acc * 10u) + frame->cmdOrData;
 }
 
+static u32 save_gate_test_flag(void *ctx, u32 flagId) {
+    const u32 *setFlags = (const u32 *)ctx;
+    return (flagId == setFlags[0] || flagId == setFlags[1]) ? 1u : 0u;
+}
+
 static void test_rom_traced_engine(void) {
     s32 sx = 0, sy = 0;
     struct RomCylinderQueue cq;
@@ -1834,6 +1839,60 @@ static void test_rom_traced_engine(void) {
         bi.selfMaxHp = 500u;
         bi.oppMaxHp = 750u;
         assert(RomBattleCalcBustingLevel(&st, &bi, 0x46u, 0u, 0u, 1u) == 11u);
+    }
+
+    /* 0x08006338..0x08006642 core_save_gate_rom.c (scramble, RS/BM keys, shadows, chip gate) */
+    {
+        struct RomSaveXorKeys rs = RomSaveGetXorKeys(0u);
+        struct RomSaveXorKeys bm = RomSaveGetXorKeys(1u);
+        u8 img[16] = { 1, 2, 3, 4, 0, 0, 0, 0, 0xAA, 0xBB, 0xCC, 0xDD, 9, 8, 7, 6 };
+        u8 orig[16];
+        u8 chipKeys[512], chipShadow[512], libKeys[512], libShadow[512];
+        const u8 codes[4] = { 0u, 2u, 18u, 26u }; /* A, C, S, * */
+        u32 flags[2] = { 0x18C0u + 10u, 0x16C0u + 25u };
+        u32 shadow;
+
+        assert(rs.key0 == 0x2Cu && rs.key1 == 0x64u && rs.key2 == 0x38u && rs.key3 == 0x43u);
+        assert(bm.key0 == 0x71u && bm.key1 == 0x47u && bm.key2 == 0x8Eu && bm.key3 == 0x31u);
+
+        memcpy(orig, img, sizeof(img));
+        RomSaveScrambleImage(img, 16u, 4u, 0x1234565Au);
+        assert(img[0] == (u8)(1u ^ 0x5Au) && img[4] == 0x5Au && img[7] == 0x12u);
+        RomSaveScrambleImage(img, 16u, 4u, 0x1234565Au);
+        assert(img[0] == orig[0] && img[8] == orig[8] && img[15] == orig[15]);
+
+        memset(chipKeys, 0x11, sizeof(chipKeys));
+        memset(chipShadow, 0, sizeof(chipShadow));
+        memset(libKeys, 0x22, sizeof(libKeys));
+        memset(libShadow, 0, sizeof(libShadow));
+
+        assert(RomSaveCheckXorKey(chipKeys, chipShadow, 25u, rs.key1) == 1u);
+        RomSaveWriteXorKey(chipKeys, chipShadow, 25u, rs.key1);
+        assert(RomSaveCheckXorKey(chipKeys, chipShadow, 25u, rs.key1) == 0u);
+        RomSaveRevokeXorKey(chipKeys, chipShadow, 25u, rs.key1);
+        assert(RomSaveCheckXorKey(chipKeys, chipShadow, 25u, rs.key1) == 1u);
+        RomSaveWriteXorKey(chipKeys, chipShadow, 25u, rs.key1);
+
+        assert(RomSaveCheckChipGateCode(chipKeys, chipShadow, 25u, codes, 18u, rs.key1) == 0u);
+        assert(RomSaveCheckChipGateCode(chipKeys, chipShadow, 25u, codes, 5u, rs.key1) == 1u);
+        assert(RomSaveCheckChipGateCode(chipKeys, chipShadow, 25u, codes, 0xFFu, rs.key1) == 0u);
+        assert(RomSaveCheckChipGateCodeOwned(chipKeys, chipShadow, 25u, codes, 18u, 1u, rs.key1) == 0u);
+        assert(RomSaveCheckChipGateCodeOwned(chipKeys, chipShadow, 25u, codes, 18u, 0u, rs.key1) == 1u);
+
+        /* Lib-only chip 10 passes ChipOrLibGate via key2 */
+        RomSaveWriteXorKey(libKeys, libShadow, 10u, rs.key2);
+        assert(RomSaveCheckLibChipGateCode(chipKeys, chipShadow, libKeys, libShadow,
+                                           10u, codes, 26u, rs.key1, rs.key2) == 0u);
+
+        shadow = RomSaveComputeU32Shadow(12345u, 0xCAFEBABEu);
+        assert(RomSaveCheckU32Shadow(12345u, 0xCAFEBABEu, shadow) == 0u);
+        assert(RomSaveCheckU32Shadow(12346u, 0xCAFEBABEu, shadow) == 1u);
+
+        assert(RomSaveCheckAllChipKeys(chipKeys, chipShadow, libKeys, libShadow,
+                                       rs.key1, rs.key2, save_gate_test_flag, flags) == 0u);
+        chipShadow[25] ^= 1u; /* tamper range 3 chip */
+        assert(RomSaveCheckAllChipKeys(chipKeys, chipShadow, libKeys, libShadow,
+                                       rs.key1, rs.key2, save_gate_test_flag, flags) == 1u);
     }
 }
 

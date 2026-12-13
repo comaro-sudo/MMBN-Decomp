@@ -1269,6 +1269,41 @@ u32 RomBattleCalcBustingLevel(const struct RomBattleStats *stats,
                               u32 bgOrMode, u8 modeId,
                               u8 localSide, u8 matchWinnerFlag);
 
+/* --- core_save_gate_rom.c (ROM-traced: 0x08006338..0x08006642) --- */
+struct RomSaveXorKeys {
+    u8 key0; /* items:   RS 0x2C / BM 0x71 */
+    u8 key1; /* chips:   RS 0x64 / BM 0x47 */
+    u8 key2; /* library: RS 0x38 / BM 0x8E */
+    u8 key3; /* NCP:     RS 0x43 / BM 0x31 */
+};
+
+typedef u32 (*RomTestEventFlagFn)(void *ctx, u32 flagId);
+
+struct RomSaveXorKeys RomSaveGetXorKeys(u32 isBlueMoon);
+void RomSaveScrambleImage(u8 *buf, u32 len, u32 keyOffset, u32 keyWord);
+void RomSaveWriteXorKey(const u8 *keyTable, u8 *shadowTable, u32 id, u8 xorKey);
+void RomSaveRevokeXorKey(const u8 *keyTable, u8 *shadowTable, u32 id, u8 xorKey);
+u32 RomSaveCheckXorKey(const u8 *keyTable, const u8 *shadowTable, u32 id, u8 xorKey);
+u32 RomSaveCheckChipGateCode(const u8 *chipKeys, const u8 *chipShadow,
+                             u32 chipId, const u8 chipCodes[4], u8 code,
+                             u8 xorKey1);
+u32 RomSaveCheckChipGateCodeOwned(const u8 *chipKeys, const u8 *chipShadow,
+                                  u32 chipId, const u8 chipCodes[4], u8 code,
+                                  u8 ownedCount, u8 xorKey1);
+u32 RomSaveCheckChipOrLibGate(const u8 *chipKeys, const u8 *chipShadow,
+                              const u8 *libKeys, const u8 *libShadow,
+                              u32 chipId, u8 xorKey1, u8 xorKey2);
+u32 RomSaveCheckLibChipGateCode(const u8 *chipKeys, const u8 *chipShadow,
+                                const u8 *libKeys, const u8 *libShadow,
+                                u32 chipId, const u8 chipCodes[4], u8 code,
+                                u8 xorKey1, u8 xorKey2);
+u32 RomSaveComputeU32Shadow(u32 value, u32 salt);
+u32 RomSaveCheckU32Shadow(u32 value, u32 salt, u32 shadow);
+u32 RomSaveCheckAllChipKeys(const u8 *chipKeys, const u8 *chipShadow,
+                            const u8 *libKeys, const u8 *libShadow,
+                            u8 xorKey1, u8 xorKey2,
+                            RomTestEventFlagFn testFlag, void *flagCtx);
+
 #ifdef __cplusplus
 }
 #endif
