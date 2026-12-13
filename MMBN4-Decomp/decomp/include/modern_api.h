@@ -1529,6 +1529,43 @@ u32 RomCustomComputeRefillCount(u8 customHandSize, u8 deckRemaining, u8 pickedCo
                                 u8 hasRegChip, u8 slot0Picked, u8 *outRegChipLocked);
 u16 RomCustomPickGate(u16 packedChip, u32 gatePassed, u32 fallbackValid);
 
+/* --- core_mystery_data_rom.c (ROM-traced: 0x080ADD8C..0x080AE048) --- */
+struct RomMysteryDataSaveState {
+    u8 slots[1024][2]; /* 0x800 bytes for flags 0x0D00..0x10FF: [placementIdx, contentIdx] */
+};
+
+struct RomMysteryDataPlacement {
+    u8 active;
+    u8 weight;
+    s16 x;
+    s16 y;
+    s16 z;
+};
+
+struct RomMysteryDataContent {
+    u8 kind;
+    u8 weight;
+    u8 param;
+    u8 pad;
+    u32 rewardVal;
+};
+
+void RomMysteryDataInitState(struct RomMysteryDataSaveState *st);
+void RomMysteryDataSetSlot(struct RomMysteryDataSaveState *st, u16 flag,
+                           u8 placementIdx, u8 contentIdx);
+void RomMysteryDataGetSlot(const struct RomMysteryDataSaveState *st, u16 flag,
+                           u8 *outPlacementIdx, u8 *outContentIdx);
+u32 RomMysteryDataContentByteOffset(u8 mdType, u32 playthrough);
+void RomMysteryDataRollGreen(const struct RomMysteryDataPlacement *placements,
+                             const struct RomMysteryDataContent *contents,
+                             u32 *rngState,
+                             u8 *outPlacementIdx, u8 *outContentIdx);
+void RomMysteryDataNextIndices(const struct RomMysteryDataSaveState *st,
+                               u8 mdType, u16 flag, u8 flagSet,
+                               u32 playthrough,
+                               u32 placementCount, u32 contentCount,
+                               u8 *outPlacementIdx, u8 *outContentIdx);
+
 #ifdef __cplusplus
 }
 #endif

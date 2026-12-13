@@ -2281,6 +2281,46 @@ static void test_rom_traced_engine(void) {
         assert(RomCustomPickGate(0x01FFu, 0u, 0u) == 0x01FFu);
         assert(RomCustomPickGate(0x0010u, 0u, 0u) == 0x3784u);
     }
+
+    /* 0x080ADD8C..0x080AE048 core_mystery_data_rom.c (MD save slots, GMD roll, NG+ advance) */
+    {
+        struct RomMysteryDataSaveState mds;
+        const struct RomMysteryDataPlacement pl[3] = {
+            { 1u, 0u, 10, 20, 0 },
+            { 1u, 100u, 30, 40, 0 },
+            { 0u, 0u, 0, 0, 0 }
+        };
+        const struct RomMysteryDataContent co[3] = {
+            { 1u, 0u, 0u, 0u, 100u },
+            { 2u, 100u, 0u, 0u, 500u },
+            { 0u, 0u, 0u, 0u, 0u }
+        };
+        u32 rng = 0x12345678u;
+        u8 pIdx = 0u, cIdx = 0u;
+
+        RomMysteryDataInitState(&mds);
+        RomMysteryDataSetSlot(&mds, 0x0D09u, 1u, 2u);
+        RomMysteryDataGetSlot(&mds, 0x0D09u, &pIdx, &cIdx);
+        assert(pIdx == 1u && cIdx == 2u);
+
+        assert(RomMysteryDataContentByteOffset(5u, 0u) == 0u);
+        assert(RomMysteryDataContentByteOffset(5u, 2u) == 0x88u);
+        assert(RomMysteryDataContentByteOffset(5u, 5u) == 0x88u);
+        assert(RomMysteryDataContentByteOffset(1u, 2u) == 0u);
+
+        RomMysteryDataRollGreen(pl, co, &rng, &pIdx, &cIdx);
+        assert(pIdx == 1u && cIdx == 1u);
+
+        /* Type 1: advances only when flagSet==1, clamped to count-1 */
+        RomMysteryDataNextIndices(&mds, 1u, 0x0D09u, 0u, 0u, 3u, 3u, &pIdx, &cIdx);
+        assert(pIdx == 1u && cIdx == 2u);
+        RomMysteryDataNextIndices(&mds, 1u, 0x0D09u, 1u, 0u, 3u, 3u, &pIdx, &cIdx);
+        assert(pIdx == 2u && cIdx == 2u);
+
+        /* Type 2: playthrough-indexed, clamped to count-1 */
+        RomMysteryDataNextIndices(&mds, 2u, 0x0D09u, 0u, 4u, 2u, 3u, &pIdx, &cIdx);
+        assert(pIdx == 1u && cIdx == 2u);
+    }
 }
 
 int main(void) {
