@@ -2134,6 +2134,46 @@ static void test_rom_traced_engine(void) {
         RomNaviCustRemoveFromGrid(grid, 0u);
         assert(RomNaviCustGetCell(grid, 2, 2) == 0u);
     }
+
+    /* 0x0801F390..0x0801F547 core_pa_rom.c (Program Advance ROW & LISTED matcher) */
+    {
+        const struct RomPaRecipe recipes[2] = {
+            { 3u, 0u, 0x0141u, { 0x0013u, 0u, 0u, 0u, 0u } },          /* GigaCan1: 3x 0x13 sequential */
+            { 3u, 1u, 0x0158u, { 0x0030u, 0x0031u, 0x0032u, 0u, 0u } } /* LifeSwrd: Sword+Wide+Long */
+        };
+        struct RomPaMatch m;
+        /* Hand: [Cannon A, 0x13 *, 0x13 B, 0x13 C, 0x05 D] -> matches at start=1 with leading '*' */
+        const u16 handRowStar[5] = {
+            (u16)(0x0001u | (0u << 9)),
+            (u16)(0x0013u | (0x1Au << 9)),
+            (u16)(0x0013u | (1u << 9)),
+            (u16)(0x0013u | (2u << 9)),
+            (u16)(0x0005u | (3u << 9))
+        };
+        /* Two '*' wildcards must fail */
+        const u16 handTwoStars[3] = {
+            (u16)(0x0013u | (0x1Au << 9)),
+            (u16)(0x0013u | (1u << 9)),
+            (u16)(0x0013u | (0x1Au << 9))
+        };
+        /* Listed PA (LifeSwrd): codes ignored */
+        const u16 handListed[3] = {
+            (u16)(0x0030u | (18u << 9)),
+            (u16)(0x0031u | (4u << 9)),
+            (u16)(0x0032u | (25u << 9))
+        };
+
+        assert(RomPaCheckHand(handRowStar, 5u, recipes, 2u, &m) == 1u);
+        assert(m.matchStart == 1u && m.matchLen == 3u && m.resultChipId == 0x0141u);
+        assert(m.libraryFlag == 0x1801u && m.collapsedCount == 3u);
+        assert(m.collapsedIds[0] == 0x0001u && m.collapsedIds[1] == 0x0141u && m.collapsedIds[2] == 0x0005u);
+
+        assert(RomPaCheckHand(handTwoStars, 3u, recipes, 2u, &m) == 0u);
+
+        assert(RomPaCheckHand(handListed, 3u, recipes, 2u, &m) == 1u);
+        assert(m.matchStart == 0u && m.resultChipId == 0x0158u && m.libraryFlag == 0x1818u);
+        assert(m.collapsedCount == 1u && m.collapsedIds[0] == 0x0158u && m.collapsedIds[1] == 0xFFFFu);
+    }
 }
 
 int main(void) {

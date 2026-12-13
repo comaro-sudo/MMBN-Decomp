@@ -1464,6 +1464,32 @@ void RomNaviCustCompileBugs(const u8 grid[25],
                             u32 progCount, u8 colorCount,
                             u8 outBugCounts[16]);
 
+/* --- core_pa_rom.c (ROM-traced: 0x0801F390..0x0801F547) --- */
+struct RomPaRecipe {
+    u8 count;          /* 3..5 chips */
+    u8 kind;           /* 0 = sequential code (ROW), !=0 = ordered chip IDs (LISTED) */
+    u16 resultChipId;  /* resulting PA chip ID (0x140..0x15F) */
+    u16 chipIds[5];    /* kind 0 uses chipIds[0]; kind != 0 uses chipIds[0..count-1] */
+};
+
+struct RomPaMatch {
+    u8 matchStart;
+    u8 matchLen;
+    u8 collapsedCount;
+    u8 pad;
+    u16 resultChipId;
+    u16 libraryFlag;     /* 0x1800..0x181F or 0xFFFF */
+    u16 collapsedIds[5]; /* unused slots filled with 0xFFFF */
+};
+
+u32 RomPaCheckRow(const u16 *chipIds, const u16 *chipCodes,
+                  const struct RomPaRecipe *recipe);
+u32 RomPaCheckListed(const u16 *chipIds, const struct RomPaRecipe *recipe);
+u16 RomPaLibraryEventFlag(u16 paChipId);
+u32 RomPaCheckHand(const u16 *packedHand, u32 handCount,
+                   const struct RomPaRecipe *recipes, u32 recipeCount,
+                   struct RomPaMatch *outMatch);
+
 #ifdef __cplusplus
 }
 #endif
