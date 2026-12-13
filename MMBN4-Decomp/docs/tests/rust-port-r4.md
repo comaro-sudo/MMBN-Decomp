@@ -1,0 +1,40 @@
+# Rust port R-4 (QA): `mmbn-qa`
+
+Date: 2026-12-13. Package R-4 of `plan/rust-tools-port.md`.
+
+## What was ported
+
+- `patch/test/smoke/smoke.py` (the headless PC-port smoke test, 8 checks) -> `decomp/tools/rust/mmbn-qa` (`mmbn-qa smoke [--list] [-k NAME] [--exe PATH] [--root DIR]`). It drives the same `mmbn4.exe --test N --input SCRIPT --dump FILE [--shot BMP]` process (the PC port; smoke.py never used mGBA), on temporary save copies in a temp folder that is deleted at the end. Save decoding/editing (checksum, XOR scramble, event flags, game-state bytes) is repeated inside `mmbn-qa` (a single-file crate, pure `std`).
+- Save checks: the only Python save script is `patch/tools/savetool.py`, already ported as `mmbn-save`. Re-verified here: `savetool.py ref/saves/*.sps` and `mmbn-save ref/saves/*.sps` print identical text for all 15 saves. There are no other QA scripts in Python (`patch/tools/bps_audit.py` belongs to R-3, `mmbn-bps-audit` already exists).
+
+## Identity
+
+Inputs: patched ROMs from `python patch/build.py` (this worktree's `build/`), the player's ROMs, `ref/saves` copies, the `build/pc-arm64` `mmbn4.exe`.
+
+| Case | Python | Rust | Result |
+|---|---|---|---|
+| Full run, 8 checks | 8 PASS, `smoke test: ok` | 8 PASS, `smoke test: ok` | stdout identical (diff, CR stripped), same exit code 0 |
+| Tampered patched RS ROM (an HP Memory price changed) | `FAIL shop-table: rs: entry 0 price 25 -> 13 is not 40%`, exit 1 | same | identical |
+| Tampered patched BM ROM (Duo icon blanked) | `FAIL chip-art: bm: Duo icon is blank`, exit 1 | same | identical |
+| Missing save `4891.sps` | `SKIP pet-place: missing ref/saves/...4891.sps`, exit 0 | same | identical |
+| `savetool.py` vs `mmbn-save` on 15 saves | - | - | identical |
+
+(The failure cases ran in a temp copy of the layout with the tampered ROMs; nothing in `build/` was touched.)
+
+## Timing
+
+Wall time, `time.perf_counter` around the whole process, release build. Machine: Windows 11 ARM64, **heavily loaded by the other R-1/R-3 agents** (WSL regen, benchmarks, CPU about 66% at the end), so the full-run numbers swing a lot; pairs are run back to back. The full run is dominated by about 40 `mmbn4.exe` boots, so there is little for Rust to win.
+
+| Case | Python runs (s) | Rust runs (s) | Median Python | Median Rust |
+|---|---|---|---|---|
+| Full smoke, 3 pairs | 214.2, 248.7, 122.0 | 212.4, 142.2, 116.2 | 214.2 s | 142.2 s |
+| `-k shop-table` (no emulator), 5 runs | 0.131 0.137 0.131 0.116 0.145 | 0.060 0.047 0.053 0.063 0.045 | 0.131 s | 0.053 s |
+| `-k chip-art` (no emulator), 5 runs | 0.145 0.129 0.117 0.124 0.099 | 0.050 0.048 0.050 0.046 0.044 | 0.124 s | 0.048 s |
+
+Rust was faster or equal in every pair. The full-run gain is within load noise (the quietest pair: 122.0 vs 116.2 s, about 5%); the ROM-only checks are about 2.5x faster (Python startup and parsing). Expected win was "low" and it is.
+
+## Integration
+
+Identical and not slower, so Rust is the default: `python patch/test/smoke/smoke.py ...` hands over to `decomp/tools/rust/target/release/mmbn-qa` when that binary exists, unless `MMBN_PY_TOOLS=1` is set (then the Python code runs, as the reference). With no binary built it falls back to Python. Build it with `cargo build --release -p mmbn-qa` in `decomp/tools/rust`. The direct command is `mmbn-qa smoke` (from `MMBN4-Decomp/`, or `--root`).
+
+Notes: the inputs are frame-timed, so both versions share the same flakiness risk on a loaded machine; none seen in 6 full runs.

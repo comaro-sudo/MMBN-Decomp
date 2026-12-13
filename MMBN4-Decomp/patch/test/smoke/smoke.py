@@ -6,6 +6,10 @@
   python patch/test/smoke/smoke.py -k status  # only checks whose name contains "status"
   python patch/test/smoke/smoke.py --exe PATH # use another mmbn4.exe
 
+Rust port: `decomp/tools/rust/target/release/mmbn-qa smoke [same options]` gives the same PASS/FAIL/SKIP lines.
+When that binary is built (`cargo build --release -p mmbn-qa` in decomp/tools/rust), this script hands over to it,
+unless MMBN_PY_TOOLS=1 is set (then the Python code below runs; it stays as the reference). See docs/tests/rust-port-r4.md.
+
 Needs (all gitignored, read at run time; nothing from them is written into the repo):
 - the patched ROMs `build/bn4_{rs,bm}_overhaul.gba` (`python patch/build.py`) and the PC port
   `build/pc-arm64/Release/mmbn4.exe` or `build/pc-x64/Release/mmbn4.exe` (`python ports/pc/build_pc.py`);
@@ -35,6 +39,7 @@ The inputs are frame-timed (`--input`), so a check can fail when the ROM boots a
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
 """
 import argparse
+import os
 import shutil
 import struct
 import subprocess
@@ -431,7 +436,19 @@ def find_exe():
     return None
 
 
+def rust_binary():
+    """The built mmbn-qa binary, or None (also None when MMBN_PY_TOOLS=1 asks for the Python path)."""
+    if os.environ.get("MMBN_PY_TOOLS") == "1":
+        return None
+    exe = "mmbn-qa.exe" if os.name == "nt" else "mmbn-qa"
+    p = ROOT / "decomp" / "tools" / "rust" / "target" / "release" / exe
+    return p if p.exists() else None
+
+
 def main():
+    rs = rust_binary()
+    if rs:
+        return subprocess.call([str(rs), "smoke", "--root", str(ROOT)] + sys.argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("-k", help="only checks whose name contains this")
     ap.add_argument("--list", action="store_true")

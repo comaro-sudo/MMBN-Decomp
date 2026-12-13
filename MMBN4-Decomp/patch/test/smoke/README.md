@@ -2,7 +2,7 @@
 
 The main description of the smoke test is the "Smoke test" section of `patch/README.md` and the docstring of `smoke.py`. This file records how the `tuner` (Blue Moon) and `mystery-data` checks put the player where the check needs him.
 
-Run from `MMBN4-Decomp/`: `python patch/test/smoke/smoke.py` (all checks), `-k tuner`, `-k mystery-data`, `--list`.
+Run from `MMBN4-Decomp/`: `python patch/test/smoke/smoke.py` (all checks; it runs the Rust port `mmbn-qa smoke` when that is built, `MMBN_PY_TOOLS=1` keeps the Python path, see `docs/tests/rust-port-r4.md`), `-k tuner`, `-k mystery-data`, `--list`.
 
 ## Editing a save to move Lan
 

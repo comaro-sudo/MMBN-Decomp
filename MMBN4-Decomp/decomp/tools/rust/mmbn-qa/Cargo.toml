@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-qa"
+version = "0.1.0"
+edition = "2021"
+description = "QA tools for the Violet Eclipse patch: headless PC-port smoke test (port of patch/test/smoke/smoke.py) and save checks"
