@@ -2687,6 +2687,30 @@ static void test_rom_traced_engine(void) {
         assert(RomSramLoadSystemBlock(sysBlock, sramSys, &ef, magic) == 1u);
         assert(RomEventFlagTest(&ef, 0x1188u) == 0u);
     }
+
+    /* core_toolkit_rom.c: InitToolkit, RelocateSaveBlock & RebuildSavePointers */
+    {
+        static u8 region[0x3EEC];
+        u32 fixedAddrs[16];
+        void *ptrs[23];
+        u32 shift = 0x20u;
+        u32 newShift;
+
+        RomToolkitInitFixedAddrs(fixedAddrs);
+        assert(fixedAddrs[0] == 0x0200A7E0u && fixedAddrs[15] == 0x02001460u);
+        assert(RomToolkitSaveSlotOffset(0u) == 0x0000u && RomToolkitSaveSlotOffset(22u) == 0x3CE8u);
+
+        memset(region, 0, sizeof(region));
+        RomToolkitRebuildSavePointers(region, shift, ptrs);
+        ((u8 *)ptrs[0])[0] = 0xAAu;
+        ((u8 *)ptrs[22])[0] = 0x55u;
+
+        /* Overlapping relocation from 0x20 -> 0x144 (0xFFFF0147 & 0x1FC == 0x144) */
+        newShift = RomToolkitRelocateSaveBlock(region, &shift, 0xFFFF0147u, ptrs);
+        assert(newShift == 0x144u && shift == 0x144u);
+        assert(((u8 *)ptrs[0])[0] == 0xAAu);
+        assert(((u8 *)ptrs[22])[0] == 0x55u);
+    }
 }
 
 int main(void) {

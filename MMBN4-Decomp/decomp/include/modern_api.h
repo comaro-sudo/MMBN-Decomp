@@ -1816,6 +1816,17 @@ u32 RomSramLoadSystemBlock(u8 sysBlock[0x1C],
                            struct RomEventFlags *ef,
                            const u8 magic20[20]);
 
+/* --- core_toolkit_rom.c (ROM-traced: 0x080060CC..0x080061AC) --- */
+void RomToolkitInitFixedAddrs(u32 fixedAddrsOut[16]);
+u32 RomToolkitSaveSlotOffset(u32 slotIndex);
+void RomToolkitRebuildSavePointers(u8 *saveRegionBase,
+                                   u32 saveShift,
+                                   void *savePtrsOut[23]);
+u32 RomToolkitRelocateSaveBlock(u8 *saveRegionBase,
+                                u32 *ioSaveShift,
+                                u32 rngValue,
+                                void *savePtrsOut[23]);
+
 #ifdef __cplusplus
 }
 #endif
