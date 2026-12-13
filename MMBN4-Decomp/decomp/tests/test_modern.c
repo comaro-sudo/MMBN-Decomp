@@ -2387,6 +2387,37 @@ static void test_rom_traced_engine(void) {
         assert(RomShopAddStockEntry(shop, 4u, &item1) == 1u && RomShopHasStock(shop, 4u) == 1u);
         assert(RomShopAddStockEntry(shop, 4u, &item2) == 1u && shop[0].qty == 255u && shop[1].type == 0u);
     }
+
+    /* 0x0801881D & 0x080F5924..0x080F5F50 core_drop_rom.c (post-battle drop tables) */
+    {
+        u16 row[20];
+        struct RomRewardDrop d;
+        u32 i;
+
+        assert(RomRewardBustingTableByte(4u, 7u) == 0x00u && RomRewardBustingTableByte(4u, 8u) == 0x04u);
+        assert(RomRewardBustingTableByte(9u, 14u) == 0x0Cu && RomRewardBustingTableByte(9u, 15u) == 0x10u);
+        assert(RomRewardBustingTableByte(11u, 0u) == 0x10u);
+
+        /* HP <= (800>>3)*3 = 300 adds +0x14; S-rank (11) mode 0 rng bit8=1 -> 0x10 + 2 + 0x14 = 0x26 */
+        assert(RomRewardPickBustingOffset(11u, 300u, 800u, 0u, 0x00000100u) == 0x26u);
+        assert(RomRewardPickBustingOffset(11u, 301u, 800u, 0u, 0x00000000u) == 0x10u);
+        assert(RomRewardPickBustingOffset(11u, 800u, 800u, 2u, 0x00000000u) == 0x12u);
+
+        for (i = 0u; i < 20u; ++i) row[i] = 0x4032u; /* 50z */
+        assert(RomRewardRowKindMask(row) == 0x02u);
+        row[19] = 0x3430u; /* chip 0x30 code 0x1A (*) */
+        assert(RomRewardRowKindMask(row) == 0x03u);
+
+        d = RomRewardDecodeEntry(0x3430u);
+        assert(d.kind == ROM_REWARD_CHIP && d.value == 0x30u && d.code == 0x1Au);
+        d = RomRewardDecodeEntry(0x4064u);
+        assert(d.kind == ROM_REWARD_ZENNY && d.value == 100u);
+
+        /* Boss 0x83 (idx 0): Evil karma (469) -> DS drop row 0x100; Normal karma (500) -> baseRow */
+        assert(RomRewardRowForEncounter(5u, 0x83u, 469u, 0u, 0u) == 0x100u);
+        assert(RomRewardRowForEncounter(5u, 0x83u, 500u, 0u, 0u) == 5u);
+        assert(RomRewardRowForEncounter(5u, 0x83u, 500u, 1u, 0u) == 0x100u);
+    }
 }
 
 int main(void) {

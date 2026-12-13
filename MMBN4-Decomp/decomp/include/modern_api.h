@@ -1620,6 +1620,27 @@ u32 RomShopHasStock(const struct RomShopSlot *slots, u32 slotCount);
 u32 RomShopAddStockEntry(struct RomShopSlot *slots, u32 slotCount,
                          const struct RomShopSlot *entry);
 
+/* --- core_drop_rom.c (ROM-traced: 0x0801881D, 0x080F5924..0x080F5F50) --- */
+enum RomRewardKind {
+    ROM_REWARD_CHIP  = 0,
+    ROM_REWARD_ZENNY = 1,
+    ROM_REWARD_HP    = 2
+};
+
+struct RomRewardDrop {
+    u8 kind;   /* enum RomRewardKind */
+    u8 code;   /* chip code (0..26) if kind == ROM_REWARD_CHIP */
+    u16 value; /* chipId (0..511) or zenny/HP amount */
+};
+
+u8 RomRewardBustingTableByte(u32 bustingLevel, u32 subSlot0to15);
+u32 RomRewardRowKindMask(const u16 row[20]);
+u32 RomRewardPickBustingOffset(u32 bustingLevel, u16 curHp, u16 maxHp,
+                               u32 mode, u32 rngVal);
+struct RomRewardDrop RomRewardDecodeEntry(u16 entry);
+u32 RomRewardRowForEncounter(u32 baseRow, u8 encounterId, u16 karma,
+                             u8 darkAttackUsed, u8 darkSupportUsed);
+
 #ifdef __cplusplus
 }
 #endif
