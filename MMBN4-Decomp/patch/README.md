@@ -20,6 +20,8 @@ python patch/build.py --public   # leave out the local-only Duo / Grand Prix Pow
 
 Release package: `python patch/tools/release.py` builds `--public` for both versions, runs the `--check` tests and writes `build/release/` (the two `.bps`, `RELEASE-SHA1.txt` with the input-ROM, patch and patched-ROM SHA-1s, and a copy of `docs/player-readme-draft.md` as `README.md`), then zips it to `build/violet-eclipse-<date>.zip`. Options: `--no-zip`, `--name NAME`. It never includes a patched ROM.
 
+Rust alternative (R-3, `docs/tests/rust-port-r3.md`): `decomp/tools/rust/target/release/mmbn-build.exe` (build with `cargo build --release` in `decomp/tools/rust/`) takes the same modes (`rs|bm|all`, `--hello`, `--public`, `--check`, and `release [--no-zip] [--name NAME]`) and produces byte-identical `.bps` files and release members. It is not faster (armips, TextPet and flips dominate), so Python stays the main tool. `MMBN_BUILD_DIR` (or `--build-dir`) redirects the output from `build/`.
+
 Copied-data audit: `python patch/tools/bps_audit.py build/release/*.bps` counts each BPS action and fails if any literal run of the patch also occurs in a US ROM (ROM data stored verbatim). References to the player's ROM (SourceRead/SourceCopy) store no bytes.
 
 Needs:

@@ -89,7 +89,7 @@ def main() -> None:
         with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted(OUT_DIR.iterdir()):
                 z.write(f, f"{args.name}/{f.name}")
-        print(f"== {zpath.relative_to(ROOT)} ({zpath.stat().st_size} bytes, sha1 {sha1(zpath)})")
+        print(f"== {zpath.relative_to(ROOT) if zpath.is_relative_to(ROOT) else zpath} ({zpath.stat().st_size} bytes, sha1 {sha1(zpath)})")
 
 
 if __name__ == "__main__":

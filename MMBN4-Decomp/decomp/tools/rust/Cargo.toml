@@ -10,6 +10,7 @@ members = [
     "mmbn-analyze",
     "mmbn-disasm",
     "mmbn-patcher",
+    "mmbn-build",
     "mmbn-text",
     "mmbn-assets",
     "mmbn-emit",

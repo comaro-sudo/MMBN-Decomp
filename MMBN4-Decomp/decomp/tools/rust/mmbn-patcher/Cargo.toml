@@ -3,3 +3,11 @@ name = "mmbn-patcher"
 version = "0.1.0"
 edition = "2021"
 description = "Zero-dependency pure-Rust BPS patcher (create, apply, verify, info) (Phase R7)"
+
+[lib]
+name = "mmbn_patcher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mmbn-patcher"
+path = "src/main.rs"

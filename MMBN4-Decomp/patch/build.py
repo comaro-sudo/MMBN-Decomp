@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -31,7 +32,7 @@ ARMIPS = TOOLS / "armips" / "armips.exe"
 FLIPS = TOOLS / "flips" / "flips.exe"
 TEXTPET_DIR = TOOLS / "textpet"
 TEXTPET = TEXTPET_DIR / "TextPet.exe"
-BUILD = ROOT / "build"
+BUILD = Path(os.environ["MMBN_BUILD_DIR"]).resolve() if os.environ.get("MMBN_BUILD_DIR") else ROOT / "build"
 CHIP_TABLES = ROOT / "ext" / "mmbn-chip-tables"
 
 VERSIONS = {

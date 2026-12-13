@@ -1,0 +1,12 @@
+[package]
+name = "mmbn-build"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of patch/build.py and patch/tools/release.py (Violet Eclipse patch build, identity check, release packager) (R-3)"
+
+[dependencies]
+mmbn-patcher = { path = "../mmbn-patcher" }
+
+[[bin]]
+name = "mmbn-build"
+path = "src/main.rs"
