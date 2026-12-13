@@ -3057,6 +3057,31 @@ static void test_rom_traced_engine(void) {
         RomAreaArmColStealTimer(timers, 4);
         assert(timers[3].stealTimer == 1800u);
     }
+
+    /* core_battle_pause_rom.c: DrawCmdQueue, BN4_PAUSE_BYTE & START poll */
+    {
+        struct RomDrawCmdQueue q;
+        u8 pauseByte = 0u;
+        u16 inp[2] = { 0u, 0x0008u };
+
+        RomDrawCmdQueueClear(&q);
+        assert(q.count == 0u);
+        assert(RomDrawCmdQueuePush(&q, 1u, 2u, 3u, 4u) == 1u && q.count == 1u);
+        assert(q.entries[0].w[0] == 1u && q.entries[0].w[3] == 4u);
+
+        RomBattlePauseSet(&pauseByte);
+        assert(RomBattlePauseGet(&pauseByte) == 1u);
+        RomBattlePauseClear(&pauseByte);
+        assert(RomBattlePauseGet(&pauseByte) == 0u);
+
+        assert(RomBattleSidePressedStart(0u, inp) == 0u);
+        assert(RomBattleSidePressedStart(1u, inp) == 1u);
+        assert(RomBattlePollPauseTrigger(0u, 0u, inp) == 1u);
+        assert(RomBattlePollPauseTrigger(1u, 0u, inp) == 0xFFu);
+        assert(RomBattlePollPauseTrigger(0u, 1u, inp) == 0xFFu);
+        inp[0] = 0x0008u;
+        assert(RomBattlePollPauseTrigger(0u, 0u, inp) == 0u); /* P1 priority */
+    }
 }
 
 int main(void) {

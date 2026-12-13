@@ -2049,6 +2049,26 @@ u32 RomPanelSetTypeIfNormal(struct RomPanelGridCell grid[40], s32 col, s32 row, 
 u32 RomPanelSetOwner(struct RomPanelGridCell grid[40], s32 col, s32 row, u8 newOwner);
 void RomAreaArmColStealTimer(struct RomAreaColTimer colTimers[6], s32 col);
 
+/* --- core_battle_pause_rom.c (ROM-traced: 0x080078AC..0x08007944) --- */
+#define ROM_DRAW_CMD_QUEUE_CAP 64u
+
+struct RomDrawCmdEntry {
+    u32 w[4];
+};
+
+struct RomDrawCmdQueue {
+    u32 count;
+    struct RomDrawCmdEntry entries[ROM_DRAW_CMD_QUEUE_CAP];
+};
+
+void RomDrawCmdQueueClear(struct RomDrawCmdQueue *q);
+u32 RomDrawCmdQueuePush(struct RomDrawCmdQueue *q, u32 w0, u32 w1, u32 w2, u32 w3);
+void RomBattlePauseSet(u8 *pauseByte);
+void RomBattlePauseClear(u8 *pauseByte);
+u8 RomBattlePauseGet(const u8 *pauseByte);
+u32 RomBattleSidePressedStart(u8 side, const u16 sideInputEdge[2]);
+u32 RomBattlePollPauseTrigger(u8 isLocked, u8 timeStopped, const u16 sideInputEdge[2]);
+
 #ifdef __cplusplus
 }
 #endif
