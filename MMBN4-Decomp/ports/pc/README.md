@@ -30,11 +30,21 @@ Without an argument, run from `MMBN4-Decomp/`: it uses `build/bn4_rs_overhaul.gb
 | Enter / Backspace | Start / Back | Start / Select |
 | Tab (hold) | Right trigger | Fast forward (4x) |
 | F5 / F7 | | Save / load state |
+| F3 | | Saves menu (backup / restore / open folder) |
 | F1 / F2 / F11 / Esc | | PET window / Off-TV single-window mode / fullscreen / quit |
 
 The keyboard keys can be remapped in `mmbn4.ini` (same folder as the saves; written with the defaults on first run; keys are SDL scancode names, plus `off_tv=0/1`). The PET window has four touch/mouse tabs: Status, Folder, NetMap and Custom (the last has a live Tuner write).
 
-Saves: `%APPDATA%\MMBN4Overhaul\PC\<code>.sav`, 32 KB SRAM in the same format as mGBA's `.sav` (copy them back and forth). Patched and original builds of one version share a save.
+Saves: `%APPDATA%\MMBN4Overhaul\PC\<code>.sav`, 32 KB SRAM in the same format as mGBA's `.sav` (copy them back and forth; the 3DS and Wii U ports use the same file). Patched and original builds of one version share a save.
+
+### Save manager (E-1)
+
+- **Automatic backup.** At every start the app copies each save to `%APPDATA%\MMBN4Overhaul\PCackups\<code>_<date>-<time>.sav` (UTC), skipping it if nothing changed since the newest backup, and keeps the last 10 per game.
+- **Saves menu in the PET.** Click **Saves** (top right of the PET) or press **F3**: *Back up now*, *Restore a backup...* (pick one from the list; it is applied the next time the game starts, because the running game rewrites the save on exit; the current save is backed up first) and *Open saves folder*. It also works in the Off-TV single window.
+- **Import and export** with the `mmbn-save` tool (`decomp/tools/rust`, `cargo build --release -p mmbn-save`): `mmbn-save import FILE` takes a raw `.sav` (mGBA, VBA), a SharkPort `.sps`, or a 3DS / Wii U save; `mmbn-save export B4WE out.sps` (or `out.sav`) writes one. Other commands: `list`, `info`, `backup`, `restore BACKUP`. Every import is checked (BN4 magic and checksum, the same test the game runs on load) and a damaged file is refused. Every write first backs up the current save. The Switch / PS4 / Steam Legacy Collection format is not supported (no public documentation, see `docs/re/legacy-collection-saves.md`).
+- The `.sps` trailer checksum is unknown; exported files carry a CRC-32 there (the importers we know ignore it).
+
+Tests use a separate folder: set `MMBN4_DATA_DIR=<dir>` to point the app at it, or `mmbn4.exe --savemgr <dir> list|backup|restore NAME|import FILE|export CODE DST|info FILE`.
 
 ## Dev / test modes
 
@@ -59,6 +69,7 @@ mmbn4.exe rom.gba --bench STATE.ss 600 [--save f.sav]
 | `src/ui_draw_sdl3.c` | SDL3 implementation of `ui_draw.h` |
 | `src/pet.c/.h` | The PET window (SDL3 window around the shared PET UI) |
 | `src/config.c/.h` | `mmbn4.ini` key remapping and Off-TV preference |
+| `src/savemgr.c/.h` | E-1 save manager: validation, backup/prune, restore, import/export (.sav, .sps) |
 | `src/main.c` | SDL3 app: windows sized to the display, input, 59.7275 fps pacing nudged by the audio queue, test and bench modes |
 
 ## Licences

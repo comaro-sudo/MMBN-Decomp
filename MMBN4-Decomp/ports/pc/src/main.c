@@ -17,6 +17,7 @@
 #include "game.h"
 #include "pet.h"
 #include "pet_model.h"
+#include "savemgr.h"
 #include "ui_draw_sdl3.h"
 
 #define SAMPLE_RATE 48000
@@ -191,7 +192,9 @@ static void fail(const char* msg) {
 }
 
 int main(int argc, char** argv) {
-    int test_frames = 0, quit_after = 0, bench_frames = 0, pet_tab = 0;
+    /* E-1 test/CLI: mmbn4.exe --savemgr DIR list|backup|restore|import|export|info ... */
+    if (argc > 2 && !strcmp(argv[1], "--savemgr")) return savemgr_cli(argc, argv);
+    int test_frames = 0, quit_after = 0, bench_frames = 0, pet_tab = 0, pet_menu = 0;
     const char *shot = NULL, *script = NULL, *test_save = "build/test.sav", *pet_shot = NULL, *bench_state = NULL;
     TestExtras extras = { 0 };
     for (int i = 2; i + 1 < argc; ++i) {
@@ -203,6 +206,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--quit-after")) quit_after = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--pet-shot")) pet_shot = argv[++i];
         else if (!strcmp(argv[i], "--pet-tab")) pet_tab = SDL_atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--pet-menu")) pet_menu = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shot")) shot = argv[++i];
         else if (!strcmp(argv[i], "--input")) script = argv[++i];
         else if (!strcmp(argv[i], "--save")) test_save = argv[++i];
@@ -237,7 +241,26 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    char* data_dir = SDL_GetPrefPath("MMBN4Overhaul", "PC");
+    char* data_dir = NULL;
+    {
+        /* MMBN4_DATA_DIR overrides the saves/config folder (used by the tests). */
+        const char* ov = SDL_getenv("MMBN4_DATA_DIR");
+        if (ov && ov[0]) {
+            size_t l = strlen(ov);
+            SDL_asprintf(&data_dir, "%s%s", ov, (ov[l - 1] == '/' || ov[l - 1] == '\\') ? "" : "/");
+            SDL_CreateDirectory(data_dir);
+        } else {
+            data_dir = SDL_GetPrefPath("MMBN4Overhaul", "PC");
+        }
+    }
+    /* E-1b: a restore requested from the PET menu is applied now, before the core opens the
+     * save, then every save is backed up (skipped when unchanged since the newest backup). */
+    {
+        char rmsg[200] = { 0 };
+        if (savemgr_apply_pending(data_dir, rmsg, sizeof rmsg)) SDL_Log("save manager: %s", rmsg);
+        else if (rmsg[0]) SDL_Log("save manager: %s", rmsg);
+        savemgr_backup_all(data_dir, SAVEMGR_KEEP, true);
+    }
     char save_path[1024], state_path[1024], cfg_path[1024];
     snprintf(cfg_path, sizeof cfg_path, "%smmbn4.ini", data_dir);
     PcConfig cfg;
@@ -314,7 +337,8 @@ int main(int argc, char** argv) {
     SDL_SetTextureScaleMode(screen, SDL_SCALEMODE_NEAREST);
     SDL_Log("Renderer: %s", SDL_GetRendererName(renderer));
 
-    Pet pet = { 0 };
+    static Pet pet;  /* large (backup list): static */
+    snprintf(pet.save_dir, sizeof pet.save_dir, "%s", data_dir);
     if (!pet_create(&pet)) SDL_Log("PET window failed: %s", SDL_GetError());
     else {
         if (pet_tab >= 0 && pet_tab < PET_TAB_COUNT) pet.ui.active_tab = (PetTab) pet_tab;
@@ -323,6 +347,7 @@ int main(int argc, char** argv) {
             SDL_SetWindowPosition(pet.window, pet_place_next_to.x, pet_place_next_to.y);
         }
     }
+    if (pet_menu > 0) pet_menu_open(&pet, pet_menu);
     SDL_RaiseWindow(window);
 
     PetModel pet_model = { 0 };
@@ -375,7 +400,9 @@ int main(int argc, char** argv) {
                     } else if (off_tv && e.button.windowID == SDL_GetWindowID(window)) {
                         float lx = 0, ly = 0;
                         SDL_RenderCoordinatesFromWindow(renderer, e.button.x, e.button.y, &lx, &ly);
-                        if ((int) lx >= EMU_WIDTH) {
+                        if ((int) lx >= EMU_WIDTH && pet_menu_click(&pet, (int) lx - EMU_WIDTH, (int) ly, &act)) {
+                            /* consumed by the Saves menu */
+                        } else if ((int) lx >= EMU_WIDTH && !pet.menu) {
                             act = pet_ui_click(&pet.ui, &pet_model, PET_LAYOUT_QVGA,
                                                (int) lx - EMU_WIDTH, (int) ly, emu, game);
                         }
@@ -390,6 +417,7 @@ int main(int argc, char** argv) {
                 if (e.key.repeat) break;
                 if (e.key.key == SDLK_ESCAPE) running = false;
                 else if (e.key.key == SDLK_F1 && pet.window && !off_tv) pet_toggle(&pet);
+                else if (e.key.key == SDLK_F3) pet_menu_toggle(&pet);
                 else if (e.key.key == SDLK_F2) {
                     off_tv = !off_tv;
                     cfg.off_tv = off_tv;
@@ -456,6 +484,7 @@ int main(int argc, char** argv) {
             SDL_SetRenderViewport(renderer, &pet_vp);
             UiDraw ui = ui_draw_sdl3(renderer);
             pet_ui_draw(&ui, &pet_model, &pet.ui, PET_LAYOUT_QVGA);
+            pet_menu_draw(&pet, &ui);
             SDL_SetRenderViewport(renderer, NULL);
         } else {
             SDL_RenderTexture(renderer, screen, NULL, NULL);

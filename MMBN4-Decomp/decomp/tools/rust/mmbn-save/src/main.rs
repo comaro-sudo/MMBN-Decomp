@@ -3,6 +3,9 @@
 //! Parity port of `patch/tools/savetool.py` (format in `docs/re/save-and-flags.md`).
 //! Usage:
 //!   mmbn-save [--root <MMBN4-Decomp>] [--convert] FILE...
+//!   mmbn-save list|info|backup|restore|import|export ...   (E-1 save manager, see mgr.rs)
+
+mod mgr;
 
 use std::env;
 use std::fs;
@@ -42,27 +45,38 @@ enum ChipClass {
     Pa,
 }
 
-fn read_sram(path: &Path) -> Result<(Vec<u8>, Option<String>), String> {
-    let d = fs::read(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+/// Extracts the SRAM from raw bytes: a SharkPort .sps is unwrapped, anything
+/// else is taken as a raw .sav. Bounds-checked (a truncated .sps is an error).
+fn read_sram_bytes(d: &[u8]) -> Result<Vec<u8>, String> {
+    Ok(read_sram_full(d)?.0)
+}
+
+fn read_sram_full(d: &[u8]) -> Result<(Vec<u8>, Option<String>), String> {
     if d.len() >= 17 && &d[4..17] == b"SharkPortSave" {
-        let magic_len = read_u32_le(&d, 0) as usize;
-        let mut p = 4 + magic_len + 4;
+        let trunc = || "truncated SharkPortSave".to_string();
+        let u32_at = |p: usize| -> Result<usize, String> {
+            d.get(p..p + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize).ok_or_else(trunc)
+        };
+        let mut p = 4 + u32_at(0)? + 4;
         for _ in 0..3 {
-            let n = read_u32_le(&d, p) as usize;
-            p += 4 + n;
+            p = p.checked_add(4 + u32_at(p)?).ok_or_else(trunc)?;
         }
-        let size = read_u32_le(&d, p) as usize;
+        let size = u32_at(p)?;
         p += 4;
-        if p + size > d.len() || size < 0x1C {
-            return Err(format!("{}: truncated SharkPortSave", path.display()));
+        if size < 0x1C || p + size > d.len() {
+            return Err(trunc());
         }
         let header = &d[p..p + 0x1C];
         let code = String::from_utf8_lossy(&header[12..16]).to_string();
-        let sram = d[p + 0x1C..p + size].to_vec();
-        Ok((sram, Some(code)))
+        Ok((d[p + 0x1C..p + size].to_vec(), Some(code)))
     } else {
-        Ok((d, None))
+        Ok((d.to_vec(), None))
     }
+}
+
+fn read_sram(path: &Path) -> Result<(Vec<u8>, Option<String>), String> {
+    let d = fs::read(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+    read_sram_full(&d).map_err(|e| format!("{}: {}", path.display(), e))
 }
 
 fn decode_sram(sram: &[u8]) -> Result<(Vec<u8>, usize, Option<&'static str>), String> {
@@ -202,6 +216,17 @@ fn find_root() -> PathBuf {
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(cmd) = args.first() {
+        if ["list", "info", "backup", "restore", "import", "export"].contains(&cmd.as_str()) {
+            return match mgr::run(cmd, &args[1..]) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("error: {}", e);
+                    ExitCode::from(1)
+                }
+            };
+        }
+    }
     let mut root = find_root();
     let mut convert = false;
     let mut files: Vec<PathBuf> = Vec::new();
@@ -222,7 +247,8 @@ fn main() -> ExitCode {
     }
 
     if files.is_empty() {
-        eprintln!("Usage: mmbn-save [--root <MMBN4-Decomp>] [--convert] FILE...");
+        eprintln!("Usage: mmbn-save [--root <MMBN4-Decomp>] [--convert] FILE...
+{}", mgr::USAGE);
         return ExitCode::from(1);
     }
 

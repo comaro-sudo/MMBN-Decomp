@@ -19,6 +19,7 @@ add_executable(mmbn4 WIN32
     src/config.c
     src/main.c
     src/pet.c
+    src/savemgr.c
     src/ui_draw_sdl3.c
 )
 
