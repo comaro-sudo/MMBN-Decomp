@@ -4,25 +4,19 @@
 
 ---
 
-## Track 1 — Owner Decisions (Unblocks `v1.0` Release & DSi Port)
+## Track 1 — Owner Decisions — ✅ Decided (2026-12-13)
 
-1. **Patch & `.bps` licence** ([`docs/pending/patch-licence.md`](../../docs/pending/patch-licence.md)):
-   - Ports are already **GPL-3.0** (`D-EL3`). Choose for `patch/` sources & `.bps` files:
-     - **Option A:** `GPL-3.0-or-later` (one licence for the whole project)
-     - **Option B:** `MIT` (permissive)
-     - **Option C:** `CC0 1.0` (public-domain waiver, excluding Prof. 9's WoodMan fix & MIT notices)
-   - Also specify: copyright holder name (handle, real name, or `"the Violet Eclipse authors"`), whether `docs/` follows the same licence, and `LICENSE` file placement.
-2. **Version scheme** ([`docs/release-notes-template.md`](../../docs/release-notes-template.md)):
-   - e.g., semantic (`v1.0.0`), simple (`v1.0`), or date-based (`2026-12-13`).
-3. **Duo & Grand Prix Power in the Chip Library** ([`docs/pending/findings-2026-11-27.md`](../../docs/pending/findings-2026-11-27.md), [`docs/tests/library-flags.md`](../../docs/tests/library-flags.md)):
-   - Leave out of the Library for `v1.0` (like original e-Reader chips; completion stars unaffected), or implement the 3-part Library patch (Mega slot 61 / Giga slot 6 + listing filter + star-count guard) before `v1.0`?
-4. **Tier A leftovers & QoL** ([`docs/pending/tier-a-leftovers-and-qol.md`](../../docs/pending/tier-a-leftovers-and-qol.md)) — pick **include in 1.0**, **defer to post-1.0**, or **skip** for each:
-   - **WP-A3:** Results screens & drops on scripted story / tournament gauntlet battles.
-   - **WP-A5:** Hold/press `START` to fast-forward cutscenes & tournament bracket animations.
-   - **WP-A6:** ToyRobo slide puzzle: 1 run instead of 3.
-   - **Non-Soul boss rematches:** Roaming SP ghosts + SP+ sufficient for TopMan, ShadeMan, BurnMan, ColdMan, SparkMan, LaserMan, KendoMan, VideoMan, and Bass, or add dedicated lobby/fixed rematch NPCs?
-5. **DSi / NDS port licence (`D-EL5`)** ([`plan/emulation-layer/06-milestones-and-risks.md`](../../plan/emulation-layer/06-milestones-and-risks.md)):
-   - Contact Gericom regarding the GBARunner licence, or keep DSi on hold for now?
+All five decisions below were confirmed by the owner on **2026-12-13** (for Claude to apply to `LICENSE`, `docs/player-readme-draft.md`, `docs/player-readme-es-draft.md`, `docs/release-notes-draft.md`, and `docs/release-checklist.md`):
+
+1. **Patch & `.bps` licence:** **Option A — `GPL-3.0-or-later`** (same as the ports `D-EL3`), copyright **`comaro-sudo and contributors`**, same licence for `docs/`. (Keep Prof. 9's WoodMan fix attribution header intact.)
+2. **Version scheme:** **Semantic Versioning** (`v1.0.0`, `v1.0.1`, `v1.1.0`).
+3. **Duo & Grand Prix Power in the Chip Library:** **Leave out for `v1.0.0`** (defer to `v1.1.0` or skip; preserves vanilla star counts & avoids Library UI cursor risks).
+4. **Tier A leftovers & QoL:**
+   - **WP-A3 (story-battle rewards):** **Skip** (high cutscene-regression risk; economy already balanced by 1.5× Zenny + 40% shop prices + SP+).
+   - **WP-A5 (`START` cutscene/bracket skip):** **Defer to `v1.1.0`**.
+   - **WP-A6 (ToyRobo 1 run instead of 3):** **Defer to `v1.1.0`**.
+   - **Non-Soul boss rematches:** **Skip** (roaming SP ghosts + SP+ are enough; Higsby's / ACDC Town NPC slots are full).
+5. **DSi / NDS port (`D-EL5`):** **Hold DSi for now** (focus on `v1.0.0` + PC, Wii U, and New 3DS hardware verification first).
 
 ---
 

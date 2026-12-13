@@ -39,16 +39,20 @@ Owner decisions marked ⚠ come first.
 
 | # | Task | Depends on / notes |
 |---|---|---|
-| 1 | ⚠ **Release & Tier A decisions:** patch licence, Duo/GP Power in Library, version scheme, Tier A leftovers & QoL | [`docs/pending/`](docs/pending/) (`patch-licence.md`, `tier-a-leftovers-and-qol.md`, `owner-decisions-2026-11-24.md`) |
+| 1 | **Finalize `v1.0.0` release docs & licence (Claude):** add `GPL-3.0-or-later` `LICENSE`, fill version `v1.0.0` + SHA-1s into EN/ES player READMEs & release notes | Owner decisions settled 2026-12-13 ([`decomp/notes/non-decomp-plan.md`](decomp/notes/non-decomp-plan.md)) |
 | 2 | **Full-playthrough testing (human/long-run)** on the PC port (RS & BM) + credits | Automated C1–C5 matrix & `--public` release checks PASS; full continuous playthrough still to run |
 | 3 | **Ports:** Real Wii U `bench.log` (Gate G-WU) → real New 3DS hardware test (`.3dsx` already compiles via Docker & runs in Azahar) → GPU top-screen 3DS (`3DS-N1`) → DSi | **PC (ARM64+x64), Wii U (Cemu), and New 3DS (Docker + Azahar) built & verified**; hardware confirmed (**Wii U, New 3DS, DSi**); **GPL-3.0 OK** (`D-EL1`/`D-EL3`). ⚠ Only `D-EL5` (GBARunner licence for DSi/NDS) remains |
 | 4 | **Decomp & Native C Port ([`decomp-plan.md`](decomp/notes/decomp-plan.md), [`native-c-and-3ds-port-plan.md`](decomp/notes/native-c-and-3ds-port-plan.md)):** Batch 8 decomp (91.5% → ~93%+) + Phase C-1 `BKPT` HLE hook harness & `--diff` runner in `ports/common/emu_mgba.c` (Claude) + continue converting remaining `54/97` scaffolding modules to ROM-traced C99 (Gemini) | **91.5% coverage** (`95.5%` excl. `code_10` audio tail), **`1,612` symbols**, **63 matching SDK C + 43/97 ROM-traced portable C99 modules**, **Rust R1–R4 tools complete** (`mmbn-contract.exe`, `mmbn-diff.exe`, `mmbn-net`), RS & BM byte-identical |
 | 5 | **The collection:** BN6, BN5, BN3, BN2, BN1 decomps (easiest first; owner 2026-11-29) → the MMBN Principia Trilogy (ports only) | After BN4 (`MMBN6-Decomp/plan/README.md`) |
 
-## Owner decisions still open
+## Owner decisions (settled 2026-12-13)
 
-- [ ] Patch licence (`docs/pending/patch-licence.md`), Duo/GP Power in Library (`docs/tests/library-flags.md`), version scheme (`docs/release-notes-template.md`), Tier A leftovers ([`docs/pending/tier-a-leftovers-and-qol.md`](docs/pending/tier-a-leftovers-and-qol.md)), Tier C content in 1.0, and D1–D9 ([`plan/00` §4](plan/00-decisions-and-feasibility.md)).
-- [ ] Ask Gericom about the GBARunner licence for DSi/NDS (`D-EL5`, [`plan/emulation-layer/06`](plan/emulation-layer/06-milestones-and-risks.md)). *(Decided: RS/BM = **Option C** two complete patches; hardware `D-EL1` = Wii U, New 3DS, DSi; ports licence `D-EL3` = GPL-3.0 OK; public chip art = **Option A** original emblems; collection order = BN4 → BN6 → BN5 → BN3 → BN2 → BN1; Principia Trilogy = later.)*
+- [x] **Patch & `.bps` licence (2026-12-13):** `GPL-3.0-or-later` (same as ports), copyright `comaro-sudo and contributors`, same licence for `docs/`.
+- [x] **Version scheme (2026-12-13):** Semantic Versioning (`v1.0.0`, `v1.0.1`, `v1.1.0`).
+- [x] **Duo & GP Power in Library (2026-12-13):** Leave out for `v1.0.0` (defer/skip).
+- [x] **Tier A leftovers & QoL (2026-12-13):** Skip WP-A3 & non-Soul lobby rematch NPCs; defer WP-A5 (`START` cutscene skip) & WP-A6 (ToyRobo 1 run) to `v1.1.0`.
+- [x] **DSi / NDS (`D-EL5`, 2026-12-13):** Hold DSi for now; focus on `v1.0.0` + PC, Wii U, and New 3DS hardware verification.
+- *(Earlier decisions: RS/BM = **Option C** two complete patches; hardware `D-EL1` = Wii U, New 3DS, DSi; ports licence `D-EL3` = GPL-3.0 OK; public chip art = **Option A** original emblems; collection order = BN4 → BN6 → BN5 → BN3 → BN2 → BN1; Principia Trilogy = later.)*
 
 ## Before committing
 
