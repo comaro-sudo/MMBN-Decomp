@@ -7,4 +7,5 @@ members = [
     "mmbn-split",
     "mmbn-diff",
     "mmbn-net",
+    "mmbn-analyze",
 ]

@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-analyze"
+version = "0.1.0"
+edition = "2021"
+description = "Unified zero-dependency Rust decomp analysis CLI: coverage, gaps, vdiff, survey (Phase R5)"
