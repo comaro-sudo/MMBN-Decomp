@@ -12,7 +12,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
   - the community chip tables (`ext/mmbn-chip-tables`);
   - the decomp symbol sources (`CE`, `BN6F` names);
   - the community saves used for testing.
-- [x] **Licence:** (owner, 2026-12-13) `GPL-3.0-or-later` for `patch/`, the `.bps` and `docs/`, copyright "comaro-sudo and contributors", same as the ports (`D-EL3`). Full text in `patch/LICENSE`; Prof. 9's credit stays in `wp_a1_woodman_fix.asm`. Still to do at release: SPDX headers in the patch sources are optional; bundle `patch/LICENSE` in the release zip.
+- [x] **Licence:** (owner, 2026-12-13) `GPL-3.0-or-later` for `patch/`, the `.bps` and `docs/`, copyright "comaro-sudo and contributors", same as the ports (`D-EL3`). Full text in `patch/LICENSE`; Prof. 9's credit stays in `wp_a1_woodman_fix.asm`. `patch/LICENSE` is bundled in the release zip by `patch/tools/release.py` (done 2026-12-13). SPDX headers in the patch sources are optional.
 
 ## 2. Build and verification
 

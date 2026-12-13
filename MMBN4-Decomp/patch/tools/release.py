@@ -9,6 +9,7 @@ Steps: build.build(key, public=True) for rs and bm -> build.check(key) -> collec
   bn4_rs_overhaul.bps, bn4_bm_overhaul.bps   the patches (they hold no complete ROM)
   RELEASE-SHA1.txt                          SHA-1 of each .bps, of each patched ROM, and of each input ROM
   README.md                                  copy of docs/player-readme-draft.md
+  LICENSE                                    copy of patch/LICENSE (GPL-3.0-or-later)
 then zips the folder to build/<name>.zip. The patched .gba files are NOT put in the release (they are
 whole Capcom ROMs); only their SHA-1s are recorded. Everything lands in the gitignored build/.
 """
@@ -32,6 +33,7 @@ spec.loader.exec_module(bn4_build)
 ROOT = bn4_build.ROOT
 BUILD = bn4_build.BUILD
 README_SRC = ROOT / "docs" / "player-readme-draft.md"
+LICENSE_SRC = PATCH / "LICENSE"
 OUT_DIR = BUILD / "release"
 
 
@@ -46,8 +48,9 @@ def main() -> None:
                     help="zip name without extension")
     args = ap.parse_args()
 
-    if not README_SRC.exists():
-        bn4_build.fail(f"missing {README_SRC.relative_to(ROOT)}")
+    for src in (README_SRC, LICENSE_SRC):
+        if not src.exists():
+            bn4_build.fail(f"missing {src.relative_to(ROOT)}")
     keys = list(bn4_build.VERSIONS)
 
     for key in keys:                       # --public builds (no local-only art), then the identity tests
@@ -74,6 +77,7 @@ def main() -> None:
         ]
     (OUT_DIR / "RELEASE-SHA1.txt").write_text("\n".join(lines), encoding="utf-8", newline="\n")
     shutil.copy2(README_SRC, OUT_DIR / "README.md")
+    shutil.copy2(LICENSE_SRC, OUT_DIR / "LICENSE")
 
     print("== release contents")
     for f in sorted(OUT_DIR.iterdir()):
