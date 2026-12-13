@@ -1916,6 +1916,38 @@ void RomAppearBitsClear(u32 *appearBits, u32 mask);
 u32 RomAppearBitsGet(const u32 *appearBits);
 void RomAppearBitsWrite(u32 *appearBits, u32 value);
 
+/* --- core_battle_coll_rom.c (ROM-traced: 0x0800AFBC..0x0800B0F4; 110 ROM callers) --- */
+struct RomBattleCollData {
+    u8 counterByte;   /* +0x0B */
+    u8 stunTimer0F;   /* +0x0F */
+    u16 guardTimer1C; /* +0x1C */
+    u16 timer28;      /* +0x28 */
+    u16 timer2C;      /* +0x2C */
+    u16 timer2E;      /* +0x2E */
+    u16 timer30;      /* +0x30 */
+    u16 timer32;      /* +0x32 */
+    u16 timer34;      /* +0x34 */
+    u16 timer36;      /* +0x36 */
+    u32 statusBits;   /* status word 1 */
+    u32 statusBits2;  /* status word 2 */
+    u32 hitsWord54;   /* +0x54 */
+};
+
+void RomBattleCollSetCounter(struct RomBattleCollData *cd,
+                             u8 actorKind,
+                             u8 isThunderDerived,
+                             u8 battleKind,
+                             u8 counterVal);
+void RomBattleCollClearTimers(struct RomBattleCollData *cd, u8 includeTimer34);
+void RomBattleCollSetGuardTimer(struct RomBattleCollData *cd, u16 frames);
+void RomBattleCollClearGuardTimer(struct RomBattleCollData *cd);
+u32 RomBattleIdRaise(u32 enemyId, u8 enemyTier, u8 battleSpecFlags, u8 playthrough);
+u32 RomBattleCollCheckStunHit(struct RomBattleCollData *cd);
+u32 RomBattleCollCheckOppositeFlag(u8 side,
+                                   u8 battleSide,
+                                   u8 hasPlayer,
+                                   u32 playerStatusBits2);
+
 #ifdef __cplusplus
 }
 #endif

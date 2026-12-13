@@ -2807,6 +2807,44 @@ static void test_rom_traced_engine(void) {
         RomAppearBitsClear(&appear, 0x01u);
         assert(RomAppearBitsGet(&appear) == 0x02u);
     }
+
+    /* core_battle_coll_rom.c: BattleColl helpers & BN4_ID_RAISE (0x0800AFBC..0x0800B0F4) */
+    {
+        struct RomBattleCollData cd;
+
+        memset(&cd, 0, sizeof(cd));
+        /* Counter blocked for player + thunderDerived + battleKind < 0x46 */
+        RomBattleCollSetCounter(&cd, 0u, 1u, 0x44u, 0x10u);
+        assert(cd.counterByte == 0u);
+        RomBattleCollSetCounter(&cd, 0u, 1u, 0x46u, 0x10u);
+        assert(cd.counterByte == 0x10u);
+
+        RomBattleCollSetGuardTimer(&cd, 90u);
+        assert(cd.guardTimer1C == 90u && (cd.statusBits & 0x08u) != 0u);
+        RomBattleCollClearGuardTimer(&cd);
+        assert(cd.guardTimer1C == 0u && (cd.statusBits & 0x08u) == 0u);
+
+        cd.statusBits2 = 0xFFFFu;
+        cd.timer28 = 5u; cd.timer34 = 9u;
+        RomBattleCollClearTimers(&cd, 0u);
+        assert(cd.timer28 == 0u && cd.timer34 == 9u && (cd.statusBits2 & 0x1FEu) == 0u);
+        RomBattleCollClearTimers(&cd, 1u);
+        assert(cd.timer34 == 0u);
+
+        cd.hitsWord54 = 0x40u;
+        cd.statusBits2 = 0x06u;
+        assert(RomBattleCollCheckStunHit(&cd) == 1u);
+        assert(cd.stunTimer0F == 0x12u && cd.statusBits2 == 0x8000u);
+
+        assert(RomBattleCollCheckOppositeFlag(1u, 0u, 1u, 0x2000u) == 0u);
+        assert(RomBattleCollCheckOppositeFlag(0u, 0u, 1u, 0x2000u) == 1u);
+
+        /* BN4_ID_RAISE: virus tier 0 + pt 2 -> +4; boss tier 0 + pt 2 -> +2; flag 0x80 skips */
+        assert(RomBattleIdRaise(0x01u, 0u, 0x00u, 2u) == 0x05u);
+        assert(RomBattleIdRaise(0x01u, 4u, 0x00u, 2u) == 0x02u); /* headroom 1 */
+        assert(RomBattleIdRaise(0x84u, 0u, 0x00u, 2u) == 0x86u);
+        assert(RomBattleIdRaise(0x84u, 0u, 0x80u, 2u) == 0x84u);
+    }
 }
 
 int main(void) {
