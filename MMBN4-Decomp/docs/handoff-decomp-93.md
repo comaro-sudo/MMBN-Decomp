@@ -16,7 +16,8 @@
     - 5 owner `v1.0.0` decisions for me to apply to `plan/`, `docs/`, `patch/` and the READMEs;
     - modern C now at 73/127 ROM-traced modules;
     - Rust tools R5-R10.
-  - The batch-8 worktrees are based on `aeea85e`, so merge `main` into them before cherry-picking.
+  - The batch-8 worktrees are based on `aeea85e`. `main` has no asm, `regen.sh`, `data_macros.inc` or symbol changes since then (checked), so cherry-picks apply cleanly.
+  - `e94b10a` is pushed. All 12 agents were resumed again at 15:07 CST on 2026-12-13, told to finish, commit on their branches and report.
   - The modern-C numbers in the collection `README.md` and `docs/handoff-violet-eclipse.md` (43/97) are now stale.
 
 ## Key Decisions & Constraints
