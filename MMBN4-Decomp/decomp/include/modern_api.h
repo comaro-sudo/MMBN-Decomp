@@ -1186,6 +1186,24 @@ u32 RomBattlePoisonAndGrassStep(struct RomBattleColState *col,
                                 u8 panelType, u8 actorElement,
                                 u8 grassHealTimer);
 
+/* --- core_chip_pack_rom.c (ROM-traced: 0x0801913E..0x08019538) --- */
+struct RomChipPackEntry {
+    u8 counts[4];
+    u8 reserved[8];
+};
+
+struct RomChipPack {
+    struct RomChipPackEntry entries[320]; /* 0xF00 bytes */
+};
+
+void RomChipPackInit(struct RomChipPack *pack);
+u32 RomChipPackGive(struct RomChipPack *pack, u32 chipId, u32 codeSlot, u8 qty);
+u32 RomChipPackTake(struct RomChipPack *pack, u32 chipId, u32 codeSlot, u8 qty);
+u8 RomChipPackCount(const struct RomChipPack *pack, u32 chipId, u32 codeSlot);
+u32 RomChipPackCountById(const struct RomChipPack *pack, u32 chipId);
+u32 RomSpChipPowerTier(u16 bestDeletionFrames, u8 forceMidTier);
+u32 RomDsChipPowerColumn(u32 totalDarkHoles);
+
 #ifdef __cplusplus
 }
 #endif

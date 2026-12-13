@@ -1700,6 +1700,28 @@ static void test_rom_traced_engine(void) {
         /* Grass panel heals Wood element (4) when timer == 0 */
         assert(RomBattlePoisonAndGrassStep(&col, 0u, 1u, (u8)ROM_PANEL_GRASS, 4u, 0u) == 1u);
     }
+
+    /* core_chip_pack_rom.c: ChipPack give/take/count & SP/DS power tiers */
+    {
+        static struct RomChipPack pack;
+
+        RomChipPackInit(&pack);
+        assert(RomChipPackCountById(&pack, 5u) == 0u);
+        assert(RomChipPackGive(&pack, 5u, 0u, 3u) == 3u);
+        assert(RomChipPackGive(&pack, 5u, 2u, 120u) == 99u); /* clamp */
+        assert(RomChipPackCount(&pack, 5u, 0u) == 3u);
+        assert(RomChipPackCountById(&pack, 5u) == 102u);
+        assert(RomChipPackTake(&pack, 5u, 0u, 5u) == 2u);    /* insufficient */
+        assert(RomChipPackTake(&pack, 5u, 0u, 3u) == 0u && RomChipPackCount(&pack, 5u, 0u) == 0u);
+        assert(RomChipPackTake(&pack, 5u, 0u, 1u) == 1u);    /* empty */
+
+        assert(RomSpChipPowerTier(600u, 0u) == 0u);   /* 10.00s */
+        assert(RomSpChipPowerTier(1500u, 0u) == 8u);  /* 25.00s */
+        assert(RomSpChipPowerTier(2000u, 0u) == 10u); /* 33.33s */
+        assert(RomSpChipPowerTier(2000u, 1u) == 5u);  /* forced */
+        assert(RomDsChipPowerColumn(0u) == 10u && RomDsChipPowerColumn(3u) == 7u
+            && RomDsChipPowerColumn(14u) == 0u);
+    }
 }
 
 int main(void) {
