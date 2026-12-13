@@ -10,4 +10,5 @@ members = [
     "mmbn-analyze",
     "mmbn-disasm",
     "mmbn-patcher",
+    "mmbn-text",
 ]

@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-text"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency GBA LZ77 & MMBN text archive compiler/decompiler (Phase R8)"
