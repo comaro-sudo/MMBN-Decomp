@@ -34,7 +34,17 @@
     | b8-11 | `271a645` | 3,439 B | CRLF tool: normalise it |
     | b8-12 | `c96c835` | 3,326 B | Its `oam_arg` blocks (5 blocks, 336 B at 0x0810798C..0x08107B04) are OAM, i.e. graphics: **drop them** before merging |
 
-  - **Still running:** b8-06, b8-07, b8-08, b8-09.
+  - **Also committed (reported later):**
+
+    | Task | Commit | Bytes | Notes |
+    |---|---|---|---|
+    | b8-07 | `6a98a7c` | about 2,771 B | Camera scripts as `bcam_*`, plus 27 `warp` records. Slow, about 2 minutes |
+    | b8-08 | `84cc625` | about 2,668 B | Tool only. Camera scripts as the existing b7_07 `cam_*` macros |
+    | b8-09 | `3504b1d` | 2,546 B | Movement scripts as `mvs_*`, plus `tanim_*` lists and script tails |
+
+  - **Watch out:** b8-07, b8-08 and b8-09 decode the **same camera-script VM** (cutscene op 0x50 targets, interpreter `sub_0802BE0C`) under three macro sets: `bcam_`, `cam_` and `mvs_`. Their address ranges don't overlap, so merging all three is safe, but they are worth unifying onto one macro set later (cosmetic, needs a full regen).
+  - Merge order: run b8-07, b8-08 and b8-09 after `emit_script_gaps`. Their gains partly re-decode bogus `csc_*` ops, so measure coverage after each merge.
+  - **Still running:** b8-06.
   - Each committed task needs `.include "include/b8_NN.inc"` at the end of `data_macros.inc` (not b8-03), then its tool, then its `regen.sh` entry.
   - Expected total about 92.5-92.8% before b8-06..09. Reaching 93% likely needs one more family pass.
 
