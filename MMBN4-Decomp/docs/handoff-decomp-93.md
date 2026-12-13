@@ -2,6 +2,9 @@
 
 ## Goal & Current Status
 
+- **DONE (2026-12-13): 93.4%.** All 12 batch-8 tools are merged (`a74a76e`, `26b6232`, `a3b3d7b`); RS and BM compare OK. b8-12's OAM blocks were dropped. Duplicate macros were removed from `b8_12.inc` and `b8_07.inc`.
+  - **Still to do:** a full `tools/regen.sh` validation; remove the 12 worktrees (junction-safe); unify the camera-VM macros (`cam_`/`bcam_`/`mvs_`); the owner's v1.0.0 decisions (Gemini's handoff). The rest of this file is history.
+
 - Owner's goal: "continue with the decomp until 93%". Measured by `decomp/tools/coverage.py` (TOTAL line). **Verified now: 91.5%** (`main` @ `de87a53`, 46 commits ahead of `origin/main`, not pushed).
 - The batch-7 tools, merged and verified, reached 91.0%: a full `regen.sh` reproduces it (`540102a`). Gemini then added 14 tables in `code_00`..`code_02`, reaching 91.5% (`a78bf35`..`a9a4d33`).
 - **Batch 8 (in progress):** 12 Claude agents, one per address range (`docs/tasks-claude-agent-2026-12-12.md`, about 3.9 KB each). They were resumed on 2026-12-13 at about 00:40 CST, after their worktrees were fast-forwarded to `aeea85e`.
