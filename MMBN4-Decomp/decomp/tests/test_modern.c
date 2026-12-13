@@ -1193,6 +1193,11 @@ static u32 save_gate_test_flag(void *ctx, u32 flagId) {
     return (flagId == setFlags[0] || flagId == setFlags[1]) ? 1u : 0u;
 }
 
+static void hblank_test_cb(void *ctx) {
+    u32 *cnt = (u32 *)ctx;
+    *cnt += 1u;
+}
+
 static void test_rom_traced_engine(void) {
     s32 sx = 0, sy = 0;
     struct RomCylinderQueue cq;
@@ -2450,6 +2455,37 @@ static void test_rom_traced_engine(void) {
 
         assert(RomInventoryAddCap99(&v99, 10u) == 2u && v99 == 99u);
         assert(RomInventoryAddCap99(&v99, 1u) == 1u);
+    }
+
+    /* 0x08001E7C, 0x08002678, 0x080060A4 core_hblank_rom.c */
+    {
+        struct RomHBlankDma hdma;
+        struct RomDisplayCallbacks dcb;
+        struct RomWindowBoxOut wb;
+        u32 cbCount = 0u;
+
+        RomHBlankDmaSet(&hdma, 0x02009440u, 0x04000052u, 1u, 0xA2600001u);
+        assert(hdma.flags == 1u && hdma.count == 1u && hdma.controlHi == 0xA260u);
+        assert(hdma.srcAddr == 0x02009440u && hdma.dstReg == 0x04000052u);
+        RomHBlankDmaStop(&hdma);
+        assert(hdma.flags == 0x80u);
+
+        RomDisplayCallbacksSet(&dcb, hblank_test_cb, hblank_test_cb, 0, &cbCount);
+        RomDisplayRunHBlankPrep(&dcb);
+        RomDisplayRunFadeUpdate(&dcb);
+        assert(cbCount == 2u);
+        RomDisplayCallbacksReset(&dcb);
+        RomDisplayRunHBlankPrep(&dcb);
+        assert(cbCount == 2u);
+
+        /* Centered 80x40 window at (120, 80) -> [80,160] x [60,100], hofs=-80, vofs=-60 */
+        RomComputeCenteredWindowBox(120, 80, 80u, 40u, &wb);
+        assert(wb.winLeft == 80u && wb.winRight == 160u && wb.winTop == 60u && wb.winBottom == 100u);
+        assert(wb.bgHofs == (u16)(-80) && wb.bgVofs == (u16)(-60));
+
+        /* Off-screen clamp at (10, 150) with 40x40 -> left=0, right=30, top=130, bottom=160 */
+        RomComputeCenteredWindowBox(10, 150, 40u, 40u, &wb);
+        assert(wb.winLeft == 0u && wb.winRight == 30u && wb.winTop == 130u && wb.winBottom == 160u);
     }
 }
 

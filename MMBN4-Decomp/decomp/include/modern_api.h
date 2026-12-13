@@ -1658,6 +1658,47 @@ u16 RomInventoryRecomputeMaxHp(u16 baseMaxHp, u8 hasHubBatch, u16 navicustHpBonu
                                u16 *ioCurHp);
 u32 RomInventoryAddCap99(u8 *ioVal, u8 delta);
 
+/* --- core_hblank_rom.c (ROM-traced: 0x08001E7C..0x08001EC0, 0x08002678, 0x080060A4) --- */
+struct RomHBlankDma {
+    u8 flags;      /* 1 = active, 0x80 = stop */
+    u8 count;
+    u16 controlHi; /* dmaControl >> 16 */
+    u32 srcAddr;
+    u32 dstReg;
+};
+
+typedef void (*RomDisplayCbFn)(void *userCtx);
+
+struct RomDisplayCallbacks {
+    RomDisplayCbFn hblankPrep;
+    RomDisplayCbFn vblankIrq;
+    RomDisplayCbFn fadeUpdate;
+    void *userCtx;
+};
+
+struct RomWindowBoxOut {
+    u16 bgHofs;
+    u16 bgVofs;
+    u8 winLeft;
+    u8 winRight;
+    u8 winTop;
+    u8 winBottom;
+};
+
+void RomHBlankDmaSet(struct RomHBlankDma *dma, u32 srcAddr, u32 dstReg,
+                     u8 count, u32 dmaControl);
+void RomHBlankDmaStop(struct RomHBlankDma *dma);
+void RomDisplayCallbacksSet(struct RomDisplayCallbacks *cb,
+                            RomDisplayCbFn hblankPrep,
+                            RomDisplayCbFn fadeUpdate,
+                            RomDisplayCbFn vblankIrq,
+                            void *userCtx);
+void RomDisplayCallbacksReset(struct RomDisplayCallbacks *cb);
+void RomDisplayRunHBlankPrep(const struct RomDisplayCallbacks *cb);
+void RomDisplayRunFadeUpdate(const struct RomDisplayCallbacks *cb);
+void RomComputeCenteredWindowBox(s32 centerX, s32 centerY, u32 width, u32 height,
+                                 struct RomWindowBoxOut *out);
+
 #ifdef __cplusplus
 }
 #endif

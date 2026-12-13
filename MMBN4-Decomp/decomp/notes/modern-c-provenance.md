@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**41 / 95**)
+## Verified ROM-Traced Modules (**42 / 96**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -25,6 +25,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_economy_rom.c` | `0x0802D59A..0x0802D6AA`, `0x0804BB34..0x0804BBF6` | Shadowed Zenny (cap 999,999) & BugFrag (cap 9,999) wallet ops, `ShopHasStock`, `ShopAddStockList` |
 | `core_encounter_rom.c` | `0x080F5370`, `0x08018960`, `0x080189E8` | `BN4_ENCOUNTER_CHECK`, 17×8 `BN4_ENCOUNTER_CHANCE`, 22×16 `BN4_ENCOUNTER_RATES` (RS == BM) |
 | `core_form_rom.c` | `0x0800B924..0x0800BFC0` | `ChipIdToSoulId`, `BN4_FORM_TURNS`/`FRAMES`/`LOADOUTS`, `BN4_TURN_COUNT`, `BN4_COUNTER_WINDOW`, `BN4_ATTACK_END_CLEAR` |
+| `core_hblank_rom.c` | `0x08001E7C..0x08001EC0`, `0x08002678`, `0x080060A4` | `BN4_HBLANK_DMA_SET`/stop, HBlank/VBlank/Fade callback dispatcher, `SetupCenteredWindowBox_{A,B}` |
 | `core_input.c` | `code_00` joypad / memory | GBA joypad edge detection & memory helpers |
 | `core_inventory.c` | `code_01`–`code_02` pack/items | Item/chip inventory add/remove/clamp |
 | `core_inventory_rom.c` | `0x0802D410..0x0802D730` | 400B item bag, SubMemory (`0xA5`) SubChip caps, NCP cap 9, RegMem (`0xA2..0xA4`), HubBatch MaxHP halving, cap-99 stat |
@@ -50,7 +51,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 95**)
+## Port Scaffolding / Untraced Drafts (**54 / 96**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 
