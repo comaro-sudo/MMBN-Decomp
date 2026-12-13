@@ -1587,6 +1587,39 @@ void RomTourneyPickSoulPair(u8 poolPair[2], u32 tourneyId, u32 isBlueMoon,
 void RomTourneyAdvanceRound(struct RomTourneyBracket *b, u32 rngBits);
 u8 RomTourneyNextOpponent(const struct RomTourneyBracket *b);
 
+/* --- core_economy_rom.c (ROM-traced: 0x0802D59A..0x0802D6AA, 0x0804BB34..0x0804BBF6) --- */
+struct RomWallet {
+    u32 zenny;
+    u32 zennySalt;
+    u32 zennyShadow;
+    u32 bugFrags;
+    u32 bugFragSalt;
+    u32 bugFragShadow;
+};
+
+struct RomShopSlot {
+    u8 type;       /* 0 = empty */
+    u8 qty;        /* 0xFF = infinite */
+    u16 id;
+    u8 code;
+    u8 flag;
+    u16 priceX100;
+};
+
+void RomWalletInit(struct RomWallet *w, u32 zenny, u32 zennySalt,
+                   u32 bugFrags, u32 bugFragSalt);
+u32 RomWalletAddZenny(struct RomWallet *w, u32 amount);
+void RomWalletSetZenny(struct RomWallet *w, u32 amount);
+u32 RomWalletSubZenny(struct RomWallet *w, u32 amount);
+u32 RomWalletGetZenny(const struct RomWallet *w);
+u32 RomWalletAddBugFrags(struct RomWallet *w, u32 amount);
+void RomWalletSetBugFrags(struct RomWallet *w, u32 amount);
+u32 RomWalletSubBugFrags(struct RomWallet *w, u32 amount);
+u32 RomWalletGetBugFrags(const struct RomWallet *w);
+u32 RomShopHasStock(const struct RomShopSlot *slots, u32 slotCount);
+u32 RomShopAddStockEntry(struct RomShopSlot *slots, u32 slotCount,
+                         const struct RomShopSlot *entry);
+
 #ifdef __cplusplus
 }
 #endif

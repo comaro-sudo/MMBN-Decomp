@@ -2359,6 +2359,34 @@ static void test_rom_traced_engine(void) {
         assert(RomTourneyGetMegaManRound(&tb) == 3u);
         assert(RomTourneyNextOpponent(&tb) == 0xFFu);
     }
+
+    /* 0x0802D59A..0x0802D6AA & 0x0804BB34..0x0804BBF6 core_economy_rom.c */
+    {
+        struct RomWallet w;
+        struct RomShopSlot shop[4];
+        struct RomShopSlot item1 = { 1u, 3u, 0x0010u, 2u, 0u, 15u };
+        struct RomShopSlot item2 = { 1u, 254u, 0x0010u, 2u, 0u, 15u };
+
+        RomWalletInit(&w, 999900u, 0x13572468u, 9990u, 0xCAFEBABEu);
+        assert(RomWalletAddZenny(&w, 50u) == 0u && RomWalletGetZenny(&w) == 999950u);
+        assert(RomWalletAddZenny(&w, 100u) == 2u && RomWalletGetZenny(&w) == 999999u);
+        assert(RomWalletAddZenny(&w, 1u) == 1u);
+        assert(RomWalletSubZenny(&w, 999999u) == 0u && RomWalletGetZenny(&w) == 0u);
+        assert(RomWalletSubZenny(&w, 1u) == 1u);
+        RomWalletSetZenny(&w, 500u);
+        assert(RomWalletSubZenny(&w, 600u) == 2u && RomWalletGetZenny(&w) == 500u);
+
+        assert(RomWalletAddBugFrags(&w, 20u) == 2u && RomWalletGetBugFrags(&w) == 9999u);
+        w.bugFrags ^= 1u; /* tamper */
+        assert(RomWalletGetBugFrags(&w) == 0u);
+        assert(RomWalletAddBugFrags(&w, 1u) == 1u);
+        assert(RomWalletSubBugFrags(&w, 1u) == 2u);
+
+        memset(shop, 0, sizeof(shop));
+        assert(RomShopHasStock(shop, 4u) == 0u);
+        assert(RomShopAddStockEntry(shop, 4u, &item1) == 1u && RomShopHasStock(shop, 4u) == 1u);
+        assert(RomShopAddStockEntry(shop, 4u, &item2) == 1u && shop[0].qty == 255u && shop[1].type == 0u);
+    }
 }
 
 int main(void) {
