@@ -3709,7 +3709,37 @@ dat_0806A894:
     .4byte dat_0806A8AE
     .4byte dat_0806A8B8
     .4byte dat_0806A8C2
-    incrom 0x6A8A4, 0x2E
+    .global dat_0806A8A4
+dat_0806A8A4:
+    sprite_load 0x1C, 0x14
+    sprite_load 0x1C, 0x15
+    sprite_load 0x1C, 0x16
+    sprite_load 0x1C, 0x27
+    sprite_load_end
+    .global dat_0806A8AE
+dat_0806A8AE:
+    sprite_load 0x1C, 0x14
+    sprite_load 0x1C, 0x15
+    sprite_load 0x1C, 0x16
+    sprite_load 0x1C, 0x27
+    sprite_load_end
+    .global dat_0806A8B8
+dat_0806A8B8:
+    sprite_load 0x1C, 0x14
+    sprite_load 0x1C, 0x15
+    sprite_load 0x1C, 0x16
+    sprite_load 0x1C, 0x27
+    sprite_load_end
+    .global dat_0806A8C2
+dat_0806A8C2:
+    sprite_load 0x1C, 0x14
+    sprite_load 0x1C, 0x15
+    sprite_load 0x1C, 0x16
+    sprite_load 0x1C, 0x0A
+    sprite_load 0x1C, 0x22
+    sprite_load 0x1C, 0x27
+    sprite_load 0x1C, 0x21
+    sprite_load_end
 
     .global sub_0806A8D2
     .thumb_func
@@ -3800,18 +3830,10 @@ _0806A9B4:
     .word dat_0806A9B8
     .global dat_0806A9B8
 dat_0806A9B8:
-    .4byte sub_08001FB4
-    .4byte sub_08001F40
-    incrom 0x6A9C0, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001F40
-    incrom 0x6A9D0, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001F40
-    incrom 0x6A9E0, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001EEE
-    incrom 0x6A9F0, 0x8
+    hv_cb_rec sub_08001FB4, sub_08001F40, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001F40, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001F40, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001EEE, 0x0300593D, 0x800
 _0806A9F8:
     .word dat_0806A9FC
     .global dat_0806A9FC
@@ -3827,7 +3849,7 @@ dat_0806A9FC:
     dma_desc 0x03002A50, 0x00000020, dat_0860F314
     dma_desc 0x02012800, 0x0600C020, dat_086107E0
     dma_desc 0x02013000, 0x03001800, dat_08610A34
-    incrom 0x6AA4C, 0x8
+    bg_scene_pal 0x03002A50, 0x00000020
 
     .global sub_0806AA54
     .thumb_func
@@ -4744,9 +4766,19 @@ dat_0806AAB8:
     .4byte dat_0806B774
     .4byte dat_0806B77F
     .4byte dat_0806B78A
-    incrom 0x6BA60, 0x18
-    @ ptr table 0x0806BA78..0x0806BA90 (6 entries)
-    .4byte dat_080A8EE8
+    .4byte 0x000000FF   @ npc list end
+    @ npc script 0x0806BA64..0x0806BA7C
+    .global dat_0806BA64
+dat_0806BA64:
+    npc_op 0x08
+    npc_set_talk 0x00
+    npc_set_sprite 0x40
+    npc_set_pos 0x0104, 0x00D8, 0x0000
+    npc_set_facing 0x04
+    npc_b2 0x3E, 0x08, 0x01
+    npc_set_facing 0x1E
+    npc_call dat_080A8EE8
+    @ ptr table 0x0806BA7C..0x0806BA90 (5 entries)
     .4byte dat_0806BDA8
     .4byte dat_0806BEC0
     .4byte dat_0806BAD4
@@ -5164,9 +5196,19 @@ dat_0806AAB8:
     .4byte dat_0806BAD4
     .4byte dat_0806BADF
     .4byte dat_0806BAEA
-    incrom 0x6BF3C, 0x18
-    @ ptr table 0x0806BF54..0x0806BF68 (5 entries)
-    .4byte dat_080A8EE8
+    .4byte 0x000000FF   @ npc list end
+    @ npc script 0x0806BF40..0x0806BF58
+    .global dat_0806BF40
+dat_0806BF40:
+    npc_op 0x08
+    npc_set_talk 0x00
+    npc_set_sprite 0x40
+    npc_set_pos 0xFFAE, 0xFFF6, 0x0000
+    npc_set_facing 0x04
+    npc_b2 0x3E, 0x08, 0x01
+    npc_set_facing 0x1E
+    npc_call dat_080A8EE8
+    @ ptr table 0x0806BF58..0x0806BF68 (4 entries)
     .4byte dat_0806C308
     .4byte dat_0806C378
     .4byte dat_0806BFEC
@@ -7481,7 +7523,46 @@ dat_0806D74C:
     .4byte dat_0806D774
     .4byte dat_0806D77E
     .4byte dat_0806D78C
-    incrom 0x6D760, 0x3C
+    .global dat_0806D760
+dat_0806D760:
+    sprite_load 0x1C, 0x2B
+    sprite_load 0x1C, 0x2D
+    sprite_load 0x1C, 0x4D
+    sprite_load 0x1C, 0x37
+    sprite_load_end
+    .global dat_0806D76A
+dat_0806D76A:
+    sprite_load 0x1C, 0x2B
+    sprite_load 0x1C, 0x2D
+    sprite_load 0x1C, 0x4D
+    sprite_load 0x1C, 0x37
+    sprite_load_end
+    .global dat_0806D774
+dat_0806D774:
+    sprite_load 0x1C, 0x2B
+    sprite_load 0x1C, 0x2D
+    sprite_load 0x1C, 0x4D
+    sprite_load 0x1C, 0x37
+    sprite_load_end
+    .global dat_0806D77E
+dat_0806D77E:
+    sprite_load 0x1C, 0x1D
+    sprite_load 0x1C, 0x2B
+    sprite_load 0x1C, 0x2D
+    sprite_load 0x1C, 0x4D
+    sprite_load 0x1C, 0x21
+    sprite_load 0x1C, 0x37
+    sprite_load_end
+    .global dat_0806D78C
+dat_0806D78C:
+    sprite_load 0x1C, 0x3A
+    sprite_load 0x1C, 0x3B
+    sprite_load 0x1C, 0x3C
+    sprite_load 0x1C, 0x37
+    sprite_load 0x1C, 0x39
+    sprite_load 0x1C, 0x3E
+    sprite_load 0x18, 0x61
+    sprite_load_end
 
     .global sub_0806D79C
     .thumb_func
@@ -7557,21 +7638,11 @@ _0806D84C:
     .word dat_0806D850
     .global dat_0806D850
 dat_0806D850:
-    .4byte sub_08001FB4
-    .4byte sub_08001ED0
-    incrom 0x6D858, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001ED0
-    incrom 0x6D868, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001ED0
-    incrom 0x6D878, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001ED0
-    incrom 0x6D888, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001ED0
-    incrom 0x6D898, 0x8
+    hv_cb_rec sub_08001FB4, sub_08001ED0, 0x0300593D, 0x0
+    hv_cb_rec sub_08001FB4, sub_08001ED0, 0x0300593D, 0x0
+    hv_cb_rec sub_08001FB4, sub_08001ED0, 0x0300593D, 0x0
+    hv_cb_rec sub_08001FB4, sub_08001ED0, 0x0300593D, 0x0
+    hv_cb_rec sub_08001FB4, sub_08001ED0, 0x0300593D, 0x0
 _0806D8A0:
     .word dat_0806D8A4
     .global dat_0806D8A4
@@ -7585,7 +7656,7 @@ dat_0806D8A4:
     .4byte dat_0861102C
     dma_desc 0x02026E00, 0x06008040, dat_086126CC
     dma_desc 0x02012C00, 0x03001000, dat_085A0A94
-    incrom 0x6D8D4, 0x8
+    bg_scene_pal 0x03002A50, 0x00000020
 
     .global sub_0806D8DC
     .thumb_func
@@ -7979,9 +8050,26 @@ _0806DDC4:
     npc_b2 0x3C, 0x08, 0x04
     npc_b2 0x3E, 0x08, 0x05
     npc_call dat_080A8EE8
-    incrom 0x6DDF8, 0x2C
-    @ ptr table 0x0806DE24..0x0806DE34 (4 entries)
-    .4byte dat_080A8EE8
+    @ npc script 0x0806DDF8..0x0806DE28
+    .global dat_0806DDF8
+dat_0806DDF8:
+    npc_op 0x08
+    npc_op 0x1F
+    npc_op 0x27
+    npc_set_talk 0x00
+    npc_b2 0x25, 0x2B, 0x1C
+    npc_set_pos 0xFF2E, 0x0002, 0x0010
+    npc_set_facing 0x02
+    npc_b2 0x3E, 0x08, 0x05
+    npc_ptr 0x35, dat_0806DD8D
+    npc_ptr 0x35, dat_0806DDA3
+    npc_b1 0x10, 0x1E
+    npc_b2 0x28, 0x3D, 0x01
+    npc_set_facing 0x0C
+    npc_b2 0x3C, 0x08, 0x06
+    npc_b2 0x3E, 0x08, 0x07
+    npc_call dat_080A8EE8
+    @ ptr table 0x0806DE28..0x0806DE34 (3 entries)
     .4byte dat_0806DE4B
     .4byte dat_0806DE56
     .4byte dat_0806DE61
@@ -9523,7 +9611,38 @@ dat_0806FAB0:
     .4byte dat_0806FAE4
     .4byte dat_0806FAE8
     .4byte dat_0806FAEC
-    incrom 0x6FAD0, 0x20
+    .global dat_0806FAD0
+dat_0806FAD0:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAD4
+dat_0806FAD4:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAD8
+dat_0806FAD8:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FADC
+dat_0806FADC:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAE0
+dat_0806FAE0:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAE4
+dat_0806FAE4:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAE8
+dat_0806FAE8:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
+    .global dat_0806FAEC
+dat_0806FAEC:
+    sprite_load 0x1C, 0x02
+    sprite_load_end
 
     .global sub_0806FAF0
     .thumb_func
@@ -9631,30 +9750,14 @@ _0806FC0C:
     .word dat_0806FC10
     .global dat_0806FC10
 dat_0806FC10:
-    .4byte sub_08001FB4
-    .4byte sub_08001F76
-    incrom 0x6FC18, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001EEE
-    incrom 0x6FC28, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001F0A
-    incrom 0x6FC38, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001EEE
-    incrom 0x6FC48, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001EEE
-    incrom 0x6FC58, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001FB4
-    incrom 0x6FC68, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001FB4
-    incrom 0x6FC78, 0x8
-    .4byte sub_08001FB4
-    .4byte sub_08001EEE
-    incrom 0x6FC88, 0x8
+    hv_cb_rec sub_08001FB4, sub_08001F76, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001EEE, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001F0A, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001EEE, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001EEE, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001FB4, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001FB4, 0x0300593D, 0x800
+    hv_cb_rec sub_08001FB4, sub_08001EEE, 0x0300593D, 0x800
 _0806FC90:
     .word dat_0806FC94
     .global dat_0806FC94
@@ -9692,7 +9795,7 @@ dat_0806FC94:
     dma_desc 0x03002A50, 0x00000020, dat_08618F1C
     dma_desc 0x02012800, 0x0600C020, dat_086191D4
     dma_desc 0x02012E00, 0x03001800, dat_08619480
-    incrom 0x6FDCC, 0x8
+    bg_scene_pal 0x03002A50, 0x00000020
 
     .global sub_0806FDD4
     .thumb_func
@@ -10297,9 +10400,15 @@ dat_080700C8:
     npc_set_pos 0xFFB4, 0xFF84, 0x0000
     npc_set_facing 0x07
     npc_call dat_080A8EE8
-    incrom 0x707AF, 0xD
-    @ ptr table 0x080707BC..0x080707D0 (5 entries)
-    .4byte dat_080A8EE8
+    @ npc script 0x080707AF..0x080707C0
+    .global dat_080707AF
+dat_080707AF:
+    npc_op 0x13
+    npc_set_talk 0x0C
+    npc_set_pos 0xFFB4, 0xFF84, 0x0000
+    npc_set_facing 0x05
+    npc_call dat_080A8EE8
+    @ ptr table 0x080707C0..0x080707D0 (4 entries)
     .4byte dat_080707D4
     .4byte dat_080707EE
     .4byte dat_08070864
