@@ -3160,6 +3160,103 @@ static void test_rom_traced_engine(void) {
     }
 }
 
+static u32 test_unite_flag_cb(const void *ctx, u16 flag) {
+    const u32 *mask = (const u32 *)ctx;
+    if (flag < 0x17u || flag > 0x22u) {
+        return 0u;
+    }
+    return ((*mask) & (1u << (flag - 0x17u))) != 0u ? 1u : 0u;
+}
+
+static void test_custom_unite_rom(void) {
+    u8 customRam[0x60];
+    u16 deck[30];
+    u16 darkPool[8];
+    u16 extraPool[4];
+    u8 extraCnt = 0u;
+    u8 fromDark = 0u;
+    u8 poolCnt = 4u;
+    u16 tileDst[0x28];
+    u16 btnTiles[3][6] = {
+        { 1u, 2u, 3u, 4u, 5u, 6u },
+        { 11u, 12u, 13u, 14u, 15u, 16u },
+        { 21u, 22u, 23u, 24u, 25u, 26u }
+    };
+    u8 order[6] = { 0u, 3u, 7u, 0x0Fu, 0u, 0u };
+    struct RomChipRecord44 chips[4];
+    u32 ownedSoulFlags = 0xFFFu; /* all 12 flags 0x17..0x22 set */
+    u8 didCopy = 0u;
+
+    memset(customRam, 0, sizeof(customRam));
+    memset(deck, 0xFF, sizeof(deck));
+    memset(darkPool, 0xFF, sizeof(darkPool));
+    memset(extraPool, 0, sizeof(extraPool));
+    memset(tileDst, 0, sizeof(tileDst));
+    memset(chips, 0, sizeof(chips));
+
+    /* Setup deck & pools */
+    deck[0] = RomPackFolderEntry(1u, 0u); /* Fire subKind 0x00 -> FireSoul (index 4 -> id 5) */
+    deck[1] = RomPackFolderEntry(2u, 1u); /* Wood subKind 0x03 -> WoodSoul (index 11 -> id 12) */
+    deck[2] = RomPackFolderEntry(3u, 2u);
+    deck[3] = 0xFFFFu;
+    darkPool[0] = RomPackFolderEntry(1u, 0u);
+    darkPool[1] = 0u;
+    darkPool[2] = RomPackFolderEntry(2u, 1u);
+    darkPool[3] = 0u;
+    darkPool[4] = 0xFFFFu;
+    extraPool[0] = RomPackFolderEntry(3u, 2u);
+
+    /* Slot 0x20: deck[0], Slot 0x22: deck[1], Slot 0x24: darkPool[0] (flag 0x10), Slot 0x26: extraPool[0] (flag 0x20) */
+    customRam[0x11] = 2u; /* 2 hand slots in deck */
+    customRam[0x20] = 0u; customRam[0x21] = 0x00u;
+    customRam[0x22] = 2u; customRam[0x23] = 0x00u;
+    customRam[0x24] = 0u; customRam[0x25] = 0x10u;
+    customRam[0x26] = 0u; customRam[0x27] = 0x20u;
+
+    assert(RomCustomSlotReadChip(customRam, 0x20u, deck, darkPool, extraPool, &fromDark) == deck[0]);
+    assert(fromDark == 0u); /* CPSR Z=1 */
+    assert(RomCustomSlotReadChip(customRam, 0x24u, deck, darkPool, extraPool, &fromDark) == darkPool[0]);
+    assert(fromDark == 1u); /* CPSR Z=0 */
+    assert(RomCustomSlotReadChip(customRam, 0x26u, deck, darkPool, extraPool, &fromDark) == extraPool[0]);
+    assert(fromDark == 0u); /* CPSR Z=1 */
+
+    /* BN4_UNITE_CHECK (RS vs BM vs Violet Eclipse) */
+    chips[1].subKind = 0x00u; /* Fire -> Soul index 4 (RS flag 0x1B) */
+    chips[2].subKind = 0x03u; /* Wood -> Soul index 11 (BM flag 0x22) */
+    customRam[0x0C] = 1u;
+    customRam[0x12] = 1u;
+    customRam[0x48] = 0x20u; /* last pick = slot 0x20 (deck[0], chip 1 Fire) */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, 0u, 0u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 5u);
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, 0u, 1u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 0u); /* Fire blocked in BM */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, (1u << 4), 0u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 0u); /* already used */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 1u, 0u, 0u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 0u); /* battleStateFlag17 blocks slot 0x20 */
+
+    customRam[0x48] = 0x22u; /* last pick = slot 0x22 (deck[1], chip 2 Wood) */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, 0u, 0u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 0u); /* Wood blocked in RS */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, 0u, 1u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 12u); /* Wood in BM */
+    assert(RomCustomCheckSoulUnite(customRam, 0u, 0u, 0u, 2u, deck, darkPool, extraPool, chips, 4u, test_unite_flag_cb, &ownedSoulFlags) == 12u); /* Wood in VE */
+
+    /* Slot consume + deck shift + dark pool compact */
+    RomCustomSlotConsume(customRam, 0x26u, deck, darkPool, &extraCnt);
+    assert(extraCnt == 1u);
+    RomCustomSlotConsume(customRam, 0x20u, deck, darkPool, &extraCnt);
+    assert(deck[0] == RomPackFolderEntry(2u, 1u) && customRam[0x22] == 0u);
+    assert(RomDarkPoolCompact(darkPool, 8u, &poolCnt) == 2u && poolCnt == 2u);
+    assert(darkPool[0] == RomPackFolderEntry(1u, 0u) && darkPool[1] == RomPackFolderEntry(2u, 1u) && darkPool[2] == 0xFFFFu && darkPool[3] == 0xFFFFu);
+
+    /* Cursor scan & button state & unite arrow animation */
+    customRam[0x21u + (7u << 1)] = 1u; /* slot 7 -> row 1, col 2 -> 0x0102 */
+    assert(RomCustomScanActiveSlot(customRam, order) == 0x0102u);
+    assert(RomCustomSelectButtonState(0u, 0u, tileDst, btnTiles) == 2u && tileDst[0x0F] == 24u);
+    assert(RomCustomSelectButtonState(1u, 5u, tileDst, btnTiles) == 1u && tileDst[0x00] == 11u);
+    assert(RomCustomSelectButtonState(1u, 0u, tileDst, btnTiles) == 0u && tileDst[0x00] == 1u);
+    assert(RomCustomSelectButtonState(2u, 5u, tileDst, btnTiles) == 0u);
+
+    assert(RomCustomStepUniteArrowAnim(0u, 0u, tileDst, &didCopy) == 1u && didCopy == 1u && tileDst[0x00] == 0x905Eu && tileDst[0x1F] == 0x9063u);
+    assert(RomCustomStepUniteArrowAnim(4u, 0u, tileDst, &didCopy) == 5u && didCopy == 0u); /* hold frame */
+    assert(RomCustomStepUniteArrowAnim(18u, 0u, tileDst, &didCopy) == 0u && didCopy == 0u); /* end sentinel */
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -3195,6 +3292,7 @@ int main(void) {
     test_chip_attacks2();
     test_panel_hazards();
     test_rom_traced_engine();
+    test_custom_unite_rom();
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

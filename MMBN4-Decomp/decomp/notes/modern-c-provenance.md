@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**63 / 117**)
+## Verified ROM-Traced Modules (**64 / 118**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -29,6 +29,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_chip_pack_rom.c` | `0x0801913E..0x08019538` | `ChipGive`/`ChipPackTake`/`Count`/`CountById`/`Init` (320 × 12 B) & `BN4_SP_POWER`/`BN4_DS_POWER` tiers |
 | `core_chip_limit_rom.c` | `0x08008592..0x080086FC` | Battle Mega/Giga limit validator (`0x02037BD8`) & queued-chip sanitizer (`0x0184` fallback) |
 | `core_custom_pick_rom.c` | `0x0801F9E0..0x0802033C` | Custom Screen chip compatibility (same-ID, same-code, `*` wildcard, `0x1B` DarkChip, kind-15 Soul), refill count, `BN4_PICK_GATE` |
+| `core_custom_unite_rom.c` | `0x0801EF4C..0x0801F030`, `0x0801FEE4..0x0802006C` | Custom Screen slot read/consume, deck shift, dark-pool compact, cursor scan, button state, `BN4_UNITE_CHECK` (RS/BM/VE), unite arrow anim (35 callers) |
 | `core_damage_rom.c` | `0x08012C94..0x080131E2` | 5×5 elemental weakness, Q4 emotion scale, Grass/Ice panel bonus, Barrier/Aura step & regen, HolyPanel halving, Lava step |
 | `core_drop_rom.c` | `0x0801881D`, `0x080F5924..0x080F5F50` | `BN4_BUSTING_TABLE`, `RewardPickBustingOffset` (HP ≤ 3/8), `BN4_REWARD_ROWS` decoder, `BN4_REWARD_ROW_OF` (DS Navi drop switch) |
 | `core_economy_rom.c` | `0x0802D59A..0x0802D6AA`, `0x0804BB34..0x0804BBF6` | Shadowed Zenny (cap 999,999) & BugFrag (cap 9,999) wallet ops, `ShopHasStock`, `ShopAddStockList` |
@@ -72,7 +73,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 117**)
+## Port Scaffolding / Untraced Drafts (**54 / 118**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

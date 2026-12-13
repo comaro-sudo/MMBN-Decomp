@@ -2138,6 +2138,42 @@ void RomLoadPresetFolderToSlot(u16 folderOut[30],
                                void (*grantFn)(u16 chipId, u8 code, u8 count, void *ctx),
                                void *ctx);
 
+/* --- core_custom_unite_rom.c (ROM-traced: 0x0801EF4C..0x0801F030, 0x0801FEE4..0x0802006C; 35 callers) --- */
+u16 RomCustomSlotReadChip(const u8 *customRam,
+                          u8 slotOff,
+                          const u16 *deck,
+                          const u16 *darkPool,
+                          const u16 *extraPool,
+                          u8 *outFromDarkPool);
+void RomDeckShiftLeft(u16 *deck, u32 byteOff, u32 maxBytes);
+void RomCustomSlotConsume(u8 *customRam,
+                          u8 slotOff,
+                          u16 *deck,
+                          u16 *darkPool,
+                          u8 *ioExtraCounter);
+u32 RomDarkPoolCompact(u16 *darkPool, u32 maxEntries, u8 *ioPoolCount);
+u32 RomCustomScanActiveSlot(const u8 *customRam, const u8 *slotOrder);
+u32 RomCustomSelectButtonState(u8 customPhase,
+                               u8 uniteSoulId,
+                               u16 *tilemapDst,
+                               const u16 (*buttonTiles)[6]);
+u8 RomCustomCheckSoulUnite(u8 *customRam,
+                           u8 aiFormLock18,
+                           u8 battleStateFlag17,
+                           u32 usedSoulMask,
+                           u8 versionMode,
+                           const u16 *deck,
+                           const u16 *darkPool,
+                           const u16 *extraPool,
+                           const struct RomChipRecord44 *chipTable,
+                           u32 chipCount,
+                           u32 (*testEventFlagFn)(const void *ctx, u16 flag),
+                           const void *eventFlagsCtx);
+u32 RomCustomStepUniteArrowAnim(u32 step,
+                                u8 skipCopy,
+                                u16 *tilemapDst,
+                                u8 *outDidCopy);
+
 #ifdef __cplusplus
 }
 #endif
