@@ -2777,6 +2777,36 @@ static void test_rom_traced_engine(void) {
         assert(RomScreenFadeStepIn(&st, 0u, &gray) == 1u && st.ch[0].alpha == 0x000u);
         assert(RomScreenFadeStepIn(&st, 0u, &gray) == 0u && RomScreenFadeIsBusy(&st, 0u) == 0u);
     }
+
+    /* core_camera_rom.c: BN4_CAMERA_SHAKE & BN4_APPEAR_BITS */
+    {
+        struct RomCameraShakeState cam;
+        u32 rng = 0xA338244Fu;
+        u32 appear = 0u;
+
+        memset(&cam, 0, sizeof(cam));
+        cam.baseX = 0x00500000;
+        cam.baseY = 0x00300000;
+        cam.baseZ = 0x00100000;
+        RomCameraShakeSet(&cam, 2u, 2u);
+        assert(cam.shakeStrength == 2u && cam.shakeFrames == 2u);
+
+        /* Paused in battle suppresses shake and resets output to base */
+        RomCameraShakeStep(&cam, 1u, 0u, 1u, 0u, &rng);
+        assert(cam.shakeFrames == 2u && cam.outX == cam.baseX && cam.mirrorDeltaX == 0);
+
+        /* Unpaused with flipX=1 decrements frames and sets mirrorDeltaX = -2*dx */
+        RomCameraShakeStep(&cam, 1u, 0u, 0u, 1u, &rng);
+        assert(cam.shakeFrames == 1u && cam.outZ == cam.baseZ);
+        assert(cam.mirrorDeltaX == -(cam.outX - cam.baseX) * 2);
+
+        /* Appear bits */
+        RomAppearBitsWrite(&appear, 0x01u);
+        RomAppearBitsSet(&appear, 0x02u);
+        assert(RomAppearBitsGet(&appear) == 0x03u);
+        RomAppearBitsClear(&appear, 0x01u);
+        assert(RomAppearBitsGet(&appear) == 0x02u);
+    }
 }
 
 int main(void) {

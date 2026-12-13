@@ -1891,6 +1891,31 @@ u32 RomScreenFadeIsBusy(const struct RomScreenFadeState *st, u8 ch);
 u32 RomScreenFadeStepIn(struct RomScreenFadeState *st, u8 ch, u16 *outGrayBgr555);
 u32 RomScreenFadeStepOut(struct RomScreenFadeState *st, u8 ch, u16 *outGrayBgr555);
 
+/* --- core_camera_rom.c (ROM-traced: 0x08025FE0..0x08026094, 0x080019A8..0x080019CE) --- */
+struct RomCameraShakeState {
+    u16 shakeFrames;   /* +0x0C */
+    u16 shakeStrength; /* +0x0E (0..3) */
+    s32 baseX;         /* +0x2C (Q16.16) */
+    s32 baseY;         /* +0x30 (Q16.16) */
+    s32 baseZ;         /* +0x34 (Q16.16) */
+    s32 outX;          /* +0x38 (Q16.16) */
+    s32 outY;          /* +0x3C (Q16.16) */
+    s32 outZ;          /* +0x40 (Q16.16) */
+    s32 mirrorDeltaX;  /* +0x44 (Q16.16, -2*dx when flipX != 0) */
+};
+
+void RomCameraShakeSet(struct RomCameraShakeState *cam, u16 strength, u16 frames);
+void RomCameraShakeStep(struct RomCameraShakeState *cam,
+                        u8 inBattle,
+                        u8 timeStopped,
+                        u8 battlePaused,
+                        u8 flipX,
+                        u32 *rngState);
+void RomAppearBitsSet(u32 *appearBits, u32 mask);
+void RomAppearBitsClear(u32 *appearBits, u32 mask);
+u32 RomAppearBitsGet(const u32 *appearBits);
+void RomAppearBitsWrite(u32 *appearBits, u32 value);
+
 #ifdef __cplusplus
 }
 #endif
