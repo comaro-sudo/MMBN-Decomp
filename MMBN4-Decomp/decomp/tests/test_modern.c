@@ -2894,6 +2894,33 @@ static void test_rom_traced_engine(void) {
         assert(px == 2u && py == 2u);
         assert(RomBattleSideFacingDir(0u) == 1 && RomBattleSideFacingDir(1u) == -1);
     }
+
+    /* core_knockback_rom.c: Panel push checks & BattleResolveKnockback */
+    {
+        u32 pflags[3][6];
+        struct RomKnockbackVec kv;
+
+        memset(pflags, 0, sizeof(pflags));
+        pflags[1][2] = 0x00000010u; /* valid floor */
+        pflags[1][3] = 0x00000090u; /* floor + broken/hole bit 0x80 */
+        assert(RomPanelCanPushTarget(pflags, 3, 2) == 1u);
+        assert(RomPanelCanPushTarget(pflags, 4, 2) == 0u);
+        assert(RomPanelCanPushTargetAir(pflags, 4, 2) == 1u); /* air ignores 0x80 */
+        assert(RomPanelCanPushTargetStrict(pflags, 3, 2) == 1u);
+        assert(RomPanelCanPushTarget(pflags, 0, 2) == 0u); /* OOB */
+
+        /* Wind right (bit 2 = 0x04) with right-side force 0x51000000 -> (+1, 0, 6) */
+        RomBattleResolveKnockback(0x01000000u, 0u, 0x04u, &kv);
+        assert(kv.dx == 1 && kv.dy == 0 && kv.maxDist == 6u);
+
+        /* Same bit with no 0x51000000 -> flipped sign (-1, 0, 6) */
+        RomBattleResolveKnockback(0u, 0u, 0x04u, &kv);
+        assert(kv.dx == -1 && kv.dy == 0 && kv.maxDist == 6u);
+
+        /* Opposing forces (0x51000000 & 0xA2000000 both set) cancel to (0, 0, 0) */
+        RomBattleResolveKnockback(0x01000000u, 0x02000000u, 0x04u, &kv);
+        assert(kv.dx == 0 && kv.dy == 0 && kv.maxDist == 0u);
+    }
 }
 
 int main(void) {

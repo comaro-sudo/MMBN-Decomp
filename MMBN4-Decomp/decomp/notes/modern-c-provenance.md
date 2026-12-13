@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**53 / 107**)
+## Verified ROM-Traced Modules (**54 / 108**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -37,6 +37,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_inventory.c` | `code_01`–`code_02` pack/items | Item/chip inventory add/remove/clamp |
 | `core_inventory_rom.c` | `0x0802D410..0x0802D730` | 400B item bag, SubMemory (`0xA5`) SubChip caps, NCP cap 9, RegMem (`0xA2..0xA4`), HubBatch MaxHP halving, cap-99 stat |
 | `core_karma_rom.c` | `0x0800F49C..0x0800F730` | `BN4_EMOTION`, `BN4_MOOD_SET`/clamps, karma-to-mood, post-battle karma update, DarkChip permanent HP drain (cap 499) |
+| `core_knockback_rom.c` | `0x0800B148..0x0800B22F` | `PanelCanPushTarget{,Strict,Air}`, `BattleResolveKnockback` (`dat_0800B218` RS == BM) |
 | `core_library_rom.c` | `0x080373A8..0x080374F0`, `0x08000D28` | `GetLibraryCount{Standard,Mega,Giga,Secret,PA}`, `GetCompletionStars` (exact star bitmask `0x80..0x02`) |
 | `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
 | `core_mystery_data_rom.c` | `0x080ADD8C..0x080AE048` | Mystery Data 1024×2B save slots (`0x0D00..0x10FF`), GMD weighted roll, playthrough content offset (`0x44`), NG+ index advance |
@@ -62,7 +63,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 107**)
+## Port Scaffolding / Untraced Drafts (**54 / 108**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

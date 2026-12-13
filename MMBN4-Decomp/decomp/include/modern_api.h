@@ -1967,6 +1967,22 @@ void RomBattleActorSyncWorldFromPanel(s8 panelX, s8 panelY, s32 *outWorldX, s32 
 void RomBattleActorSyncPanelFromWorld(s32 worldX, s32 worldY, u8 *outPanelX, u8 *outPanelY);
 s32 RomBattleSideFacingDir(u8 side);
 
+/* --- core_knockback_rom.c (ROM-traced: 0x0800B148..0x0800B22F) --- */
+struct RomKnockbackVec {
+    s8 dx;
+    s8 dy;
+    u8 maxDist;
+    u8 pad;
+};
+
+u32 RomPanelCanPushTarget(const u32 panelFlags[3][6], s32 col, s32 row);
+u32 RomPanelCanPushTargetStrict(const u32 panelFlags[3][6], s32 col, s32 row);
+u32 RomPanelCanPushTargetAir(const u32 panelFlags[3][6], s32 col, s32 row);
+void RomBattleResolveKnockback(u32 hitsWord54,
+                               u32 hitsWord80,
+                               u8 dirBits0D,
+                               struct RomKnockbackVec *outVec);
+
 #ifdef __cplusplus
 }
 #endif
