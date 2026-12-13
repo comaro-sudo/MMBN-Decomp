@@ -9,6 +9,16 @@
   - Several agents said they were "waiting on background work". They may hit the 5-hour usage limit again.
 - Done this session: the 207 duplicate uncommitted lines in `decomp/include/modern_api.h` were discarded (owner OK). `make modern-check`, `modern-lib` and `modern-test` all pass. The Markdown status files are updated (`de87a53`).
 
+- **Update (later on 2026-12-13):**
+  - All 12 batch-8 agents stopped on the 5-hour usage limit (resets 5:30am America/Mexico_City). Their work is saved: resume each with SendMessage.
+  - Gemini then pushed `main` to `origin` through `999bad5`, including my `de87a53` and `82b2ac8`. `main` is now in sync with `origin`.
+  - **Read Gemini's `MMBN4-Decomp/decomp/notes/handoff-gemini-to-claude-2026-12-13.md` first.** It covers:
+    - 5 owner `v1.0.0` decisions for me to apply to `plan/`, `docs/`, `patch/` and the READMEs;
+    - modern C now at 73/127 ROM-traced modules;
+    - Rust tools R5-R10.
+  - The batch-8 worktrees are based on `aeea85e`, so merge `main` into them before cherry-picking.
+  - The modern-C numbers in the collection `README.md` and `docs/handoff-violet-eclipse.md` (43/97) are now stale.
+
 ## Key Decisions & Constraints
 
 - Decode only legitimately: structured tables and scripts. Graphics, text and audio stay `incrom`. No unstructured `.byte` dumps.
