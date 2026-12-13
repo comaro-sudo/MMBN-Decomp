@@ -2174,6 +2174,45 @@ u32 RomCustomStepUniteArrowAnim(u32 step,
                                 u16 *tilemapDst,
                                 u8 *outDidCopy);
 
+/* --- core_side_tick_rom.c (ROM-traced: 0x08022D8A..0x08022F76, 0x08014CC0; 42 callers) --- */
+struct RomSideRecord {
+    u8 active00;        /* +0x00 */
+    u8 timer02;         /* +0x02 (reset -> 0xB4 = 180) */
+    u8 field03;         /* +0x03 */
+    u8 mode0B;          /* +0x0B (0xFF = none) */
+    u8 flag0F;          /* +0x0F */
+    u16 markingTimer16; /* +0x16 (BN4_MARKING -> 600) */
+    u32 word18;         /* +0x18 */
+    u32 word1C;         /* +0x1C */
+    u32 word20;         /* +0x20 */
+    u16 field28;        /* +0x28 */
+    u16 field2A;        /* +0x2A */
+    u16 timer2E;        /* +0x2E (0x1E0 = 480) */
+    u16 timer3A;        /* +0x3A */
+    u16 timer3C;        /* +0x3C */
+};
+
+struct RomPlayerAiTimers {
+    u8 timer1A;        /* AI +0x1A */
+    u16 timer3A;       /* AI +0x3A */
+    u16 plusTimers[4]; /* AI +0x3C..+0x42 (4 element Plus-chip timers) */
+};
+
+struct RomSideRecord *RomSideRecordGet(struct RomSideRecord sides[2], u8 side);
+void RomSideRecordReset(struct RomSideRecord *rec);
+u8 RomSideRecordsInitAll(struct RomSideRecord sides[2], u8 naviStat26);
+u8 RomPlayerTickStep(u8 timeStopped,
+                     struct RomPlayerAiTimers *ai,
+                     struct RomSideRecord *sideRec,
+                     struct RomBattleCollData *collData);
+u16 RomSideLookupThreshold0170(const u16 *table, u32 tableLen, u32 idx);
+void RomSideSetModeTimer480(struct RomSideRecord *rec, u8 modeVal);
+void RomSideClearMode(struct RomSideRecord *rec);
+void RomSideClearModeIf3(struct RomSideRecord *rec);
+void RomSideActivateMarking(struct RomSideRecord *rec);
+void RomSideSetFlag0F(struct RomSideRecord *rec);
+u8 RomHudSelectPlusIcon(const u16 plusTimers[4], u8 *outHudSlotByte);
+
 #ifdef __cplusplus
 }
 #endif

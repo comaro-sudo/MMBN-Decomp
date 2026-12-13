@@ -3255,6 +3255,64 @@ static void test_custom_unite_rom(void) {
     assert(RomCustomStepUniteArrowAnim(0u, 0u, tileDst, &didCopy) == 1u && didCopy == 1u && tileDst[0x00] == 0x905Eu && tileDst[0x1F] == 0x9063u);
     assert(RomCustomStepUniteArrowAnim(4u, 0u, tileDst, &didCopy) == 5u && didCopy == 0u); /* hold frame */
     assert(RomCustomStepUniteArrowAnim(18u, 0u, tileDst, &didCopy) == 0u && didCopy == 0u); /* end sentinel */
+
+    /* core_side_tick_rom.c: BN4_SIDE_RECORD, BN4_PLAYER_TICK, BN4_MARKING & BN4_HUD_PLUS_ICON */
+    {
+        struct RomSideRecord sides[2];
+        struct RomSideRecord *s0;
+        struct RomPlayerAiTimers ai;
+        struct RomBattleCollData cd;
+        u16 lut[3] = { 0x0120u, 0x0170u, 0x0200u };
+        u8 hudSlot = 0u;
+
+        assert(RomSideRecordsInitAll(sides, 2u) == 0x10u);
+        assert(RomSideRecordsInitAll(sides, 0u) == 0u);
+        s0 = RomSideRecordGet(sides, 0u);
+        assert(s0 == &sides[0] && RomSideRecordGet(sides, 2u) == NULL);
+
+        RomSideRecordReset(s0);
+        assert(s0->timer02 == 0xB4u && s0->word18 == 0xFFFFFFFFu && s0->word20 == 0xFFFFFFFFu);
+
+        RomSideSetModeTimer480(s0, 3u);
+        RomSideSetFlag0F(s0);
+        assert(s0->mode0B == 3u && s0->timer2E == 0x01E0u && s0->flag0F == 1u);
+        RomSideClearModeIf3(s0);
+        assert(s0->mode0B == 0xFFu && s0->timer2E == 0u && s0->flag0F == 0u);
+
+        RomSideSetModeTimer480(s0, 2u);
+        RomSideClearModeIf3(s0);
+        assert(s0->mode0B == 2u); /* untouched when != 3 */
+        RomSideClearMode(s0);
+        assert(s0->mode0B == 0xFFu);
+
+        memset(&ai, 0, sizeof(ai));
+        memset(&cd, 0, sizeof(cd));
+        ai.plusTimers[2] = 10u;
+        ai.timer3A = 5u;
+        ai.timer1A = 3u;
+        RomSideActivateMarking(s0);
+        assert(s0->markingTimer16 == 600u);
+
+        /* Inactive side (active00 == 0): Marking doesn't tick, AI timers do */
+        assert(RomPlayerTickStep(0u, &ai, s0, &cd) == 0u);
+        assert(ai.plusTimers[2] == 9u && ai.timer3A == 4u && ai.timer1A == 2u && s0->markingTimer16 == 600u);
+
+        /* Active side (active00 == 1): Marking ticks & pulses guardTimer1C = 2 */
+        s0->active00 = 1u;
+        s0->timer2E = 10u; s0->timer3A = 4u; s0->timer3C = 2u;
+        assert(RomPlayerTickStep(0u, &ai, s0, &cd) == 1u);
+        assert(s0->markingTimer16 == 599u && s0->timer2E == 9u && cd.guardTimer1C == 2u && (cd.statusBits & 8u) != 0u);
+
+        /* TimeStop freezes all timers */
+        assert(RomPlayerTickStep(1u, &ai, s0, &cd) == 0u && s0->markingTimer16 == 599u && ai.plusTimers[2] == 8u);
+
+        /* BN4_HUD_PLUS_ICON & threshold lookup */
+        assert(RomHudSelectPlusIcon(ai.plusTimers, &hudSlot) == 2u && hudSlot == 8u);
+        ai.plusTimers[2] = 0u;
+        assert(RomHudSelectPlusIcon(ai.plusTimers, &hudSlot) == 0xFFu && hudSlot == 0x10u);
+        assert(RomSideLookupThreshold0170(lut, 3u, 0u) == 0x0120u);
+        assert(RomSideLookupThreshold0170(lut, 3u, 1u) == 0u);
+    }
 }
 
 int main(void) {

@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**64 / 118**)
+## Verified ROM-Traced Modules (**65 / 119**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -65,6 +65,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_save.c` | `code_00`–`code_01` save block | Save pointer rebuild, XOR scramble, checksum |
 | `core_save_gate_rom.c` | `0x08006338..0x08006642` | `ScrambleSaveImage`, RS/BM `SAVE_XOR_KEY_0..3`, `BN4_CHIP_GATE`, Zenny/BugFrag/NaviStat shadows, `CheckChipKeys` |
 | `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
+| `core_side_tick_rom.c` | `0x08022D8A..0x08022F76`, `0x08014CC0` | `BN4_SIDE_RECORD` (33 callers), `BN4_PLAYER_TICK`, Plus-chip element timers, `BN4_MARKING`, `BN4_HUD_PLUS_ICON` (42 callers) |
 | `core_soul_bonus_rom.c` | `0x0800C43C..0x0800C50E` | `BN4_FIND_PLAYER` (54 callers), Thunder/Metal/Aqua/Proto Soul chip bonus flags, auto-barrier & soul counter |
 | `core_sram_save_rom.c` | `0x08048858..0x08048AC0` | `ComputeSaveChecksum`, `VerifySaveChecksum`, `WriteSaveMagic`, `VerifySaveMagic`, `SaveSystemBlock`, `LoadSystemBlock` |
 | `core_tilemap_rom.c` | `0x08001DE8..0x0800238C` | BG tilemap wrap writers, 4bpp 8×8 tile flip/copy, 18-slot `TileAnim` (`0x02009F50`) |
@@ -73,7 +74,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 118**)
+## Port Scaffolding / Untraced Drafts (**54 / 119**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 
