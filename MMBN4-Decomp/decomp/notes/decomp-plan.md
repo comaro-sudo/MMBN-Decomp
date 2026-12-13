@@ -1,33 +1,33 @@
 # MMBN4 Decompilation Plan (Ordered Roadmap)
 
-*Updated (2026-11-26 after A6 **1,316 verified symbols** & C3/D2/D3/E2 **62 modern modules / 310 C functions combined** & **82.6% total / 86.3% excl. audio!**): **82.6% code ownership** (`974,351 / 1,179,456` bytes, `205,105` bytes `incrom` remaining — **86.3%** excluding `code_10`'s `49,992 B` audio tail; **63 byte-identical C functions** across 16 files + `include/gba_types.h`; **247 portable C functions** across 62 `src/modern/` files packaged as `libmmbn4_modern.a` + C/C++-verified `include/modern_api.h` = **310 C functions combined**; **1,479** symbols (exact duplicates removed; see the handoff's provenance check); RS & BM 100% byte-identical).*
+*Updated: 2026-12-13 (Gemini): **91.5% code ownership** (`1,079,068 / 1,179,456` bytes, `100,388` bytes `incrom` remaining — **95.5%** excluding `code_10`'s `49,992 B` audio tail); **63 byte-identical SDK C functions** across 16 files; **97 portable C99 modules** in `src/modern/` packaged as `libmmbn4_modern.a` + C/C++-verified `include/modern_api.h` (**43/97 verified ROM-traced**; see [`modern-c-provenance.md`](modern-c-provenance.md)); **1,612** verified symbols; **Rust R1–R4 tooling workspace** (`decomp/rust/`, 6 crates); RS & BM 100% byte-identical via `tools/regen.sh`.*
 
-> **Provenance (Claude, 2026-11-26):** most of `src/modern/` is re-implemented game logic, not code traced to ROM routines. Count it as port scaffolding until each function cites its ROM address and its constants are confirmed. Details: [`handoff-2026-11-26-gemini-decomp.md`](handoff-2026-11-26-gemini-decomp.md).
+> **Provenance:** Only the **43/97** ROM-traced modules listed in [`modern-c-provenance.md`](modern-c-provenance.md) count toward Phase C-1 HLE hooks; the remaining **54/97** are port scaffolding until each function cites its ROM address and verified constants. See [`native-c-and-3ds-port-plan.md`](native-c-and-3ds-port-plan.md) for the C-port & native 3DS roadmap.
 
-## Where the Remaining `393,394 B` of `incrom` Lives
+## Where the Remaining `100,388 B` of `incrom` Lives
 
 | Bucket | Segments | Owned / Total | Remaining `incrom` | % of Remaining |
 |---|---|---:|---:|---:|
-| Scripts, map-init & cutscene data | `code_04`..`code_06` | `142,084 / 397,250 B` | `255,166 B` | 64.9% |
-| SDK / `m4a` / `code_10` tail | `code_10` | `35,056 / 90,384 B` | `55,328 B` | 14.1% |
-| Engine tables & pools | `code_00`..`code_03` | `281,288 / 323,520 B` | `42,232 B` | 10.7% |
-| Battle / AI / chip tables | `code_07`..`code_09` | `327,278 / 367,890 B` | `40,612 B` | 10.3% |
-| Boot / IRQ table | `crt0`, `intr_table` | `356 / 412 B` | `56 B` | <0.1% |
+| SDK / `m4a` / `code_10` tail | `code_10` | `44,074 / 90,384 B` | `46,310 B` | 46.1% |
+| Scripts, map-init & cutscene data | `code_04`..`code_06` | `368,980 / 397,250 B` | `28,270 B` | 28.2% |
+| Engine tables & pools | `code_00`..`code_03` | `307,194 / 323,520 B` | `16,326 B` | 16.3% |
+| Battle / AI / chip tables | `code_07`..`code_09` | `358,416 / 367,890 B` | `9,474 B` | 9.4% |
+| Boot / IRQ table | `crt0`, `intr_table` | `404 / 412 B` | `8 B` | <0.1% |
 
 ---
 
-## Phase A — Finish Bytecode, Script & Table Disassembly (66.6% → ~90%+)
+## Phase A — Finish Bytecode, Script & Table Disassembly (91.5% → ~95%+)
 
 Goal: Eliminate nearly all opaque `incrom` inside `code_00`..`code_10` using verified, RS+BM-shared symbolic macros and data tables (zero new `.if VERSION_BM` blocks unless truly version-specific).
 
 | Task | Scope | Target |
 |---|---|---|
-| **A1** | ~~**Finish current batch:**~~ **DONE (2026-11-26):** Added cycle guards to `emit_map_scripts.py` & `emit_cutscene_scripts.py`, emitted 379 pointer tables + 197 cutscene blocks + 127 map-script blocks (`+14,506 B`), verified RS & BM `OK`. | `code_04`..`code_06` (**66.8%**) |
-| **A2** | ~~**Audit `code_10` tail (`0x08113CB6..0x08120000`, `50 KB`):**~~ **DONE (2026-11-26):** Confirmed `0x08113CB8..0x08120000` (`49,992 B`, already marked `data_from` in `segments_rs.toml`) is the build timestamp (`"Apr 16 2004 14:40:18"`) + `m4a` audio data (stays `incrom` per no-ROM-data rule; real `code_10` code is already **86.8%** owned). | `code_10` audited |
-| **A3** | **Complete `code_04`–`code_06` script & data decoding:** *(Parts 1–5 DONE: emitted **3,036 NPC lists & script blocks / +81,356 B** + **1,280 cutscene blocks / +51,114 B** incl. `0x1A` + `csc_b1_ptr_v`; `code_05` is **73.9%** and `code_06` crossed **70.4%**!)* Remaining: `0x39` multi-way jump tables and remaining non-script event/warp/prop/VRAM descriptor structs. | `code_04`..`code_06` (now 53.6–73.9% → 80%+) |
-| **A4** | **Carve remaining `code_00`–`code_03` tables (`35.8 KB`):** *(Pointer tables + `intr_table` 100% + `emit_desc_tables.py` DONE: `code_00` **92.3%**, `code_01` **87.9%**, `code_02` **90.9%**, `code_03` **86.0%**.)* Remaining: static lookup/menu/non-pointer structs. | `code_00`..`code_03` (86–92% → 97%+) |
-| **A5** | **Carve remaining `code_07`–`code_09` tables (`24.1 KB`):** *(Pointer tables + `emit_desc_tables.py` DONE: `code_07` **96.6%**, `code_08` **96.6%**, `code_09` **85.7%**!)* Remaining: battle chip/enemy/AI non-pointer structs. | `code_07`..`code_09` (86–97% → 97%+) |
-| **A6** | **Clean up version-specific script/table gaps:** *(In progress 2026-11-26: promoted **+65** verified `agb_sram`, `m4a`, and `gIntrTableTemplate` symbols into `symbols/names.txt` → **1,175** symbols; decoded all 3 large version-specific `.if VERSION_BM` NPC list + `NpcRunScript` blocks in `code_04` [`73.4% → 86.8%`], `code_04b` [`63.2% → 84.5%`], and `code_04c` [`53.6% → 86.3%`] via `tools/emit_versioned_npcs.py` → **+19,576 B**, **82.6%** total / **86.3%** excl. audio.)* Remaining: promote high-value engine `sub_`/`dat_` labels and inspect remaining small versioned blocks. | All segments (~90–95%+) |
+| **A1** | ~~**Finish initial batch:**~~ **DONE (2026-11-26):** Cycle guards + pointer/cutscene/map-script emitters. | Done |
+| **A2** | ~~**Audit `code_10` tail (`0x08113CB6..0x08120000`, `50 KB`):**~~ **DONE (2026-11-26):** Confirmed `0x08113CB8..0x08120000` (`49,992 B`) is build timestamp + `m4a` audio data (stays `incrom` per no-ROM-data rule). | Done |
+| **A3** | **Complete `code_04`–`code_06` script & data decoding:** Now **92.9%** combined (`code_04` **96.2%**, `code_04b` **92.6%**, `code_04c` **94.8%**, `code_04d` **89.4%**, `code_05` **91.5%**, `code_06` **93.8%**; `28,270 B` remaining). Batch 8 agents actively decoding remaining tables. | `code_04`..`code_06` (92.9% → 96%+) |
+| **A4** | **Carve remaining `code_00`–`code_03` tables (`16.3 KB`):** Now **95.0%** combined (`code_00` **98.2%**, `code_01` **97.7%**, `code_02` **93.8%**, `code_03` **92.1%**). | `code_00`..`code_03` (95.0% → 98%+) |
+| **A5** | **Carve remaining `code_07`–`code_09` tables (`9.5 KB`):** Now **97.4%** combined (`code_07` **97.5%**, `code_08` **97.4%**, `code_09` **97.4%**). | `code_07`..`code_09` (97.4% → 99%+) |
+| **A6** | **Symbols & full-tree reproducibility:** `1,612` verified symbols in `symbols/names.txt`; `tools/regen.sh` rebuilds the entire RS/BM tree cleanly (`540102a` + `a78bf35`..`a9a4d33`). | Ongoing with Batch 8 |
 
 ---
 
@@ -71,11 +71,11 @@ Goal: Decompile the combat system, chip behaviors, Souls, and boss/virus AI.
 
 | Task | Scope | Target |
 |---|---|---|
-| **E1** | **100% matching RS & BM verification:** Both `make -B compare VERSION=rs` and `VERSION=bm` pass with 0 `incrom` code bytes left. | 100% matching decomp |
-| **E2** | **Non-matching / portable C build (`MODERN` target):** *(In progress: C/C++-verified `include/modern_api.h` + `make modern-check` [ARM7TDMI Thumb `-Wall -Wextra -Werror`] + `make modern-lib` [`build/modern/libmmbn4_modern.a`] + `make modern-test` [consumes `modern_api.h` + `libmmbn4_modern.a` — ALL PASSED across 60 modules / 237 portable C functions, incl. headless 1v1 `BattleSimTick`].)* Guard GBA-specific idioms so decompiled C compiles natively for PC / Wii U / 3DS / future ports. | Native C port readiness |
+| **E1** | **100% matching RS & BM verification:** Both `make -B compare VERSION=rs` and `VERSION=bm` pass with 0 `incrom` code bytes left (currently **91.5%** total / **95.5%** excl. `code_10` audio tail). | 100% matching decomp |
+| **E2** | **Non-matching / portable C build (`MODERN` target):** *(In progress: C/C++-verified `include/modern_api.h` + `make modern-check` [ARM7TDMI Thumb `-Wall -Wextra -Werror`] + `make modern-lib` [`build/modern/libmmbn4_modern.a`, **97 modules** of which **43/97** are verified ROM-traced] + `make modern-test` [ALL PASSED].)* Guard GBA-specific idioms so decompiled C compiles natively for PC / Wii U / 3DS / future ports. | Native C port readiness |
 
 ## Recommended Execution Order
 
-1. **Immediate (today):** **A1** (finish current batch + commit) → **B1** (next batch of `m4a` C functions) → **A2** (`code_10` 50 KB tail audit).
-2. **Short term (next few sessions):** **A3 → A4 → A5** to push total code ownership past **85–90%**, while continuing **B1** to finish all of `m4a` in C.
-3. **Medium/long term:** **C1** (shared C headers) → **C2–C4** (core engine & menus) → **D1–D3** (battle & AI) → **E1–E2** (100% matching + portable C).
+1. **Immediate:** Finish **Batch 8** (`91.5%` → ~`93%+`) + land **Phase C-1** `BKPT` HLE hook harness & `--diff` runner (`mmbn-diff.exe`) in `ports/common/emu_mgba.c` for the first 5 proof-of-concept ROM-traced hooks.
+2. **Short term:** Continue converting the remaining **54/97** scaffolding modules in `src/modern/` to ROM-traced C99 with verified `mmbn-contract.exe` register/CPSR contracts.
+3. **Medium/long term:** Expand Phase C-2 through C-6 (core engine → battle → overworld/AI → pure-native cutover) and Native 3DS (`3DS-N1`..`3DS-N5`) per [`native-c-and-3ds-port-plan.md`](native-c-and-3ds-port-plan.md).

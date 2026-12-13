@@ -1,6 +1,6 @@
 # MMBN4 Native C Port & Native 3DS Port Plan
 
-*Created: 2026-12-12 (Gemini). Aligns with [`plan/decomp/03-functional-c.md`](../../plan/decomp/03-functional-c.md) and [`plan/06-phase4-native-ports.md`](../../plan/06-phase4-native-ports.md), starting from the current repo state (**91.0%** decomp, **63** matching SDK C functions, **65+** portable C modules in `libmmbn4_modern.a`, and working PC / Wii U / New 3DS mGBA ports).*
+*Updated: 2026-12-13 (Gemini). Aligns with [`plan/decomp/03-functional-c.md`](../../plan/decomp/03-functional-c.md) and [`plan/06-phase4-native-ports.md`](../../plan/06-phase4-native-ports.md). Current repo state: **91.5%** decomp (**95.5%** excl. `code_10` audio tail), **63** matching SDK C functions, **97** portable C99 modules in `libmmbn4_modern.a` (**43/97** verified ROM-traced), **Rust R1–R4 tooling complete** (`mmbn-contract`, `mmbn-diff`, `mmbn-net`), and working PC / Wii U / New 3DS mGBA ports.*
 
 ---
 
@@ -8,19 +8,15 @@
 
 Instead of rewriting ~1 MB of hand-written Thumb assembly before seeing a single frame, we plug ROM-traced C functions straight into the live game via `BKPT` HLE hooks in `ports/common/emu_mgba.c`, prove each function byte-for-byte with frame-level differential RAM testing, and then drop the ARM interpreter once the frame loop is covered.
 
-### Phase C-0 — Provenance Audit & Register Contracts (`decomp/`)
+### Phase C-0 — Provenance Audit & Register Contracts (`decomp/`) — ✅ DONE
 *Goal: every C function promoted into the port cites its exact RS/BM ROM address and register/flag contract.*
-- **Audit `src/modern/*.c`:** split ROM-traced modules (`core_progress.c`, `core_projection_col.c`, `core_object_list.c`, `core_panel_rom.c`, `core_math_rom.c`, `core_save.c`, etc.) from untraced scaffolding drafts; fix any guessed constants against `decomp/asm/` + `docs/re/`.
-- **Register contract tool (`decomp/tools/contract.py`):** parses `decomp/asm/*.s` for any function symbol/address and outputs:
-  - inputs (registers read before written, `sl`/`r10` usage),
-  - preserved registers (`push`/`pop` set),
-  - callees (`bl` targets),
-  - callers that branch immediately on CPSR flags (`beq`/`bne`/`bmi`/`bpl` right after `bl`).
+- ✅ **Audit `src/modern/*.c`:** tracked in [`modern-c-provenance.md`](modern-c-provenance.md) — **43/97** modules verified ROM-traced against `decomp/asm/*.s` + `docs/re/`, **54/97** clearly marked as port scaffolding.
+- ✅ **Register & CPSR contract tool:** implemented in Rust as `decomp/rust/mmbn-contract` (`mmbn-contract.exe`, replacing a Python prototype) — outputs register inputs, `sl`/`r10` usage, preserved regs, callees, and callers that branch immediately on CPSR flags after `bl`. Key contracts recorded in [`handoff-2026-12-13-0032.md`](handoff-2026-12-13-0032.md).
 
-### Phase C-1 — HLE Hook Harness & Differential Runner (`ports/common/`, `ports/pc/`)
+### Phase C-1 — HLE Hook Harness & Differential Runner (`ports/common/`, `ports/pc/`) — Ready for Claude
 *Goal: run ROM-traced C inside the real game with 0-byte RAM divergence.*
 - **Hook table in `emu_mgba.c`:** `{ rom_addr, hle_fn, enabled }` toggleable per function via config/CLI for instant bisecting. Patches a Thumb `BKPT` at `rom_addr` in mGBA's ROM copy; on hit, runs `hle_fn(EmuCpuCtx *)` against live EWRAM/IWRAM and returns via `bx lr`.
-- **Differential runner (`--diff`):** replays a recorded savestate + input script twice headlessly (A = all assembly, B = C hooks enabled) and compares EWRAM + IWRAM + VRAM + OAM + PRAM every frame.
+- **Differential runner (`--diff`):** replays a recorded savestate + input script twice headlessly (A = all assembly, B = C hooks enabled) and compares EWRAM + IWRAM + VRAM + OAM + PRAM every frame (backed by `decomp/rust/mmbn-diff` / `mmbn-diff.exe`).
 - **First 5 proof-of-concept hooks:** `SeedRNG` (`0x08001AF8`), `GetRNG` (`0x08001B00`), `EventFlagTest`/`Set` (`0x080250A0`/`0x0802504C`), `WorldToScreen_Ortho` (`0x08003578`), and `CylinderCol_TestOverlap` (`0x08003728`).
 - **Exit gate:** 0-byte RAM diff across boot, overworld walk, and battle; mutation check confirms a deliberately broken C hook is caught immediately.
 
