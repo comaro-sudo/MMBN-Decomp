@@ -51,7 +51,7 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
   - armips labels are case-insensitive.
   - `*.tpl` only under `patch/src/scripts/`.
 - **Chip art is Capcom art:** local only (`ref/chip-art/`); public builds use `--public` until placeholder art is decided.
-- **Decomp metrics:** only the 63 functions in `decomp/src/*.c` are matching decompilation. Most of `decomp/src/modern/` (247 functions) is re-implemented game logic that isn't traced to ROM routines (the provenance note in Gemini's 2026-11-26 handoff), so count it as port scaffolding, not decomp progress.
+- **Decomp metrics:** only the 63 functions in `decomp/src/*.c` are matching decompilation. `decomp/src/modern/` (97 modules) is portable re-implementation: 43 modules are traced to ROM routines and 54 are untraced port scaffolding (`decomp/notes/modern-c-provenance.md`, 2026-12-13). Neither counts as matching decomp.
 
 ## Modified & Relevant Files
 

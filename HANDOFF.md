@@ -84,7 +84,9 @@ Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with
 
 - **3DS toolchain install (approved 2026-11-29): blocked.** devkitPro's servers return 403 to curl and wget (a Cloudflare check). Options are in `MMBN4-Decomp/docs/tests/3ds-build.md`: Docker image `devkitpro/devkitarm` (Docker Desktop must be started), or a browser download.
 
-## Decomp at 91.0% (2026-12-12)
+## Decomp at 91.5% (2026-12-13)
 
-- Batch 7 (12 agents) decoded the opaque tables. A full `regen.sh` reproduces 91.0% with both compares OK (`540102a`). Details: `MMBN4-Decomp/decomp/notes/handoff-2026-11-28-claude-decomp.md`.
-- The b7-08 worktree may still exist (its agent was finishing background work). Remove it with the junction-safe cleanup once it has reported.
+- Batch 7 (12 agents) decoded the opaque tables. A full `regen.sh` reproduces 91.0% with both compares OK (`540102a`). Details: `MMBN4-Decomp/decomp/notes/handoff-2026-11-28-claude-decomp.md`. All batch-7 worktrees are removed.
+- Gemini then reached 91.5% (`a78bf35`..`a9a4d33`, 14 tables in `code_00`..`code_02`), plus 43/97 ROM-traced modern C modules and the Rust tools (its handoff: `MMBN4-Decomp/decomp/notes/handoff-2026-12-13-0032.md`). `make modern-check`, `modern-lib` and `modern-test` pass on `aeea85e`; 207 duplicate uncommitted lines in `include/modern_api.h` were discarded with the owner's OK.
+- **Batch 8 (in progress):** 12 agents (`docs/tasks-claude-agent-2026-12-12.md`) in worktrees `C:\proyectos\MMBN-wt\b8-01`..`b8-12`, branches `claude-agent/b8-NN`, fast-forwarded to `aeea85e` on 2026-12-13. Merge each tool as for batch 7 (include, `regen.sh` entry, names, both compares), then a full `regen.sh`, then remove the worktrees with the junction-safe cleanup.
+- `main` is 45 commits ahead of `origin/main`; push only with the owner's OK.
