@@ -2873,6 +2873,27 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleHpBugDrainStep(&hp, &timer, 1u, 0u) == 1u && hp == 1u);
         assert(RomBattleHpBugDrainStep(&hp, &timer, 1u, 0u) == 0u && hp == 1u); /* stops at 1 HP */
     }
+
+    /* core_battle_coord_rom.c: Panel <-> World Q16.16 round-trip & SideFacingDir */
+    {
+        s32 wx = 0, wy = 0;
+        s32 col = 0, row = 0;
+        u8 px = 0u, py = 0u;
+        s8 c, r;
+
+        for (c = 1; c <= 6; c++) {
+            for (r = 1; r <= 3; r++) {
+                RomBattlePanelToWorld(c, r, &wx, &wy);
+                RomBattleWorldToPanel(wx, wy, &col, &row);
+                assert(col == (s32)c && row == (s32)r);
+            }
+        }
+        RomBattleActorSyncWorldFromPanel(2, 2, &wx, &wy);
+        assert(wx == -(60 << 16) && wy == (28 << 16));
+        RomBattleActorSyncPanelFromWorld(wx, wy, &px, &py);
+        assert(px == 2u && py == 2u);
+        assert(RomBattleSideFacingDir(0u) == 1 && RomBattleSideFacingDir(1u) == -1);
+    }
 }
 
 int main(void) {

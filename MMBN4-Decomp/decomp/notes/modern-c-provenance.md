@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**52 / 106**)
+## Verified ROM-Traced Modules (**53 / 107**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -12,6 +12,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_anim_rom.c` | `0x08002514..0x0800266C`, `0x080037FC..0x080038C0` | Palette effect slots (`0x0200A230`), screen effect (`0x0200AAC0`), overlay task (`0x020004D0`) |
 | `core_battle_col_rom.c` | `0x08012DCE..0x08013054` | `BN4_BARRIER_SET`/wind strip, `Battle*StatusBits{,2}`, `WoodSoulGrassHealStep`, `PoisonAndGrassPanelStep` |
 | `core_battle_coll_rom.c` | `0x0800AFBC..0x0800B0F4` | `BattleCollSetCounter` (84 callers), `ClearTimers`, `GuardTimer`, `BN4_ID_RAISE`, `CheckStunHit`, `CheckOppositeFlag` |
+| `core_battle_coord_rom.c` | `0x0800AB14..0x0800AB90` | `BattleWorldToPanel`, `BattlePanelToWorld`, `ActorSyncWorldFromPanel`/`PanelFromWorld`, `SideFacingDir` (762 callers) |
 | `core_battle_deck_rom.c` | `0x08007AE8..0x08007DC0` | `BattleInitDeck` (regular chip + top-15 Giga reroll), `BattleCountActorsInColRange`, `BattleCheckFleeOrPauseInput`, `BattleGetBackgroundOrMode` |
 | `core_battle_field_rom.c` | `0x08009AEC..0x08009BF0`, `0x0800B230..0x0800B272`, `0x080185E0` | `BN4_PANEL_CRACK`/`BREAK`/`BREAK_FREE`, 6-slot `BN4_OBSTACLE_ADD`/`REMOVE`, `BN4_BARRIER_KINDS` |
 | `core_battle_fx_rom.c` | `0x08014620..0x0801469E`, `0x0800C164` | `BattleJitterXZ` (26 callers), `BattleRelDirMask`, `BN4_PAUSED_BLINK` (10 callers), `BattleHpBugDrainStep` |
@@ -61,7 +62,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 106**)
+## Port Scaffolding / Untraced Drafts (**54 / 107**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

@@ -1960,6 +1960,13 @@ u32 RomBattleHpBugDrainStep(u16 *ioHp,
                             u8 drainInterval,
                             u8 timeStopped);
 
+/* --- core_battle_coord_rom.c (ROM-traced: 0x0800AB14..0x0800AB90; 762 ROM callers) --- */
+void RomBattleWorldToPanel(s32 worldX, s32 worldY, s32 *outCol, s32 *outRow);
+void RomBattlePanelToWorld(s8 col, s8 row, s32 *outWorldX, s32 *outWorldY);
+void RomBattleActorSyncWorldFromPanel(s8 panelX, s8 panelY, s32 *outWorldX, s32 *outWorldY);
+void RomBattleActorSyncPanelFromWorld(s32 worldX, s32 worldY, u8 *outPanelX, u8 *outPanelY);
+s32 RomBattleSideFacingDir(u8 side);
+
 #ifdef __cplusplus
 }
 #endif
