@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**45 / 99**)
+## Verified ROM-Traced Modules (**46 / 100**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -49,12 +49,13 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_save.c` | `code_00`–`code_01` save block | Save pointer rebuild, XOR scramble, checksum |
 | `core_save_gate_rom.c` | `0x08006338..0x08006642` | `ScrambleSaveImage`, RS/BM `SAVE_XOR_KEY_0..3`, `BN4_CHIP_GATE`, Zenny/BugFrag/NaviStat shadows, `CheckChipKeys` |
 | `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
+| `core_sram_save_rom.c` | `0x08048858..0x08048AC0` | `ComputeSaveChecksum`, `VerifySaveChecksum`, `WriteSaveMagic`, `VerifySaveMagic`, `SaveSystemBlock`, `LoadSystemBlock` |
 | `core_tilemap_rom.c` | `0x08001DE8..0x0800238C` | BG tilemap wrap writers, 4bpp 8×8 tile flip/copy, 18-slot `TileAnim` (`0x02009F50`) |
 | `core_tournament_rom.c` | `0x080438C4..0x080447D0` | 8-entrant bracket clear, `TournamentGetRound`, RS/BM `TournamentPickSoulPair`, `BN4_ADVANCE_ROUND`, `BN4_NEXT_OPPONENT` |
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 99**)
+## Port Scaffolding / Untraced Drafts (**54 / 100**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

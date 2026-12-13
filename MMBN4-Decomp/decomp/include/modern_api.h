@@ -1793,6 +1793,29 @@ u32 RomDebugGiveAllChips(const struct RomLibraryChipMeta *meta,
                          void *ctx);
 void RomFolderCommitFromUiEntries(u16 folder[30], const u8 uiEntries[30][0x20]);
 
+/* --- core_sram_save_rom.c (ROM-traced: 0x08048858..0x08048AC0) --- */
+u8 RomSaveChecksumKey(u8 versionIndex);
+u32 RomSramComputeSaveChecksum(u8 saveImage[0x73D2],
+                               u32 checksumFieldOffset,
+                               u8 versionIndex);
+u32 RomSramVerifySaveChecksum(u8 saveImage[0x73D2],
+                              u32 checksumFieldOffset,
+                              u8 versionIndex);
+void RomSramWriteSaveMagic(u8 saveImage[0x73D2],
+                           u32 magicFieldOffset,
+                           const u8 magic20[20]);
+u32 RomSramVerifySaveMagic(const u8 saveImage[0x73D2],
+                           u32 magicFieldOffset,
+                           const u8 magic20[20]);
+u32 RomSramSaveSystemBlock(u8 sysBlock[0x1C],
+                           u8 sramSysBlock[0x1C],
+                           struct RomEventFlags *ef,
+                           const u8 magic20[20]);
+u32 RomSramLoadSystemBlock(u8 sysBlock[0x1C],
+                           const u8 sramSysBlock[0x1C],
+                           struct RomEventFlags *ef,
+                           const u8 magic20[20]);
+
 #ifdef __cplusplus
 }
 #endif

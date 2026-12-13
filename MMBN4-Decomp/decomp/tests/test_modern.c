@@ -2644,6 +2644,49 @@ static void test_rom_traced_engine(void) {
         RomFolderCommitFromUiEntries(folders[1], uiEntries);
         assert(folders[1][0] == 0x0200u && folders[1][29] == 0x021Du);
     }
+
+    /* core_sram_save_rom.c: Save checksum, magic & SystemBlock (0x08048960..0x08048A5A) */
+    {
+        static u8 saveImg[0x73D2];
+        u8 sysBlock[0x1C];
+        u8 sramSys[0x1C];
+        struct RomEventFlags ef;
+        const u8 magic[20] = {
+            'M','M','B','N','4','_','S','A','V','E',
+            '_','T','E','S','T','_','2','0','2','6'
+        };
+        u32 csumRs;
+
+        memset(saveImg, 0, sizeof(saveImg));
+        saveImg[0] = 0x10u;
+        saveImg[0x100] = 0x25u;
+        RomSramWriteSaveMagic(saveImg, 0x2184u, magic);
+        assert(RomSramVerifySaveMagic(saveImg, 0x2184u, magic) == 0u);
+        csumRs = RomSramComputeSaveChecksum(saveImg, 0x2164u, 0u);
+        assert(csumRs != 0u);
+        assert(RomSramVerifySaveChecksum(saveImg, 0x2164u, 0u) == 0u);
+        /* Re-store checksum and verify BM key rejects RS checksum */
+        RomSramComputeSaveChecksum(saveImg, 0x2164u, 0u);
+        assert(RomSramVerifySaveChecksum(saveImg, 0x2164u, 1u) == 1u);
+
+        /* SystemBlock round-trip & flag 0x1188 */
+        RomEventFlagsClearAll(&ef);
+        memset(sysBlock, 0, sizeof(sysBlock));
+        memset(sramSys, 0, sizeof(sramSys));
+        sysBlock[0x18] = 0x77u;
+        sysBlock[0x1B] = 0x01u;
+        assert(RomSramSaveSystemBlock(sysBlock, sramSys, &ef, magic) == 0u);
+        assert(RomEventFlagTest(&ef, 0x1188u) == 1u);
+
+        memset(sysBlock, 0, sizeof(sysBlock));
+        assert(RomSramLoadSystemBlock(sysBlock, sramSys, &ef, magic) == 0u);
+        assert(sysBlock[0x18] == 0x77u && RomEventFlagTest(&ef, 0x1188u) == 1u);
+
+        /* Corrupt 1 byte in SRAM -> load fails and clears flag 0x1188 */
+        sramSys[0x19] ^= 0xFFu;
+        assert(RomSramLoadSystemBlock(sysBlock, sramSys, &ef, magic) == 1u);
+        assert(RomEventFlagTest(&ef, 0x1188u) == 0u);
+    }
 }
 
 int main(void) {
