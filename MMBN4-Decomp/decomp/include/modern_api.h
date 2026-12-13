@@ -2097,6 +2097,47 @@ u32 RomNaviGetBasePaletteIndex(u8 altFlag,
                                s32 karma,
                                u8 naviColorStat27);
 
+/* --- core_records_rom.c (ROM-traced: 0x080190D0..0x0801913E, 0x08011878; 157 callers) --- */
+struct RomChipRecord44 {
+    u8 codes[4];       /* +0x00..+0x03 */
+    u8 element;        /* +0x04 */
+    u8 family;         /* +0x05 */
+    u8 attackType;     /* +0x06 */
+    u8 subKind;        /* +0x07 */
+    u8 chipClass;      /* +0x08 (0=Std, 1=Mega, 2=Giga) */
+    u8 flags09;        /* +0x09 (0x40=Library listed) */
+    u8 mb;             /* +0x0A */
+    u8 unk0B;          /* +0x0B */
+    u16 power;         /* +0x0C */
+    u16 libraryNum;    /* +0x0E */
+    u8 rest[0x1C];     /* +0x10..+0x2B (total 0x2C = 44 bytes) */
+};
+
+struct RomEnemyRecord12 {
+    u16 hpElem;        /* +0x00: bits 0..11 HP (max 4095), bits 12..15 element */
+    u8 family;         /* +0x02 */
+    u8 baseAtk;        /* +0x03 */
+    u8 unk04;          /* +0x04 */
+    u8 tier;           /* +0x05 */
+    u8 rest[6];        /* +0x06..+0x0B (total 0x0C = 12 bytes) */
+};
+
+const struct RomChipRecord44 *RomGetChipRecord(const struct RomChipRecord44 *chipTable,
+                                               u32 chipCount,
+                                               u16 chipId);
+const struct RomEnemyRecord12 *RomGetEnemyRecord(const struct RomEnemyRecord12 *enemyTable,
+                                                 u32 enemyCount,
+                                                 u16 enemyId);
+u16 RomEnemyRecordGetHP(const struct RomEnemyRecord12 *rec);
+u8 RomEnemyRecordGetElement(const struct RomEnemyRecord12 *rec);
+void RomUnpackFolderEntry(u16 packedEntry, u16 *outChipId, u8 *outCode);
+u16 RomPackFolderEntry(u16 chipId, u8 code);
+void RomResetChipSelectHistory(u8 historyBuf[0x100], u8 *ioCount);
+void RomLoadPresetFolderToSlot(u16 folderOut[30],
+                               const u16 presetFolder[30],
+                               void (*grantFn)(u16 chipId, u8 code, u8 count, void *ctx),
+                               void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

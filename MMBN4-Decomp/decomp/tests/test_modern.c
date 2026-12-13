@@ -3128,6 +3128,36 @@ static void test_rom_traced_engine(void) {
         assert(RomNaviGetBasePaletteIndex(0u, 1u, 0u, 100, 3u) == 0u);   /* stat24 != 0 -> 0 */
         assert(RomNaviGetBasePaletteIndex(1u, 0u, 0u, 100, 1u) == 6u);   /* altFlag -> 1 + 5 */
     }
+
+    /* core_records_rom.c: BN4_GET_CHIP (0x2C), BN4_ENEMY_RECORD (0x0C), folder entry codec */
+    {
+        struct RomChipRecord44 chips[4];
+        struct RomEnemyRecord12 enemies[2];
+        u8 hist[0x100];
+        u8 histCnt = 9u;
+        u16 packed;
+        u16 cid = 0u;
+        u8 code = 0u;
+
+        assert(sizeof(struct RomChipRecord44) == 0x2Cu);
+        assert(sizeof(struct RomEnemyRecord12) == 0x0Cu);
+        memset(chips, 0, sizeof(chips));
+        memset(enemies, 0, sizeof(enemies));
+        chips[2].power = 400u;
+        enemies[1].hpElem = (u16)(4095u | (3u << 12));
+
+        assert(RomGetChipRecord(chips, 4u, 2u)->power == 400u);
+        assert(RomGetChipRecord(chips, 4u, 4u) == NULL);
+        assert(RomEnemyRecordGetHP(RomGetEnemyRecord(enemies, 2u, 1u)) == 4095u);
+        assert(RomEnemyRecordGetElement(RomGetEnemyRecord(enemies, 2u, 1u)) == 3u);
+
+        packed = RomPackFolderEntry(0x137u, 3u); /* Duo D */
+        RomUnpackFolderEntry(packed, &cid, &code);
+        assert(cid == 0x137u && code == 3u);
+
+        RomResetChipSelectHistory(hist, &histCnt);
+        assert(hist[0] == 0xFFu && hist[0xFF] == 0xFFu && histCnt == 0u);
+    }
 }
 
 int main(void) {
