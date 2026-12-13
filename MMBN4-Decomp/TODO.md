@@ -7,7 +7,7 @@ Handoffs:
 - [`HANDOFF.md`](../HANDOFF.md) & [`docs/handoff-violet-eclipse.md`](docs/handoff-violet-eclipse.md) (Claude);
 - [`decomp/notes/handoff-2026-12-13-0032.md`](decomp/notes/handoff-2026-12-13-0032.md) (Gemini, latest).
 
-Decisions waiting for the owner: [`docs/pending/`](docs/pending/). The patch packages and their test status: [`patch/README.md`](patch/README.md).
+Decisions waiting for the owner: [`docs/pending/`](docs/pending/) (consolidated non-decomp plan & open questions: [`decomp/notes/non-decomp-plan.md`](decomp/notes/non-decomp-plan.md)). The patch packages and their test status: [`patch/README.md`](patch/README.md).
 
 ## Coordination
 
