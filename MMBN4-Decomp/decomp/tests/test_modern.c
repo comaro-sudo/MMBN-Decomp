@@ -2845,6 +2845,34 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleIdRaise(0x84u, 0u, 0x00u, 2u) == 0x86u);
         assert(RomBattleIdRaise(0x84u, 0u, 0x80u, 2u) == 0x84u);
     }
+
+    /* core_battle_fx_rom.c: JitterXZ, RelDirMask, PausedBlink & HP-bug drain */
+    {
+        s32 x = 0x00200000;
+        s32 z = 0x00100000;
+        u32 rng = 0xA338244Fu;
+        u8 flags = 0x02u;
+        u16 hp = 3u;
+        u8 timer = 0u;
+
+        RomBattleJitterXZ(0x0Fu, &x, &z, &rng);
+        assert(x >= 0x00190000 && x <= 0x00280000);
+        assert(z >= 0x00090000 && z <= 0x00180000);
+
+        assert(RomBattleRelDirMask(5, 2, 3, 4) == (8u | 1u));
+        assert(RomBattleRelDirMask(2, 4, 5, 2) == (4u | 2u));
+        assert(RomBattleRelDirMask(3, 3, 3, 3) == 0u);
+
+        RomBattlePausedBlink(&flags, 0x20u, 0u, 0u);
+        assert((flags & 0x02u) == 0u);
+        RomBattlePausedBlink(&flags, 0x20u, 1u, 0u);
+        assert((flags & 0x02u) != 0u);
+
+        assert(RomBattleHpBugDrainStep(&hp, &timer, 2u, 0u) == 0u && hp == 3u && timer == 1u);
+        assert(RomBattleHpBugDrainStep(&hp, &timer, 2u, 0u) == 1u && hp == 2u && timer == 0u);
+        assert(RomBattleHpBugDrainStep(&hp, &timer, 1u, 0u) == 1u && hp == 1u);
+        assert(RomBattleHpBugDrainStep(&hp, &timer, 1u, 0u) == 0u && hp == 1u); /* stops at 1 HP */
+    }
 }
 
 int main(void) {

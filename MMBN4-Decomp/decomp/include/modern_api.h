@@ -1948,6 +1948,18 @@ u32 RomBattleCollCheckOppositeFlag(u8 side,
                                    u8 hasPlayer,
                                    u32 playerStatusBits2);
 
+/* --- core_battle_fx_rom.c (ROM-traced: 0x08014620..0x0801469E, 0x0800C164) --- */
+void RomBattleJitterXZ(u32 mask, s32 *ioX, s32 *ioZ, u32 *rngState);
+u32 RomBattleRelDirMask(s32 x0, s32 y0, s32 x1, s32 y1);
+void RomBattlePausedBlink(u8 *ioActorFlags0,
+                          u8 battleSpecFlags,
+                          u32 battleClock,
+                          u32 appearBits);
+u32 RomBattleHpBugDrainStep(u16 *ioHp,
+                            u8 *ioTimer,
+                            u8 drainInterval,
+                            u8 timeStopped);
+
 #ifdef __cplusplus
 }
 #endif
