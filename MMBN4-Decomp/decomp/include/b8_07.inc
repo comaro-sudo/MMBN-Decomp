@@ -9,13 +9,6 @@
     .byte 0x04
     .hword \frames, \dx, \dy, \dz
 .endm
-.macro bcam_end
-    .byte 0x08
-.endm
-.macro bcam_wait frames
-    .byte 0x0C
-    .hword \frames
-.endm
 .macro bcam_chase
     .byte 0x14
 .endm

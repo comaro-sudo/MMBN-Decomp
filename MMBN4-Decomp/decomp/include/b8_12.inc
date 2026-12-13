@@ -1,17 +1,8 @@
 @ Macros for tools/emit_b8_12.py (batch 8, task 12: small tables in code_09 / code_10, RS 0x08103E98..0x081121C2).
 @ Element types and strides come from the reading routines (ldrb/ldrh/ldrsh/ldr with the index scaled);
 @ field meanings are tentative unless a comment says verified.
-.macro u8_row vals:vararg
-    .byte \vals
-.endm
-.macro u16_row vals:vararg
-    .hword \vals
-.endm
 .macro s16_row vals:vararg
     .hword \vals
-.endm
-.macro u32_row vals:vararg
-    .4byte \vals
 .endm
 @ (x, y) screen-position pairs stored to [obj+0xC], [obj+0xE] (u16 or s16 halfwords, stride 4).
 .macro xy16 x, y
