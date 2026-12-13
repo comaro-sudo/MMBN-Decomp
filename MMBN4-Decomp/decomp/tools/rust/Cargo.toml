@@ -12,4 +12,5 @@ members = [
     "mmbn-patcher",
     "mmbn-text",
     "mmbn-assets",
+    "mmbn-emit",
 ]

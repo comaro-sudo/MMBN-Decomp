@@ -1,0 +1,5 @@
+[package]
+name = "mmbn-emit"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency schema-driven GNU-as table emitter for MMBN decomps (Phase R10)"

@@ -14,7 +14,7 @@
 
 ---
 
-## Completed Baseline (R1–R4)
+## Completed Baseline (R1–R10)
 
 | Phase | Crate(s) | Role | Status |
 |---|---|---|---|
@@ -22,6 +22,12 @@
 | **R2** | `mmbn-contract`, `mmbn-split` | Thumb register & CPSR Z-flag contract extractor; ROM segment splitter (byte-identical to `split.py`) | ✅ Done (`b71d6ec`) |
 | **R3** | `mmbn-diff` | Frame-level EWRAM/IWRAM/VRAM/OAM/PRAM diff engine for Phase C-1 HLE testing | ✅ Done (`ad6d021`) |
 | **R4** | `mmbn-net` (`mmbn_net.h`) | Rollback NetBattle C-ABI staticlib (`staticlib` + `rlib`) | ✅ Done (`ad6d021`) |
+| **R5** | `mmbn-analyze` | Unified `coverage`, `gaps`, `vdiff`, `survey` CLI (`coverage` exact match with `coverage.py`) | ✅ Done (`2c7c6a5`) |
+| **R6** | `mmbn-disasm` | Pure-Rust ARMv4T Thumb-1 decoder (all 19 formats) & RS/BM `.if VERSION_BM` merger | ✅ Done (`4a47e97`) |
+| **R7** | `mmbn-patcher` | Pure-Rust BPS1 `create`/`apply`/`verify`/`info` with IEEE CRC32 verification | ✅ Done (`b24d8a6`) |
+| **R8** | `mmbn-text` | GBA LZ77 (`0x10`) codec + u16 pointer-table MMBN text archive `extract`/`compile` | ✅ Done (`853e4d6`) |
+| **R9** | `mmbn-assets` | FIPS SHA-1 ROM verifier + GBA BGR555/4bpp BMP + LZ77 manifest unpacker | ✅ Done (`15a4de8`) |
+| **R10** | `mmbn-emit` | Schema-driven TOML → GNU `as` table emitter (macros, sentinels, `ptr` symbols) | ✅ Done (this commit) |
 
 ---
 
