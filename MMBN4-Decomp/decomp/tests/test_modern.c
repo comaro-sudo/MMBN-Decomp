@@ -2321,6 +2321,44 @@ static void test_rom_traced_engine(void) {
         RomMysteryDataNextIndices(&mds, 2u, 0x0D09u, 0u, 4u, 2u, 3u, &pIdx, &cIdx);
         assert(pIdx == 1u && cIdx == 2u);
     }
+
+    /* 0x080438C4..0x080447D0 core_tournament_rom.c (bracket, Soul pairs, 3-round progression) */
+    {
+        struct RomTourneyBracket tb;
+        u8 pair[2] = { 0xFFu, 0xFFu };
+        u32 i;
+
+        RomTourneyPickSoulPair(pair, 0u, 0u, 0u, 0u, 1u); /* RS tourney 0 -> {0, 1} */
+        assert(pair[0] == 0x00u && pair[1] == 0x01u);
+        RomTourneyPickSoulPair(pair, 0u, 0u, 1u, 0u, 0u); /* firstSoulDone -> swap */
+        assert(pair[0] == 0x01u && pair[1] == 0x00u);
+        pair[0] = 0xFFu;
+        RomTourneyPickSoulPair(pair, 2u, 1u, 0u, 1u, 1u); /* BM tourney 2 {0x0A,0x0B} swapped */
+        assert(pair[0] == 0x0Bu && pair[1] == 0x0Au);
+
+        RomTourneyClearAll(&tb);
+        assert(RomTourneyGetMegaManRound(&tb) == 4u);
+        tb.entered = 1u;
+        for (i = 0u; i < 8u; ++i) {
+            tb.entrants[i].id    = (i == 0u) ? 0x1Eu : (u8)(0x10u + i);
+            tb.entrants[i].flags = 0x40u;
+            tb.entrants[i].rank  = (u8)(8u - i); /* higher index = lower rank = stronger */
+        }
+        assert(RomTourneyGetMegaManRound(&tb) == 0u);
+        assert(RomTourneyNextOpponent(&tb) == 0x11u);
+
+        RomTourneyAdvanceRound(&tb, 0u); /* R1: 0x1E beats 0x11; 0x13 beats 0x12; 0x15 beats 0x14; 0x17 beats 0x16 */
+        assert(RomTourneyGetMegaManRound(&tb) == 1u);
+        assert(RomTourneyNextOpponent(&tb) == 0x13u);
+
+        RomTourneyAdvanceRound(&tb, 0u); /* R2: 0x1E beats 0x13; 0x17 beats 0x15 */
+        assert(RomTourneyGetMegaManRound(&tb) == 2u);
+        assert(RomTourneyNextOpponent(&tb) == 0x17u);
+
+        RomTourneyAdvanceRound(&tb, 0u); /* R3 Finals: 0x1E beats 0x17 -> Champion (round 3) */
+        assert(RomTourneyGetMegaManRound(&tb) == 3u);
+        assert(RomTourneyNextOpponent(&tb) == 0xFFu);
+    }
 }
 
 int main(void) {

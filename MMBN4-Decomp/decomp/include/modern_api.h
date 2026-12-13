@@ -1566,6 +1566,27 @@ void RomMysteryDataNextIndices(const struct RomMysteryDataSaveState *st,
                                u32 placementCount, u32 contentCount,
                                u8 *outPlacementIdx, u8 *outContentIdx);
 
+/* --- core_tournament_rom.c (ROM-traced: 0x080438C4..0x080447D0) --- */
+struct RomTourneyEntrant {
+    u8 id;    /* 0x1E = MegaMan, 0xFF = empty */
+    u8 flags; /* 0x40 = IN, 0x80 = OUT, low nibble 0x0F = round win bits (1/3/7) */
+    u8 rank;  /* lower rank wins non-MegaMan matches */
+    u8 pad;
+};
+
+struct RomTourneyBracket {
+    struct RomTourneyEntrant entrants[8];
+    u8 entered;
+    u8 pad[3];
+};
+
+void RomTourneyClearAll(struct RomTourneyBracket *b);
+u32 RomTourneyGetMegaManRound(const struct RomTourneyBracket *b);
+void RomTourneyPickSoulPair(u8 poolPair[2], u32 tourneyId, u32 isBlueMoon,
+                            u8 firstSoulAlreadyDone, u8 flag0x15Set, u32 rngVal);
+void RomTourneyAdvanceRound(struct RomTourneyBracket *b, u32 rngBits);
+u8 RomTourneyNextOpponent(const struct RomTourneyBracket *b);
+
 #ifdef __cplusplus
 }
 #endif
