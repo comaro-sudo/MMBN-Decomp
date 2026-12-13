@@ -1304,6 +1304,40 @@ u32 RomSaveCheckAllChipKeys(const u8 *chipKeys, const u8 *chipShadow,
                             u8 xorKey1, u8 xorKey2,
                             RomTestEventFlagFn testFlag, void *flagCtx);
 
+/* --- core_karma_rom.c (ROM-traced: 0x0800F49C..0x0800F730) --- */
+enum RomEmotionKind {
+    ROM_EMOTION_NORMAL       = 0,
+    ROM_EMOTION_ANXIOUS      = 1,
+    ROM_EMOTION_FULL_SYNCHRO = 2,
+    ROM_EMOTION_ANGER        = 3,
+    ROM_EMOTION_FORM         = 4,
+    ROM_EMOTION_EVIL         = 5
+};
+
+struct RomKarmaUpdateInput {
+    u16 curKarma;
+    u16 baseMaxHp;
+    u32 bgOrMode;
+    u32 scaledBgOrMode;
+    u8 recordFlags;
+    u8 darkAttackUsed;
+    u8 darkSupportUsed;
+    u8 soulUsed;
+    u8 lightBonusFlag;
+    u8 pad[3];
+};
+
+u32 RomBattleGetEmotion(u8 moodByte, u8 formId, u16 angerTimer);
+u8 RomMoodSet(u8 curMood, u8 newMood, u8 locked);
+u8 RomMoodAddClampedFF(u8 curMood, u8 delta, u8 locked);
+u8 RomMoodAddClampedFE(u8 curMood, u8 delta, u8 locked);
+u8 RomMoodSubClamped1(u8 curMood, u8 delta, u8 locked);
+u8 RomKarmaToInitialMood(s32 karma, u32 forceFullSynchro);
+u16 RomKarmaPostBattleUpdate(const struct RomKarmaUpdateInput *in);
+u32 RomDarkChipDrainMaxHp(u16 *baseMaxHp, u16 *darkHpDrained,
+                          u8 recordFlags, u32 bgOrMode,
+                          u8 darkAttackUsed, u8 darkSupportUsed);
+
 #ifdef __cplusplus
 }
 #endif

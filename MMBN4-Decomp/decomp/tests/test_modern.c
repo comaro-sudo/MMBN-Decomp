@@ -1894,6 +1894,55 @@ static void test_rom_traced_engine(void) {
         assert(RomSaveCheckAllChipKeys(chipKeys, chipShadow, libKeys, libShadow,
                                        rs.key1, rs.key2, save_gate_test_flag, flags) == 1u);
     }
+
+    /* 0x0800F49C..0x0800F730 core_karma_rom.c (emotion, mood, karma, DarkChip HP drain) */
+    {
+        struct RomKarmaUpdateInput ki;
+        u16 maxHp = 100u, drained = 0u;
+
+        assert(RomBattleGetEmotion(0x80u, 1u, 0u) == ROM_EMOTION_FORM);
+        assert(RomBattleGetEmotion(0x80u, 15u, 5u) == ROM_EMOTION_ANGER);
+        assert(RomBattleGetEmotion(0x00u, 0u, 0u) == ROM_EMOTION_EVIL);
+        assert(RomBattleGetEmotion(0xFFu, 0u, 0u) == ROM_EMOTION_FULL_SYNCHRO);
+        assert(RomBattleGetEmotion(0x41u, 0u, 0u) == ROM_EMOTION_NORMAL);
+        assert(RomBattleGetEmotion(0x40u, 0u, 0u) == ROM_EMOTION_ANXIOUS);
+
+        assert(RomMoodSet(0u, 0x80u, 0u) == 0u);
+        assert(RomMoodSet(0x80u, 0xA0u, 1u) == 0x80u);
+        assert(RomMoodSet(0x80u, 0xA0u, 0u) == 0xA0u);
+        assert(RomMoodAddClampedFF(0xF0u, 0x20u, 0u) == 0xFFu);
+        assert(RomMoodAddClampedFE(0xF0u, 0x20u, 0u) == 0xFEu);
+        assert(RomMoodAddClampedFE(0xFFu, 0x10u, 0u) == 0xFFu);
+        assert(RomMoodSubClamped1(0x10u, 0x50u, 0u) == 1u);
+
+        assert(RomKarmaToInitialMood(469, 0u) == 0u);
+        assert(RomKarmaToInitialMood(500, 1u) == 0xFFu);
+        assert(RomKarmaToInitialMood(1000, 0u) == 0xBEu);
+        assert(RomKarmaToInitialMood(500, 0u) == (u8)(25 + 0x80));
+
+        memset(&ki, 0, sizeof(ki));
+        ki.curKarma = 600u;
+        ki.darkAttackUsed = 1u;
+        assert(RomKarmaPostBattleUpdate(&ki) == 480u);
+        ki.curKarma = 480u;
+        assert(RomKarmaPostBattleUpdate(&ki) == 470u);
+        ki.darkAttackUsed = 0u;
+        ki.darkSupportUsed = 1u;
+        ki.curKarma = 480u;
+        assert(RomKarmaPostBattleUpdate(&ki) == 476u);
+
+        ki.darkSupportUsed = 0u;
+        ki.soulUsed = 1u;
+        ki.curKarma = 480u;
+        ki.baseMaxHp = 100u;
+        ki.scaledBgOrMode = 30u; /* (100+4)/5 = 20 <= 30 -> +3 */
+        assert(RomKarmaPostBattleUpdate(&ki) == 483u);
+
+        assert(RomDarkChipDrainMaxHp(&maxHp, &drained, 0u, 0x10u, 1u, 0u) == 1u);
+        assert(maxHp == 99u && drained == 1u);
+        drained = 0x1F3u;
+        assert(RomDarkChipDrainMaxHp(&maxHp, &drained, 0u, 0x10u, 1u, 0u) == 0u);
+    }
 }
 
 int main(void) {
