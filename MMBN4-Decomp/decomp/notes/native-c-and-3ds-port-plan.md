@@ -11,12 +11,12 @@ Instead of rewriting ~1 MB of hand-written Thumb assembly before seeing a single
 ### Phase C-0 — Provenance Audit & Register Contracts (`decomp/`) — ✅ DONE
 *Goal: every C function promoted into the port cites its exact RS/BM ROM address and register/flag contract.*
 - ✅ **Audit `src/modern/*.c`:** tracked in [`modern-c-provenance.md`](modern-c-provenance.md) — **43/97** modules verified ROM-traced against `decomp/asm/*.s` + `docs/re/`, **54/97** clearly marked as port scaffolding.
-- ✅ **Register & CPSR contract tool:** implemented in Rust as `decomp/rust/mmbn-contract` (`mmbn-contract.exe`, replacing a Python prototype) — outputs register inputs, `sl`/`r10` usage, preserved regs, callees, and callers that branch immediately on CPSR flags after `bl`. Key contracts recorded in [`handoff-2026-12-13-0032.md`](handoff-2026-12-13-0032.md).
+- ✅ **Register & CPSR contract tool:** implemented in Rust as `decomp/tools/rust/mmbn-contract` (`mmbn-contract.exe`, replacing a Python prototype) — outputs register inputs, `sl`/`r10` usage, preserved regs, callees, and callers that branch immediately on CPSR flags after `bl`. Key contracts recorded in [`handoff-2026-12-13-0032.md`](handoff-2026-12-13-0032.md).
 
 ### Phase C-1 — HLE Hook Harness & Differential Runner (`ports/common/`, `ports/pc/`) — Ready for Claude
 *Goal: run ROM-traced C inside the real game with 0-byte RAM divergence.*
 - **Hook table in `emu_mgba.c`:** `{ rom_addr, hle_fn, enabled }` toggleable per function via config/CLI for instant bisecting. Patches a Thumb `BKPT` at `rom_addr` in mGBA's ROM copy; on hit, runs `hle_fn(EmuCpuCtx *)` against live EWRAM/IWRAM and returns via `bx lr`.
-- **Differential runner (`--diff`):** replays a recorded savestate + input script twice headlessly (A = all assembly, B = C hooks enabled) and compares EWRAM + IWRAM + VRAM + OAM + PRAM every frame (backed by `decomp/rust/mmbn-diff` / `mmbn-diff.exe`).
+- **Differential runner (`--diff`):** replays a recorded savestate + input script twice headlessly (A = all assembly, B = C hooks enabled) and compares EWRAM + IWRAM + VRAM + OAM + PRAM every frame (backed by `decomp/tools/rust/mmbn-diff` / `mmbn-diff.exe`).
 - **First 5 proof-of-concept hooks:** `SeedRNG` (`0x08001AF8`), `GetRNG` (`0x08001B00`), `EventFlagTest`/`Set` (`0x080250A0`/`0x0802504C`), `WorldToScreen_Ortho` (`0x08003578`), and `CylinderCol_TestOverlap` (`0x08003728`).
 - **Exit gate:** 0-byte RAM diff across boot, overworld walk, and battle; mutation check confirms a deliberately broken C hook is caught immediately.
 

@@ -24,7 +24,7 @@ Needs `binutils-arm-none-eabi`, `make`, `sha1sum`. Tools under `tools/` use the 
 | DC-2 code carved | In progress (**91.5%** total, **95.5%** excl. `code_10`'s 50 KB audio tail; `1,612` verified symbols). All 11 code regions + `crt0`/`intr_table` build from shared asm (`tools/regen.sh` reproduces the full tree); run `python3 tools/coverage.py rs` or `bm` for exact per-segment coverage. |
 | DC-4 Blue Moon variant | ✅ Both ROMs build byte-identical from **one shared tree** (`asm/`). Symbols are named after RS addresses; data-region pointers map through `symbols/datashift_rs_bm.txt`, and version constants (`VERSION_INDEX`, `SAVE_CHECKSUM_KEY`, `SAVE_XOR_KEY_0..3`, `FIRST_SOUL_FLAG`, `NGPLUS_POOL_SOUL_FLAG`) live in `include/macros.inc`. Remaining genuine version differences are `.if VERSION_BM` / `.if VERSION_RS` blocks written by `tools/merge_bm.py`. |
 | DC-5 SDK C & Modern C | ✅ **63 matching SDK C functions** (`src/`: `bios_swi`, `agb_sram`, `m4a_*`) + **97 portable C99 modules** in `src/modern/` → `build/modern/libmmbn4_modern.a` (`43/97` verified ROM-traced; see [notes/modern-c-provenance.md](notes/modern-c-provenance.md)). Verify with `make modern-check && make modern-lib && make modern-test`. |
-| Rust tooling (`rust/`) | ✅ 6-crate workspace complete (`mmbn-save`, `mmbn-bps-audit`, `mmbn-contract`, `mmbn-split`, `mmbn-diff`, `mmbn-net` + `mmbn_net.h`). |
+| Rust tooling (`tools/rust/`) | ✅ 6-crate workspace complete (`mmbn-save`, `mmbn-bps-audit`, `mmbn-contract`, `mmbn-split`, `mmbn-diff`, `mmbn-net` + `mmbn_net.h`); Phase 2 plan in [notes/rust-tooling-plan.md](notes/rust-tooling-plan.md). |
 
 ## Layout
 
@@ -37,7 +37,7 @@ Needs `binutils-arm-none-eabi`, `make`, `sha1sum`. Tools under `tools/` use the 
 | `asm/`, `data/`, `include/` | Shared RS/BM code (`.if VERSION_BM` blocks where they differ), owned data, macros & C headers |
 | `src/`, `src/modern/` | Matching SDK C (`agbcc`/`old_agbcc`) and portable C99 port modules (`libmmbn4_modern.a`) |
 | `tests/` | Host unit tests (`test_modern.c` via `make modern-test`) |
-| `rust/` | Rust CLI tools & rollback NetBattle library (`mmbn-save`, `mmbn-bps-audit`, `mmbn-contract`, `mmbn-split`, `mmbn-diff`, `mmbn-net`) |
+| `tools/rust/` | Rust CLI tools & rollback NetBattle library (`mmbn-save`, `mmbn-bps-audit`, `mmbn-contract`, `mmbn-split`, `mmbn-diff`, `mmbn-net`) |
 | `tools/` | Disassembler, table/script emitters, `regen.sh`, coverage, symbol import |
 | `notes/` | Survey results, plans, provenance audit, and handoffs |
 
