@@ -1750,6 +1750,91 @@ static void test_rom_traced_engine(void) {
         RomBattleQueueLeave(&bq, 2u);
         assert(RomBattleQueueIsHead(&bq, 5u) == 1u && bq.slots[1] == 0xFFu);
     }
+
+    /* 0x08007EEC..0x08008558 core_busting_rom.c (mode flags, stats, multi-delete, busting level) */
+    {
+        struct RomBattleStats st;
+        struct RomMultiDeleteState md;
+        struct RomBustingInput bi;
+        u32 i;
+
+        assert(RomBattleGetModeFlags(0u) == 0x0006u);
+        assert(RomBattleGetModeFlags(1u) == 0x000Eu); /* bit 3 = boss */
+        assert(RomBattleGetModeFlags(74u) == 0x00A1u);
+        assert(RomBattleGetModeFlags(75u) == 0u);
+
+        RomBattleStatsClear(&st);
+        RomBattleStatSet(&st, 0u, 3u, 250u);
+        RomBattleStatAdd(&st, 0u, 3u, 20u);
+        assert(RomBattleStatGet(&st, 0u, 3u) == 255u);
+        RomBattleStatSub(&st, 0u, 3u, 255u);
+        assert(RomBattleStatGet(&st, 0u, 3u) == 0u);
+        RomBattleStatSub(&st, 0u, 3u, 5u);
+        assert(RomBattleStatGet(&st, 0u, 3u) == 0u);
+
+        memset(&md, 0, sizeof(md));
+        RomMultiDeleteRecordKill(&md);
+        assert(RomMultiDeleteStep(&md) == -1 && md.maxMultiDelete == 1u && md.windowFrames == 9u);
+        RomMultiDeleteRecordKill(&md);
+        assert(RomMultiDeleteStep(&md) == 0 && md.maxMultiDelete == 2u); /* Double Delete */
+        RomMultiDeleteRecordKill(&md);
+        assert(RomMultiDeleteStep(&md) == 1 && md.maxMultiDelete == 3u); /* Triple Delete */
+        for (i = 0u; i < 10u; ++i) {
+            assert(RomMultiDeleteStep(&md) == -1);
+        }
+        assert(md.curMultiDelete == 0u && md.maxMultiDelete == 3u);
+
+        assert(RomBattleFindBossIndex(0x83u) == 0u);
+        assert(RomBattleFindBossIndex(0xE3u) == 21u);
+        assert(RomBattleFindBossIndex(0x00u) == 0xFFu);
+
+        assert(RomBattleEval3RoundMatch(2u, 0u, 2u) == 1);
+        assert(RomBattleEval3RoundMatch(0u, 2u, 2u) == -1);
+        assert(RomBattleEval3RoundMatch(1u, 1u, 3u) == 2);
+        assert(RomBattleEval3RoundMatch(1u, 0u, 1u) == 0);
+
+        /* Virus S-rank: <=5s (7) + 0 hits (+1) + 2 steps (+1) + double delete (+2) = 11 */
+        RomBattleStatsClear(&st);
+        RomBattleStatSet(&st, 0u, 4u, 2u);
+        memset(&bi, 0, sizeof(bi));
+        bi.category = 0u;
+        bi.side = 0u;
+        bi.elapsedFrames = 240;
+        bi.maxMultiDelete = 2u;
+        assert(RomBattleScoreBustingLevel(&st, &bi) == 11u);
+
+        /* Virus slow + 4 hits (-3) + 5 steps (0) + 1 delete (0): 4 - 3 = 1 */
+        RomBattleStatSet(&st, 0u, 3u, 4u);
+        RomBattleStatSet(&st, 0u, 4u, 5u);
+        bi.elapsedFrames = 2400;
+        bi.maxMultiDelete = 1u;
+        assert(RomBattleScoreBustingLevel(&st, &bi) == 1u);
+
+        /* Boss routing via BattleCalcBustingLevel (mode 1 has bit 3 set) */
+        RomBattleStatsClear(&st);
+        bi.elapsedFrames = 1500; /* 25s -> boss base 10, +1 hit +1 step = 12 -> clamp 11 */
+        bi.maxMultiDelete = 1u;
+        assert(RomBattleCalcBustingLevel(&st, &bi, 0x10u, 1u, 0u, 1u) == 11u);
+
+        /* PvP: 35s (base 8), half HP (+1), stat5=1 (-1), overdog by 500 HP (-4) => 4 */
+        RomBattleStatsClear(&st);
+        RomBattleStatSet(&st, 1u, 5u, 1u);
+        memset(&bi, 0, sizeof(bi));
+        bi.elapsedFrames = 2100;
+        bi.hasSelfActor = 1u;
+        bi.hasOppActor = 1u;
+        bi.selfHp = 500u;
+        bi.selfMaxHp = 1000u;
+        bi.oppMaxHp = 500u;
+        assert(RomBattleCalcBustingLevel(&st, &bi, 0x46u, 0u, 0u, 0u) == 4u);
+
+        /* PvP underdog (+2 for 250 HP deficit), full HP (+3), stat5=2 (-2): 8+3-2+2 = 11 */
+        RomBattleStatSet(&st, 0u, 5u, 2u);
+        bi.selfHp = 500u;
+        bi.selfMaxHp = 500u;
+        bi.oppMaxHp = 750u;
+        assert(RomBattleCalcBustingLevel(&st, &bi, 0x46u, 0u, 0u, 1u) == 11u);
+    }
 }
 
 int main(void) {

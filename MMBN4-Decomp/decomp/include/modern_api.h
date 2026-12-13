@@ -1226,6 +1226,49 @@ u32 RomBattleQueueIsHead(const struct RomBattleTurnQueue *q, u8 actorId);
 u32 RomBattleQueueEnter(struct RomBattleTurnQueue *q, u8 actorId);
 void RomBattleQueueLeave(struct RomBattleTurnQueue *q, u8 actorId);
 
+/* --- core_busting_rom.c (ROM-traced: 0x08007EEC..0x08008558) --- */
+struct RomBattleStats {
+    u8 stats[2][8]; /* 0x0203DC80: 2 sides x 8 bytes */
+};
+
+struct RomMultiDeleteState {
+    u8 maxMultiDelete; /* battle_ctx[0x1B] */
+    u8 curMultiDelete; /* battle_ctx[0x1C] */
+    u8 windowFrames;   /* battle_ctx[0x1D] */
+    u8 pad;
+};
+
+struct RomBustingInput {
+    u32 category;      /* 0=virus, 1=boss/navi, 2=PvP/link */
+    u32 side;          /* 0 or 1 */
+    s32 elapsedFrames;
+    u8 maxMultiDelete;
+    u8 hasSelfActor;
+    u8 hasOppActor;
+    u8 pad;
+    u16 selfHp;
+    u16 selfMaxHp;
+    u16 oppMaxHp;
+    u16 pad2;
+};
+
+u16 RomBattleGetModeFlags(u8 modeId);
+void RomBattleStatsClear(struct RomBattleStats *st);
+void RomBattleStatSet(struct RomBattleStats *st, u32 side, u32 statIdx, u8 value);
+u8 RomBattleStatGet(const struct RomBattleStats *st, u32 side, u32 statIdx);
+void RomBattleStatAdd(struct RomBattleStats *st, u32 side, u32 statIdx, u8 delta);
+void RomBattleStatSub(struct RomBattleStats *st, u32 side, u32 statIdx, u8 delta);
+void RomMultiDeleteRecordKill(struct RomMultiDeleteState *md);
+s32 RomMultiDeleteStep(struct RomMultiDeleteState *md);
+u8 RomBattleFindBossIndex(u8 encounterId);
+s32 RomBattleEval3RoundMatch(u8 p0Wins, u8 p1Wins, u8 roundsPlayed);
+u32 RomBattleScoreBustingLevel(const struct RomBattleStats *stats,
+                               const struct RomBustingInput *in);
+u32 RomBattleCalcBustingLevel(const struct RomBattleStats *stats,
+                              const struct RomBustingInput *baseIn,
+                              u32 bgOrMode, u8 modeId,
+                              u8 localSide, u8 matchWinnerFlag);
+
 #ifdef __cplusplus
 }
 #endif
