@@ -2069,6 +2069,23 @@ u8 RomBattlePauseGet(const u8 *pauseByte);
 u32 RomBattleSidePressedStart(u8 side, const u16 sideInputEdge[2]);
 u32 RomBattlePollPauseTrigger(u8 isLocked, u8 timeStopped, const u16 sideInputEdge[2]);
 
+/* --- core_chip_limit_rom.c (ROM-traced: 0x08008592..0x080086FC) --- */
+u32 RomBattleCheckChipLimit(u16 packedEntry,
+                            u8 chipClass,
+                            u8 usedMega,
+                            u8 usedGiga,
+                            u8 limitMega,
+                            u8 limitGiga,
+                            u8 keyValid);
+u32 RomBattleSanitizeQueuedChip(u16 *ioChipId,
+                                u8 queueFlags,
+                                u8 chipClass,
+                                u8 usedMega,
+                                u8 usedGiga,
+                                u8 limitMega,
+                                u8 limitGiga,
+                                u8 keyValid);
+
 #ifdef __cplusplus
 }
 #endif

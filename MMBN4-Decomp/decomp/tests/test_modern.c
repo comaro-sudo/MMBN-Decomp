@@ -3082,6 +3082,26 @@ static void test_rom_traced_engine(void) {
         inp[0] = 0x0008u;
         assert(RomBattlePollPauseTrigger(0u, 0u, inp) == 0u); /* P1 priority */
     }
+
+    /* core_chip_limit_rom.c: Mega/Giga battle limit & queued-chip sanitizer */
+    {
+        u16 qid = 0x0100u;
+
+        /* Mega chip within limit & valid key -> allowed; over limit -> refused */
+        assert(RomBattleCheckChipLimit((u16)(0x0100u | (0u << 9)), 1u, 5u, 0u, 5u, 1u, 1u) == 1u);
+        assert(RomBattleCheckChipLimit((u16)(0x0100u | (0u << 9)), 1u, 6u, 0u, 5u, 1u, 1u) == 0u);
+        /* DarkChip (code 0x1B) bypasses Mega/Giga cap */
+        assert(RomBattleCheckChipLimit((u16)(0x0100u | (0x1Bu << 9)), 1u, 9u, 0u, 5u, 1u, 1u) == 1u);
+
+        /* Sanitizer replaces invalid-key chip with 0x0184 */
+        assert(RomBattleSanitizeQueuedChip(&qid, 0u, 1u, 0u, 0u, 5u, 1u, 0u) == 1u && qid == 0x0184u);
+        /* Chips 0xBB..0xC2 bypass cap */
+        qid = 0x00BEu;
+        assert(RomBattleSanitizeQueuedChip(&qid, 0u, 2u, 5u, 5u, 5u, 1u, 1u) == 0u && qid == 0x00BEu);
+        /* Exceeded Giga limit -> sanitized to 0x0184 */
+        qid = 0x0120u;
+        assert(RomBattleSanitizeQueuedChip(&qid, 0u, 2u, 0u, 1u, 5u, 1u, 1u) == 1u && qid == 0x0184u);
+    }
 }
 
 int main(void) {
