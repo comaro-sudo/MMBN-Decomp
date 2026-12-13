@@ -44,7 +44,10 @@
 
   - **Watch out:** b8-07, b8-08 and b8-09 decode the **same camera-script VM** (cutscene op 0x50 targets, interpreter `sub_0802BE0C`) under three macro sets: `bcam_`, `cam_` and `mvs_`. Their address ranges don't overlap, so merging all three is safe, but they are worth unifying onto one macro set later (cosmetic, needs a full regen).
   - Merge order: run b8-07, b8-08 and b8-09 after `emit_script_gaps`. Their gains partly re-decode bogus `csc_*` ops, so measure coverage after each merge.
-  - **Still running:** b8-06.
+  - **b8-06 (reported last):**
+    - Commit `e3e4351`, 1,272 B: `scr_setup_tail` (71 tails), `dma_desc_tail` (8), and 86 camera scripts reusing the b7_07 `cam_*` macros.
+    - It overlaps b8-05's families: hblank/vblank record tails and the `0x03002A50, 0x20` palette tails in code_05. Merge b8-05 first (done); b8-06's exact-text asserts should then skip those spans. Check its output before committing.
+    - All 12 batch-8 agents are finished.
   - Each committed task needs `.include "include/b8_NN.inc"` at the end of `data_macros.inc` (not b8-03), then its tool, then its `regen.sh` entry.
   - Expected total about 92.5-92.8% before b8-06..09. Reaching 93% likely needs one more family pass.
 
