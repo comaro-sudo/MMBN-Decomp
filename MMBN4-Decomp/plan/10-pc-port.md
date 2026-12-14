@@ -19,7 +19,7 @@ Code: [ports/pc/](../ports/pc/README.md). Target: ThinkPad T14s Gen 6, Windows 1
 | **PC-3 PET v1** | PET shows the real state: area or map name, HP, Zenny, current chips/folder, battle HP. Needs RAM addresses for both versions (RE-01, and porting the RS symbols to BM) | |
 | **PC-4 Touch/mouse Custom Screen** | The chip selection mirrored in the PET window and selectable with mouse or touch, written back as game input | needs PC-2/PC-3 |
 | **PC-5 Net Map** | Live map of the current net area in the PET | needs map data RE (RE-16) |
-| **PC-6 Settings & polish** | Key remapping, a config file, a scaling/filter option, LCD colour correction, window state memory, x64 build, packaging (zip with licences) | |
+| **PC-6 Settings & polish** | Key remapping, a config file, a scaling/filter option, LCD colour correction, window state memory, x64 build, packaging (zip with licences) | **Mostly done 2026-12-13 (E-2, `02f26fa`; [pc-extras.md](pc-extras.md)):** Setup menu with settings, key and gamepad remapping, LCD correction, and window memory; first-run ROM setup; plus the E-1 save manager (`2d856a0`). **Open:** x64 build; hand test of the file dialog and gamepad capture; patches in the packaged zip once a release exists |
 | **PC-7 Link / NetBattle** | Two cores in one process (local), then network (study nettai rollback and Cyberworld Endless online) | stretch |
 
 ## Decisions taken while building PC-1
