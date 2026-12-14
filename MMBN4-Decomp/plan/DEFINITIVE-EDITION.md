@@ -6,7 +6,7 @@
 
 This goal outranks the rest of the plan. Phase 1 work packages, the emulation-layer ports and the decompilation are all judged by whether they move toward it.
 
-## Status (2026-11-27)
+## Status (2026-11-27, with updates to 2026-12-14)
 
 What is built and tested, from [`patch/README.md`](../patch/README.md) (each package's test status) and the Done table in [`TODO.md`](../TODO.md). Test evidence: `decomp/notes/patch-test-results*.md` (Gemini). **Built and tested** = PASS in-game on the PC port, RS and BM unless noted.
 
@@ -16,8 +16,10 @@ What is built and tested, from [`patch/README.md`](../patch/README.md) (each pac
 | C2 Chips | **Mostly built** | Random RS/BM drops (WP-D2); Bass gives both chips (WP-D3); Free Tournament covers the 36 secret chips; Z-Saver and Grand Prix Power in Blue Mystery Data; Duo and GP Power names and descriptions; shop prices cut (WP-A3) | Duo and GP Power picture in `--public` builds (owner); chips from other event, code and accessory sources: recheck against [`docs/completion/chips.md`](../docs/completion/chips.md) |
 | C3 Bosses and rematches | **Built, tested** for Souls' Navis, Duo and SP+ | 12 lobby operators + 10 roaming SP bosses, rematch climb V1 -> V2 -> V3 -> SP -> SP+ on S ranks; Duo rematch and the Duo story grant; SP+ difficulty (4,095 HP, ATK x1.5, Speed x1.25) | Tier A leftovers: story-battle rewards, ToyRobo, remaining non-Soul boss rematches ([`docs/pending/tier-a-leftovers-and-qol.md`](../docs/pending/tier-a-leftovers-and-qol.md)) |
 | C4 No missables | **Partly** | Frequency Tuner (WP-B2) and Green Mystery Data by tier (WP-B4); Waiting Room guard (WP-B6, bounds check only) | **Persistent Mystery Data (WP-B3) is not built**; no completion test from a late save beyond the automated matrix |
-| C5 Same on every port | **Open** | The content is in the ROM, so any port that runs the patched ROM has it. PC (Windows ARM64 and x64) and Wii U (in Cemu) boot and bench the patched ROM | Real Wii U `bench.log` (gate G-WU); New 3DS source written but not compiled; DSi/NDS not started (GBARunner licence, `D-EL5`) |
-| Verification (§5) | **Partly** | Automated C1-C5 matrix 16/16 PASS (RS and BM); `build.py --check` | A full continuous playthrough per version; the same test on each port; re-run on the `--public` release build; a committed smoke test is in progress |
+| C5 Same on every port | **Open** | The content is in the ROM, so any port that runs the patched ROM has it. PC (Windows ARM64 and x64; E-1 save manager and E-2 first-run setup done, 2026-12-13) and Wii U (in Cemu) boot and bench the patched ROM | Real Wii U `bench.log` (gate G-WU); New 3DS source written but not compiled; DSi/NDS not started (GBARunner licence, `D-EL5`) |
+| Verification (§5) | **Partly** | Automated C1-C5 matrix 16/16 PASS (RS and BM); `build.py --check` | A full continuous playthrough per version ([checklist](../docs/tests/v1.0.0-playthrough-checklist.md)); the same test on each port. Done since: the matrix re-run on the `--public` build, and a committed smoke test (`patch/test/smoke/smoke.py`, delegating to `mmbn-qa`) |
+
+Decomp (not a criterion, feeds the native ports): 93.3% of the code region disassembled and reproducible with `regen.sh` (2026-12-14); 73 of 127 portable C modules ROM-traced.
 
 Also built: the WoodMan fix (WP-A1), Zenny x1.5 (WP-A2), on-demand sprite loading and NPC lists in free space (infrastructure). Release work (licence, public art, playthrough, hardware tests) is in [`docs/release-checklist.md`](../docs/release-checklist.md).
 

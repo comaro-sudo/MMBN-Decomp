@@ -1,6 +1,6 @@
 # docs/
 
-Index of everything in `docs/`, one line each. **Current** = kept up to date and safe to rely on. **Historical** = a record of how or why, no longer maintained. **Open** = waits for an owner decision. Updated 2026-12-13.
+Index of everything in `docs/`, one line each. **Current** = kept up to date and safe to rely on. **Historical** = a record of how or why, no longer maintained. **Open** = waits for an owner decision. Updated 2026-12-14.
 
 The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.md`](../plan/DEFINITIVE-EDITION.md)). The patch packages and their test status are in [`../patch/README.md`](../patch/README.md). Third-party guides and maps used as references live in `../ref/` (local only). Test evidence is Gemini's, in `../decomp/notes/` (for example `patch-test-results-7-c1-c5.md`).
 
@@ -11,6 +11,10 @@ The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.m
 | [handoff-violet-eclipse.md](handoff-violet-eclipse.md) | Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`: what is built, how to build and test, what is next | **Current** (read first) |
 | [release-checklist.md](release-checklist.md) | What must be true before a public `.bps`: legal, build, testing, player docs | **Current** draft; licence and version items closed 2026-12-13, playthrough and release steps open |
 | [player-readme-draft.md](player-readme-draft.md) | Draft player README (what changes, which ROM, how to apply, where new content is) | **Current** draft; wording and credits still open (licence and version decided 2026-12-13) |
+| [handoff-decomp-93.md](handoff-decomp-93.md) | Decomp handoff: batch 8 and the 2026-12-14 re-baseline to 93.3% (`regen.sh` reproduces the tree) | **Current** for the decomp; read with [`../../HANDOFF.md`](../../HANDOFF.md) |
+| [known-issues.md](known-issues.md) | Player-visible issues, limits and gaps for the patch and ports | **Current** |
+| [player-readme-es-draft.md](player-readme-es-draft.md) | Spanish copy of the player README | **Current** draft (reviewed: [tests/readme-es-review.md](tests/readme-es-review.md)) |
+| [ports-player-guide.md](ports-player-guide.md) | Player guide for the PC, Wii U and 3DS ports | Draft (2026-11-27); PC items verified in [tests/pc-guide-verify.md](tests/pc-guide-verify.md); predates E-1 and E-2 |
 | [credits.md](credits.md) | Authors, licences and attribution for every tool and third-party work used | **Current** |
 
 ## Content inventory: [completion/](completion/README.md) (WP-D1, criteria C1-C3)
@@ -43,11 +47,17 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/panel-types.md](re/panel-types.md) | Battle-field panel values and the layouts story battles use | Current; types 5-10 tentative |
 | [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |
 | [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |
+| [re/code05-tables.md](re/code05-tables.md), [re/code06-tables.md](re/code06-tables.md), [re/misc-tables.md](re/misc-tables.md) | Table blocks found in `code_05`, `code_06` and elsewhere (feeds the decomp batches) | Current |
+| [re/m4a-tables.md](re/m4a-tables.md) | Tables that look like m4a data; the finding is that they are not m4a | Current |
+| [re/coll-masks.md](re/coll-masks.md) | Collision masks | Current |
+| [re/encounter-rates.md](re/encounter-rates.md) | Random-encounter rates | Current |
+| [re/ds-tail.md](re/ds-tail.md) | The DS tail: battle-folder templates | Current |
+| [re/songs-followup.md](re/songs-followup.md) | Follow-up to `songs.md` | Current |
 | [re/proposed-names.txt](re/proposed-names.txt) | Symbol names proposed for Gemini's `names.txt` | Merge queue (Gemini deletes merged lines) |
 
 ## Release
 
-- [release-checklist.md](release-checklist.md), [release-notes-template.md](release-notes-template.md) and [release-notes-draft.md](release-notes-draft.md) (version v1.0.0 and licence filled; date, commit id and playthrough lines still open).
+- [release-checklist.md](release-checklist.md), [release-notes-template.md](release-notes-template.md) and [release-notes-draft.md](release-notes-draft.md) (version v1.0.0 and licence filled; date, commit id and playthrough lines still open; PC port and tools notes added 2026-12-14).
 
 ## Test reports: tests/
 
@@ -57,9 +67,19 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
 | [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
-| [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
+| [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
 | [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
+| [tests/pc-e2-launcher-settings.md](tests/pc-e2-launcher-settings.md) | PC first-run ROM setup (SHA-1 and BPS in C) and the Setup menus (E-2) |
+| [tests/pc-cache-refresh.md](tests/pc-cache-refresh.md) | PC: the cached ROM is rebuilt when a new `.bps` is installed |
+| [tests/pc-x64-build.md](tests/pc-x64-build.md) | PC x64 build: builds and passes the same smoke test |
+| [tests/pc-guide-verify.md](tests/pc-guide-verify.md) | The ports player guide checked against the PC port |
+| [tests/rust-port-r2-bench.sh](tests/rust-port-r2-bench.sh), [r2-check.sh](tests/rust-port-r2-check.sh) | Scripts behind the R-2 timings and identity check |
+| [tests/tuner-no.md](tests/tuner-no.md) | The Frequency Tuner's "No" answer |
+| [tests/sp-plus-split.md](tests/sp-plus-split.md) | SP+ reward split (80/20) and tier climb |
+| [tests/patched-save-on-vanilla.md](tests/patched-save-on-vanilla.md) | A patched save loaded in the original ROM |
+| [tests/readme-es-review.md](tests/readme-es-review.md) | Review of the Spanish player README |
+| [tests/chip-trader.md](tests/chip-trader.md), [tests/fire-event.md](tests/fire-event.md), [tests/navicust-colours.md](tests/navicust-colours.md), [tests/panel-types-ingame.md](tests/panel-types-ingame.md) | In-game checks of RE findings (Chip Trader, the fire event, NaviCust colours, panel types) |
 | [tests/duo-signal-route.md](tests/duo-signal-route.md) | How the player reaches Duo's signal after the ending |
 | [tests/v1.0.0-playthrough-checklist.md](tests/v1.0.0-playthrough-checklist.md) | Full-playthrough checklist for v1.0.0 (RS and BM): chapters, post-game, known issues |
 | [tests/tuner-bm.md](tests/tuner-bm.md) | The Frequency Tuner's full cycle in Blue Moon |
@@ -106,4 +126,4 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tasks-claude-agent-2026-11-28.md](tasks-claude-agent-2026-11-28.md) | Task list, batch 5 (10 parallel agents) | Historical (all 10 done and merged, 2026-11-29) |
 | [tasks-claude-agent-2026-11-29.md](tasks-claude-agent-2026-11-29.md) | Task list, batch 6 (20 agents) | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-29b.md](tasks-claude-agent-2026-11-29b.md) | Batch 7: decode opaque tables (12 agents, 89.0% to 91.0%) | Historical (done and merged) |
-| [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments (12 agents, 91.5% to 93.3%) | Done and merged |
+| [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments (12 agents, 91.5% to 93.3%; re-baselined to the reproducible 93.3% on 2026-12-14) | Done and merged |

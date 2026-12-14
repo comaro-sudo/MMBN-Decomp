@@ -7,7 +7,9 @@ This folder turns the two source documents into an ordered, executable plan:
 - [../docs/design/wii-u-blueprint.md](../docs/design/wii-u-blueprint.md) (Wii U target: TV + GamePad PET)
 - [../docs/hardware/thinkpad-t14s-gen6.md](../docs/hardware/thinkpad-t14s-gen6.md) (dev machine and PC port target: **Windows 11 on ARM64**)
 
-M0 (setup, build pipeline, hello-world patch) is done. Write no overhaul code until the decisions in [00](00-decisions-and-feasibility.md) are confirmed.
+M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-decisions-and-feasibility.md).
+
+**Status (2026-12-14):** Phase 1 (the ROM patch) is complete and passes its checks; v1.0.0 waits for a full playthrough and the release steps ([release checklist](../docs/release-checklist.md)). The PC port is done through PC-6 except two hand tests, with a save manager and first-run setup (E-1, E-2). The Wii U port is verified in Cemu. The decomp owns 93.3% of the code region, reproducible with `regen.sh` (re-baselined 2026-12-14). The host tools run on Rust by default. Current handoff: [../HANDOFF.md](../HANDOFF.md).
 
 > **Project goal:** *Violet Eclipse*, the definitive version, on every port: every Soul, every chip, every boss in one save. See [DEFINITIVE-EDITION.md](DEFINITIVE-EDITION.md).
 
@@ -27,7 +29,10 @@ M0 (setup, build pipeline, hello-world patch) is done. Write no overhaul code un
 | 09 | [09-milestones.md](09-milestones.md) | Milestone roadmap and the backlog in order |
 | — | [emulation-layer/](emulation-layer/README.md) | **Ports on an emulation layer:** shared director + mGBA (PC, Wii U, 3DS) / GBARunner hypervisor (NDS), per-port plans |
 | — | [decomp/](decomp/README.md) | **Decompilation plan:** matching disassembly → names → functional C run inside the PC port |
-| 10 | [10-pc-port.md](10-pc-port.md) | **PC port (started):** embedded mGBA core + SDL3 + PET window, milestones PC-1..PC-7 |
+| 10 | [10-pc-port.md](10-pc-port.md) | **PC port:** embedded mGBA core + SDL3 + PET window, milestones PC-1..PC-7 (PC-1..PC-6 done except two hand tests; PC-7 netplay is E-3, after v1.0.0) |
+| — | [pc-extras.md](pc-extras.md) | **PC extras:** E-1 save manager (done), E-2 first-run setup and Setup menu (done), E-3 netplay (after v1.0.0); owner decisions of 2026-12-13 |
+| — | [rust-tools-port.md](rust-tools-port.md) | **Rust host tools:** R-1 to R-4 results (Rust is main for regen, emitters and QA; `patch/build.py` stays Python) and the regen re-baseline |
+| — | [text-insertion.md](text-insertion.md) | Inserting text archives into the ROM (verified round trip) |
 
 ## The plan in one paragraph
 

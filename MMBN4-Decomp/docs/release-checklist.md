@@ -43,6 +43,14 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
   - credits.
 - [x] A short list of where the new content is (2026-11-29: the README's "Where to find the new content" table covers all seven, each checked in-game: `docs/tests/duo-signal-route.md` and the batch-4 task-7 checks): the lobby operators, the trash can to JunkMan, the Frequency Tuner, the Duo signal in Meteor Comp 1, the Z-Saver and GP Power Mystery Data, the friendly matches.
 
+## 4b. PC port and tools (added 2026-12-14)
+
+- [x] PC save manager (E-1, `2d856a0`), first-run ROM setup and Setup menu (E-2, `02f26fa`), cached ROM refresh on a new `.bps` and x64 build (`cd2c755`): tests in `docs/tests/pc-e1-save-manager.md`, `pc-e2-launcher-settings.md`, `pc-cache-refresh.md`, `pc-x64-build.md`.
+- [ ] Hand tests of the PC file dialog and gamepad capture (not automatable; listed open in `plan/10-pc-port.md` PC-6).
+- [ ] Patches in the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`).
+- [x] Rust host tools: identical output proven for `mmbn-regen`, `mmbn-emit`, `mmbn-build` and `mmbn-qa` (`docs/tests/rust-port-r1.md` to `r4.md`). Release builds still use Python `patch/build.py` and `release.py` (the Rust build is identical but not faster).
+- [x] Decomp: 93.3%, both ROMs byte-identical, `regen.sh` reproduces the tree (2026-12-14). Not part of the `.bps`.
+
 ## 5. After release
 
 - [ ] Tag the release commit `v1.0.0` (SemVer: owner, 2026-12-13); keep the release notes in `docs/`.

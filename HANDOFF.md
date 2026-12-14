@@ -1,6 +1,22 @@
-# Handoff: Claude main session (2026-11-27, written at 97% context)
+# Handoff: current status (2026-12-14), history below
 
-> **Latest (2026-12-13): decomp at 93.3% (batch 8 merged, `26b6232`, `a3b3d7b`); details in `MMBN4-Decomp/docs/handoff-decomp-93.md`.**
+## Current status (2026-12-14)
+
+Read next: `MMBN4-Decomp/plan/rust-tools-port.md` (Rust host tools, with the regen re-baseline), `MMBN4-Decomp/plan/pc-extras.md` (PC extras and owner decisions), `MMBN4-Decomp/docs/handoff-decomp-93.md` (decomp batch 8 and the re-baseline), `MMBN4-Decomp/docs/release-checklist.md`.
+
+- **Decomp:** 93.3%, re-baselined 2026-12-14 (`b4b73f0`, `3912f97`): `decomp/tools/regen.sh` reproduces the committed tree exactly from the two ROMs, and both ROMs compare byte-identical. Batch 8 (12 agents) took it from 91.5%. Portable C: 73 of 127 modules ROM-traced (Gemini, `decomp/notes/modern-c-provenance.md`); 63 matching C functions.
+- **Rust host tools:** `regen.sh` uses `mmbn-regen` (disasm and merge; core about 245 s to 55 s) and `mmbn-emit` (9 generic emitters and coverage; 2.7-7x faster) by default. `smoke.py` delegates to `mmbn-qa`. `patch/build.py` stays Python (`mmbn-build` is identical but not faster). `MMBN_PY_TOOLS=1` forces Python. Proofs: `docs/tests/rust-port-r1.md` to `r4.md`.
+- **Patch / v1.0.0:** complete, all packages PASS. Owner decisions applied (2026-12-13): GPL-3.0-or-later, SemVer, Duo and GP Power out of the Library, WP-A3 and the lobby rematch NPCs skipped, WP-A5 and WP-A6 to v1.1.0, DSi/NDS on hold. `patch/LICENSE` is bundled in the release zip.
+- **PC port:** E-1 save manager (`2d856a0`); E-2 first-run ROM setup and Setup menu with settings, controls, version, saves and an opt-in update link (`02f26fa`); cached ROM rebuilt on a new `.bps`, and the x64 build verified (`cd2c755`). E-3 netplay comes after v1.0.0 (direct IP plus a self-hosted relay).
+- **Release blockers left:** a full playthrough of RS and BM (`docs/tests/v1.0.0-playthrough-checklist.md`); the release date, commit and SHA-1s in the release notes; hand tests of the PC file dialog and gamepad capture.
+- **In progress, not done:** camera-script macro unification (`cam_`/`bcam_`/`mvs_` to `cam_*`) in the worktree `C:\proyectos\MMBN-wt\cam-unify` (branch `claude-agent/cam-unify`), awaiting a regen proof.
+- **Git:** `main` matched `origin/main` at `3912f97` when this was written; push only with the owner's OK.
+
+---
+
+# Handoff: Claude main session (2026-11-27, written at 97% context; history)
+
+> Older notes below. Coverage figures in them (86.5%, 91.0%, 91.5%) were superseded by 93.3%; details in `MMBN4-Decomp/docs/handoff-decomp-93.md`.
 
 Cross-area handoff: decomp, patch, ports, docs, and parallel agents. Resume with: "Read HANDOFF.md and continue from Immediate Next Steps."
 

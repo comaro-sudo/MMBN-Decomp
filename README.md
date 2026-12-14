@@ -2,13 +2,13 @@
 
 A collection of decompilation projects for the *Mega Man Battle Network* series. Each game has its own self-contained folder: its decomp, plans, docs, ROM patch and ports. Nothing from the ROMs is in this repository. Everything is built from the player's own dumps, which go in each game's gitignored `roms/` folder.
 
-Status as of 2026-11-29. Work order (owner, 2026-11-29): BN4 first, then BN6, BN5, BN3, BN2 and BN1, easiest first (see Roadmap).
+Status as of 2026-12-14. Work order (owner, 2026-11-29): BN4 first, then BN6, BN5, BN3, BN2 and BN1, easiest first (see Roadmap).
 
 ## Status at a glance
 
 | Project | What | Status |
 |---|---|---|
-| [MMBN4-Decomp/](MMBN4-Decomp/README.md) | Battle Network 4 (Red Sun / Blue Moon): *Violet Eclipse* | **Active.** ROM patch done and tested, PC and Wii U ports working, New 3DS port written but not compiled, decomp in progress |
+| [MMBN4-Decomp/](MMBN4-Decomp/README.md) | Battle Network 4 (Red Sun / Blue Moon): *Violet Eclipse* | **Active.** ROM patch done and tested (v1.0.0 waits for a full playthrough), PC and Wii U ports working, New 3DS port written (not verified by us), decomp at 93.3% |
 | [MMBN6-Decomp/](MMBN6-Decomp/README.md) | Battle Network 6 (Cybeast Gregar / Falzar) | **Planned next.** A bootstrap plan exists; no code, no tools |
 | `MMBN5-Decomp/` | Battle Network 5 (Team ProtoMan / Team Colonel) | Planned (folder not created yet) |
 | `MMBN3-Decomp/` | Battle Network 3 (White / Blue) | Planned (folder not created yet) |
@@ -23,12 +23,12 @@ A definitive edition of BN4 that unites Red Sun and Blue Moon: every Soul, chip 
 | Part | State | Where |
 |---|---|---|
 | **ROM patch** | Done, release-ready except a full playthrough (v1.0.0, GPL-3.0-or-later, decided 2026-12-13) ([release checklist](MMBN4-Decomp/docs/release-checklist.md), [release notes draft](MMBN4-Decomp/docs/release-notes-draft.md)): all packages pass in-game on both Red Sun and Blue Moon (Duo Soul, Free Tournament with the 12 Soul Navis, rematch ladders up to SP+, economy and drop changes, Mystery Data additions). Releases are built with `--public`, which leaves out Capcom chip art | [patch/README.md](MMBN4-Decomp/patch/README.md), [player README draft](MMBN4-Decomp/docs/player-readme-draft.md) |
-| **PC port** | Done through PC-6: an emulation-layer port (embedded mGBA, SDL3), ARM64 and x64 builds | [ports/pc/](MMBN4-Decomp/ports/pc/README.md) |
+| **PC port** | PC-1 to PC-6 done except two hand tests (file dialog, gamepad capture): an emulation-layer port (embedded mGBA, SDL3), ARM64 and x64 builds, a save manager (E-1), first-run ROM setup and a Setup menu with settings, controls, version, saves and an opt-in update link (E-2), and the cached ROM is rebuilt when a new `.bps` is installed. Netplay (E-3) comes after v1.0.0 ([plan](MMBN4-Decomp/plan/pc-extras.md)) | [ports/pc/](MMBN4-Decomp/ports/pc/README.md) |
 | **Wii U port** | WU-1 to WU-6 verified in Cemu | [ports/wiiu/](MMBN4-Decomp/ports/wiiu/) |
 | **New 3DS port** | Source written, not compiled yet: WSL lacks devkitARM/libctru (installing `3ds-dev` needs the owner's OK; [test report](MMBN4-Decomp/docs/tests/3ds-build.md)) | [ports/3ds/](MMBN4-Decomp/ports/3ds/) |
-| **Decomp** | **93.3% of the code region is owned as disassembly** (as of 2026-12-13); Red Sun and Blue Moon both rebuild byte-identical, and `decomp/tools/regen.sh` rebuilds the whole tree from the two ROMs alone. **Only 63 C functions are matching decompilation.** The other C under `decomp/src/modern/` is portable re-implementation: 73 of its 127 modules are traced to ROM routines (`decomp/notes/modern-c-provenance.md`), the other 54 are untraced port scaffolding. Neither counts as matching decomp | [decomp/README.md](MMBN4-Decomp/decomp/README.md), [decomp plan](MMBN4-Decomp/plan/decomp/README.md) |
+| **Decomp** | **93.3% of the code region is owned as disassembly**, re-baselined 2026-12-14 (`b4b73f0`) so that `decomp/tools/regen.sh` reproduces the committed tree exactly from the two ROMs; Red Sun and Blue Moon both rebuild byte-identical. Batch 8 (12 agents) took it from 91.5%. `regen.sh` uses the Rust host tools by default (`mmbn-regen`: core about 245 s to 55 s; `mmbn-emit`: 2.7-7x faster; `MMBN_PY_TOOLS=1` forces Python; [plan](MMBN4-Decomp/plan/rust-tools-port.md)). **Only 63 C functions are matching decompilation.** The other C under `decomp/src/modern/` is portable re-implementation: 73 of its 127 modules are traced to ROM routines (`decomp/notes/modern-c-provenance.md`), the other 54 are untraced port scaffolding. Neither counts as matching decomp. In progress, not done: unifying the camera-script macros (`cam_`/`bcam_`/`mvs_`) in a separate worktree, awaiting a regen proof | [decomp/README.md](MMBN4-Decomp/decomp/README.md), [decomp plan](MMBN4-Decomp/plan/decomp/README.md), [decomp handoff](MMBN4-Decomp/docs/handoff-decomp-93.md) |
 
-Backlog: [MMBN4-Decomp/TODO.md](MMBN4-Decomp/TODO.md). Current handoff: [docs/handoff-violet-eclipse.md](MMBN4-Decomp/docs/handoff-violet-eclipse.md). Owner decisions waiting: [docs/pending/](MMBN4-Decomp/docs/pending/).
+Backlog: [MMBN4-Decomp/TODO.md](MMBN4-Decomp/TODO.md). Current status: [HANDOFF.md](HANDOFF.md) (top section); patch and ports handoff: [docs/handoff-violet-eclipse.md](MMBN4-Decomp/docs/handoff-violet-eclipse.md). Release blockers left: a full playthrough ([checklist](MMBN4-Decomp/docs/tests/v1.0.0-playthrough-checklist.md)), the release date, commit and SHA-1s, and hand tests of the PC file dialog and gamepad capture. Owner decisions waiting: [docs/pending/](MMBN4-Decomp/docs/pending/).
 
 ## Roadmap (owner, 2026-11-29)
 
@@ -46,7 +46,7 @@ Consequences:
 - **The shared-tools move** (`AGENTS.md` §4) happens at the start of BN6, as its own step, with BN4's checks re-run.
 - **BN3, BN2 and BN1 come last**, so their shared older-engine tooling is built once, at BN3, and reused down to BN1.
 - **The Principia Trilogy needs the BN1-3 decomps**, so it moves to the end of the roadmap.
-- **BN6 starts only when the owner says so.** BN4's release and decomp work continue until then.
+- **BN6 starts only when the owner says so.** BN4's release and decomp work continue until then. The BN4 Rust host tools (`decomp/tools/rust/`) are a candidate for the shared tools move.
 
 ## Planned games
 

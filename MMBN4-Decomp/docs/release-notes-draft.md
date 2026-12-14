@@ -67,6 +67,13 @@ First public release: everything below is new.
 
 Where to find the new content: see the README's "Where to find the new content" table.
 
+## PC port and tools
+
+Ports ship separately, under GPL-3.0 (`ports/LICENSE`); the patch above runs on any emulator or flashcart.
+- **PC port (Windows ARM64 and x64):** picks your clean ROM on first run, checks its SHA-1, applies the `.bps` itself and caches the result (the cache is rebuilt when a new `.bps` is installed). A Setup menu covers settings, controls, version and saves, plus an opt-in link to the releases page. A save manager backs up saves at every start and imports and exports `.sav` and `.sps` files (`mmbn-save`). Netplay is not in v1.0.0.
+- **Host tools:** the decomp rebuild and QA scripts use Rust tools by default (`MMBN_PY_TOOLS=1` forces Python). They do not change the `.bps`.
+- **Decomp:** 93.3% of the code region is disassembled, Red Sun and Blue Moon rebuild byte-identical, and `regen.sh` reproduces the tree from the two ROMs. This is source work, not part of the release files.
+
 ## Known issues
 
 - Public builds: Duo and Grand Prix Power show placeholder emblems, not the official art.
@@ -75,6 +82,7 @@ Where to find the new content: see the README's "Where to find the new content" 
 - Duo Soul reuses MetalSoul's status icon and sprite, drawn with its own palette in battle.
 - The HP Memory total after the price cut is 83,100 Zenny, not exactly 40% (each price is rounded to 100 Zenny).
 - Not tested on real GBA hardware.
+- PC port: the file dialog and gamepad capture have not been hand-tested.
 
 Full list: `docs/known-issues.md`.
 
