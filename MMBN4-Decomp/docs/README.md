@@ -61,6 +61,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
 | [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
 | [tests/duo-signal-route.md](tests/duo-signal-route.md) | How the player reaches Duo's signal after the ending |
+| [tests/v1.0.0-playthrough-checklist.md](tests/v1.0.0-playthrough-checklist.md) | Full-playthrough checklist for v1.0.0 (RS and BM): chapters, post-game, known issues |
 | [tests/tuner-bm.md](tests/tuner-bm.md) | The Frequency Tuner's full cycle in Blue Moon |
 | [tests/pc-folder-tab.md](tests/pc-folder-tab.md) | PC port: the PET's Folder tab |
 | [tests/3ds-build.md](tests/3ds-build.md) | 3DS build attempt (toolchain missing) |
