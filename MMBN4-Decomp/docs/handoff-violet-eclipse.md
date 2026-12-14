@@ -1,4 +1,31 @@
-# Handoff: Claude, Violet Eclipse patch, ports and docs (updated 2026-11-27)
+# Handoff: Claude, Violet Eclipse patch, ports and docs (updated 2026-12-14; see the update below the title)
+
+## Update 2026-12-14
+
+This section is newer than everything below it. Below it is the 2026-11-27 handoff, kept as **history**: where it disagrees with this section (marked *superseded* in places), this section wins. Verify ids with `git log`.
+
+**What changed since 2026-11-27**
+
+- **Decomp:** re-baselined to the `regen.sh` output, **93.3%**, fully reproducible (`b4b73f0`; Claude-to-Gemini handoff `0685186`, `decomp/notes/`). Only the 63 functions in `decomp/src/*.c` are matching decompilation; `decomp/src/modern/` is portable C (73 of 127 modules traced to ROM routines, `c00e89e`).
+- **Rust tools:** `plan/rust-tools-port.md`. `mmbn-regen` (R-1) is the default in `regen.sh` (`MMBN_PY_TOOLS=1` returns to Python); `mmbn-qa` (R-4, `1c6db7b`) is the default behind `smoke.py`. `mmbn-build` (R-3, `88bf3bc`) gives identical output but is **not faster**, so Python `patch/build.py` stays the main build. Byte-identity proofs are in `docs/tests/rust-port-*.md`.
+- **v1.0.0 owner decisions (`c00e89e`, 2026-12-13):** licence **GPL-3.0-or-later** ("comaro-sudo and contributors", `patch/LICENSE`, bundled in the release zip by `patch/tools/release.py`, `5cbd314`); **SemVer**, first release v1.0.0; **Duo and Grand Prix Power stay out of the Chip Library**; **WP-A3** (story/gauntlet drops) and **non-Soul lobby rematch NPCs skipped**; **WP-A5** (START fast-forward) and **WP-A6** (ToyRobo 3 runs to 1) **deferred to v1.1.0**; **DSi/NDS port (`D-EL5`) on hold**. Details: `docs/pending/tier-a-leftovers-and-qol.md`, `docs/pending/patch-licence.md`.
+- **PC port:** E-1 save manager (`2d856a0`: auto-backup at boot, last 10; F3 / Saves menu; `mmbn-save` import/export of `.sav`, `.sps`; Legacy Collection unsupported), E-2 first-run ROM setup and Setup menus (`02f26fa`: SHA-1 check, BPS applier in C, settings, controls remapping, version choice, update link), cached-ROM refresh on a new `.bps` and the x64 build (`cd2c755`). Tests: `docs/tests/pc-e1-save-manager.md`, `pc-e2-launcher-settings.md`, `pc-cache-refresh.md`, `pc-x64-build.md`. Player-facing text: `docs/ports-player-guide.md`.
+- **Playthrough checklist:** `docs/tests/v1.0.0-playthrough-checklist.md` (`f481272`), linked from `docs/release-checklist.md` §3.
+
+**Remaining blockers for v1.0.0** (`docs/release-checklist.md`)
+
+1. A full continuous human playthrough of RS and BM on the PC port, using the checklist above (the public build, not the private-art one).
+2. Release date, release commit and the final patched SHA-1s in the release notes; then tag `v1.0.0`.
+3. Hand tests that cannot be automated: the PC native file dialog and gamepad button capture (and the update link, Saves menu clicks, a restore across a real restart).
+4. Patches inside the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`).
+
+Still open from before: a real Wii U `bench.log`, devkitPro `3ds-dev` for the 3DS build, the first-run rebuild on a real x64 PC.
+
+**Next steps (replaces the list below):** run the playthrough; fix what it finds; fill in release date, commit and SHA-1s; do the hand tests; build the release with `patch/tools/release.py` and `package_pc.py`; tag.
+
+---
+
+## History: handoff of 2026-11-27 (superseded where it differs from the above)
 
 Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `MMBN4-Decomp/` unless they start with `/`. Read with it:
 - `TODO.md` (Gemini's tracker, the ordered backlog);
@@ -28,14 +55,14 @@ Claude's handoff for `patch/`, `ports/`, `plan/` and `docs/`. Paths are inside `
 - **Safety & infrastructure:** the Waiting Room slot guard; lazy LZ77 NPC sprites; the battle-exit clear.
 
 **Ports:**
-- **PC:** EL-0 to PC-6 done (`ports/common/`, the SDL3 frontend, ARM64 + x64 zips).
+- **PC:** EL-0 to PC-6 done (`ports/common/`, the SDL3 frontend, ARM64 + x64 zips). *Superseded: E-1, E-2, cache refresh and x64 verification came after, see the update above.*
 - **Wii U:** WU-1 to WU-6 verified in Cemu.
 - **New 3DS:** source written (`ports/3ds/`); not compiled yet (needs devkitPro `3ds-dev`).
 
 **Owner decisions recorded since 2026-11-24:**
 - RS/BM = **Option C**: two complete patches, RS and BM;
 - hardware `D-EL1` = Wii U, New 3DS, DSi;
-- ports licence `D-EL3` = GPL-3.0;
+- ports licence `D-EL3` = GPL-3.0 (the patch is GPL-3.0-or-later since 2026-12-13);
 - Principia Trilogy later;
 - Tier A leftovers saved for later (`docs/pending/tier-a-leftovers-and-qol.md`).
 

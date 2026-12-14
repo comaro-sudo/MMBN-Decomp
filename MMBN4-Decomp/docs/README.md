@@ -14,7 +14,7 @@ The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.m
 | [handoff-decomp-93.md](handoff-decomp-93.md) | Decomp handoff: batch 8 and the 2026-12-14 re-baseline to 93.3% (`regen.sh` reproduces the tree) | **Current** for the decomp; read with [`../../HANDOFF.md`](../../HANDOFF.md) |
 | [known-issues.md](known-issues.md) | Player-visible issues, limits and gaps for the patch and ports | **Current** |
 | [player-readme-es-draft.md](player-readme-es-draft.md) | Spanish copy of the player README | **Current** draft (reviewed: [tests/readme-es-review.md](tests/readme-es-review.md)) |
-| [ports-player-guide.md](ports-player-guide.md) | Player guide for the PC, Wii U and 3DS ports | Draft (2026-11-27); PC items verified in [tests/pc-guide-verify.md](tests/pc-guide-verify.md); predates E-1 and E-2 |
+| [ports-player-guide.md](ports-player-guide.md) | Player guide for the PC, Wii U and 3DS ports | Draft (2026-11-27, PC section refreshed 2026-12-14): first-run setup, Setup and Saves menus, backups, import/export, x64; PC items verified in [tests/pc-guide-verify.md](tests/pc-guide-verify.md) |
 | [credits.md](credits.md) | Authors, licences and attribution for every tool and third-party work used | **Current** |
 
 ## Content inventory: [completion/](completion/README.md) (WP-D1, criteria C1-C3)
