@@ -1,6 +1,7 @@
 #include "romsetup.h"
 
 #include <SDL3/SDL.h>
+#include "config.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -214,6 +215,30 @@ static bool expected_sha1(const char* sums, int ver, char hex[41]) {
     return found;
 }
 
+static void sidecar_path(const char* data_dir, int ver, char* out, size_t n) {
+    snprintf(out, n, "%sviolet-eclipse-%s.patch", data_dir, ROMSETUP_VERSION[ver].key);
+}
+
+static void sidecar_write(const char* data_dir, int ver, uint32_t crc) {
+    char p[1024], t[64];
+    sidecar_path(data_dir, ver, p, sizeof p);
+    int n = snprintf(t, sizeof t, "bps_crc32=%08x\n", (unsigned) crc);
+    SDL_SaveFile(p, t, (size_t) n);
+}
+
+static bool sidecar_read(const char* data_dir, int ver, uint32_t* crc) {
+    char p[1024];
+    unsigned v = 0;
+    sidecar_path(data_dir, ver, p, sizeof p);
+    size_t n = 0;
+    char* t = (char*) SDL_LoadFile(p, &n);
+    if (!t) return false;
+    bool ok = n > 10 && sscanf(t, "bps_crc32=%x", &v) == 1;
+    SDL_free(t);
+    *crc = v;
+    return ok;
+}
+
 bool romsetup_build(const char* data_dir, int ver, const char* src_path, bool* verified, char* msg, size_t msglen) {
     if (verified) *verified = false;
     char bps[1024], sums[1024], err[160];
@@ -242,6 +267,7 @@ bool romsetup_build(const char* data_dir, int ver, const char* src_path, bool* v
             snprintf(tmp, sizeof tmp, "%s.tmp", cache);
             if (SDL_SaveFile(tmp, out, olen) && SDL_RenamePath(tmp, cache)) {
                 ok = true;
+                sidecar_write(data_dir, ver, (uint32_t) SDL_crc32(0, patch, plen - 4));
                 if (verified) *verified = have_want;
                 snprintf(msg, msglen, "%s ready (SHA-1 %.12s%s).", ROMSETUP_VERSION[ver].name, got,
                          have_want ? ", matches the release list" : ", release list not found");
@@ -256,17 +282,76 @@ bool romsetup_build(const char* data_dir, int ver, const char* src_path, bool* v
     return ok;
 }
 
+RsRefresh romsetup_refresh(const char* data_dir, int ver, const char* clean_path, char* msg, size_t msglen) {
+    msg[0] = '\0';
+    char bps[1024], sums[1024];
+    if (!romsetup_cached(data_dir, ver) || !romsetup_find_patch(data_dir, ver, bps, sizeof bps, sums, sizeof sums))
+        return RS_CURRENT;
+    size_t plen = 0;
+    uint8_t* patch = (uint8_t*) SDL_LoadFile(bps, &plen);
+    if (!patch || plen < 16) { SDL_free(patch); return RS_CURRENT; }  /* unreadable or not a patch: keep the cache */
+    uint32_t id = (uint32_t) SDL_crc32(0, patch, plen - 4), rec = 0;
+    bool same = sidecar_read(data_dir, ver, &rec) && rec == id;
+    if (!same && !memcmp(patch, "BPS1", 4)) {
+        /* No (or an old) record: a cache from before this check is still current when it is exactly the
+         * ROM this patch produces (the BPS footer holds the CRC-32 of its result). */
+        char cache[1024];
+        size_t clen = 0;
+        romsetup_cache_path(data_dir, ver, cache, sizeof cache);
+        uint8_t* c = (uint8_t*) SDL_LoadFile(cache, &clen);
+        if (c && (uint32_t) SDL_crc32(0, c, clen) == rd32(patch + plen - 8)) {
+            sidecar_write(data_dir, ver, id);
+            same = true;
+        }
+        SDL_free(c);
+    }
+    SDL_free(patch);
+    if (same) return RS_CURRENT;
+
+    const char* name = ROMSETUP_VERSION[ver].name;
+    if (!clean_path || !clean_path[0]) {
+        snprintf(msg, msglen, "A new patch for %s is installed. Choose your clean %s ROM to update the game.", name, name);
+        return RS_NEED_ROM;
+    }
+    char hex[41], err[160];
+    if (romsetup_identify(clean_path, hex, err, sizeof err) != ver) {
+        snprintf(msg, msglen, "A new patch for %s is installed, but your clean ROM is gone or changed (%s). Choose it again.", name, err);
+        return RS_NEED_ROM;
+    }
+    return romsetup_build(data_dir, ver, clean_path, NULL, msg, msglen) ? RS_REFRESHED : RS_FAILED;
+}
+
 int romsetup_cli(int argc, char** argv) {
-    /* mmbn4.exe --setup DIR ROM */
-    if (argc < 4) { fprintf(stderr, "usage: mmbn4 --setup DIR ROM\n"); return 2; }
-    char dir[1024], hex[41] = "", err[160], msg[256];
+    /* mmbn4.exe --setup DIR ROM        identify, patch, cache in DIR and remember the clean ROM path in DIR/mmbn4.ini
+     * mmbn4.exe --refresh DIR [ROM]    after a new .bps: rebuild the cache of the configured version (or of ROM's
+     *                                  version) from the remembered clean ROM; prints CURRENT / REFRESHED / NEED_ROM / FAILED */
+    bool refresh = argc > 1 && !strcmp(argv[1], "--refresh");
+    if (argc < (refresh ? 3 : 4)) { fprintf(stderr, "usage: mmbn4 --setup DIR ROM | --refresh DIR [ROM]\n"); return 2; }
+    char dir[1024], cfgp[1100], hex[41] = "", err[160], msg[256];
     size_t l = strlen(argv[2]);
     snprintf(dir, sizeof dir, "%s%s", argv[2], (argv[2][l - 1] == '/' || argv[2][l - 1] == '\\') ? "" : "/");
     SDL_CreateDirectory(dir);
+    snprintf(cfgp, sizeof cfgp, "%smmbn4.ini", dir);
+    PcConfig cfg;
+    pc_config_load(&cfg, cfgp);
+    if (refresh) {
+        int ver = cfg.version;
+        if (argc > 3) {
+            ver = romsetup_identify(argv[3], hex, err, sizeof err);
+            if (ver < 0) { printf("REFUSED sha1=%s: %s\n", hex, err); return 1; }
+            snprintf(cfg.clean_rom[ver], sizeof cfg.clean_rom[0], "%s", argv[3]);
+        }
+        static const char* const NAME[] = { "CURRENT", "REFRESHED", "NEED_ROM", "FAILED" };
+        RsRefresh rr = romsetup_refresh(dir, ver, cfg.clean_rom[ver], msg, sizeof msg);
+        printf("%s %s: %s\n", NAME[rr], ROMSETUP_VERSION[ver].key, msg);
+        return rr == RS_CURRENT || rr == RS_REFRESHED ? 0 : 1;
+    }
     int ver = romsetup_identify(argv[3], hex, err, sizeof err);
     if (ver < 0) { printf("REFUSED sha1=%s: %s\n", hex, err); return 1; }
     bool verified = false;
     if (!romsetup_build(dir, ver, argv[3], &verified, msg, sizeof msg)) { printf("FAILED: %s\n", msg); return 1; }
+    snprintf(cfg.clean_rom[ver], sizeof cfg.clean_rom[0], "%s", argv[3]);
+    pc_config_save(&cfg, cfgp);
     printf("OK %s verified=%d: %s\n", ROMSETUP_VERSION[ver].key, verified, msg);
     return 0;
 }

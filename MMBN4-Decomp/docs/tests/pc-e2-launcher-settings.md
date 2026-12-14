@@ -38,6 +38,6 @@ Test hooks added: `--setup DIR ROM` (headless identify + patch + cache), `--pick
 ## Notes and open items
 
 - The running game keeps its `.sav` locked, so the overview of the running version is the snapshot taken before the core opened it.
-- The cached ROM is not rebuilt when a newer app brings a new `.bps`: delete `violet-eclipse-*.gba` to run setup again.
+- ~~The cached ROM is not rebuilt when a newer app brings a new `.bps`.~~ Fixed 2026-12-14: see [pc-cache-refresh.md](pc-cache-refresh.md).
 - The LCD correction is the common gamma 4.0 -> 2.2 model with a 32-weight channel mix (an approximation, not mGBA's exact table).
 - Not tested: the native file dialog and the update link by hand (no UI automation here); they are single SDL3 calls.

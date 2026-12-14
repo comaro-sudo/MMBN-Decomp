@@ -22,6 +22,7 @@ typedef struct {
     SDL_GamepadButton pad[PC_PAD_COUNT];
     bool off_tv;
     int version;           /* 0 Red Sun, 1 Blue Moon: which patched ROM starts */
+    char clean_rom[2][1024]; /* remembered path of the clean ROM each cached ROM was built from ("" = unknown) */
     int scale;             /* 0 = largest that fits, else 1..8 */
     bool smooth;           /* linear filter instead of nearest */
     bool integer_scale;    /* keep integer scaling when the window is resized */

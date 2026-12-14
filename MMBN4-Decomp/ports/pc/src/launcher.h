@@ -9,6 +9,8 @@
 
 typedef struct {
     const char* pick_rom;   /* test: behave as if the dialog returned this path (then run once) */
+    const char* notice;     /* shown as the first status line (e.g. "a new patch needs your clean ROM again") */
+    int require_version;    /* when notice is set: only this version (0/1) is accepted */
     const char* shot;       /* test: save the first frame as a BMP and return 0 */
 } LauncherOpts;
 

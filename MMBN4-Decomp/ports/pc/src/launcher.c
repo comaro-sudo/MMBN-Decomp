@@ -74,6 +74,8 @@ int launcher_run(const char* data_dir, PcConfig* cfg, const char* cfg_path, int 
     if (scripted) snprintf(pending, sizeof pending, "%s", opts->pick_rom);
     const SDL_DialogFileFilter filters[] = { { "GBA ROM", "gba;bin" }, { "All files", "*" } };
     bool dialog_open = false;
+    bool want_only = opts && opts->notice;
+    if (want_only) snprintf(status, sizeof status, "%s", opts->notice), bad = true;
 
     while (!done) {
         SDL_Event e;
@@ -109,11 +111,16 @@ int launcher_run(const char* data_dir, PcConfig* cfg, const char* cfg_path, int 
             if (ver < 0) {
                 snprintf(status, sizeof status, "%s", err);
                 bad = true;
+            } else if (want_only && ver != opts->require_version) {
+                snprintf(status, sizeof status, "That is %s, but %s is being updated. Choose the %s ROM.",
+                         ROMSETUP_VERSION[ver].name, ROMSETUP_VERSION[opts->require_version].name, ROMSETUP_VERSION[opts->require_version].name);
+                bad = true;
             } else if (!romsetup_build(data_dir, ver, pending, NULL, msg, sizeof msg)) {
                 snprintf(status, sizeof status, "%s", msg);
                 bad = true;
             } else {
                 cfg->version = ver;
+                snprintf(cfg->clean_rom[ver], sizeof cfg->clean_rom[0], "%s", pending);
                 pc_config_save(cfg, cfg_path);
                 result = true;
                 done = true;

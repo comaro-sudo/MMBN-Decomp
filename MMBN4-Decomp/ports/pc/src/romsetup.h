@@ -37,6 +37,18 @@ bool romsetup_build(const char* data_dir, int ver, const char* src_path, bool* v
 /* True if the cache exists (and, when `deep`, its size is plausible). */
 bool romsetup_cached(const char* data_dir, int ver);
 
+/* The patch identity recorded next to the cache: <data_dir>violet-eclipse-<key>.patch holds
+ * "bps_crc32=<hex>", the CRC-32 of the .bps file that built the cache. */
+typedef enum {
+    RS_CURRENT,    /* the cache was built by the .bps that is installed now (or there is no cache/patch to compare) */
+    RS_REFRESHED,  /* a new .bps was found and the cache was rebuilt from the remembered clean ROM */
+    RS_NEED_ROM,   /* a new .bps was found but the clean ROM is gone or changed: ask the player (msg says why) */
+    RS_FAILED      /* the rebuild failed (msg says why); the old cache is untouched */
+} RsRefresh;
+/* Compares the installed .bps with the one recorded for the cache and, when they differ, rebuilds from
+ * clean_path (SHA-1 is checked again). The old cache stays until the new one is verified and written. */
+RsRefresh romsetup_refresh(const char* data_dir, int ver, const char* clean_path, char* msg, size_t msglen);
+
 /* "--setup DIR ROM" test command: identify + patch + cache in DIR. Returns the exit code. */
 int romsetup_cli(int argc, char** argv);
 

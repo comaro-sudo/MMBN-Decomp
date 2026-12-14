@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
     /* E-1 test/CLI: mmbn4.exe --savemgr DIR list|backup|restore|import|export|info ... */
     if (argc > 2 && !strcmp(argv[1], "--savemgr")) return savemgr_cli(argc, argv);
     /* E-2 test/CLI: mmbn4.exe --setup DIR ROM (identify, patch and cache a ROM in DIR) */
-    if (argc > 2 && !strcmp(argv[1], "--setup")) return romsetup_cli(argc, argv);
+    if (argc > 2 && (!strcmp(argv[1], "--setup") || !strcmp(argv[1], "--refresh"))) return romsetup_cli(argc, argv);
     int test_frames = 0, quit_after = 0, bench_frames = 0, pet_tab = 0, pet_menu = 0;
     const char *shot = NULL, *script = NULL, *test_save = "build/test.sav", *pet_shot = NULL, *bench_state = NULL;
     const char* rom_arg = (argc > 1 && argv[1][0] != '-') ? argv[1] : NULL;
@@ -346,6 +346,22 @@ int main(int argc, char** argv) {
     bool from_cache = false;
     if (!rom && !force_setup) {
         if (romsetup_cached(data_dir, cfg.version)) {
+            /* A release with a new .bps: rebuild the cache from the remembered clean ROM. The old cache
+             * stays until the new one is written, and keeps running if the player cancels or it fails. */
+            char rmsg[300];
+            RsRefresh rr = romsetup_refresh(data_dir, cfg.version, cfg.clean_rom[cfg.version], rmsg, sizeof rmsg);
+            if (rr == RS_NEED_ROM) {
+                LauncherOpts ro = lopts;
+                ro.notice = rmsg;
+                ro.require_version = cfg.version;
+                int ver_before = cfg.version;
+                if (launcher_run(data_dir, &cfg, cfg_path, cfg.version, &ro) != 1) {
+                    SDL_Log("patch update skipped, keeping the current ROM");
+                    cfg.version = ver_before;
+                }
+            } else if (rr != RS_CURRENT) {
+                SDL_Log("patch update: %s", rmsg);
+            }
             romsetup_cache_path(data_dir, cfg.version, rom_buf, sizeof rom_buf);
             rom = rom_buf;
             from_cache = true;

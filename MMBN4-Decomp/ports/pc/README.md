@@ -1,6 +1,6 @@
 # MMBN4 Overhaul — PC port
 
-A native Windows app (ARM64 first, x64 also builds). It runs BN4's own code from **your own ROM** on an embedded [mGBA](https://mgba.io) core (0.10.5, MPL-2.0), presented with SDL3, plus a second **PET window** that prototypes the DS/3DS bottom screen and Wii U GamePad. This is "option E" in [plan/05](../../plan/05-phase3-decompilation.md). The plan is [plan/10-pc-port.md](../../plan/10-pc-port.md).
+A native Windows app (ARM64 first; x64 builds and passes the same smoke test, see [docs/tests/pc-x64-build.md](../../docs/tests/pc-x64-build.md)). It runs BN4's own code from **your own ROM** on an embedded [mGBA](https://mgba.io) core (0.10.5, MPL-2.0), presented with SDL3, plus a second **PET window** that prototypes the DS/3DS bottom screen and Wii U GamePad. This is "option E" in [plan/05](../../plan/05-phase3-decompilation.md). The plan is [plan/10-pc-port.md](../../plan/10-pc-port.md).
 
 No Capcom data is in this folder or in the build output. The ROM is read at runtime.
 
@@ -48,9 +48,9 @@ Tests use a separate folder: set `MMBN4_DATA_DIR=<dir>` to point the app at it, 
 
 ### First run, Setup and updates (E-2)
 
-- **First run.** With no ROM on the command line and no cached ROM, a setup window asks for your clean US **Red Sun or Blue Moon** ROM: click *Choose ROM file...* or drop the `.gba` on the window. The app checks its SHA-1, applies the Violet Eclipse patch (`bn4_rs_overhaul.bps` / `bn4_bm_overhaul.bps`, shipped in `patches/` next to the exe, with `RELEASE-SHA1.txt`) and keeps the patched ROM as `violet-eclipse-rs.gba` / `-bm.gba` in the data folder. Your ROM is only read. Later starts go straight to the game. To redo it, delete that file.
+- **First run.** With no ROM on the command line and no cached ROM, a setup window asks for your clean US **Red Sun or Blue Moon** ROM: click *Choose ROM file...* or drop the `.gba` on the window. The app checks its SHA-1, applies the Violet Eclipse patch (`bn4_rs_overhaul.bps` / `bn4_bm_overhaul.bps`, shipped in `patches/` next to the exe, with `RELEASE-SHA1.txt`) and keeps the patched ROM as `violet-eclipse-rs.gba` / `-bm.gba` in the data folder. Your ROM is only read. Later starts go straight to the game. The app also records which patch built the cache (`violet-eclipse-<rs|bm>.patch`, the CRC-32 of the `.bps`) and the path of your clean ROM (`clean_rs` / `clean_bm` in `mmbn4.ini`). When a new release brings a different `.bps`, the next start rebuilds the cache from that clean ROM (SHA-1 checked again) without asking; if the clean ROM has moved or changed, the setup window opens with a message and asks for it. The old cached ROM is kept until the new one is verified and written, and still runs if you cancel or the rebuild fails. A cache from before this check is accepted as current when it is exactly the ROM the installed `.bps` produces. Saves are not touched.
 - **Setup menu.** Click **Setup** in the PET header (next to Saves; also in the Off-TV window). *Settings*: window scale (auto or 1-8x), sharp or smooth filter, integer scale, GBA LCD colour correction, volume, frame pacing (audio-synced or strict timer), fast-forward speed, remember window size and position. *Controls*: click an input, press the new key (Esc cancels; a key in use swaps); the Gamepad tab remaps the pad buttons (fast-forward stays on the right trigger). *Game version and saves*: switch Red Sun / Blue Moon (applies at the next start; you are asked for the other ROM if it is not set up yet) and see each save's NG+, play time, Souls, Library and zenny. *Check for updates* only opens the GitHub releases page in your browser; nothing is downloaded or sent.
-- Everything is stored in `mmbn4.ini` (same folder as the saves). Test hooks: `mmbn4.exe --setup DIR ROM`, `--pick-rom`, `--launcher-shot`, `--pet-script`; see [docs/tests/pc-e2-launcher-settings.md](../../docs/tests/pc-e2-launcher-settings.md). Dev runs from `MMBN4-Decomp/` still find `build/bn4_*_overhaul.gba` and `roms/bn4_*_us.gba`.
+- Everything is stored in `mmbn4.ini` (same folder as the saves). Test hooks: `mmbn4.exe --setup DIR ROM`, `--refresh DIR [ROM]` (prints CURRENT / REFRESHED / NEED_ROM / FAILED), `--pick-rom`, `--launcher-shot`, `--pet-script`; see [docs/tests/pc-e2-launcher-settings.md](../../docs/tests/pc-e2-launcher-settings.md). Dev runs from `MMBN4-Decomp/` still find `build/bn4_*_overhaul.gba` and `roms/bn4_*_us.gba`.
 
 ## Dev / test modes
 
@@ -75,7 +75,7 @@ mmbn4.exe rom.gba --bench STATE.ss 600 [--save f.sav]
 | `src/ui_draw_sdl3.c` | SDL3 implementation of `ui_draw.h` |
 | `src/pet.c/.h` | The PET window (SDL3 window around the shared PET UI) |
 | `src/config.c/.h` | `mmbn4.ini`: keys, gamepad, display, audio, pacing, window state, version |
-| `src/romsetup.c/.h`, `src/launcher.c/.h` | E-2a: SHA-1, BPS apply, patched-ROM cache, first-run window |
+| `src/romsetup.c/.h`, `src/launcher.c/.h` | E-2a: SHA-1, BPS apply, patched-ROM cache and its patch record (refresh on a new `.bps`), first-run / update window |
 | `src/pet_setup.c` | E-2b/c/d: Setup menus (settings, controls, version and saves, update link) |
 | `src/savemgr.c/.h` | E-1 save manager: validation, backup/prune, restore, import/export (.sav, .sps) |
 | `src/main.c` | SDL3 app: windows sized to the display, input, 59.7275 fps pacing nudged by the audio queue, test and bench modes |

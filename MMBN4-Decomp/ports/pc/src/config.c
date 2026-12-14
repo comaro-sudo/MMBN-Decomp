@@ -51,7 +51,7 @@ void pc_config_load(PcConfig* cfg, const char* path) {
         pc_config_save(cfg, path);
         return;
     }
-    char line[128];
+    char line[1200];
     while (fgets(line, sizeof line, f)) {
         trim(line);
         if (line[0] == '\0' || line[0] == '#' || line[0] == ';') continue;
@@ -80,6 +80,10 @@ void pc_config_load(PcConfig* cfg, const char* path) {
             }
         }
         if (done) continue;
+        if (!strcmp(k, "clean_rs") || !strcmp(k, "clean_bm")) {
+            snprintf(cfg->clean_rom[k[6] == 'b'], sizeof cfg->clean_rom[0], "%s", v);
+            continue;
+        }
         if      (!strcmp(k, "off_tv"))          cfg->off_tv = n != 0;
         else if (!strcmp(k, "version"))         cfg->version = clampi(n, 0, 1);
         else if (!strcmp(k, "scale"))           cfg->scale = clampi(n, 0, 8);
@@ -111,6 +115,8 @@ bool pc_config_save(const PcConfig* cfg, const char* path) {
     fprintf(f, "# MMBN4 Violet Eclipse - PC configuration (also editable in the app: PET > Setup)\n");
     fprintf(f, "# Keys are SDL scancode names (X, Z, Return, Space, Tab, ...); pad_ are SDL gamepad button names.\n");
     fprintf(f, "version=%d\n", cfg->version);
+    if (cfg->clean_rom[0][0]) fprintf(f, "clean_rs=%s\n", cfg->clean_rom[0]);
+    if (cfg->clean_rom[1][0]) fprintf(f, "clean_bm=%s\n", cfg->clean_rom[1]);
     for (int i = 0; i < PC_IN_COUNT; ++i) fprintf(f, "key_%s=%s\n", PC_IN_NAME[i], SDL_GetScancodeName(cfg->key[i]));
     for (int i = 0; i < PC_PAD_COUNT; ++i) fprintf(f, "pad_%s=%s\n", PC_IN_NAME[i], SDL_GetGamepadStringForButton(cfg->pad[i]));
     fprintf(f, "off_tv=%d\n", cfg->off_tv ? 1 : 0);
