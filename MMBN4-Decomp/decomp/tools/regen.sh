@@ -44,23 +44,46 @@ if [ ${#SEGS[@]} -eq 0 ]; then
           code_05 code_06 code_07 code_08 code_09)
 fi
 
+# R-1 (2026-12-13): disasm.py and merge_bm.py are ported to Rust (tools/rust/mmbn-regen),
+# byte-identical output and several times faster (docs/tests/rust-port-r1.md). It is the
+# default; MMBN_PY_TOOLS=1 runs the Python tools instead (the reference), and so does a
+# missing binary when cargo is not installed.
+RG=${MMBN_REGEN:-tools/rust/target/release/mmbn-regen}
+USE_RS=0
+if [ "${MMBN_PY_TOOLS:-0}" != 1 ]; then
+    if [ ! -x "$RG" ] && command -v cargo >/dev/null 2>&1; then
+        (cd tools/rust && cargo build --release -p mmbn-regen >&2)
+    fi
+    [ -x "$RG" ] && USE_RS=1
+fi
+
 # Pass 1 (fast, unverified) makes the segments raw and consistent: disasm.py's verify
 # loop builds the full ROM, which fails while other segments still hold emitted labels
 # and macros. Pass 2 then verifies each segment (its loop rewrites non-canonical
 # encodings as .hword). FAST=1 skips pass 2 (output builds, but doesn't match).
-for s in "${SEGS[@]}"; do
-    echo "== disasm (fast) $s"
-    $PY tools/disasm.py rs "$s" --no-verify >/dev/null
-    $PY tools/disasm.py bm "$s" --no-verify >/dev/null
-done
-if [ "${FAST:-0}" != 1 ]; then
+if [ $USE_RS -eq 1 ]; then
+    echo "== disasm (fast, mmbn-regen)"
+    PY="$PY" "$RG" disasm --no-verify "${SEGS[@]}" >/dev/null
+    if [ "${FAST:-0}" != 1 ]; then
+        echo "== disasm (verified, mmbn-regen)"
+        PY="$PY" "$RG" disasm "${SEGS[@]}" >/dev/null
+    fi
+    PY="$PY" "$RG" merge "${SEGS[@]}"
+else
     for s in "${SEGS[@]}"; do
-        echo "== disasm (verified) $s"
-        $PY tools/disasm.py rs "$s" >/dev/null
-        $PY tools/disasm.py bm "$s" >/dev/null
+        echo "== disasm (fast) $s"
+        $PY tools/disasm.py rs "$s" --no-verify >/dev/null
+        $PY tools/disasm.py bm "$s" --no-verify >/dev/null
     done
+    if [ "${FAST:-0}" != 1 ]; then
+        for s in "${SEGS[@]}"; do
+            echo "== disasm (verified) $s"
+            $PY tools/disasm.py rs "$s" >/dev/null
+            $PY tools/disasm.py bm "$s" >/dev/null
+        done
+    fi
+    $PY tools/merge_bm.py "${SEGS[@]}"
 fi
-$PY tools/merge_bm.py "${SEGS[@]}"
 
 if [ $EMIT -eq 1 ]; then
     # Gemini's emitters seed from labels the others create, so run them until the tree

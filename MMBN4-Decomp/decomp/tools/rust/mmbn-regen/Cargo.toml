@@ -1,0 +1,9 @@
+[package]
+name = "mmbn-regen"
+version = "0.1.0"
+edition = "2021"
+description = "R-1 regen core: Rust port of tools/disasm.py (fast and verified passes) and tools/merge_bm.py"
+
+[[bin]]
+name = "mmbn-regen"
+path = "src/main.rs"

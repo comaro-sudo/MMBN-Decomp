@@ -15,4 +15,5 @@ members = [
     "mmbn-assets",
     "mmbn-emit",
     "mmbn-qa",
+    "mmbn-regen",
 ]
