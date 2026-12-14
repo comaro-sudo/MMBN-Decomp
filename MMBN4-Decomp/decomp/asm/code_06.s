@@ -11915,7 +11915,10 @@ dat_0809DB30:
     incrom 0x9DB30, 0x1C
     .global dat_0809DB4C
 dat_0809DB4C:
-    incrom 0x9DB4C, 0x10
+    menu_sprite4 44, 0, 0xFF00
+    menu_sprite4 44, 1, 0xFF04
+    menu_sprite4 44, 2, 0xFF08
+    menu_sprite4_end
     .global dat_0809DB5C
 dat_0809DB5C:
     @ cutscene script 0x0809DB5C..0x0809DB84
@@ -12714,7 +12717,12 @@ _0809E1C8:
     .word dat_0809E1CC
     .global dat_0809E1CC
 dat_0809E1CC:
-    incrom 0x9E1CC, 0xC
+    tbl_u8 0x83, 0xEF
+    tbl_u8 0x84, 0xF0
+    tbl_u8 0x85, 0xF1
+    tbl_u8 0x80, 0xF2
+    tbl_u8 0xFF, 0xFF
+    tbl_u8 0x00, 0x00
 
     .global sub_0809E1D8
     .thumb_func
@@ -13448,22 +13456,24 @@ _0809EDE0:
     .word dat_0809EDE4
     .global dat_0809EDE4
 dat_0809EDE4:
-    incrom 0x9EDE4, 0x10
+    tbl_u32 0x80644004, 0x40644014, 0x00848004, 0x00840014
 _0809EDF4:
     .word dat_0809EDF8
     .global dat_0809EDF8
 dat_0809EDF8:
-    incrom 0x9EDF8, 0x10
+    tbl_u32 0x0000B754, 0x0000B75C, 0x0000B760, 0x0000B762
 _0809EE08:
     .word dat_0809EE0C
     .global dat_0809EE0C
 dat_0809EE0C:
-    incrom 0x9EE0C, 0x8
+    tbl_u32 0x006E8008, 0x007A8008
 _0809EE14:
     .word dat_0809EE18
     .global dat_0809EE18
 dat_0809EE18:
-    incrom 0x9EE18, 0x28
+    tbl_u32 0x0000B740, 0x0000B742, 0x0000B744, 0x0000B746
+    tbl_u32 0x0000B748, 0x0000B74A, 0x0000B74C, 0x0000B74E
+    tbl_u32 0x0000B750, 0x0000B752
 _0809EE40:
     .word dat_0809EE44
     .global dat_0809EE44
@@ -13620,7 +13630,7 @@ dat_0809EFB0:
     pos_dir -300, 214, 0x0, 7
     .global dat_0809F0A8
 dat_0809F0A8:
-    incrom 0x9F0A8, 0xC
+    tbl_u32 0xFE970000, 0x005A0000, 0x00780000
     .global dat_0809F0B4
 dat_0809F0B4:
     .word 0x09060300
@@ -13766,7 +13776,7 @@ _0809F1B4:
     .word dat_0809F1B8
     .global dat_0809F1B8
 dat_0809F1B8:
-    incrom 0x9F1B8, 0x8
+    tbl_u16 0x0411, 0x0412, 0x0413, 0x0417
 _0809F1C0:
     .word dat_0809F1C4
     .global dat_0809F1C4
@@ -14122,12 +14132,14 @@ _0809F450:
     .word dat_0809F454
     .global dat_0809F454
 dat_0809F454:
-    incrom 0x9F454, 0x10
+    tbl_u8 0x02, 0x02, 0x03, 0xFF, 0x02, 0x03, 0x04, 0xFF
+    tbl_u8 0x04, 0x04, 0x04, 0xFF, 0x04, 0x04, 0x03, 0x04
 _0809F464:
     .word dat_0809F468
     .global dat_0809F468
 dat_0809F468:
-    incrom 0x9F468, 0x10
+    tbl_u8 0x00, 0x02, 0x04, 0xFF, 0x00, 0x03, 0x06, 0xFF
+    tbl_u8 0x00, 0x04, 0x08, 0xFF, 0x00, 0x04, 0x05, 0x08
 _0809F478:
     .word dat_0809F47C
     .global dat_0809F47C
@@ -14819,7 +14831,7 @@ _0809FA14:
     .word dat_0809FA18
     .global dat_0809FA18
 dat_0809FA18:
-    incrom 0x9FA18, 0x8
+    tbl_u8 0x1E, 0x3C, 0x78, 0xFF, 0x0A, 0x1E, 0x3C, 0xFF
 
     .global sub_0809FA20
     .thumb_func
@@ -15293,7 +15305,7 @@ _0809FE60:
     .word dat_0809FE64
     .global dat_0809FE64
 dat_0809FE64:
-    incrom 0x9FE64, 0x8
+    tbl_u16 0x0200, 0x0100, 0x0300, 0x0000
 
     .global sub_0809FE6C
     .thumb_func
@@ -15895,7 +15907,7 @@ _080A044C:
     .word dat_080A0450
     .global dat_080A0450
 dat_080A0450:
-    incrom 0xA0450, 0xE
+    tbl_u16 0x0090, 0x0190, 0x0290, 0x0091, 0x0191, 0x0291, 0x0000
 
     .global sub_080A045E
     .thumb_func
@@ -15969,7 +15981,11 @@ _080A04D0:
     pop {r4, r5, r6, r7, pc}
     .global dat_080A04D4
 dat_080A04D4:
-    incrom 0xA04D4, 0x14
+    menu_sprite4 50, 0, 0xFF00
+    menu_sprite4 50, 1, 0xFF01
+    menu_sprite4 51, 2, 0xFF00
+    menu_sprite4 51, 3, 0xFF01
+    menu_sprite4_end
 
     .global sub_080A04E8
     .thumb_func
@@ -16042,7 +16058,8 @@ _080A0564:
     .word dat_080A0568
     .global dat_080A0568
 dat_080A0568:
-    incrom 0xA0568, 0x20
+    tbl_u32 0xFF460000, 0x00BA0000, 0x00000000, 0x00000007
+    tbl_u32 0xFFEC0000, 0xFFFE0000, 0x00000000, 0x00000001
 _080A0588:
     .word 0xFFFFFFFE
 
@@ -16323,22 +16340,24 @@ _080A0790:
     .word dat_080A0794
     .global dat_080A0794
 dat_080A0794:
-    incrom 0xA0794, 0x10
+    tbl_u32 0x80644004, 0x40644014, 0x00848004, 0x00840014
 _080A07A4:
     .word dat_080A07A8
     .global dat_080A07A8
 dat_080A07A8:
-    incrom 0xA07A8, 0x10
+    tbl_u32 0x0000B754, 0x0000B75C, 0x0000B760, 0x0000B762
 _080A07B8:
     .word dat_080A07BC
     .global dat_080A07BC
 dat_080A07BC:
-    incrom 0xA07BC, 0x8
+    tbl_u32 0x006E8008, 0x007A8008
 _080A07C4:
     .word dat_080A07C8
     .global dat_080A07C8
 dat_080A07C8:
-    incrom 0xA07C8, 0x28
+    tbl_u32 0x0000B740, 0x0000B742, 0x0000B744, 0x0000B746
+    tbl_u32 0x0000B748, 0x0000B74A, 0x0000B74C, 0x0000B74E
+    tbl_u32 0x0000B750, 0x0000B752
 _080A07F0:
     .word dat_080A07F4
     .global dat_080A07F4
@@ -17045,7 +17064,9 @@ _080A0E24:
     .word dat_080A0E28
     .global dat_080A0E28
 dat_080A0E28:
-    incrom 0xA0E28, 0xC
+    tbl_u8 0x00, 0x00, 0x01, 0x01
+    tbl_u8 0x02, 0x02, 0x03, 0x03
+    tbl_u8 0x00, 0x01, 0x02, 0x03
 _080A0E34:
     .word 0x0200A610
 _080A0E38:
@@ -17061,7 +17082,9 @@ _080A0E84:
     .word dat_080A0E88
     .global dat_080A0E88
 dat_080A0E88:
-    incrom 0xA0E88, 0xC
+    tbl_u8 0x00, 0x00, 0x01, 0x01
+    tbl_u8 0x02, 0x02, 0x03, 0x03
+    tbl_u8 0x00, 0x01, 0x02, 0x03
     @ npc script 0x080A0E94..0x080A0E9D
     npc_set_facing 0x05
     npc_b1 0x10, 0x78
@@ -19838,7 +19861,7 @@ _080A2CE0:
     .word dat_080A2CE4
     .global dat_080A2CE4
 dat_080A2CE4:
-    incrom 0xA2CE4, 0x8
+    tbl_u8 0x1E, 0x14, 0x0A, 0x00, 0x00, 0x01, 0x02, 0x03
 _080A2CEC:
     .word 0x0000010F
 _080A2CF0:
@@ -19932,7 +19955,7 @@ _080A2D84:
     .word dat_080A2D88
     .global dat_080A2D88
 dat_080A2D88:
-    incrom 0xA2D88, 0xC
+    tbl_u16 0x0804, 0x048D, 0x058D, 0x068D, 0x078D, 0x0000
 
     .global sub_080A2D94
     .thumb_func
@@ -22452,7 +22475,7 @@ _080A42B0:
     .word dat_080A42B4
     .global dat_080A42B4
 dat_080A42B4:
-    incrom 0xA42B4, 0xA
+    tbl_u16 0x0094, 0x0194, 0x0294, 0x0594, 0x0000
 
     .global sub_080A42BE
     .thumb_func
@@ -22821,7 +22844,12 @@ dat_080A4564:
     tanim_restart
     .global dat_080A457C
 dat_080A457C:
-    incrom 0xA457C, 0x30
+    pal_anim 0, 0x03002C50, 0x0C, 8, 0x0D, 0xFF
+    pal_color 0x0014, 4
+    pal_color 0x0015, 4
+    pal_color 0x0016, 4
+    pal_color 0x0015, 4
+    pal_loop
     .global dat_080A45AC
 dat_080A45AC:   @ BN4_FIRE_EVENT_PARAMS
     fire_param 0x2E, 0x74, 0x1D, 0x07, 0x01, 0x00, 0xFFFF, (156 << 16), (228 << 16), (4 << 16), (156 << 16), (242 << 16), (0 << 16)   @ group 0
@@ -22843,7 +22871,7 @@ dat_080A45AC:   @ BN4_FIRE_EVENT_PARAMS
     fire_param 0x2D, 0x73, 0x1A, 0x01, 0x00, 0x01, 0xFFFF, (344 << 16), (-244 << 16), (4 << 16), (330 << 16), (-244 << 16), (0 << 16)   @ group 16
     .global dat_080A47CC
 dat_080A47CC:
-    incrom 0xA47CC, 0x10
+    tbl_u16 0x0400, 0x0400, 0x0400, 0x0400, 0x0600, 0x0600, 0x0600, 0x0600
     .4byte dat_08000800
     .4byte dat_08000800
     incrom 0xA47E4, 0x8

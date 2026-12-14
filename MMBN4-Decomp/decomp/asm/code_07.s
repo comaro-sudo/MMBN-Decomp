@@ -16431,7 +16431,7 @@ _080B7A14:
     .word dat_080B7A18
     .global dat_080B7A18
 dat_080B7A18:
-    incrom 0xB7A18, 0x4
+    tbl_u8 0x06, 0x0A, 0x0D, 0x0F
     .4byte sub_080B7832
     .4byte sub_080B7850
     .4byte sub_080B7866
@@ -21892,7 +21892,12 @@ _080BA1E4:
     .word dat_080BA1E8
     .global dat_080BA1E8
 dat_080BA1E8:
-    incrom 0xBA1E8, 0x36
+    tbl_u8 0x00, 0x00, 0x00, 0x02, 0x04, 0x06, 0x07, 0x08, 0x08
+    tbl_u8 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
+    tbl_u8 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
+    tbl_u8 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
+    tbl_u8 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
+    tbl_u8 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
 
     .global sub_080BA21E
     .thumb_func
@@ -25141,7 +25146,7 @@ _080BBA20:
     .word dat_080BBA24
     .global dat_080BBA24
 dat_080BBA24:
-    incrom 0xBBA24, 0x8
+    tbl_u32 0x08000000, 0x04000000
 
     .global sub_080BBA2C
     .thumb_func
@@ -26464,7 +26469,8 @@ _080BC3A0:
     .word dat_080BC3A4
     .global dat_080BC3A4
 dat_080BC3A4:
-    incrom 0xBC3A4, 0x10
+    tbl_u32 0x00000010, 0x0F8800A0
+    tbl_u32 0x00000030, 0x0F880080
 
     .global sub_080BC3B4
     .thumb_func
@@ -38368,7 +38374,7 @@ _080C1AD8:
     .word dat_080C1ADC
     .global dat_080C1ADC
 dat_080C1ADC:
-    incrom 0xC1ADC, 0x8
+    tbl_u32 0x04000000, 0x08000000
 _080C1AE4:
     .word dat_080C1AE8
     .global dat_080C1AE8
@@ -50208,7 +50214,7 @@ _080C70C8:
     .word dat_080C70CC
     .global dat_080C70CC
 dat_080C70CC:
-    incrom 0xC70CC, 0x8
+    tbl_u32 0x04000000, 0x08000000
 _080C70D4:
     .word 0x00000010
 _080C70D8:
@@ -51012,12 +51018,15 @@ _080C7658:
     .word dat_080C765C
     .global dat_080C765C
 dat_080C765C:
-    incrom 0xC765C, 0x8
+    tbl_s8 1, -1
+    tbl_s8 -2, 1
+    tbl_s8 2, 1
+    tbl_s8 0, 0
 _080C7664:
     .word dat_080C7668
     .global dat_080C7668
 dat_080C7668:
-    incrom 0xC7668, 0x8
+    tbl_u32 0x04000000, 0x08000000
 _080C7670:
     .word 0x00000010
 _080C7674:
@@ -51928,7 +51937,8 @@ _080C7D20:
     .word dat_080C7D24
     .global dat_080C7D24
 dat_080C7D24:
-    incrom 0xC7D24, 0x10
+    tbl_u32 0x00000000, 0x0F8800A0
+    tbl_u32 0x00000020, 0x0F880080
 _080C7D34:
     .word 0x00000000
 _080C7D38:
@@ -52214,7 +52224,7 @@ _080C7F38:
     .word dat_080C7F3C
     .global dat_080C7F3C
 dat_080C7F3C:
-    incrom 0xC7F3C, 0x8
+    tbl_u32 0x04000000, 0x08000000
 
     .global sub_080C7F44
     .thumb_func
@@ -53753,7 +53763,7 @@ _080C8A1C:
     .word dat_080C8A20
     .global dat_080C8A20
 dat_080C8A20:
-    incrom 0xC8A20, 0x8
+    tbl_u32 0x04000000, 0x08000000
 
     .global sub_080C8A28
     .thumb_func
@@ -56013,7 +56023,8 @@ _080C9A5C:
     .word dat_080C9A60
     .global dat_080C9A60
 dat_080C9A60:
-    incrom 0xC9A60, 0x10
+    tbl_u32 0x00000030, 0x00000000
+    tbl_u32 0x00000010, 0x00000020
 
     .global sub_080C9A70
     .thumb_func
@@ -59036,7 +59047,8 @@ _080CAFE4:
     .word dat_080CAFE8
     .global dat_080CAFE8
 dat_080CAFE8:
-    incrom 0xCAFE8, 0x10
+    tbl_u32 0x04000000, 0x00000000
+    tbl_u32 0x08000000, 0x00000000
 
     .global sub_080CAFF8
     .thumb_func
@@ -60540,7 +60552,8 @@ _080CBAB8:
     .word dat_080CBABC
     .global dat_080CBABC
 dat_080CBABC:
-    incrom 0xCBABC, 0x10
+    tbl_u32 0x04000000, 0x00000000
+    tbl_u32 0x08000000, 0x00000000
 _080CBACC:
     .word dat_080CBAD0
     .global dat_080CBAD0
@@ -62979,7 +62992,10 @@ _080CCC92:
     pop {pc}
     .global dat_080CCC94
 dat_080CCC94:   @ BN4_COMPANION_KINDS
-    incrom 0xCCC94, 0x8
+    tbl_u8 0x10, 0x06
+    tbl_u8 0x10, 0x0C
+    tbl_u8 0x10, 0x28
+    tbl_u8 0x10, 0x29
 
     .global sub_080CCC9C
     .thumb_func
@@ -65776,7 +65792,8 @@ _080CE246:
     pop {r4, r6, r7, pc}
     .global dat_080CE24C
 dat_080CE24C:
-    incrom 0xCE24C, 0x18
+    tbl_u32 0x0002E666, 0xFFFFD800, 0x00020666
+    tbl_u32 0x0002E666, 0x0002E666, 0x0002E666
 _080CE264:
     .word dat_080CE24C
 _080CE268:
@@ -66491,7 +66508,8 @@ _080CE8EC:
     .word dat_080CE8F0
     .global dat_080CE8F0
 dat_080CE8F0:
-    incrom 0xCE8F0, 0x14
+    tbl_u32 0x00020000, 0x00020000, 0x00020000, 0x00020000
+    tbl_u32 0x00020000
     .global dat_080CE904
 dat_080CE904:
     tbl_u8 0x04, 0x05, 0x08, 0x09, 0x0C, 0x09, 0x0C, 0x09

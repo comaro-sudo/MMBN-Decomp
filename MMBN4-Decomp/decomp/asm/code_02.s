@@ -15816,7 +15816,9 @@ dat_08029164:
     .4byte dat_080291DA
     .4byte dat_080291DC
     .4byte dat_080291E0
-    incrom 0x29170, 0x24
+    null_ptrs 5
+    .4byte dat_080291E5
+    null_ptrs 3
     .4byte dat_080291ED
     .4byte dat_080291FD
     .4byte dat_08029209
@@ -15861,7 +15863,9 @@ dat_08029248:
     .4byte dat_080292BE
     .4byte dat_080292C0
     .4byte dat_080292C4
-    incrom 0x29254, 0x24
+    null_ptrs 5
+    .4byte dat_080292C9
+    null_ptrs 3
     .4byte dat_080292D1
     .4byte dat_080292E1
     .4byte dat_080292ED
@@ -17075,7 +17079,9 @@ dat_08029D6C:
     .4byte dat_080695F4
     .4byte dat_0806AAEC
     .4byte dat_0806DA30
-    incrom 0x29D78, 0x24
+    null_ptrs 5
+    .4byte dat_08070140
+    null_ptrs 3
     .4byte dat_0807180C
     .4byte dat_080740CC
     .4byte dat_08075F38
@@ -17109,7 +17115,9 @@ dat_08029E14:   @ BN4_CW_MAP_NPCS
     .4byte dat_080695EC
     .4byte dat_0806AADC
     .4byte dat_0806DA1C
-    incrom 0x29E20, 0x24
+    null_ptrs 5
+    .4byte dat_08070120
+    null_ptrs 3
     .4byte dat_080717CC
     .4byte dat_0807409C
     .4byte dat_08075EF8
@@ -24388,12 +24396,22 @@ _0802DD68:
     .word dat_0802DD6C
     .global dat_0802DD6C
 dat_0802DD6C:
-    incrom 0x2DD6C, 0x14
+    u32_row 0x5159, 0x2205, 0x2908, 0x5548
+    .if VERSION_BM
+    u32_row 0x4509
+    .else
+    u32_row 0x1CD7
+    .endif
 _0802DD80:
     .word dat_0802DD84
     .global dat_0802DD84
 dat_0802DD84:
-    incrom 0x2DD84, 0x14
+    u32_row 0x3CD4, 0x1960, 0x1CC5, 0x3D05
+    .if VERSION_BM
+    u32_row 0x30C7
+    .else
+    u32_row 0x18AF
+    .endif
 
     .global sub_0802DD98
     .thumb_func
@@ -27550,12 +27568,22 @@ _0802F970:
     .word dat_0802F974
     .global dat_0802F974
 dat_0802F974:
-    incrom 0x2F974, 0x14
+    u32_row 0x3CD4, 0x1960, 0x1CC5, 0x3D05
+    .if VERSION_BM
+    u32_row 0x30C7
+    .else
+    u32_row 0x18AF
+    .endif
 _0802F988:
     .word dat_0802F98C
     .global dat_0802F98C
 dat_0802F98C:
-    incrom 0x2F98C, 0x14
+    u32_row 0x5159, 0x2205, 0x2908, 0x5548
+    .if VERSION_BM
+    u32_row 0x4509
+    .else
+    u32_row 0x1CD7
+    .endif
 _0802F9A0:
     .word dat_0802F9A4
     .global dat_0802F9A4

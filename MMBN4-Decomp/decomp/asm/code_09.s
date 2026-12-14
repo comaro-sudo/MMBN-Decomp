@@ -27263,7 +27263,9 @@ _08104A98:
     .word dat_08104A9C
     .global dat_08104A9C
 dat_08104A9C:
-    incrom 0x104A9C, 0xC
+    tbl_u8 0x00, 0x00, 0x01, 0x00
+    .4byte dat_08104AA4
+    incrom 0x104AA4, 0x4
 
     .global sub_08104AA8
     .thumb_func
