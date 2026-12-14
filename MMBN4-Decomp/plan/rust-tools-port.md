@@ -31,4 +31,18 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
 
 - 2026-12-13: plan written; R-1 to R-4 started in worktrees `C:\proyectos\MMBN-wt\rust-1`..`rust-4` (branches `claude-agent/rust-N`). Agent ids (for SendMessage): R-1 a9b1ad1caf90e08aa, R-2 af3cd36284d5510d0, R-3 ac47842f2a34ea5cc, R-4 a148a95ccb5a9ebe1. Worktree helper: create with junctions (`tools`, `ext`, `ref/*`) and ROM hardlinks; remove junctions with `cmd /c rmdir` before `git worktree remove`.
 - **R-3 done (merged as `88bf3bc`):** the output is identical (`.bps`, SHA-1s, `--check`, release members), but it is **not faster**, because armips, TextPet, flips and the PIL scripts dominate the run time. Python stays the main tool, and `mmbn-build` is an optional drop-in (`docs/tests/rust-port-r3.md`). The worktree is removed.
+- **R-4 done (merged as `1c6db7b`):** identical, and Rust is faster on the ROM-only checks (about 2.5×). `smoke.py` now hands off to `mmbn-qa` (`MMBN_PY_TOOLS=1` keeps Python). E-1, the save manager, is merged as `2d856a0`.
+- **R-1 and R-2 were stopped by the usage limit** (resets 20:00 America/Mexico_City, 2026-12-13). Their work is saved, uncommitted, in the worktrees `C:\proyectos\MMBN-wt\rust-1` and `rust-2`. Resume them with SendMessage (ids above): "continue, then commit on your branch and report".
+- **Full `regen.sh` result (2026-12-13, 20:00): NOT reproducible yet.**
+  - The run reached 93.0%, not 93.4%. Both ROMs compare OK, but 9 asm files differ.
+  - Three emitters failed their exact-text asserts:
+    - `emit_hp_links.py:33` (`incrom 0x6E790, 0x1E8`)
+    - `emit_roam_scripts.py:28` (`incrom 0xA3DCC, 0x190`)
+    - `emit_b7_01.py:48` (`('code_01', 'incrom 0x1881D, 0xC3')`)
+  - All three passed in the 91.0% regen (`540102a`), so an earlier step now emits different text there. Suspects: new `@ NAME` label comments from names.txt (like the b7-08 fix in `540102a`), or a b8 tool, or Gemini's `emit_b8_01_tables`, changing a span.
+  - The log and diff are saved in the scratchpad as `regen93b.log` / `regen93b.diff` (they may be gone after a reboot). The committed tree was restored and is clean.
+  - **Next:**
+    1. In a temp copy, run `regen.sh` up to the failing tool and look at the text around each address.
+    2. Fix each tool to accept the new form, as `emit_b7_08` does.
+    3. Rerun `regen.sh` detached: `setsid nohup ... &` in WSL. A plain background job got killed once; it takes about 4 hours on the loaded machine.
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
