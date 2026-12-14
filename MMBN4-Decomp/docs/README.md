@@ -57,6 +57,9 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
 | [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
+| [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
+| [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
+| [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
 | [tests/duo-signal-route.md](tests/duo-signal-route.md) | How the player reaches Duo's signal after the ending |
 | [tests/tuner-bm.md](tests/tuner-bm.md) | The Frequency Tuner's full cycle in Blue Moon |
 | [tests/pc-folder-tab.md](tests/pc-folder-tab.md) | PC port: the PET's Folder tab |
