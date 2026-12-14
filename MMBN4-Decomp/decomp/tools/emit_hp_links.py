@@ -30,6 +30,11 @@ def main() -> None:
     path = DECOMP / f"asm/{SEG}.s"
     text = path.read_text(encoding="utf-8")
     line = f"    incrom 0x{OFF:X}, 0x{SIZE:X}\n"
+    # a full regen.sh decodes the block's last 8 bytes as an animation, shrinking the incrom
+    short = f"    incrom 0x{OFF:X}, 0x{SIZE - REST:X}\n    anim_hdr 0x03002B90, 0x20\n"
+    anim = text.count(line) == 0 and text.count(short) == 1
+    if anim:
+        line = short
     assert text.count(line) == 1, line
     assert rs[OFF:OFF + SIZE] == bm[OFF + DELTA:OFF + DELTA + SIZE], "RS and BM differ"
     starts = [struct.unpack_from("<I", rs, PTRS + 4 * i)[0] - BASE for i in range(COUNT)]
@@ -43,7 +48,8 @@ def main() -> None:
         g, m, kind, face, x, y, z = struct.unpack_from("<BBBBiii", rs, p)
         assert kind in (0x08, 0x10), hex(p)
         out.append(f"    hp_link 0x{g:02X}, 0x{m:02X}, 0x{kind:02X}, {face}, {fx(x)}, {fx(y)}, {fx(z)}")
-    out += [f"    .global dat_{BASE + end:08X}", f"dat_{BASE + end:08X}:", f"    incrom 0x{end:X}, 0x{REST:X}"]
+    out += [f"    .global dat_{BASE + end:08X}", f"dat_{BASE + end:08X}:"]
+    out.append("    anim_hdr 0x03002B90, 0x20" if anim else f"    incrom 0x{end:X}, 0x{REST:X}")
     text = text.replace(line, "\n".join(out) + "\n", 1)
     path.write_text(text, encoding="utf-8", newline="\n")
     print(f"{SEG} 0x{BASE + OFF:08X}: {(end - OFF) // 16} homepage links in {COUNT} lists")

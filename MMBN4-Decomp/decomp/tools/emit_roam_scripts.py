@@ -25,6 +25,13 @@ def main() -> None:
     path = DECOMP / "asm/code_06.s"
     text = path.read_text(encoding="utf-8")
     line = f"    incrom 0x{OFF:X}, 0x{SIZE:X}\n"
+    # a full regen.sh first carves the first 8 bytes as a tile-anim terminator (anim_end 0x20, 0)
+    split = f"    anim_end 0x20, 0
+    incrom 0x{OFF + 8:X}, 0x{SIZE - 8:X}
+"
+    if text.count(line) == 0 and text.count(split) == 1:
+        assert struct.unpack_from("<2I", rs, OFF) == (0x20, 0)
+        line = split
     assert text.count(line) == 1, line
     assert rs[OFF:OFF + SIZE] == bm[OFF + DELTA:OFF + DELTA + SIZE]
     w = struct.unpack_from("<3I", rs, OFF)

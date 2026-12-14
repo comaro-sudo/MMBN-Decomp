@@ -168,7 +168,14 @@ def main():
             j += 1
         out.append(f"    .fill {j - i}, 1, 0x{d[i]:02X}")
         i = j
-    replace("code_01", incrom(0x1881D, 0xC3), out, "b7-01: BN4_BUSTING_TABLE")
+    # a full regen.sh splits this block: an earlier emitter decodes 0x18874..0x18894 as eight .4byte
+    split = (incrom(0x1881D, 0x57) + "    .4byte 0x08080804
+" + "    .4byte 0x08080808
+" * 7
+             + incrom(0x18894, 0x4C))
+    assert rs[0x18874:0x18894] == struct.pack("<8I", 0x08080804, *[0x08080808] * 7)
+    old = split if split in seg("code_01") else incrom(0x1881D, 0xC3)
+    replace("code_01", old, out, "b7-01: BN4_BUSTING_TABLE")
 
     # row 6 differs in BM (0x0536 -> 0x052F, a version-specific id): written with VERSION_BM
     bv = struct.unpack_from("<64H", bm, 0x188E0 + delta["code_01"])
