@@ -56,4 +56,15 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
   3. E-2 has started early (agent ab4e87908412416b0, worktree `pc-e2`).
   4. A v1.0.0 playthrough checklist is being written (agent a903e63e16d1235b5, docs only, on main).
   - Regen-fix agent: aed8cda88d79d0498 (fix commit `9245941` on `claude-agent/regen-fix`).
+- **State on 2026-12-14 (handoff):**
+  - **Owner decision: re-baseline the decomp to 93.3%.** The regen-fix commits are merged (`cc55c7c`, `b1caf11`, `b133e53`).
+  - **Re-baseline regen** is running detached in WSL. Its log is `/tmp/regen933.log` and its last line is `EXIT=<code>`.
+  - **When it ends:**
+    1. Check `EXIT=0`, that `python3 tools/coverage.py` shows 93.3%, and that both compares print OK.
+    2. Commit the regenerated asm (`asm/*.s`; remove any untracked `asm/bm/`).
+    3. Change 93.4% to 93.3% in the collection `README.md`, `HANDOFF.md`, `docs/handoff-decomp-93.md`, `docs/README.md` (batch 8 row) and memory `mmbn4-decomp-state.md`. Say why: the tree is now reproducible, and the 0.1% came from historical merge order.
+    4. Ask the owner before pushing.
+  - **After the re-baseline:** unify the camera-script macros (`cam_` / `bcam_` / `mvs_`, op 0x50 VM `sub_0802BE0C`) and run a full regen.
+  - **Merged and not yet pushed:** `f79ea47`, `f481272` (playthrough checklist), `02f26fa` (E-2), `fe73753`, the regen fixes, `cd2c755` (PC cache refresh + x64).
+  - **E-3 netplay** waits until after v1.0.0, unless the owner moves it earlier.
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
