@@ -7153,7 +7153,18 @@ dat_08077270:
     .4byte dat_0807727C
     .4byte dat_08077282
     .4byte dat_08077288
-    incrom 0x7727C, 0x12
+    @ sprite-cache list 0x0807727C
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load_end
+    @ sprite-cache list 0x08077282
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load_end
+    @ sprite-cache list 0x08077288
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load_end
 
     .global sub_0807728E
     .thumb_func
@@ -7174,13 +7185,13 @@ dat_080772A0:
     .4byte dat_080772C4
     .4byte dat_08076F6C
     .4byte dat_08076FCC
-    incrom 0x772B4, 0x4
+    tile_anim_end
     .4byte dat_08076F6C
     .4byte dat_08076FCC
-    incrom 0x772C0, 0x4
+    tile_anim_end
     .4byte dat_08076F6C
     .4byte dat_08076FCC
-    incrom 0x772CC, 0x4
+    tile_anim_end
 
     .global sub_080772D0
     .thumb_func
@@ -10015,7 +10026,23 @@ dat_08079778:
     .4byte dat_08079790
     .4byte dat_08079796
     .4byte dat_0807979E
-    incrom 0x79788, 0x1A
+    @ sprite-cache list 0x08079788
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load 0x1C, 0x3D
+    sprite_load_end
+    @ sprite-cache list 0x08079790
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load_end
+    @ sprite-cache list 0x08079796
+    sprite_load 0x1C, 0x19
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x1C, 0x29
+    sprite_load_end
+    @ sprite-cache list 0x0807979E
+    sprite_load 0x1C, 0x47
+    sprite_load_end
 
     .global sub_080797A2
     .thumb_func
@@ -10038,21 +10065,21 @@ dat_080797B4:
     .4byte dat_08079574
     .4byte dat_080795D4
     .4byte dat_08079634
-    incrom 0x797D0, 0x4
+    tile_anim_end
     .4byte dat_08079574
     .4byte dat_080795D4
     .4byte dat_08079634
-    incrom 0x797E0, 0x4
+    tile_anim_end
     .4byte dat_08079574
     .4byte dat_080795D4
     .4byte dat_08079634
-    incrom 0x797F0, 0x4
+    tile_anim_end
     @ ptr table 0x080797F4..0x08079804 (4 entries)
     .4byte dat_08079574
     .4byte dat_080795D4
     .4byte dat_08079634
     .4byte dat_080796C4
-    incrom 0x79804, 0x4
+    tile_anim_end
 
     .global sub_08079808
     .thumb_func
@@ -14013,7 +14040,18 @@ dat_0807CB28:
     .4byte dat_0807CB34
     .4byte dat_0807CB38
     .4byte dat_0807CB3E
-    incrom 0x7CB34, 0x12
+    @ sprite-cache list 0x0807CB34
+    sprite_load 0x1C, 0x28
+    sprite_load_end
+    @ sprite-cache list 0x0807CB38
+    sprite_load 0x1C, 0x61
+    sprite_load 0x1C, 0x62
+    sprite_load_end
+    @ sprite-cache list 0x0807CB3E
+    sprite_load 0x1C, 0x2F
+    sprite_load 0x1C, 0x19
+    sprite_load 0x1C, 0x38
+    sprite_load_end
 
     .global sub_0807CB46
     .thumb_func
@@ -14036,19 +14074,19 @@ dat_0807CB58:
     .4byte dat_0807C97C
     .4byte dat_0807C9DC
     .4byte dat_0807CA74
-    incrom 0x7CB74, 0x4
+    tile_anim_end
     @ ptr table 0x0807CB78..0x0807CB88 (4 entries)
     .4byte dat_0807C8EC
     .4byte dat_0807C97C
     .4byte dat_0807C9DC
     .4byte dat_0807CA74
-    incrom 0x7CB88, 0x4
+    tile_anim_end
     @ ptr table 0x0807CB8C..0x0807CB9C (4 entries)
     .4byte dat_0807C8EC
     .4byte dat_0807C97C
     .4byte dat_0807C9DC
     .4byte dat_0807CA74
-    incrom 0x7CB9C, 0x4
+    tile_anim_end
 
     .global sub_0807CBA0
     .thumb_func
@@ -17404,7 +17442,29 @@ dat_0807FAF4:
     .4byte dat_0807FB0E
     .4byte dat_0807FB1A
     .4byte dat_0807FB22
-    incrom 0x7FB04, 0x26
+    @ sprite-cache list 0x0807FB04
+    sprite_load 0x1C, 0x34
+    sprite_load 0x1C, 0x44
+    sprite_load 0x1C, 0x43
+    sprite_load 0x1C, 0x52
+    sprite_load_end
+    @ sprite-cache list 0x0807FB0E
+    sprite_load 0x1C, 0x31
+    sprite_load 0x1C, 0x42
+    sprite_load 0x1C, 0x43
+    sprite_load 0x1C, 0x52
+    sprite_load 0x1C, 0x59
+    sprite_load_end
+    @ sprite-cache list 0x0807FB1A
+    sprite_load 0x1C, 0x34
+    sprite_load 0x1C, 0x51
+    sprite_load 0x1C, 0x65
+    sprite_load_end
+    @ sprite-cache list 0x0807FB22
+    sprite_load 0x1C, 0x34
+    sprite_load 0x1C, 0x52
+    sprite_load 0x1C, 0x51
+    sprite_load_end
 
     .global sub_0807FB2A
     .thumb_func
@@ -17426,23 +17486,23 @@ dat_0807FB3C:
     .4byte dat_0807FB78
     .4byte dat_0807F47C
     .4byte dat_0807F4DC
-    incrom 0x7FB54, 0x4
+    tile_anim_end
     .4byte dat_0807F610
     .4byte dat_0807F670
-    incrom 0x7FB60, 0x4
+    tile_anim_end
     @ ptr table 0x0807FB64..0x0807FB74 (4 entries)
     .4byte dat_0807F700
     .4byte dat_0807F760
     .4byte dat_0807F7C0
     .4byte dat_0807F810
-    incrom 0x7FB74, 0x4
+    tile_anim_end
     @ ptr table 0x0807FB78..0x0807FB8C (5 entries)
     .4byte dat_0807F8A0
     .4byte dat_0807F900
     .4byte dat_0807F960
     .4byte dat_0807F9B0
     .4byte dat_0807FA00
-    incrom 0x7FB8C, 0x4
+    tile_anim_end
 
     .global sub_0807FB90
     .thumb_func
@@ -20526,7 +20586,35 @@ dat_080824B4:
     .4byte dat_080824EC
     .4byte dat_080824F2
     .4byte dat_080824F6
-    incrom 0x824D4, 0x2A
+    @ sprite-cache list 0x080824D4
+    sprite_load 0x1C, 0x5E
+    sprite_load_end
+    @ sprite-cache list 0x080824D8
+    sprite_load 0x1C, 0x5E
+    sprite_load_end
+    @ sprite-cache list 0x080824DC
+    sprite_load 0x1C, 0x5E
+    sprite_load_end
+    @ sprite-cache list 0x080824E0
+    sprite_load 0x1C, 0x5F
+    sprite_load 0x1C, 0x60
+    sprite_load 0x1C, 0x66
+    sprite_load_end
+    @ sprite-cache list 0x080824E8
+    sprite_load 0x18, 0x62
+    sprite_load_end
+    @ sprite-cache list 0x080824EC
+    sprite_load 0x1C, 0x55
+    sprite_load 0x1C, 0x56
+    sprite_load_end
+    @ sprite-cache list 0x080824F2
+    sprite_load 0x1C, 0x55
+    sprite_load_end
+    @ sprite-cache list 0x080824F6
+    sprite_load 0x1C, 0x3F
+    sprite_load 0x1C, 0x68
+    sprite_load 0x1C, 0x69
+    sprite_load_end
 
     .global sub_080824FE
     .thumb_func
@@ -20553,35 +20641,35 @@ dat_08082510:
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8253C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8254C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8255C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8256C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8257C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823B0
-    incrom 0x8258C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823E0
-    incrom 0x8259C, 0x4
+    tile_anim_end
     .4byte dat_08082330
     .4byte dat_08082380
     .4byte dat_080823E0
-    incrom 0x825AC, 0x4
+    tile_anim_end
 
     .global sub_080825B0
     .thumb_func

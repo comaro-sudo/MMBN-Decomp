@@ -7562,7 +7562,10 @@ dat_0805424C:
     .global dat_0805425C
 dat_0805425C:
     warp 0x00, 0x00, 0x00, 3, (-176 << 16), (-90 << 16), (0 << 16)
-    incrom 0x5426C, 0x18
+    @ tile-anim descriptor 0x0805426C
+    tanim_hdr 0x03002B70, 0x00000020, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_08606D30, 1
+    tanim_restart
 
     .global sub_08054284
     .thumb_func
@@ -7623,7 +7626,26 @@ dat_080542F0:
     .4byte dat_0805431A
     .4byte dat_0805431C
     .4byte dat_0805431E
-    incrom 0x5430C, 0x1A
+    @ sprite-cache list 0x0805430C
+    sprite_load 0x1C, 0x4C
+    sprite_load_end
+    @ sprite-cache list 0x08054310
+    sprite_load_end
+    @ sprite-cache list 0x08054312
+    sprite_load 0x1C, 0x00
+    sprite_load 0x1C, 0x05
+    sprite_load_end
+    @ sprite-cache list 0x08054318
+    sprite_load_end
+    @ sprite-cache list 0x0805431A
+    sprite_load_end
+    @ sprite-cache list 0x0805431C
+    sprite_load_end
+    @ sprite-cache list 0x0805431E
+    sprite_load 0x1C, 0x3F
+    sprite_load 0x18, 0x1B
+    sprite_load 0x18, 0x08
+    sprite_load_end
 
     .global sub_08054326
     .thumb_func
@@ -7646,7 +7668,20 @@ dat_08054338:
     .4byte dat_08054364
     .4byte dat_08054368
     .4byte dat_0805436C
-    incrom 0x54354, 0x1C
+    @ tile-anim list 0x08054354
+    tile_anim_end
+    @ tile-anim list 0x08054358
+    tile_anim_end
+    @ tile-anim list 0x0805435C
+    tile_anim_end
+    @ tile-anim list 0x08054360
+    tile_anim_end
+    @ tile-anim list 0x08054364
+    tile_anim_end
+    @ tile-anim list 0x08054368
+    tile_anim_end
+    @ tile-anim list 0x0805436C
+    tile_anim_end
 
     .global sub_08054370
     .thumb_func
@@ -7755,10 +7790,14 @@ dat_080544DC:
     .4byte dat_08054518
     .4byte dat_08054520
     .4byte dat_08054528
-    incrom 0x544F8, 0x8
-    @ map script 0x08054500..0x08054501
-    ms_end
-    incrom 0x54501, 0x3F
+    id_row8 0x1A
+    id_row8 0x00
+    id_row8 0x02
+    id_row8 0x0D, 0x15
+    id_row8 0x0E, 0x1B
+    id_row8 0x0F
+    id_row8 
+    incrom 0x54530, 0x10
     @ map-init dispatch 0x08054540..0x08054561
     cs_range 0x00, 0x0F, dat_08054561
     cs_range 0x10, 0x1F, dat_080545C8
@@ -10937,7 +10976,17 @@ dat_08056E74:
     .4byte dat_08056E80
     .4byte dat_08056E86
     .4byte dat_08056E8C
-    incrom 0x56E80, 0x10
+    @ sprite-cache list 0x08056E80
+    sprite_load 0x1C, 0x0B
+    sprite_load 0x1C, 0x24
+    sprite_load_end
+    @ sprite-cache list 0x08056E86
+    sprite_load 0x1C, 0x3F
+    sprite_load 0x1C, 0x24
+    sprite_load_end
+    @ sprite-cache list 0x08056E8C
+    sprite_load 0x1C, 0x24
+    sprite_load_end
 
     .global sub_08056E90
     .thumb_func
@@ -10956,7 +11005,12 @@ dat_08056EA4:
     .4byte dat_08056EB0
     .4byte dat_08056EB4
     .4byte dat_08056EB8
-    incrom 0x56EB0, 0xC
+    @ tile-anim list 0x08056EB0
+    tile_anim_end
+    @ tile-anim list 0x08056EB4
+    tile_anim_end
+    @ tile-anim list 0x08056EB8
+    tile_anim_end
 
     .global sub_08056EBC
     .thumb_func
@@ -11015,7 +11069,10 @@ dat_08056F74:
     .4byte dat_08056F80
     .4byte dat_08056F88
     .4byte dat_08056F90
-    incrom 0x56F80, 0x20
+    id_row8 
+    id_row8 0x01, 0x07, 0x18
+    id_row8 0x03
+    incrom 0x56F98, 0x8
     @ map-init dispatch 0x08056FA0..0x08056FAC
     cs_range 0x00, 0x0F, dat_08056FAC
     cs_jump dat_08056FF3
@@ -13764,7 +13821,14 @@ dat_080591B4:
     anim_frame 0x0000000C, dat_08606D74
     anim_frame 0x00000008, dat_08606D54
     anim_end 0x8, 1
-    incrom 0x59204, 0x30
+    @ tile-anim descriptor 0x08059204
+    tanim_hdr 0x03002BB0, 0x00000040, 0x00, 1, 0xFF, 0xFF
+    tanim_frame dat_08606DB8, 1
+    tanim_end
+    @ tile-anim descriptor 0x0805921C
+    tanim_hdr 0x03002BB0, 0x00000040, 0x00, 1, 0xFF, 0xFF
+    tanim_frame dat_0851DB64, 8
+    tanim_end
 
     .global sub_08059234
     .thumb_func
@@ -13822,7 +13886,24 @@ dat_080592A0:
     .4byte dat_080592BA
     .4byte dat_080592BC
     .4byte dat_080592C0
-    incrom 0x592B0, 0x1C
+    @ sprite-cache list 0x080592B0
+    sprite_load 0x1C, 0x10
+    sprite_load 0x1C, 0x11
+    sprite_load 0x1C, 0x13
+    sprite_load 0x1C, 0x24
+    sprite_load_end
+    @ sprite-cache list 0x080592BA
+    sprite_load_end
+    @ sprite-cache list 0x080592BC
+    sprite_load 0x1C, 0x13
+    sprite_load_end
+    @ sprite-cache list 0x080592C0
+    sprite_load 0x1C, 0x01
+    sprite_load 0x1C, 0x0C
+    sprite_load 0x1C, 0x0D
+    sprite_load 0x1C, 0x2A
+    sprite_load 0x18, 0x08
+    sprite_load_end
 
     .global sub_080592CC
     .thumb_func
@@ -13843,7 +13924,15 @@ dat_080592E0:
     .4byte dat_080592F4
     .4byte dat_080592F8
     .4byte dat_080592FC
-    incrom 0x592F0, 0x14
+    @ tile-anim list 0x080592F0
+    tile_anim_end
+    @ tile-anim list 0x080592F4
+    tile_anim_end
+    @ tile-anim list 0x080592F8
+    tile_anim_end
+    @ tile-anim list 0x080592FC
+    .4byte dat_08059204
+    tile_anim_end
 
     .global sub_08059304
     .thumb_func
@@ -13919,7 +14008,11 @@ dat_08059434:
     .4byte dat_0805944C
     .4byte dat_08059454
     .4byte dat_0805945C
-    incrom 0x59444, 0x28
+    id_row8 0x04
+    id_row8 0x1C, 0x1D
+    id_row8 0x06, 0x1E
+    id_row8 0x05
+    incrom 0x59464, 0x8
     @ map-init dispatch 0x0805946C..0x0805947F
     cs_range 0x30, 0x3F, dat_0805947F
     cs_range 0x40, 0x4F, dat_080594C9

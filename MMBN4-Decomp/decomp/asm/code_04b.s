@@ -45,7 +45,22 @@ dat_0805D054:
     anim_frame 0x0000000A, dat_0868866C
     anim_frame 0x0000000A, dat_0868868C
     anim_end 0xA, 1
-    incrom 0x5D084, 0x60
+    @ tile-anim descriptor 0x0805D084
+    tanim_hdr 0x03002BD0, 0x00000020, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_08606DFC, 1
+    tanim_end
+    @ tile-anim descriptor 0x0805D09C
+    tanim_hdr 0x03002BD0, 0x00000020, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_08531D64, 1
+    tanim_end
+    @ tile-anim descriptor 0x0805D0B4
+    tanim_hdr 0x03002A50, 0x000001A0, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_08607250, 1
+    tanim_end
+    @ tile-anim descriptor 0x0805D0CC
+    tanim_hdr 0x03002A50, 0x000001A0, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_0853DBE0, 1
+    tanim_end
     .global dat_0805D0E4
 dat_0805D0E4:
     anim_hdr 0x03002B70, 0x20
@@ -59,10 +74,16 @@ dat_0805D0E4:
     anim_end 0x8, 0
     .global dat_0805D12C
 dat_0805D12C:
-    incrom 0x5D12C, 0x18
+    @ tile-anim descriptor 0x0805D12C
+    tanim_hdr 0x03002B70, 0x00000020, 0x00, 1, 0xFF, 0xFF
+    tanim_frame dat_0853DD00, 1
+    tanim_end
     .global dat_0805D144
 dat_0805D144:
-    incrom 0x5D144, 0x18
+    @ tile-anim descriptor 0x0805D144
+    tanim_hdr 0x03002B70, 0x00000020, 0x00, 1, 0xFF, 0xFF
+    tanim_frame dat_08606EC0, 1
+    tanim_end
     .global dat_0805D15C
 dat_0805D15C:
     anim_hdr 0x03002B90, 0x20
@@ -92,10 +113,16 @@ dat_0805D15C:
     incrom 0x5D21C, 0xC
     .global dat_0805D228
 dat_0805D228:
-    incrom 0x5D228, 0x18
+    @ tile-anim descriptor 0x0805D228
+    tanim_hdr 0x03002B90, 0x00000020, 0x00, 2, 0xFF, 0xFF
+    tanim_frame dat_0853DD20, 1
+    tanim_end
     .global dat_0805D240
 dat_0805D240:
-    incrom 0x5D240, 0x1C
+    @ tile-anim descriptor 0x0805D240
+    tanim_hdr 0x03002B90, 0x00000020, 0x00, 2, 0xFF, 0xFF
+    tanim_frame dat_08606F84, 1
+    tanim_jump dat_0805D1A0
     .global dat_0805D25C
 dat_0805D25C:
     anim_hdr 0x03002BB0, 0x20
@@ -161,10 +188,16 @@ dat_0805D3A4:
     incrom 0x5D42C, 0xC
     .global dat_0805D438
 dat_0805D438:
-    incrom 0x5D438, 0x18
+    @ tile-anim descriptor 0x0805D438
+    tanim_hdr 0x03002B30, 0x00000020, 0x00, 6, 0xFF, 0xFF
+    tanim_frame dat_0853DCC0, 12
+    tanim_end
     .global dat_0805D450
 dat_0805D450:
-    incrom 0x5D450, 0x1C
+    @ tile-anim descriptor 0x0805D450
+    tanim_hdr 0x03002B30, 0x00000020, 0x00, 6, 0xFF, 0xFF
+    tanim_frame dat_086075D8, 12
+    tanim_jump dat_0805D400
     .global dat_0805D46C
 dat_0805D46C:
     incrom 0x5D46C, 0x20
@@ -299,10 +332,20 @@ dat_0805D584:
     .4byte dat_0805D5A8
     .4byte dat_0805D5B0
     .4byte dat_0805D5B4
-    incrom 0x5D59C, 0x18
+    @ tile-anim list 0x0805D59C
+    tile_anim_end
+    @ tile-anim list 0x0805D5A0
+    tile_anim_end
+    @ tile-anim list 0x0805D5A4
+    tile_anim_end
+    @ tile-anim list 0x0805D5A8
+    .4byte dat_0805D084
+    tile_anim_end
+    @ tile-anim list 0x0805D5B0
+    tile_anim_end
     .4byte dat_0805D2CC
     .4byte dat_0805D35C
-    incrom 0x5D5BC, 0x4
+    tile_anim_end
 
     .global sub_0805D5C0
     .thumb_func
@@ -413,7 +456,13 @@ dat_0805D81C:
     .4byte dat_0805D84C
     .4byte dat_0805D854
     .4byte dat_0805D85C
-    incrom 0x5D834, 0x3C
+    id_row8 0x1F
+    id_row8 0x09, 0x0A, 0x09, 0x08, 0x17
+    id_row8 
+    id_row8 0x0C
+    id_row8 0x08, 0x0A, 0x0B, 0x20, 0x0B
+    id_row8 0x0B
+    incrom 0x5D864, 0xC
     @ npc script 0x0805D870..0x0805D871
     npc_stop
     incrom 0x5D871, 0xC

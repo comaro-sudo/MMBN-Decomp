@@ -28553,7 +28553,18 @@ dat_08043814:   @ BN4_BRACKET_CYCLES
     anim_frame 0x0000000A, dat_086C5B8C
     anim_frame 0x0000000A, dat_086C5BAC
     anim_end 0xA, 1
-    incrom 0x4383C, 0x48
+    @ tile-anim descriptor 0x0804383C
+    tanim_hdr 0x03002A90, 0x00000040, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_086C5BCC, 1
+    tanim_end
+    @ tile-anim descriptor 0x08043854
+    tanim_hdr 0x03002A90, 0x00000040, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_086C5C0C, 1
+    tanim_end
+    @ tile-anim descriptor 0x0804386C
+    tanim_hdr 0x03002A90, 0x00000040, 0x00, 0, 0xFF, 0xFF
+    tanim_frame dat_086C5C4C, 1
+    tanim_end
     .global dat_08043884
 dat_08043884:
     warp 0x02, 0x02, 0x00, 7, (-60 << 16), (160 << 16), (0 << 16)
