@@ -11,6 +11,12 @@ static bool in_rect(int x, int y, int rx, int ry, int rw, int rh) {
     return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 }
 
+static void menu_button_tight(const UiDraw* ui, int x, int y, int w, const char* label) {
+    ui->rect(ui->ctx, x, y, w, 16, ui_rgb(18, 42, 82));
+    ui->rect_outline(ui->ctx, x, y, w, 16, ui_rgb(40, 120, 190));
+    ui->text(ui->ctx, x + (w - 8 * (int) strlen(label)) / 2, y + 4, label, ui_rgb(220, 240, 255));
+}
+
 static void menu_button(const UiDraw* ui, int x, int y, int w, const char* label, bool enabled) {
     UiColor fill = ui_rgb(18, 42, 82), line = ui_rgb(40, 120, 190);
     ui->rect(ui->ctx, x, y, w, 16, fill);
@@ -31,12 +37,21 @@ static void menu_load(Pet* pet) {
 void pet_menu_open(Pet* pet, int which) {
     pet->menu = which;
     if (which == 2) menu_load(pet);
+    if (which >= 3) {
+        pet_setup_open(pet);
+        pet->menu = which;
+    }
 }
 
 void pet_menu_draw(Pet* pet, const UiDraw* ui) {
-    /* The Saves button lives in the header band, always visible. */
-    menu_button(ui, 262, 0, 56, "Saves", true);
+    /* The Setup and Saves buttons live in the header band, always visible. */
+    menu_button_tight(ui, 230, 0, 42, "Setup");
+    menu_button_tight(ui, 274, 0, 44, "Saves");
     if (!pet->menu) return;
+    if (pet->menu >= 3) {
+        pet_setup_draw(pet, ui);
+        return;
+    }
     UiColor bg = ui_rgb(6, 14, 30), cyan = ui_rgb(0, 210, 255), muted = ui_rgb(130, 160, 190);
     ui->rect(ui->ctx, 12, 20, 296, 212, bg);
     ui->rect_outline(ui->ctx, 12, 20, 296, 212, cyan);
@@ -75,13 +90,18 @@ void pet_menu_draw(Pet* pet, const UiDraw* ui) {
 bool pet_menu_click(Pet* pet, int x, int y, const char** msg) {
     *msg = NULL;
     if (!pet->menu) {
-        if (in_rect(x, y, 262, 0, 56, 16)) {
+        if (in_rect(x, y, 274, 0, 44, 16)) {
             pet->menu = 1;
             pet->menu_msg[0] = 0;
             return true;
         }
+        if (in_rect(x, y, 230, 0, 42, 16)) {
+            pet_setup_open(pet);
+            return true;
+        }
         return false;
     }
+    if (pet->menu >= 3) return pet_setup_click(pet, x, y, msg);
     if (pet->menu == 1) {
         if (in_rect(x, y, 24, 44, 272, 16)) {
             int n = savemgr_backup_all(pet->save_dir, SAVEMGR_KEEP, false);

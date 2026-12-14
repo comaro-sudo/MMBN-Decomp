@@ -97,6 +97,14 @@ def main() -> None:
         readme = ROOT / "ports" / "pc" / "README.md"
         if readme.exists():
             zf.write(readme, "mmbn4/README.md")
+        # E-2a: the Violet Eclipse patches (BPS deltas, no ROM bytes) and their SHA-1 list, if a release
+        # was built (python patch/tools/release.py). The app applies them to the player's own ROM.
+        rel_dir = ROOT / "build" / "release"
+        for name in ("bn4_rs_overhaul.bps", "bn4_bm_overhaul.bps", "RELEASE-SHA1.txt"):
+            if (rel_dir / name).exists():
+                zf.write(rel_dir / name, f"mmbn4/patches/{name}")
+            else:
+                print(f"note: build/release/{name} missing; the package will ask for it next to mmbn4.exe")
         add_notices(zf, "mmbn4", sdl=True)
     print(f"packaged {out_zip} ({out_zip.stat().st_size:,} bytes)")
 

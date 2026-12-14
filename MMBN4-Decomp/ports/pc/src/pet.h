@@ -7,6 +7,8 @@
 
 #include "pet_model.h"
 #include "pet_ui.h"
+#include "config.h"
+#include "romsetup.h"
 #include "savemgr.h"
 
 typedef struct {
@@ -21,7 +23,25 @@ typedef struct {
     SaveBackup backups[SAVEMGR_MAX_BACKUPS];
     int backup_n;
     char menu_msg[128];
+    /* E-2: Setup menus (3 main, 4 settings, 5 controls, 6 version and saves), drawn over the PET */
+    PcConfig* cfg;            /* live config, edited in place; main applies and saves it */
+    bool cfg_dirty;
+    int cap_kind;             /* controls: 0 idle, 1 waiting for a key, 2 waiting for a gamepad button */
+    int cap_idx;
+    int ctl_pad;              /* controls page shows 0 keyboard, 1 gamepad */
+    int running_version;      /* 0 Red Sun, 1 Blue Moon (the ROM now running) */
+    struct { bool present; SaveInfo info; } overview[ROMSETUP_VERSIONS];
 } Pet;
+
+/* E-2 Setup menus (pet_setup.c). */
+void pet_setup_open(Pet* pet);
+/* Reads the saves for the overview; call before the emulator opens them (it keeps the running one locked). */
+void pet_overview_scan(Pet* pet);
+void pet_setup_draw(Pet* pet, const UiDraw* ui);
+bool pet_setup_click(Pet* pet, int x, int y, const char** msg);
+/* While a remap is pending these take the next key / gamepad button; return true if consumed. */
+bool pet_capture_key(Pet* pet, SDL_Scancode sc);
+bool pet_capture_button(Pet* pet, SDL_GamepadButton b);
 
 /* Menu, usable in the PET window and in the off-TV single window. */
 void pet_menu_toggle(Pet* pet);

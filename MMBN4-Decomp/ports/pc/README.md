@@ -33,7 +33,7 @@ Without an argument, run from `MMBN4-Decomp/`: it uses `build/bn4_rs_overhaul.gb
 | F3 | | Saves menu (backup / restore / open folder) |
 | F1 / F2 / F11 / Esc | | PET window / Off-TV single-window mode / fullscreen / quit |
 
-The keyboard keys can be remapped in `mmbn4.ini` (same folder as the saves; written with the defaults on first run; keys are SDL scancode names, plus `off_tv=0/1`). The PET window has four touch/mouse tabs: Status, Folder, NetMap and Custom (the last has a live Tuner write).
+The keys can be remapped in PET > Setup > Controls or in `mmbn4.ini` (same folder as the saves; written with the defaults on first run; keys are SDL scancode names, plus `off_tv=0/1`). The PET window has four touch/mouse tabs: Status, Folder, NetMap and Custom (the last has a live Tuner write).
 
 Saves: `%APPDATA%\MMBN4Overhaul\PC\<code>.sav`, 32 KB SRAM in the same format as mGBA's `.sav` (copy them back and forth; the 3DS and Wii U ports use the same file). Patched and original builds of one version share a save.
 
@@ -45,6 +45,12 @@ Saves: `%APPDATA%\MMBN4Overhaul\PC\<code>.sav`, 32 KB SRAM in the same format as
 - The `.sps` trailer checksum is unknown; exported files carry a CRC-32 there (the importers we know ignore it).
 
 Tests use a separate folder: set `MMBN4_DATA_DIR=<dir>` to point the app at it, or `mmbn4.exe --savemgr <dir> list|backup|restore NAME|import FILE|export CODE DST|info FILE`.
+
+### First run, Setup and updates (E-2)
+
+- **First run.** With no ROM on the command line and no cached ROM, a setup window asks for your clean US **Red Sun or Blue Moon** ROM: click *Choose ROM file...* or drop the `.gba` on the window. The app checks its SHA-1, applies the Violet Eclipse patch (`bn4_rs_overhaul.bps` / `bn4_bm_overhaul.bps`, shipped in `patches/` next to the exe, with `RELEASE-SHA1.txt`) and keeps the patched ROM as `violet-eclipse-rs.gba` / `-bm.gba` in the data folder. Your ROM is only read. Later starts go straight to the game. To redo it, delete that file.
+- **Setup menu.** Click **Setup** in the PET header (next to Saves; also in the Off-TV window). *Settings*: window scale (auto or 1-8x), sharp or smooth filter, integer scale, GBA LCD colour correction, volume, frame pacing (audio-synced or strict timer), fast-forward speed, remember window size and position. *Controls*: click an input, press the new key (Esc cancels; a key in use swaps); the Gamepad tab remaps the pad buttons (fast-forward stays on the right trigger). *Game version and saves*: switch Red Sun / Blue Moon (applies at the next start; you are asked for the other ROM if it is not set up yet) and see each save's NG+, play time, Souls, Library and zenny. *Check for updates* only opens the GitHub releases page in your browser; nothing is downloaded or sent.
+- Everything is stored in `mmbn4.ini` (same folder as the saves). Test hooks: `mmbn4.exe --setup DIR ROM`, `--pick-rom`, `--launcher-shot`, `--pet-script`; see [docs/tests/pc-e2-launcher-settings.md](../../docs/tests/pc-e2-launcher-settings.md). Dev runs from `MMBN4-Decomp/` still find `build/bn4_*_overhaul.gba` and `roms/bn4_*_us.gba`.
 
 ## Dev / test modes
 
@@ -68,7 +74,9 @@ mmbn4.exe rom.gba --bench STATE.ss 600 [--save f.sav]
 | `../common/pet_model.c`, `pet_ui.c`, `ui_draw.h`, `bench.c` | PET data model (live RAM, ROM chip ATK/element), the 4-tab PET UI, the draw interface and the benchmark, shared with the Wii U and 3DS ports |
 | `src/ui_draw_sdl3.c` | SDL3 implementation of `ui_draw.h` |
 | `src/pet.c/.h` | The PET window (SDL3 window around the shared PET UI) |
-| `src/config.c/.h` | `mmbn4.ini` key remapping and Off-TV preference |
+| `src/config.c/.h` | `mmbn4.ini`: keys, gamepad, display, audio, pacing, window state, version |
+| `src/romsetup.c/.h`, `src/launcher.c/.h` | E-2a: SHA-1, BPS apply, patched-ROM cache, first-run window |
+| `src/pet_setup.c` | E-2b/c/d: Setup menus (settings, controls, version and saves, update link) |
 | `src/savemgr.c/.h` | E-1 save manager: validation, backup/prune, restore, import/export (.sav, .sps) |
 | `src/main.c` | SDL3 app: windows sized to the display, input, 59.7275 fps pacing nudged by the audio queue, test and bench modes |
 

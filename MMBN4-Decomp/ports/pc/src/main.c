@@ -8,6 +8,7 @@
  * roms/bn4_rs_us.gba (relative to the working directory).
  */
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -15,56 +16,49 @@
 #include "config.h"
 #include "emu_backend.h"
 #include "game.h"
+#include "launcher.h"
 #include "pet.h"
 #include "pet_model.h"
+#include "romsetup.h"
 #include "savemgr.h"
 #include "ui_draw_sdl3.h"
 
 #define SAMPLE_RATE 48000
 #define SCALE 4
-#define FAST_FORWARD_FRAMES 4
 
-static const char* DEFAULT_ROMS[] = { "build/bn4_rs_overhaul.gba", "roms/bn4_rs_us.gba" };
+/* Dev fallbacks when run from MMBN4-Decomp/ (build output and the clean ROMs, both gitignored). */
+static const char* DEV_ROMS[ROMSETUP_VERSIONS][2] = {
+    { "build/bn4_rs_overhaul.gba", "roms/bn4_rs_us.gba" },
+    { "build/bn4_bm_overhaul.gba", "roms/bn4_bm_us.gba" },
+};
 
-static const char* find_rom(int argc, char** argv) {
-    if (argc > 1) return argv[1];
-    for (size_t i = 0; i < SDL_arraysize(DEFAULT_ROMS); ++i) {
+static const char* find_dev_rom(int version) {
+    for (int i = 0; i < 2; ++i) {
         SDL_PathInfo info;
-        if (SDL_GetPathInfo(DEFAULT_ROMS[i], &info)) return DEFAULT_ROMS[i];
+        if (SDL_GetPathInfo(DEV_ROMS[version][i], &info)) return DEV_ROMS[version][i];
     }
     return NULL;
 }
 
+static const uint32_t IN_BIT[PC_IN_COUNT] = {
+    EMU_KEY_A, EMU_KEY_B, EMU_KEY_SELECT, EMU_KEY_START, EMU_KEY_RIGHT, EMU_KEY_LEFT, EMU_KEY_UP, EMU_KEY_DOWN,
+    EMU_KEY_R, EMU_KEY_L, 0,
+};
+
 static uint32_t keyboard_keys(const PcConfig* cfg) {
     const bool* k = SDL_GetKeyboardState(NULL);
     uint32_t keys = 0;
-    if (k[cfg->key_a])      keys |= EMU_KEY_A;
-    if (k[cfg->key_b])      keys |= EMU_KEY_B;
-    if (k[cfg->key_select]) keys |= EMU_KEY_SELECT;
-    if (k[cfg->key_start])  keys |= EMU_KEY_START;
-    if (k[cfg->key_right])  keys |= EMU_KEY_RIGHT;
-    if (k[cfg->key_left])   keys |= EMU_KEY_LEFT;
-    if (k[cfg->key_up])     keys |= EMU_KEY_UP;
-    if (k[cfg->key_down])   keys |= EMU_KEY_DOWN;
-    if (k[cfg->key_r])      keys |= EMU_KEY_R;
-    if (k[cfg->key_l])      keys |= EMU_KEY_L;
+    for (int i = 0; i < PC_PAD_COUNT; ++i)
+        if (k[cfg->key[i]]) keys |= IN_BIT[i];
     return keys;
 }
 
-/* Positional Nintendo layout: east = A, south = B. */
-static uint32_t gamepad_keys(SDL_Gamepad* pad) {
+/* Default is the positional Nintendo layout (east = A, south = B); remappable in Setup > Controls. */
+static uint32_t gamepad_keys(SDL_Gamepad* pad, const PcConfig* cfg) {
     if (!pad) return 0;
     uint32_t keys = 0;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST)) keys |= EMU_KEY_A;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH)) keys |= EMU_KEY_B;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK)) keys |= EMU_KEY_SELECT;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START)) keys |= EMU_KEY_START;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) keys |= EMU_KEY_RIGHT;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) keys |= EMU_KEY_LEFT;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) keys |= EMU_KEY_UP;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) keys |= EMU_KEY_DOWN;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) keys |= EMU_KEY_R;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) keys |= EMU_KEY_L;
+    for (int i = 0; i < PC_PAD_COUNT; ++i)
+        if (SDL_GetGamepadButton(pad, cfg->pad[i])) keys |= IN_BIT[i];
     /* Left stick as a d-pad (battle grid needs clean 4-way input). */
     const int dead = 16000;
     int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
@@ -77,6 +71,29 @@ static uint32_t gamepad_keys(SDL_Gamepad* pad) {
         if (y < -dead) keys |= EMU_KEY_UP;
     }
     return keys;
+}
+
+/* GBA LCD colour correction (E-2b): the panel's gamma and channel bleed, approximated with the
+ * widely used 4.0 -> 2.2 gamma model and a 32-weight channel mix. Applied to a copy of the frame. */
+static float g_lcd_lin[256];
+static uint8_t g_lcd_out[1024];
+static bool g_lcd_ready;
+
+static void lcd_init(void) {
+    for (int i = 0; i < 256; ++i) g_lcd_lin[i] = powf(i / 255.0f, 4.0f);
+    for (int i = 0; i < 1024; ++i) g_lcd_out[i] = (uint8_t) (powf(i / 1023.0f, 1.0f / 2.2f) * 255.0f + 0.5f);
+    g_lcd_ready = true;
+}
+
+static void lcd_correct(const uint32_t* in, uint32_t* out) {
+    if (!g_lcd_ready) lcd_init();
+    for (int i = 0; i < EMU_WIDTH * EMU_HEIGHT; ++i) {
+        uint32_t p = in[i];  /* XBGR8888: R in the low byte */
+        float r = g_lcd_lin[p & 255], g = g_lcd_lin[(p >> 8) & 255], b = g_lcd_lin[(p >> 16) & 255];
+        float R = (26 * r + 4 * g + 2 * b) / 32, G = (24 * g + 8 * b) / 32, B = (4 * g + 28 * b) / 32;
+        out[i] = 0xFF000000u | ((uint32_t) g_lcd_out[(int) (B * 1023 + 0.5f)] << 16) |
+                 ((uint32_t) g_lcd_out[(int) (G * 1023 + 0.5f)] << 8) | g_lcd_out[(int) (R * 1023 + 0.5f)];
+    }
 }
 
 static bool gamepad_fast_forward(SDL_Gamepad* pad) {
@@ -186,6 +203,58 @@ static int run_bench(const char* rom, const char* state_path, int frames, const 
     return 0;
 }
 
+/* Sizes and places the game window (and the PET window beside it) in the usable display area:
+ * the largest integer scale that fits, or scale_cfg (1..8) when set. The laptop runs 150% DPI scaling. */
+static void fit_windows(SDL_Window* win, bool off_tv, int scale_cfg, SDL_Rect* pet_rect) {
+    SDL_Rect usable;
+    if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(win), &usable)) return;
+    const int title_h = 40, pet_w_base = PET_QVGA_W;
+    int scale = scale_cfg;
+    if (!scale) {
+        scale = 1;
+        if (off_tv) {
+            while ((scale + 1) * (EMU_WIDTH + PET_QVGA_W) <= usable.w && (scale + 1) * PET_QVGA_H + title_h <= usable.h) ++scale;
+        } else {
+            while ((scale + 1) * EMU_WIDTH + pet_w_base * (scale + 1) / 2 <= usable.w &&
+                   (scale + 1) * EMU_HEIGHT + title_h <= usable.h)
+                ++scale;
+        }
+    }
+    if (off_tv) {
+        int gw = (EMU_WIDTH + PET_QVGA_W) * scale, gh = PET_QVGA_H * scale;
+        SDL_SetWindowSize(win, gw, gh);
+        SDL_SetWindowPosition(win, usable.x + (usable.w > gw ? (usable.w - gw) / 2 : 0), usable.y + title_h);
+        return;
+    }
+    int gw = EMU_WIDTH * scale, gh = EMU_HEIGHT * scale;
+    int pw = pet_w_base * scale / 2, ph = 240 * scale / 2;
+    if (pw < 320) { pw = 320; ph = 240; }
+    int total = gw + pw;
+    int x0 = usable.x + (usable.w > total ? (usable.w - total) / 2 : 0);
+    int y0 = usable.y + title_h;
+    SDL_SetWindowSize(win, gw, gh);
+    SDL_SetWindowPosition(win, x0, y0);
+    *pet_rect = (SDL_Rect){ x0 + gw, y0, pw, ph };
+    if (pet_rect->x + pw > usable.x + usable.w) pet_rect->x = usable.x + usable.w - pw;
+    SDL_Log("Display usable %dx%d at %d,%d -> game %dx%d (x%d) at %d,%d, PET %dx%d at %d,%d", usable.w, usable.h,
+            usable.x, usable.y, gw, gh, scale, x0, y0, pw, ph, pet_rect->x, pet_rect->y);
+}
+
+/* A saved window rectangle is used only if its centre is still on some display. */
+static bool rect_on_screen(int x, int y, int w, int h) {
+    SDL_Point c = { x + w / 2, y + h / 2 };
+    return w > 0 && h > 0 && SDL_GetDisplayForPoint(&c) != 0;
+}
+
+static void set_presentation(SDL_Renderer* r, bool off_tv, const PcConfig* cfg) {
+    SDL_SetRenderViewport(r, NULL);
+    if (off_tv)
+        SDL_SetRenderLogicalPresentation(r, EMU_WIDTH + PET_QVGA_W, PET_QVGA_H, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    else
+        SDL_SetRenderLogicalPresentation(r, EMU_WIDTH, EMU_HEIGHT,
+                                         cfg->integer_scale ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+}
+
 static void fail(const char* msg) {
     fprintf(stderr, "%s\n", msg);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MMBN4", msg, NULL);
@@ -194,10 +263,22 @@ static void fail(const char* msg) {
 int main(int argc, char** argv) {
     /* E-1 test/CLI: mmbn4.exe --savemgr DIR list|backup|restore|import|export|info ... */
     if (argc > 2 && !strcmp(argv[1], "--savemgr")) return savemgr_cli(argc, argv);
+    /* E-2 test/CLI: mmbn4.exe --setup DIR ROM (identify, patch and cache a ROM in DIR) */
+    if (argc > 2 && !strcmp(argv[1], "--setup")) return romsetup_cli(argc, argv);
     int test_frames = 0, quit_after = 0, bench_frames = 0, pet_tab = 0, pet_menu = 0;
     const char *shot = NULL, *script = NULL, *test_save = "build/test.sav", *pet_shot = NULL, *bench_state = NULL;
+    const char* rom_arg = (argc > 1 && argv[1][0] != '-') ? argv[1] : NULL;
+    LauncherOpts lopts = { 0 };
+    const char* pet_script = NULL;
+    bool force_setup = false;
     TestExtras extras = { 0 };
-    for (int i = 2; i + 1 < argc; ++i) {
+    for (int i = rom_arg ? 2 : 1; i < argc; ++i) {
+        if (!strcmp(argv[i], "--force-setup")) { force_setup = true; continue; }
+        if (i + 1 >= argc) break;
+        if (!strcmp(argv[i], "--pick-rom")) lopts.pick_rom = argv[++i];
+        else if (!strcmp(argv[i], "--launcher-shot")) lopts.shot = argv[++i];
+        else if (!strcmp(argv[i], "--pet-script")) pet_script = argv[++i];
+        else
         if (!strcmp(argv[i], "--test")) test_frames = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--bench") && i + 2 < argc) {
             bench_state = argv[++i];
@@ -216,13 +297,13 @@ int main(int argc, char** argv) {
     }
     if (bench_frames > 0) {
         SDL_Init(0);
-        int rc = run_bench(argv[1], bench_state, bench_frames, test_save);
+        int rc = run_bench(rom_arg, bench_state, bench_frames, test_save);
         SDL_Quit();
         return rc;
     }
     if (test_frames > 0) {
         SDL_Init(0);
-        int rc = run_test(argv[1], test_frames, shot, script, test_save, &extras);
+        int rc = run_test(rom_arg, test_frames, shot, script, test_save, &extras);
         SDL_Quit();
         return rc;
     }
@@ -230,14 +311,6 @@ int main(int argc, char** argv) {
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, "direct3d11,direct3d12,vulkan,software");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
         fail(SDL_GetError());
-        return 1;
-    }
-
-    const char* rom = find_rom(argc, argv);
-    if (!rom) {
-        fail("No ROM found.\n\nUsage: mmbn4.exe path\\to\\rom.gba\n"
-             "or run from the repo root with build/bn4_rs_overhaul.gba or roms/bn4_rs_us.gba present.");
-        SDL_Quit();
         return 1;
     }
 
@@ -261,10 +334,35 @@ int main(int argc, char** argv) {
         else if (rmsg[0]) SDL_Log("save manager: %s", rmsg);
         savemgr_backup_all(data_dir, SAVEMGR_KEEP, true);
     }
-    char save_path[1024], state_path[1024], cfg_path[1024];
+    char save_path[1024], state_path[1024], cfg_path[1024], rom_buf[1100];
     snprintf(cfg_path, sizeof cfg_path, "%smmbn4.ini", data_dir);
     PcConfig cfg;
     pc_config_load(&cfg, cfg_path);
+
+    /* E-2a: which ROM runs. A path on the command line wins; then the patched ROM cached in the data
+     * folder for the chosen version; then (dev, run from MMBN4-Decomp/) the build output or clean ROM;
+     * otherwise the first-run screen asks for a clean ROM and patches it. */
+    const char* rom = rom_arg;
+    bool from_cache = false;
+    if (!rom && !force_setup) {
+        if (romsetup_cached(data_dir, cfg.version)) {
+            romsetup_cache_path(data_dir, cfg.version, rom_buf, sizeof rom_buf);
+            rom = rom_buf;
+            from_cache = true;
+        } else {
+            rom = find_dev_rom(cfg.version);
+        }
+    }
+    if (!rom) {
+        if (launcher_run(data_dir, &cfg, cfg_path, cfg.version, &lopts) != 1) {
+            SDL_free(data_dir);
+            SDL_Quit();
+            return lopts.pick_rom ? 3 : 0;
+        }
+        romsetup_cache_path(data_dir, cfg.version, rom_buf, sizeof rom_buf);
+        rom = rom_buf;
+        from_cache = true;
+    }
 
     /* The save is named by the header's game code (0xAC), so patched and
      * original builds of the same version share one save. */
@@ -279,9 +377,17 @@ int main(int argc, char** argv) {
     snprintf(save_path, sizeof save_path, "%s%s.sav", data_dir, short_code);
     snprintf(state_path, sizeof state_path, "%s%s.state1", data_dir, short_code);
 
+    static Pet pet;  /* large (backup list): static */
+    snprintf(pet.save_dir, sizeof pet.save_dir, "%s", data_dir);
+    pet_overview_scan(&pet);  /* before the core locks the running save */
     Emu* emu = emu_open(rom, save_path, SAMPLE_RATE);
     if (!emu) {
-        fail("Could not load the ROM.");
+        if (from_cache) {
+            SDL_RemovePath(rom);
+            fail("The saved patched ROM could not be loaded and was removed. Start the game again to set it up.");
+        } else {
+            fail("Could not load the ROM.");
+        }
         SDL_Quit();
         return 1;
     }
@@ -303,48 +409,33 @@ int main(int argc, char** argv) {
         fail(SDL_GetError());
         return 1;
     }
-    /* Fit the game + PET side by side in the usable display area, using the
-     * largest integer scale that fits (the laptop runs 150% DPI scaling). */
-    {
-        SDL_Rect usable;
-        SDL_DisplayID disp = SDL_GetDisplayForWindow(window);
-        if (SDL_GetDisplayUsableBounds(disp, &usable)) {
-            int title_h = 40;
-            int pet_w_base = 320;  /* PET at 1x of its logical size */
-            int scale = 1;
-            while ((scale + 1) * EMU_WIDTH + pet_w_base * (scale + 1) / 2 <= usable.w &&
-                   (scale + 1) * EMU_HEIGHT + title_h <= usable.h)
-                ++scale;
-            int gw = EMU_WIDTH * scale, gh = EMU_HEIGHT * scale;
-            int pw = pet_w_base * scale / 2, ph = 240 * scale / 2;
-            if (pw < 320) { pw = 320; ph = 240; }
-            int total = gw + pw;
-            int x0 = usable.x + (usable.w > total ? (usable.w - total) / 2 : 0);
-            int y0 = usable.y + title_h;
-            SDL_SetWindowSize(window, gw, gh);
-            SDL_SetWindowPosition(window, x0, y0);
-            pet_place_next_to = (SDL_Rect){ x0 + gw, y0, pw, ph };
-            if (pet_place_next_to.x + pw > usable.x + usable.w) pet_place_next_to.x = usable.x + usable.w - pw;
-            SDL_Log("Display usable %dx%d at %d,%d -> game %dx%d (x%d) at %d,%d, PET %dx%d at %d,%d", usable.w,
-                    usable.h, usable.x, usable.y, gw, gh, scale, x0, y0, pw, ph, pet_place_next_to.x,
-                    pet_place_next_to.y);
-        }
+    const bool start_off_tv = cfg.off_tv;
+    fit_windows(window, start_off_tv, cfg.scale, &pet_place_next_to);
+    bool restored_window = false;
+    if (cfg.remember_window && rect_on_screen(cfg.win_x, cfg.win_y, cfg.win_w, cfg.win_h)) {
+        SDL_SetWindowSize(window, cfg.win_w, cfg.win_h);
+        SDL_SetWindowPosition(window, cfg.win_x, cfg.win_y);
+        restored_window = true;
     }
     SDL_SetRenderVSync(renderer, 0);
-    SDL_SetRenderLogicalPresentation(renderer, EMU_WIDTH, EMU_HEIGHT, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+    set_presentation(renderer, false, &cfg);
     SDL_Texture* screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING,
                                             EMU_WIDTH, EMU_HEIGHT);
-    SDL_SetTextureScaleMode(screen, SDL_SCALEMODE_NEAREST);
+    SDL_SetTextureScaleMode(screen, cfg.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
     SDL_Log("Renderer: %s", SDL_GetRendererName(renderer));
 
-    static Pet pet;  /* large (backup list): static */
-    snprintf(pet.save_dir, sizeof pet.save_dir, "%s", data_dir);
+    pet.cfg = &cfg;
+    pet.running_version = strcmp(code, "B4BE") == 0 ? 1 : 0;
     if (!pet_create(&pet)) SDL_Log("PET window failed: %s", SDL_GetError());
     else {
         if (pet_tab >= 0 && pet_tab < PET_TAB_COUNT) pet.ui.active_tab = (PetTab) pet_tab;
         if (pet_place_next_to.w > 0) {
             SDL_SetWindowSize(pet.window, pet_place_next_to.w, pet_place_next_to.h);
             SDL_SetWindowPosition(pet.window, pet_place_next_to.x, pet_place_next_to.y);
+        }
+        if (cfg.remember_window && restored_window && rect_on_screen(cfg.pet_x, cfg.pet_y, cfg.pet_w, cfg.pet_h)) {
+            SDL_SetWindowSize(pet.window, cfg.pet_w, cfg.pet_h);
+            SDL_SetWindowPosition(pet.window, cfg.pet_x, cfg.pet_y);
         }
     }
     if (pet_menu > 0) pet_menu_open(&pet, pet_menu);
@@ -354,7 +445,10 @@ int main(int argc, char** argv) {
 
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, SAMPLE_RATE };
     SDL_AudioStream* audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
-    if (audio) SDL_ResumeAudioStreamDevice(audio);
+    if (audio) {
+        SDL_SetAudioStreamGain(audio, cfg.volume / 100.0f);
+        SDL_ResumeAudioStreamDevice(audio);
+    }
     else SDL_Log("No audio: %s", SDL_GetError());
 
     SDL_Gamepad* pad = NULL;
@@ -362,9 +456,35 @@ int main(int argc, char** argv) {
     bool running = true, fullscreen = false, off_tv = cfg.off_tv;
     if (off_tv) {
         if (pet.window && pet.visible) pet_toggle(&pet);
-        SDL_SetRenderLogicalPresentation(renderer, EMU_WIDTH + PET_QVGA_W, PET_QVGA_H,
-                                         SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        set_presentation(renderer, true, &cfg);
     }
+    if (cfg.remember_window && cfg.win_fs) {
+        fullscreen = true;
+        SDL_SetWindowFullscreen(window, true);
+    }
+    /* --pet-script "FRAME:click:X,Y;FRAME:key:Name;..." feeds PET-menu clicks (PET logical coordinates)
+     * and keys to the Setup menus at the given emulated frame (tests only). */
+    struct { uint32_t frame; bool key; int x, y; SDL_Scancode sc; bool done; } script_ev[64];
+    int script_n = 0;
+    if (pet_script) {
+        char tmp[1024];
+        SDL_strlcpy(tmp, pet_script, sizeof tmp);
+        char* save = NULL;
+        for (char* t = SDL_strtok_r(tmp, ";", &save); t && script_n < 64; t = SDL_strtok_r(NULL, ";", &save)) {
+            char* c1 = strchr(t, ':');
+            char* c2 = c1 ? strchr(c1 + 1, ':') : NULL;
+            if (!c2) continue;
+            *c1 = *c2 = 0;
+            script_ev[script_n].frame = (uint32_t) SDL_atoi(t);
+            script_ev[script_n].key = !strcmp(c1 + 1, "key");
+            script_ev[script_n].done = false;
+            if (script_ev[script_n].key) script_ev[script_n].sc = SDL_GetScancodeFromName(c2 + 1);
+            else sscanf(c2 + 1, "%d,%d", &script_ev[script_n].x, &script_ev[script_n].y);
+            ++script_n;
+        }
+    }
+    PcConfig applied = cfg;  /* what the live window state reflects; Setup edits cfg, the loop applies the difference */
+    static uint32_t lcd_buf[EMU_WIDTH * EMU_HEIGHT];
     const char* message = NULL;
     Uint64 message_until = 0;
     Uint64 next = SDL_GetTicksNS();
@@ -413,8 +533,12 @@ int main(int argc, char** argv) {
                     }
                 }
                 break;
+            case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+                pet_capture_button(&pet, (SDL_GamepadButton) e.gbutton.button);
+                break;
             case SDL_EVENT_KEY_DOWN:
                 if (e.key.repeat) break;
+                if (pet_capture_key(&pet, e.key.scancode)) break;  /* Setup > Controls is waiting for a key */
                 if (e.key.key == SDLK_ESCAPE) running = false;
                 else if (e.key.key == SDLK_F1 && pet.window && !off_tv) pet_toggle(&pet);
                 else if (e.key.key == SDLK_F3) pet_menu_toggle(&pet);
@@ -424,13 +548,10 @@ int main(int argc, char** argv) {
                     pc_config_save(&cfg, cfg_path);
                     if (off_tv) {
                         if (pet.window && pet.visible) pet_toggle(&pet);
-                        SDL_SetRenderLogicalPresentation(renderer, EMU_WIDTH + PET_QVGA_W, PET_QVGA_H,
-                                                         SDL_LOGICAL_PRESENTATION_LETTERBOX);
+                        set_presentation(renderer, true, &cfg);
                         message = "Off-TV single-window ON (F2)";
                     } else {
-                        SDL_SetRenderViewport(renderer, NULL);
-                        SDL_SetRenderLogicalPresentation(renderer, EMU_WIDTH, EMU_HEIGHT,
-                                                         SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+                        set_presentation(renderer, false, &cfg);
                         if (pet.window && !pet.visible) pet_toggle(&pet);
                         message = "Off-TV OFF (dual window)";
                     }
@@ -451,12 +572,37 @@ int main(int argc, char** argv) {
         }
         if (message && SDL_GetTicksNS() > message_until) message = NULL;
 
-        uint32_t keys = keyboard_keys(&cfg) | gamepad_keys(pad) | pet_ui_pop_keys(&pet.ui);
+        for (int k = 0; k < script_n; ++k) {
+            if (script_ev[k].done || emu_frame(emu) < script_ev[k].frame) continue;
+            script_ev[k].done = true;
+            const char* m = NULL;
+            if (script_ev[k].key) pet_capture_key(&pet, script_ev[k].sc);
+            else pet_menu_click(&pet, script_ev[k].x, script_ev[k].y, &m);
+        }
+        /* Setup changes: apply what differs from the live state, then save the config. */
+        if (pet.cfg_dirty) {
+            pet.cfg_dirty = false;
+            if (cfg.volume != applied.volume && audio) SDL_SetAudioStreamGain(audio, cfg.volume / 100.0f);
+            if (cfg.smooth != applied.smooth) SDL_SetTextureScaleMode(screen, cfg.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+            if (cfg.integer_scale != applied.integer_scale && !off_tv) set_presentation(renderer, false, &cfg);
+            if (cfg.scale != applied.scale && !fullscreen) {
+                SDL_Rect pr = { 0, 0, 0, 0 };
+                fit_windows(window, off_tv, cfg.scale, &pr);
+                if (pr.w > 0 && pet.window) {
+                    SDL_SetWindowSize(pet.window, pr.w, pr.h);
+                    SDL_SetWindowPosition(pet.window, pr.x, pr.y);
+                }
+            }
+            applied = cfg;
+            pc_config_save(&cfg, cfg_path);
+        }
+        uint32_t keys = keyboard_keys(&cfg) | gamepad_keys(pad, &cfg) | pet_ui_pop_keys(&pet.ui);
+        if (pet.cap_kind) keys = 0;  /* a remap is waiting for its key: the game sees nothing */
         const bool* kb = SDL_GetKeyboardState(NULL);
-        bool ff = kb[cfg.key_ff] || gamepad_fast_forward(pad);
+        bool ff = kb[cfg.key[PC_IN_FF]] || gamepad_fast_forward(pad);
         emu_set_keys(emu, keys);
 
-        int frames = ff ? FAST_FORWARD_FRAMES : 1;
+        int frames = ff ? cfg.ff_speed : 1;
         for (int i = 0; i < frames; ++i) {
             emu_run_frame(emu);
             int n = emu_read_audio(emu, samples, 4096);
@@ -472,7 +618,12 @@ int main(int argc, char** argv) {
         PetStatus st = { fps, ff, keys, message };
         pet_model_update(&pet_model, emu, game, code, &st);
 
-        SDL_UpdateTexture(screen, NULL, emu_video(emu), EMU_WIDTH * 4);
+        if (cfg.lcd) {
+            lcd_correct(emu_video(emu), lcd_buf);
+            SDL_UpdateTexture(screen, NULL, lcd_buf, EMU_WIDTH * 4);
+        } else {
+            SDL_UpdateTexture(screen, NULL, emu_video(emu), EMU_WIDTH * 4);
+        }
         SDL_SetRenderViewport(renderer, NULL);
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
@@ -524,7 +675,7 @@ int main(int argc, char** argv) {
          * underruns nor builds latency. */
         if (!ff) {
             double step = EMU_FRAME_NS;
-            if (audio) {
+            if (audio && cfg.pacing == 0) {
                 int queued = SDL_GetAudioStreamQueued(audio) / 4;  /* sample frames */
                 int target = SAMPLE_RATE / 20;                     /* ~50 ms */
                 if (queued > target * 2) step *= 1.02;
@@ -540,6 +691,19 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (cfg.remember_window) {
+        /* Window-state memory: the windowed rectangles are kept while fullscreen so they survive. */
+        cfg.win_fs = fullscreen;
+        if (!fullscreen) {
+            SDL_GetWindowSize(window, &cfg.win_w, &cfg.win_h);
+            SDL_GetWindowPosition(window, &cfg.win_x, &cfg.win_y);
+        }
+        if (pet.window) {
+            SDL_GetWindowSize(pet.window, &cfg.pet_w, &cfg.pet_h);
+            SDL_GetWindowPosition(pet.window, &cfg.pet_x, &cfg.pet_y);
+        }
+        pc_config_save(&cfg, cfg_path);
+    }
     emu_close(emu);  /* writes SRAM */
     if (pad) SDL_CloseGamepad(pad);
     if (audio) SDL_DestroyAudioStream(audio);
