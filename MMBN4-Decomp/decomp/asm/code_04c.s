@@ -1605,25 +1605,19 @@ dat_080624AC:
 dat_080624BC:
     warp 0x04, 0x08, 0x00, 5, (206 << 16), (-126 << 16), (0 << 16)
     incrom 0x624CC, 0x18
-    @ map script 0x080624E4..0x080624E5
-    ms_end
-    incrom 0x624E5, 0x7
+    anim_hdr 0x06005700, 0x400
     anim_frame 0xFF100000, dat_0860761C
     anim_frame 0x00000007, dat_08607A1C
     anim_frame 0x00000007, dat_08607E1C
     anim_frame 0x00000007, dat_0860821C
     anim_end 0x7, 1
-    @ map script 0x08062514..0x08062515
-    ms_end
-    incrom 0x62515, 0x7
+    anim_hdr 0x06005B00, 0x100
     anim_frame 0xFF040100, dat_0860861C
     anim_frame 0x00000007, dat_0860871C
     anim_frame 0x00000007, dat_0860881C
     anim_frame 0x00000007, dat_0860891C
     anim_end 0x7, 1
-    @ map script 0x08062544..0x08062545
-    ms_end
-    incrom 0x62545, 0x7
+    anim_hdr 0x06005C00, 0x100
     anim_frame 0xFF040200, dat_08608A1C
     anim_frame 0x00000007, dat_08608B1C
     anim_frame 0x00000007, dat_08608C1C

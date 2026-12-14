@@ -28552,16 +28552,8 @@ dat_08043814:   @ BN4_BRACKET_CYCLES
     anim_frame 0xFFFF0000, dat_086C5B2C
     anim_frame 0x0000000A, dat_086C5B8C
     anim_frame 0x0000000A, dat_086C5BAC
-    anim_frame 0x0000000A, 0x1
-    anim_dst 0x03002A90, 0x40
-    anim_frame 0xFFFF0000, dat_086C5BCC
-    anim_frame 0x00000001, 0x0
-    anim_dst 0x03002A90, 0x40
-    anim_frame 0xFFFF0000, dat_086C5C0C
-    anim_frame 0x00000001, 0x0
-    anim_dst 0x03002A90, 0x40
-    anim_frame 0xFFFF0000, dat_086C5C4C
-    anim_frame 0x00000001, 0x0
+    anim_end 0xA, 1
+    incrom 0x4383C, 0x48
     .global dat_08043884
 dat_08043884:
     warp 0x02, 0x02, 0x00, 7, (-60 << 16), (160 << 16), (0 << 16)
