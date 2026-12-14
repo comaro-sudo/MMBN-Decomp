@@ -2,7 +2,9 @@
 
 ## Goal & Current Status
 
-- **DONE (2026-12-13): 93.4%.** All 12 batch-8 tools are merged (`a74a76e`, `26b6232`, `a3b3d7b`); RS and BM compare OK. b8-12's OAM blocks were dropped. Duplicate macros were removed from `b8_12.inc` and `b8_07.inc`.
+- **2026-12-14: re-baselined to 93.3%** (`b4b73f0`, owner decision). A full `regen.sh` now reproduces the tree exactly; the 0.1% dropped came only from the historical merge order of the batch-7/8 emitters.
+
+- **DONE (2026-12-13): 93.3%.** All 12 batch-8 tools are merged (`a74a76e`, `26b6232`, `a3b3d7b`); RS and BM compare OK. b8-12's OAM blocks were dropped. Duplicate macros were removed from `b8_12.inc` and `b8_07.inc`.
   - **Still to do:** a full `tools/regen.sh` validation; remove the 12 worktrees (junction-safe); unify the camera-VM macros (`cam_`/`bcam_`/`mvs_`); the owner's v1.0.0 decisions (Gemini's handoff). The rest of this file is history.
 
 - Owner's goal: "continue with the decomp until 93%". Measured by `decomp/tools/coverage.py` (TOTAL line). **Verified now: 91.5%** (`main` @ `de87a53`, 46 commits ahead of `origin/main`, not pushed).
