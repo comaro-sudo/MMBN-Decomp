@@ -50,4 +50,10 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
 - **R-1 done (merged as `43aeafe`, `5b3cc60`):** `mmbn-regen` is identical (all segments, RS/BM; Thumb decoder equal to Capstone on all inputs). The core runs 245.7 s → 55.4 s (fast pass 97.5 s → 0.33 s; the rest is `split.py` and `make`). `regen.sh` uses it by default and builds it with cargo if it is missing.
 - **Result:** R-1, R-2 and R-4 are now the main tools; R-3 stays Python. `MMBN_PY_TOOLS=1` forces Python everywhere. All rust-N worktrees are removed.
 - **Still open:** the regen-fix agent (three emitters). After its merge, run a full `regen.sh` (now fast with the Rust core) as the final proof.
+- **Queued (owner, 2026-12-13): "all 4".**
+  1. `27326ab` is pushed.
+  2. After the regen fix is merged: unify the camera-script macros (`cam_` / `bcam_` / `mvs_`) onto one set, then a full regen.
+  3. E-2 has started early (agent ab4e87908412416b0, worktree `pc-e2`).
+  4. A v1.0.0 playthrough checklist is being written (agent a903e63e16d1235b5, docs only, on main).
+  - Regen-fix agent: aed8cda88d79d0498 (fix commit `9245941` on `claude-agent/regen-fix`).
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
