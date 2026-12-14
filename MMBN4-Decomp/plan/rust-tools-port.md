@@ -46,4 +46,8 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
     2. Fix each tool to accept the new form, as `emit_b7_08` does.
     3. Rerun `regen.sh` detached: `setsid nohup ... &` in WSL. A plain background job got killed once; it takes about 4 hours on the loaded machine.
 - 20:05: R-1 and R-2 resumed. The regen fix was handed to an agent in worktree `regen-fix` (id aed8cda88d79d0498; log and diff copied to `C:/proyectos/MMBN-wt/regen93b.*`).
+- **R-2 done (merged as `31a6db7`):** `coverage` and the nine generic emitters are identical and 2.7-7× faster. `regen.sh` uses `mmbn-emit` when it is built.
+- **R-1 done (merged as `43aeafe`, `5b3cc60`):** `mmbn-regen` is identical (all segments, RS/BM; Thumb decoder equal to Capstone on all inputs). The core runs 245.7 s → 55.4 s (fast pass 97.5 s → 0.33 s; the rest is `split.py` and `make`). `regen.sh` uses it by default and builds it with cargo if it is missing.
+- **Result:** R-1, R-2 and R-4 are now the main tools; R-3 stays Python. `MMBN_PY_TOOLS=1` forces Python everywhere. All rust-N worktrees are removed.
+- **Still open:** the regen-fix agent (three emitters). After its merge, run a full `regen.sh` (now fast with the Rust core) as the final proof.
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
