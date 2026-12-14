@@ -1,3 +1,11 @@
+mod common;
+mod csc;
+mod gaps;
+mod misc;
+mod ms;
+mod npc;
+mod specs;
+
 use std::collections::HashMap;
 use std::env;
 use std::fs;
@@ -254,11 +262,64 @@ fn emit_table(rom: &[u8], spec: &TableSpec, syms: &HashMap<u32, String>) -> Resu
     Ok(out)
 }
 
+const GENERIC: &[&str] = &[
+    "coverage",
+    "emit_spawn_lists",
+    "emit_cutscenes",
+    "emit_map_scripts",
+    "emit_cutscene_scripts",
+    "emit_ptr_tables",
+    "emit_npc_scripts",
+    "emit_desc_tables",
+    "emit_versioned_npcs",
+    "emit_script_gaps",
+];
+
+/// `mmbn-emit <tool> [--decomp DIR] [rs|bm]`: ports of coverage.py and the generic
+/// emitters tools/regen.sh loops over. Run from decomp/ (or pass --decomp).
+fn generic_main(tool: &str, rest: &[String]) {
+    let mut decomp = std::path::PathBuf::from(".");
+    let mut version = String::from("rs");
+    let mut i = 0;
+    while i < rest.len() {
+        if rest[i] == "--decomp" && i + 1 < rest.len() {
+            decomp = std::path::PathBuf::from(&rest[i + 1]);
+            i += 1;
+        } else {
+            version = rest[i].clone();
+        }
+        i += 1;
+    }
+    let ctx = common::Ctx::new(&decomp, tool != "coverage");
+    match tool {
+        "coverage" => misc::run_coverage(&ctx, &version),
+        "emit_spawn_lists" => misc::run_spawn_lists(&ctx),
+        "emit_cutscenes" => misc::run_cutscenes(&ctx),
+        "emit_map_scripts" => ms::run(&ctx),
+        "emit_cutscene_scripts" => csc::run(&ctx),
+        "emit_ptr_tables" => misc::run_ptr_tables(&ctx),
+        "emit_npc_scripts" => npc::run(&ctx),
+        "emit_desc_tables" => misc::run_desc_tables(&ctx),
+        "emit_versioned_npcs" => npc::run_versioned(&ctx),
+        "emit_script_gaps" => gaps::run(&ctx),
+        _ => unreachable!(),
+    }
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
+    if args.len() >= 2 && GENERIC.contains(&args[1].as_str()) {
+        generic_main(&args[1], &args[2..]);
+        return;
+    }
+    schema_main(args);
+}
+
+fn schema_main(args: Vec<String>) {
     if args.len() < 3 {
         eprintln!(
-            "usage: mmbn-emit <rom.gba> <schema.toml> [--symbols <names.txt>] [--out <file.s>]"
+            "usage: mmbn-emit <rom.gba> <schema.toml> [--symbols <names.txt>] [--out <file.s>]
+       mmbn-emit <coverage|emit_spawn_lists|emit_cutscenes|emit_map_scripts|emit_cutscene_scripts|emit_ptr_tables|emit_npc_scripts|emit_desc_tables|emit_versioned_npcs|emit_script_gaps> [--decomp DIR] [rs|bm]"
         );
         process::exit(2);
     }

@@ -17,6 +17,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PY:-~/.venvs/mmbn4-decomp/bin/python}
 
+# Generic emitters (and coverage) also exist as mmbn-emit subcommands (tools/rust, `cargo build
+# --release`): byte-identical to the Python tools and faster (docs/tests/rust-port-r2.md). regen.sh
+# uses the Rust binary for the names in RS_EMITTERS when it is built; MMBN_PY_TOOLS=1 forces the
+# Python reference tools, and a missing binary falls back to Python.
+EMIT_RS=${EMIT_RS:-tools/rust/target/release/mmbn-emit}
+RS_EMITTERS=" emit_spawn_lists emit_cutscenes emit_map_scripts emit_cutscene_scripts emit_ptr_tables emit_npc_scripts emit_desc_tables emit_versioned_npcs emit_script_gaps "
+run_emit() {  # run_emit <tool>
+    if [ -z "${MMBN_PY_TOOLS:-}" ] && [ -x "$EMIT_RS" ] && [[ "$RS_EMITTERS" == *" $1 "* ]]; then
+        "$EMIT_RS" "$1"
+    else
+        $PY "tools/$1.py"
+    fi
+}
+
 EMIT=1
 SEGS=()
 for a in "$@"; do
@@ -57,7 +71,7 @@ if [ $EMIT -eq 1 ]; then
         for t in emit_spawn_lists emit_cutscenes emit_map_scripts emit_cutscene_scripts \
                  emit_ptr_tables emit_npc_scripts emit_desc_tables emit_versioned_npcs; do
             echo "== pass $pass: $t"
-            $PY "tools/$t.py"
+            run_emit "$t"
         done
         [ "$(cat asm/*.s | md5sum)" = "$before" ] && break
     done
@@ -70,7 +84,7 @@ if [ $EMIT -eq 1 ]; then
              emit_folder_templates emit_follower_paths emit_roam_scripts emit_marker_paths emit_script_gaps emit_b7_03 emit_b7_05 emit_b7_02 emit_b7_04 emit_b7_06 emit_b7_01 emit_b7_07 emit_b7_08 emit_b7_10 emit_b7_09 emit_b7_11 emit_b7_12 emit_b8_01_tables emit_b8_05 emit_b8_01 emit_b8_02 emit_b8_03 emit_b8_04 emit_b8_10 emit_b8_11 emit_b8_06 emit_b8_07 emit_b8_08 emit_b8_09 emit_b8_12; do
         [ -f "tools/$t.py" ] || continue
         echo "== $t"
-        $PY "tools/$t.py" || echo "   ($t: table not in its incrom form, skipped)"
+        run_emit "$t" || echo "   ($t: table not in its incrom form, skipped)"
     done
 fi
 
