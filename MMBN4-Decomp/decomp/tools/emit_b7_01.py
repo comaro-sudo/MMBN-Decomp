@@ -169,9 +169,7 @@ def main():
         out.append(f"    .fill {j - i}, 1, 0x{d[i]:02X}")
         i = j
     # a full regen.sh splits this block: an earlier emitter decodes 0x18874..0x18894 as eight .4byte
-    split = (incrom(0x1881D, 0x57) + "    .4byte 0x08080804
-" + "    .4byte 0x08080808
-" * 7
+    split = (incrom(0x1881D, 0x57) + "    .4byte 0x08080804\n" + "    .4byte 0x08080808\n" * 7
              + incrom(0x18894, 0x4C))
     assert rs[0x18874:0x18894] == struct.pack("<8I", 0x08080804, *[0x08080808] * 7)
     old = split if split in seg("code_01") else incrom(0x1881D, 0xC3)

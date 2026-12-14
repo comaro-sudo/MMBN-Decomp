@@ -26,9 +26,7 @@ def main() -> None:
     text = path.read_text(encoding="utf-8")
     line = f"    incrom 0x{OFF:X}, 0x{SIZE:X}\n"
     # a full regen.sh first carves the first 8 bytes as a tile-anim terminator (anim_end 0x20, 0)
-    split = f"    anim_end 0x20, 0
-    incrom 0x{OFF + 8:X}, 0x{SIZE - 8:X}
-"
+    split = f"    anim_end 0x20, 0\n    incrom 0x{OFF + 8:X}, 0x{SIZE - 8:X}\n"
     if text.count(line) == 0 and text.count(split) == 1:
         assert struct.unpack_from("<2I", rs, OFF) == (0x20, 0)
         line = split
