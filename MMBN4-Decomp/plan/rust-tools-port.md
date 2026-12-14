@@ -67,4 +67,10 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
   - **After the re-baseline:** unify the camera-script macros (`cam_` / `bcam_` / `mvs_`, op 0x50 VM `sub_0802BE0C`) and run a full regen.
   - **Merged and not yet pushed:** `f79ea47`, `f481272` (playthrough checklist), `02f26fa` (E-2), `fe73753`, the regen fixes, `cd2c755` (PC cache refresh + x64).
   - **E-3 netplay** waits until after v1.0.0, unless the owner moves it earlier.
+- **Batch 9 (owner, 2026-12-14: "don't stop until 93.5%"):** 3 agents in worktrees `C:\proyectos\MMBN-wt\b9-1..3`.
+  - b9-1: tile-anim lists and kv_pair lists in code_04*. Agent id a25296248d019dfd4.
+  - b9-2: code_05/06 backdrop arrays and leftover camera targets. Agent id af39fc3816df25931.
+  - b9-3: code_02/03/08-10 leftovers. Agent id a596a84280cb80a55.
+  - Each one commits its tool, `.inc`, include line, `regen.sh` entry (at the end) and asm on its branch, with both compares OK. There is no full regen per agent.
+  - Merge plan: cherry-pick each branch, then run one full regen (detached) as proof. It must show EXIT=0, clean asm, coverage of at least 93.5%, and both ROMs OK. Keep going with more families until 93.5% is reached.
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
