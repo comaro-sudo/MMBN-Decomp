@@ -73,4 +73,9 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
   - b9-3: code_02/03/08-10 leftovers. Agent id a596a84280cb80a55.
   - Each one commits its tool, `.inc`, include line, `regen.sh` entry (at the end) and asm on its branch, with both compares OK. There is no full regen per agent.
   - Merge plan: cherry-pick each branch, then run one full regen (detached) as proof. It must show EXIT=0, clean asm, coverage of at least 93.5%, and both ROMs OK. Keep going with more families until 93.5% is reached.
+- **Batch 9 progress (2026-12-14):**
+  - b9-3 is merged (`f3a4ce3`, +1,060 B) and b9-1 is merged (`fc9d179`, +1,475 B; the regen.sh list conflict was resolved as `emit_b9_01 emit_b9_03`). `coverage.py` on main shows **93.5%** (1,102,426 B). Both worktrees are removed.
+  - **Proof pending:** a full regen on main is running detached (WSL `/tmp/regen935.log`; the last line is `EXIT=`). It must show EXIT=0, clean asm, 93.5% and both ROMs OK. Then update the READMEs and handoffs to 93.5% and ask the owner before pushing.
+  - b9-2 (code_05/06) is still running; merge it after the proof and rerun the regen.
+  - b9-1's note: the `ms_end` at the first byte of the 32-byte rows at 0x0806A3D5 is a wrong decode (they are anim frame data). It is left as is.
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
