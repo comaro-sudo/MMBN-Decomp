@@ -45,4 +45,5 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
     1. In a temp copy, run `regen.sh` up to the failing tool and look at the text around each address.
     2. Fix each tool to accept the new form, as `emit_b7_08` does.
     3. Rerun `regen.sh` detached: `setsid nohup ... &` in WSL. A plain background job got killed once; it takes about 4 hours on the loaded machine.
+- 20:05: R-1 and R-2 resumed. The regen fix was handed to an agent in worktree `regen-fix` (id aed8cda88d79d0498; log and diff copied to `C:/proyectos/MMBN-wt/regen93b.*`).
 - Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
