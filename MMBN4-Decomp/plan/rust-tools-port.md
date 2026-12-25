@@ -75,10 +75,8 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
   - Merge plan: cherry-pick each branch, then run one full regen (detached) as proof. It must show EXIT=0, clean asm, coverage of at least 93.5%, and both ROMs OK. Keep going with more families until 93.5% is reached.
 - **Batch 9 progress (2026-12-14):**
   - b9-3 is merged (`f3a4ce3`, +1,060 B) and b9-1 is merged (`fc9d179`, +1,475 B; the regen.sh list conflict was resolved as `emit_b9_01 emit_b9_03`). `coverage.py` on main shows **93.5%** (1,102,426 B). Both worktrees are removed.
-  - **Proof pending:** a full regen on main is running detached (WSL `/tmp/regen935.log`; the last line is `EXIT=`). It must show EXIT=0, clean asm, 93.5% and both ROMs OK. Then update the READMEs and handoffs to 93.5% and ask the owner before pushing.
-  - **b9-2 is done but not merged:** `bc3859e` on `claude-agent/b9-2`, +2,359 B. It has jackin rows, camera scripts (incl. the 0x892C4 blobs and the 0x892DC cutscene), menu lists, kv/half/byte rows, and both compares OK in its worktree.
-    - Wait for the `/tmp/regen935.log` proof first. Its asm overlaps b9-1 (code_04, 04d, 05), so take only `tools/emit_b9_02.py`, `include/b9_02.inc`, the `.include` line and the `regen.sh` entry (`git checkout bc3859e -- <paths>`).
-    - Then run `python3 tools/emit_b9_02.py` on main, run both compares, commit, and do a full detached regen as the proof. Expect about 93.7%.
-    - Then remove the worktree.
+  - **b9-2 merged 2026-12-25** (`f966103`, about +2.3 KB): its tool, include, `.include` line and `regen.sh` entry were taken from `bc3859e` and run on main after b9-1/b9-3 (`emit_b9_02` runs last).
+  - **Proof done 2026-12-25:** a full `regen.sh` on main: EXIT=0, the asm tree unchanged, both ROMs OK, `coverage.py` **93.7%** (1,104,697 of 1,179,456 B). This also replaces the 93.5% proof that was never confirmed. The b9-2 worktree is removed (junctions unlinked first); the branch `claude-agent/b9-2` is kept.
+  - Not pushed: ask the owner.
   - b9-1's note: the `ms_end` at the first byte of the 32-byte rows at 0x0806A3D5 is a wrong decode (they are anim frame data). It is left as is.
-- Also pending on main: the full `regen.sh` run started 2026-12-13 ~16:10 (log in WSL `/tmp/regen93.log`); when done, `git status` must be clean and both compares OK.
+- ~~The full `regen.sh` run of 2026-12-13~~: superseded by the 2026-12-25 proof above.
