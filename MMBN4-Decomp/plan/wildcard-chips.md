@@ -1,6 +1,6 @@
 # WP-D5: a `*` (wildcard) version of every chip
 
-Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; owner decisions D1–D6 made on 2026-12-25 (§6); §7 step 1 (RE) done 2026-12-25 ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)); D7 decided (patch it out); **parts 1-3 built 2026-12-25** (`patch/src/common/wp_d5_wildcard_chips.asm`: `*` in the records, the PA row check, the Free Tournament picks); **the Wildcard Order built and tested in-game 2026-12-25** (`wp_d5_wildcard_shop.asm`, Higsby submenu); left: the PA in-game test, the docs for players**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
+Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; owner decisions D1–D6 made on 2026-12-25 (§6); §7 step 1 (RE) done 2026-12-25 ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)); D7 decided (patch it out); **parts 1-3 built 2026-12-25** (`patch/src/common/wp_d5_wildcard_chips.asm`: `*` in the records, the PA row check, the Free Tournament picks); **the Wildcard Order built and tested in-game 2026-12-25** (`wp_d5_wildcard_shop.asm`, Higsby submenu); **the `*` PA seen in-game 2026-12-25** (three Cannon `*` → GigaCan1, Blue Moon); left: the docs for players**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
 
 ## 1. What the player gets
 
@@ -181,7 +181,7 @@ PaCheckRow:                 ; replaces BN4_PA_CHECK_ROW at 0x0801F46A
 2. ~~Data: the `*` insertion and its build check~~ **built 2026-12-25** (a checked list in the package; `build.py` checks all 279 chips).
 3. ~~Shop 17~~ **built 2026-12-25.** As built, it differs from §3.2: no EWRAM copy (the stock stays in ROM at quantity `0xFF`; the limits are written into the shown list's copies when the shop opens, and the kind-2 buy state decrements those itself); counters indexed by chip id (79 bytes at `+0xD3C`); seen-only chips filtered out (D4). Details in `patch/README.md`.
 4. ~~Dialogue~~ **built 2026-12-25** (submenu in scripts 8 / 45, new scripts 200 / 201), seen in-game in both versions.
-5. ~~PA row check (§3.5)~~ **built 2026-12-25**, tested in an emulator (`patch/test/wildcard/`); in-game test pending.
+5. ~~PA row check (§3.5)~~ **built 2026-12-25**, tested in an emulator (`patch/test/wildcard/pa_emu.py`) and **in-game 2026-12-25** (`patch/test/wildcard/pa_battle.py`, Blue Moon, PC port): three Cannon `*` form GigaCan1, vanilla keeps three Cannons. Red Sun not run in-game (same routine bytes, checked in the emulator).
 6. Tests (§5), then docs: `patch/README.md`, `docs/completion/chips.md`, the player README and the release notes. (S)
 
 Overall size: **M**. No decomp (`decomp/`) change is needed. The patch reads everything from the player's ROM at build time.
