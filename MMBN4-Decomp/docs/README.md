@@ -43,6 +43,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/community-saves.md](re/community-saves.md) | What the 15 community GameShark saves show (kept local in `ref/saves/`) | Current |
 | [re/chip-keys.md](re/chip-keys.md) | How the game checks a chip is owned (chip keys); a save-edit recipe that works in both versions | Current (2026-11-29) |
 | [re/chip-code-lists.md](re/chip-code-lists.md) | The Chip Trader: its four prize pools and how a prize is rolled | Current (2026-11-29) |
+| [re/wildcard-chips.md](re/wildcard-chips.md) | WP-D5 research: Higsby's chip-order scripts, readers of the chip codes, PA readers, the save gap for the purchase counters | Current (2026-12-25) |
 | [re/navicust-programs.md](re/navicust-programs.md) | NaviCust program records: groups, colours, effect classes, shapes | Current; some fields tentative |
 | [re/panel-types.md](re/panel-types.md) | Battle-field panel values and the layouts story battles use | Current; types 5-10 tentative |
 | [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |

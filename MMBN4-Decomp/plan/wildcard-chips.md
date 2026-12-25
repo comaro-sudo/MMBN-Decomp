@@ -1,6 +1,6 @@
 # WP-D5: a `*` (wildcard) version of every chip
 
-Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; all owner decisions D1–D6 made on 2026-12-25 (§6); next: the RE of §7 step 1**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
+Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; owner decisions D1–D6 made on 2026-12-25 (§6); §7 step 1 (RE) done 2026-12-25 ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)); D7 pending**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
 
 ## 1. What the player gets
 
@@ -56,9 +56,9 @@ In all 15 community saves (13 unique: 5 BM, 8 RS, first to fifth playthroughs), 
   - Shop 16's list ends at slot 266 (`+0xC50`, type 0). Bytes `+0xC50`–`+0xD8F` (320 bytes) are **zero in both ROMs' `BN4_SHOP_STOCK_INIT` and in all 15 community saves**. Data resumes at `+0xD90`.
   - Place the counters at the far end, `+0xD48`–`+0xD8D`, leaving the start of the gap free in case shop 16 ever grows.
   - Old saves read 0 (nothing bought), so the shop works on them at once. A new game copies the zeros from the ROM table, so the limits restart in a new game (and in NG+ if WP-B5 reuses `NewGameInit`).
-  - T: confirm no routine fills empty shop-16 slots past 266 (`ShopAddStockList`, `0x0804BB78`, has no direct callers; `ShopRestockItem` only raises existing entries).
+  - **V (RE step 1):** nothing writes past slot 266. The list builder stops at the terminator, kind-2 purchases only decrement, `ShopRestockItem` only raises existing entries, and `ShopAddStockList` is dead code (no reference in either ROM).
   - Why not event flags: 545+ flags would not fit safely in the free part of `0x0D00`–`0x10FF`.
-- **Stock table in ROM, live copy in EWRAM:** the ROM table holds every entry with qty `0xFF`. When the shop opens, a hook copies it to an EWRAM buffer and, for each Mega or Giga, sets qty = limit − bought (limit 3, 2 or 1 by kind) and drops entries at 0. `ShopTakeStock` then works unchanged on the copy (it decrements, and removes an entry at 0). T: find a free EWRAM buffer of about 2.2 KB while the shop is open (`0x02026000`, the shop's own work buffer, is a candidate).
+- **Stock table in ROM, live copy in EWRAM:** the ROM table holds every entry with qty `0xFF`. When the shop opens, a hook copies it to an EWRAM buffer and, for each Mega or Giga, sets qty = limit − bought (limit 3, 2 or 1 by kind). `ShopTakeStock` then works unchanged on the copy. Shop 17 is kind 2, so a purchase only decrements, and a bought-out entry **stays listed at quantity 0**, as in shop 16 (V). T: how the list draws a quantity-0 entry. T: find a free EWRAM buffer of about 2.2 KB while the shop is open (`0x02026000`, the shop's own work buffer, is a candidate).
 - **Hooks (small ASM):**
   1. `ShopInit` (`0x08049DB4`): index 17 → a new 16-byte record in free space (kind 2, shop 16's dialogue pointer, slot count 279). Either relocate `BN4_SHOP_RECORDS` with an 18th entry and repoint its literal(s), or branch on 17.
   2. `ShopGetStock` (`0x0804BC38`): index 17 → the EWRAM copy instead of `[sl+0x58] + record+8`. The copy is built in `ShopStateOpen` (`0x08049E40`) before `ShopBuildChipOrderList` runs.
@@ -68,7 +68,8 @@ In all 15 community saves (13 unique: 5 BM, 8 RS, first to fifth playthroughs), 
 
 ### 3.3 How the player opens it
 
-- **Owner decision (D5, 2026-12-25): option A.** Add a third choice to Higsby's chip-order dialogue, "Wildcard order", which runs `startShop 17` (`FB 05 11`). This needs the Higsby script that calls `startShop 16` located, and one new text line ([`text-insertion.md`](text-insertion.md), verified round trip).
+- **Owner decision (D5, 2026-12-25): option A**, done as a **submenu** (RE step 1): the top menu ("Buy chips" / order / "Cancel") already fills the 3-line box, so the order option opens a new 3-option menu, normal order (`startShop 16`), "Wildcard order" (`startShop 17`, `FB 05 11`) and cancel.
+- Scripts to change, the same in both versions: script 8 of archive RS `0x0877D944` / BM `0x0877D3D4` and script 45 of RS `0x0877E0B0` / BM `0x0877DB40` (the two story phases). Each becomes the submenu. New scripts take ids after the last one (45 and 46), e.g. 47–48. One `.tpl` per version, with only those scripts and the new text ([`text-insertion.md`](text-insertion.md), verified round trip).
 - The choice appears only once the player has at least one chip in the Library (always true after the start of the game), so no extra gate is needed.
 - Not chosen: a new terminal or NPC in Higsby's (WP-D0 NPC lists), or a merchant Navi in a net area.
 - Because a menu choice is easy to miss, the player README and the release notes should mention it.
@@ -142,10 +143,10 @@ PaCheckRow:                 ; replaces BN4_PA_CHECK_ROW at 0x0801F46A
 
 ## 4. Side effects to check (RE before building)
 
-- **Every reader of the record codes `+0..+3`** (`sub_080190D0` callers). Anything that picks a *random code from the record* would now also hand out `*` (Mystery Data, Number Lotto, BugFrag trades, battle rewards). List them. Drops that give a fixed code, the Chip Trader (codes from its own lists) and the Number Trader are not affected.
+- **Readers of the record codes `+0..+3` (V, RE step 1):** of the 142 `BN4_GET_CHIP` calls, only the **Free Tournament** prize picks (`0x080454E4`, `0x08045540`) change: the 26 secret chips that gain `*` would come as `*` in 25% of prizes. All other readers want `*` (validity, pack slot, pack lists) or stay the same (`sub_080F5DDC` stops at the first `*`). See D7.
 - **Library screen:** it will list `*` among each chip's codes. Library completion counts chips, not codes, so 100% stays the same (T).
 - **Program Advances:** `*` copies make PAs easier to build, and §3.5 lets three `*` form one. That is the point of `*`, but it is a balance change.
-- **Other readers of the PA tables:** `code_02` reads `BN4_PA_LIST` / `BN4_PA_RECIPES` (5 references, T: the Library's PA page). Check that nothing there re-implements the row rule.
+- **Other readers of the PA tables (V, RE step 1):** none. The 5 `code_02` references are the list's own pointer entries, and `BN4_PA_CHECK` is the only code that reads it.
 - **Folder rules** (copies per chip, MB, 5 Mega, 1 Giga) are unchanged. A `*` Giga or Mega is strong: see §6 D1.
 - **Shop 16** keeps its own 18 `*` entries. Leave them.
 
@@ -172,10 +173,11 @@ PaCheckRow:                 ; replaces BN4_PA_CHECK_ROW at 0x0801F46A
 | D4 | Gate | **Library flag only**, no post-game condition (owner, 2026-12-25) |
 | D5 | Where it opens (§3.3) | **Option A: a third choice, "Wildcard order", in Higsby's chip-order dialogue** (owner, 2026-12-25) |
 | D6 | Quantities | **Each standard or secret chip at most 3, each Mega 2, each Giga 1** (owner, 2026-12-25; storage in §3.2). T: secret chips counted with standard, as they are neither Mega nor Giga |
+| D7 | Free Tournament prizes coming as `*` 25% of the time for 26 secret chips (§4) | Pending. Recommendation: **patch it out**: make the two picks treat `*` like `0xFF`, so `*` copies come only from the shop. Otherwise free `*` copies sidestep the price and the limit |
 
 ## 7. Work order and size
 
-1. RE: §4 readers of the record codes; the Higsby `startShop 16` script; the meaning of flags `0x18C0`/`0x1AC0`; that nothing writes shop-16 slots past 266, and a free EWRAM buffer (§3.2). (S–M)
+1. ~~RE: readers of the record codes, the Higsby scripts, the PA readers, the save gap~~ **done 2026-12-25** ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)). Still open: the meaning of flags `0x18C0`/`0x1AC0`, a free EWRAM buffer of about 2.2 KB (§3.2), and how a quantity-0 entry is drawn.
 2. Data: the `*` insertion tool and its `--check` assertion. (S)
 3. Shop 17: the record, the ROM stock table built from the price rule, the EWRAM copy with the per-chip limits, the 70-byte counter array, the hooks. (M)
 4. Dialogue choice and text. (S–M)
