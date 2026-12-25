@@ -53,6 +53,8 @@ FREE_TOURN_GET_SOUL     equ 0x08044B48
 FREE_TOURN_PLAYER_CASE0 equ 0x08044F96
 FREE_TOURN_SPAWN_MEGA   equ 0x08044FBE
 FREE_TOURN_GET_TIER     equ 0x08045070
+FREE_TOURN_CODE_PICK_1  equ 0x0804551C  ; FreeTournamentPickSecretChip: cmp r0,#0xFF; beq retry (WP-D5 D7)
+FREE_TOURN_CODE_PICK_2  equ 0x08045592  ; FreeTournamentPickMissingSecretChip: the same retry
 FREE_SECRET_CHIP_BASE   equ 0x08045530
 ; Lobby Rematches + JunkMan Trash Can (wp_d3_lobby_rematches.asm)
 SET_EVENT_FLAG          equ 0x08025050

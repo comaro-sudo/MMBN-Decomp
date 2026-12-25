@@ -135,6 +135,25 @@ def fix_header_checksum(rom: Path) -> None:
     rom.write_bytes(data)
 
 
+def verify_wildcards(rom: Path) -> None:
+    """WP-D5: every real chip (Library number 1-299) lists * (0x1A) exactly once, after its letters."""
+    data = rom.read_bytes()
+    base, size = 0x197EC, 0x2C
+    bad, real = [], 0
+    for i in range(389):
+        rec = data[base + size * i: base + size * (i + 1)]
+        number = rec[0x1C] | rec[0x1D] << 8
+        if not 1 <= number < 300:
+            continue
+        real += 1
+        codes = [c for c in rec[:4] if c != 0xFF]
+        if codes.count(0x1A) != 1 or codes[-1] != 0x1A or list(rec[:len(codes)]) != codes:
+            bad.append(f"0x{i:03X}")
+    if bad:
+        fail(f"WP-D5: {len(bad)} chip(s) without a single trailing *: {', '.join(bad[:10])}")
+    print(f"   WP-D5: all {real} chips list * once")
+
+
 def check_inputs(key: str) -> dict:
     v = VERSIONS[key]
     for tool in (ARMIPS, FLIPS):
@@ -246,6 +265,7 @@ def build(key: str, hello: bool, public: bool = False) -> None:
             *compile_new_text(), *chip_art(key, public)])
     insert_text(key, out_rom)
     fix_header_checksum(out_rom)
+    verify_wildcards(out_rom)
 
     original = v["rom"].read_bytes()
     built = out_rom.read_bytes()
