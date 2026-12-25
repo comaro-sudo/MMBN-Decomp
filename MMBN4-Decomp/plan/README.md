@@ -33,6 +33,7 @@ M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-
 | — | [pc-extras.md](pc-extras.md) | **PC extras:** E-1 save manager (done), E-2 first-run setup and Setup menu (done), E-3 netplay (after v1.0.0); owner decisions of 2026-12-13 |
 | — | [rust-tools-port.md](rust-tools-port.md) | **Rust host tools:** R-1 to R-4 results (Rust is main for regen, emitters and QA; `patch/build.py` stays Python) and the regen re-baseline |
 | — | [text-insertion.md](text-insertion.md) | Inserting text archives into the ROM (verified round trip) |
+| — | [wildcard-chips.md](wildcard-chips.md) | **WP-D5 (planned):** a `*` version of every chip, sold expensive at Higsby's once the chip is in the Library; all decisions made (D5: a choice in Higsby's chip-order menu); PAs with three `*` (§3.5) |
 
 ## The plan in one paragraph
 
