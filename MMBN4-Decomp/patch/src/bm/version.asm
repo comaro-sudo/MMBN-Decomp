@@ -97,3 +97,12 @@ SHOP_STOCK_INIT         equ 0x0804ADA8      ; BN4_SHOP_STOCK_INIT (docs/re/shops
 WAITING_ROOM_RECEIVE    equ 0x0803FA98      ; WaitingRoomReceiveTradedNavi (waiting-room-bug.md); WP-B6 Guard A
 SPRITE_LIST_6           equ 0x08027CEC      ; BN4_SPRITE_LIST_6 (humans/Navis); WP-D0 sprite lazy load
 SAVE_LOAD_RELOC_HOOK    equ 0x08048950      ; SaveLoad's bl 0x08006128 (SaveRelocateBlock); WP-A3 existing-save sync
+; Wildcard Order shop, shop 17 (wp_d5_wildcard_shop.asm; docs/re/wildcard-chips.md)
+SHOP_RECORDS        equ 0x08049CAC  ; BN4_SHOP_RECORDS, 17 x 16 bytes (docs/re/shops.md)
+SHOP_REC_LIT_INIT   equ 0x08049DE8  ; ShopInit's literal of BN4_SHOP_RECORDS
+SHOP_REC_LIT_STOCK  equ 0x0804BE88  ; the stock routines' shared literal of BN4_SHOP_RECORDS
+SHOP_OPEN_CALL      equ 0x08049E50  ; ShopStateOpen: bl ShopBuildChipOrderList
+SHOP_BUILD_FUNC     equ 0x0804BD20  ; ShopBuildChipOrderList
+SHOP_BUILD_SITE     equ 0x0804BD36  ; ShopBuildChipOrderList: ldr r7,[r7,#8]; mov r3,sl; ldr r3,[r3,#0x58]; adds r7,r7,r3
+SHOP_TAKE2_SITE     equ 0x0804BCE2  ; ShopTakeStock kind-2 path: ldr r7,[r7,#8]; mov r6,sl; ldr r6,[r6,#0x58]; adds r7,r7,r6
+SHOP_DEAD           equ 0x0804BB80  ; ShopAddStockList, dead (no reference in the ROM; docs/re/wildcard-chips.md): 132 bytes for veneers

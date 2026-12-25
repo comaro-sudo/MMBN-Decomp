@@ -4,8 +4,9 @@
 ; This file is parts 1-3; the Wildcard Order shop (shop 17) comes in a later file.
 ;
 ; 1. Chip records: a chip can only own the codes in its record's 4 code bytes (+0..+3;
-;    pack slot lookup sub_080192BC falls back to slot 0 for any other code). 192 real
-;    chips (Library number 1-299) have no * but a free 0xFF slot: write 0x1A there.
+;    pack slot lookup sub_080192BC falls back to slot 0 for any other code). 191 real
+;    chips (Library number 1-299, at least one code) have no * but a free 0xFF slot: write
+;    0x1A there. (Record 0x184 is a dummy, no codes and Library number 148 twice: left alone.)
 ;    The codes stay contiguous, * after the letters. The 87 other chips already have *.
 ;    The list below is positions only (chip id, slot), checked against the ROM.
 ; 2. BN4_PA_CHECK_ROW (0x0801F46A, RS == BM): one chip, codes in a row. The original
@@ -33,7 +34,7 @@ CHIP_CODE_WILD  equ 0x1A
     .byte CHIP_CODE_WILD
 .endmacro
 
-; ---- 1. * in 192 chip records ----
+; ---- 1. * in 191 chip records ----
 wild_code 0x002, 3
 wild_code 0x003, 3
 wild_code 0x008, 3
@@ -225,7 +226,6 @@ wild_code 0x135, 1
 wild_code 0x136, 1
 wild_code 0x137, 1
 wild_code 0x138, 1
-wild_code 0x184, 0
 
 ; ---- 2. PA row check with any number of * (0x0801F46A-0x0801F4B1, 72 bytes) ----
 PA_CHECK_ROW      equ 0x0801F46A

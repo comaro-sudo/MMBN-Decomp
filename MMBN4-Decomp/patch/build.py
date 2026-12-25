@@ -45,7 +45,8 @@ VERSIONS = {
         "reward_rows": 0x080F5F5C,      # BN4_REWARD_ROWS (RE-06): 276 rows x 40 bytes
         "icon_pal": 0x08747AEC,         # BN4_CHIP_ICON_PAL (CE)
         # TextPet archives our .tpl files patch (offsets from tools/textpet/indexes/mmbn4bm-us.tpi)
-        "text_archives": {"CHIP_NAMES_1": 0x748708, "CHIP_DESCS_1": 0x74EACC},
+        "text_archives": {"CHIP_NAMES_1": 0x748708, "CHIP_DESCS_1": 0x74EACC,
+                          "HIGSBY_A": 0x77D3D4, "HIGSBY_B": 0x77DB40},   # Higsby's shop, 2 story phases
     },
     "rs": {
         "name": "Red Sun (USA)",
@@ -55,7 +56,8 @@ VERSIONS = {
         "chip_table": CHIP_TABLES / "bn4r_chip_table.asm",
         "reward_rows": 0x080F5F50,
         "icon_pal": 0x08747FF8,
-        "text_archives": {"CHIP_NAMES_1": 0x748C14, "CHIP_DESCS_1": 0x74F03C},
+        "text_archives": {"CHIP_NAMES_1": 0x748C14, "CHIP_DESCS_1": 0x74F03C,
+                          "HIGSBY_A": 0x77D944, "HIGSBY_B": 0x77E0B0},
     },
 }
 REWARD_ROWS_SIZE = 276 * 40
@@ -99,6 +101,41 @@ def other_reward_rows(key: str) -> Path:
     return out
 
 
+def wild_shop_stock(key: str) -> Path:
+    """WP-D5 Wildcard Order stock (shop 17), built from the player's ROM into build/ (never committed).
+    One 8-byte entry {2, 0xFF, id, 0x1A, 0, price} per real chip, then an empty entry. Price (u16, x100 Z,
+    owner D3): Giga (Library 280-299) 500,000 Z; others 10 x the chip-order price (shop 16), at least
+    50,000 Z. Quantity 0xFF: ShopTakeStock never writes it; the limits live in the list copies (the asm)."""
+    data = check_inputs(key)["rom"].read_bytes()
+    base, size = 0x197EC, 0x2C
+    order = data[0x4ADA0 + (8 if key == "bm" else 0) + 0x400:][:320 * 8]
+    price16 = {}
+    for j in range(320):
+        e = order[8 * j: 8 * j + 8]
+        if e[0] == 0:
+            break
+        price16[e[2] | e[3] << 8] = e[6] | e[7] << 8
+    out, n = bytearray(), 0
+    for i in range(389):
+        rec = data[base + size * i: base + size * (i + 1)]
+        number = rec[0x1C] | rec[0x1D] << 8
+        if not 1 <= number < 300 or i == 0x184:
+            continue
+        if number >= 280:
+            price = 5000
+        elif i in price16:
+            price = max(500, 10 * price16[i])
+        else:
+            fail(f"WP-D5: chip 0x{i:03X} has no chip-order price")
+        out += bytes([2, 0xFF, i & 0xFF, i >> 8, 0x1A, 0, price & 0xFF, price >> 8])
+        n += 1
+    out += bytes(8)
+    path = BUILD / f"wild_shop_stock_{key}.bin"
+    path.write_bytes(out)
+    print(f"   WP-D5: Wildcard Order stock, {n} chips")
+    return path
+
+
 def sha1(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
@@ -136,14 +173,15 @@ def fix_header_checksum(rom: Path) -> None:
 
 
 def verify_wildcards(rom: Path) -> None:
-    """WP-D5: every real chip (Library number 1-299) lists * (0x1A) exactly once, after its letters."""
+    """WP-D5: every real chip (Library number 1-299, at least one code; not dummy 0x184) lists * (0x1A)
+    exactly once, after its letters."""
     data = rom.read_bytes()
     base, size = 0x197EC, 0x2C
     bad, real = [], 0
     for i in range(389):
         rec = data[base + size * i: base + size * (i + 1)]
         number = rec[0x1C] | rec[0x1D] << 8
-        if not 1 <= number < 300:
+        if not 1 <= number < 300 or i == 0x184:
             continue
         real += 1
         codes = [c for c in rec[:4] if c != 0xFF]
@@ -262,6 +300,7 @@ def build(key: str, hello: bool, public: bool = False) -> None:
     armips(PATCH / "src" / "main.asm", v["rom"], out_rom, v["version_file"],
            ["-definelabel", "HELLO", "1" if hello else "0",
             "-strequ", "OTHER_REWARD_ROWS", other_reward_rows(key).as_posix(),
+            "-strequ", "WILD_SHOP_STOCK", wild_shop_stock(key).as_posix(),
             *compile_new_text(), *chip_art(key, public)])
     insert_text(key, out_rom)
     fix_header_checksum(out_rom)

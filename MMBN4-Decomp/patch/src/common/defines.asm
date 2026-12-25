@@ -82,7 +82,9 @@ FS_SPRITE_LAZY            equ 0x087FC250    ; WP-D0 on-demand LZ77 sprite cache 
 FS_SPRITE_LAZY_SIZE       equ 0x80
 FS_SAVE_LOAD_SYNC         equ 0x087FC2D0    ; WP-A3 existing-save shop price sync hook (SaveLoad -> SaveRelocateBlock)
 FS_SAVE_LOAD_SYNC_SIZE    equ 0x110
-; next free slot:             0x087FC3E0 (code/data packages must stay below FS_TEXT)
+FS_WILD_SHOP              equ 0x087FC3E0    ; WP-D5 Wildcard Order: 18 shop records (0x120), code, stock (279 x 8, build-time from ROM_IN)
+FS_WILD_SHOP_SIZE         equ 0xB40
+; next free slot:             0x087FCF20 (code/data packages must stay below FS_TEXT)
 FS_TEXT                   equ 0x087FD000    ; TextPet --free-space for new/grown text archives (build.py reads this line)
 FS_TEXT_SIZE              equ 0x3000        ; up to the ROM end, 0x08800000
 

@@ -1,6 +1,6 @@
 # WP-D5: a `*` (wildcard) version of every chip
 
-Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; owner decisions D1–D6 made on 2026-12-25 (§6); §7 step 1 (RE) done 2026-12-25 ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)); D7 decided (patch it out); **parts 1-3 built 2026-12-25** (`patch/src/common/wp_d5_wildcard_chips.asm`: `*` in the records, the PA row check, the Free Tournament picks); next: the shop (§7 step 3)**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
+Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensive at the shop, only after unlocking the normal version"). Status: **planned; owner decisions D1–D6 made on 2026-12-25 (§6); §7 step 1 (RE) done 2026-12-25 ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)); D7 decided (patch it out); **parts 1-3 built 2026-12-25** (`patch/src/common/wp_d5_wildcard_chips.asm`: `*` in the records, the PA row check, the Free Tournament picks); **the Wildcard Order built and tested in-game 2026-12-25** (`wp_d5_wildcard_shop.asm`, Higsby submenu); left: the PA in-game test, the docs for players**. **V** = verified in the asm, the ROM tables or the 15 community saves. **T** = tentative.
 
 ## 1. What the player gets
 
@@ -18,7 +18,7 @@ Plan, 2026-12-25 (owner request: "a wildcard version of every chip, very expensi
 
 ### 2.2 Every chip has room for `*`
 
-Over the 279 real chips (Library numbers 1–299; Program Advances and the 80 empty ids left out), counted from the RS ROM (the records are identical in BM):
+Over the 279 records with Library numbers 1–299 (Program Advances and the 80 empty ids left out; **correction 2026-12-25:** one of them, `0x184`, is a dummy with no codes and a duplicate Library number, so the real chips are **278** and the records changed **191**), counted from the RS ROM (the records are identical in BM):
 
 | Kind | Already has `*` | Has a free code slot | All 4 slots used by letters |
 |---|---|---|---|
@@ -179,8 +179,8 @@ PaCheckRow:                 ; replaces BN4_PA_CHECK_ROW at 0x0801F46A
 
 1. ~~RE: readers of the record codes, the Higsby scripts, the PA readers, the save gap~~ **done 2026-12-25** ([`docs/re/wildcard-chips.md`](../docs/re/wildcard-chips.md)). Still open: the meaning of flags `0x18C0`/`0x1AC0`, a free EWRAM buffer of about 2.2 KB (§3.2), and how a quantity-0 entry is drawn.
 2. ~~Data: the `*` insertion and its build check~~ **built 2026-12-25** (a checked list in the package; `build.py` checks all 279 chips).
-3. Shop 17: the record, the ROM stock table built from the price rule, the EWRAM copy with the per-chip limits, the 70-byte counter array, the hooks. (M)
-4. Dialogue choice and text. (S–M)
+3. ~~Shop 17~~ **built 2026-12-25.** As built, it differs from §3.2: no EWRAM copy (the stock stays in ROM at quantity `0xFF`; the limits are written into the shown list's copies when the shop opens, and the kind-2 buy state decrements those itself); counters indexed by chip id (79 bytes at `+0xD3C`); seen-only chips filtered out (D4). Details in `patch/README.md`.
+4. ~~Dialogue~~ **built 2026-12-25** (submenu in scripts 8 / 45, new scripts 200 / 201), seen in-game in both versions.
 5. ~~PA row check (§3.5)~~ **built 2026-12-25**, tested in an emulator (`patch/test/wildcard/`); in-game test pending.
 6. Tests (§5), then docs: `patch/README.md`, `docs/completion/chips.md`, the player README and the release notes. (S)
 

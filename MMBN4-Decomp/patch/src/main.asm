@@ -48,5 +48,6 @@
 .include "common/wp_a3_key_item_prices.asm"  ; WP-A3: key-item/upgrade shop prices at 40% (Option 2)
 .include "common/wp_b6_waiting_room_guard.asm" ; WP-B6 Guard A: WaitingRoomReceiveTradedNavi slot bounds check (1..7)
 .include "common/wp_d5_wildcard_chips.asm"   ; WP-D5: * code for every chip, PAs with * chips, no * from the Free Tournament
+.include "common/wp_d5_wildcard_shop.asm"     ; WP-D5: the Wildcard Order (shop 17) at Higsby's, limits 3/2/1
 
 .close
