@@ -11,6 +11,8 @@ Player-visible issues, limits, and items waiting on an owner decision across the
 | **Bass dual-chip drop names only one chip on the results screen.** Both versions' Bass chips are added to the pack; the second is added silently. | Limit | `patch/README.md` (WP-D3) |
 | **Duo Soul reuses MetalSoul's status icon and sprite** (drawn with a custom Duo palette in battle). | Limit | `patch/README.md` (WP-D4) |
 | **HP Memory total after the 40% price cut is 83,100Z** rather than an exact 83,000Z, because each of the 14 shop entries is rounded to 100Z. | Limit | `docs/pending/findings-2026-11-27.md` §4 |
+| **Saves with Wildcard Order `*` chips should not go back to the original ROM.** 191 chips have a `*` code only in the patched game; the original ROM's records don't list it. Not tested in the original ROM. | Limit | `plan/wildcard-chips.md`, `patch/README.md` (WP-D5) |
+| **Not every `*` Program Advance checked in-game.** Cannon `*` `*` `*` → GigaCan1 was seen in Blue Moon; the other row PAs use the same check (tested in an emulator over every 3-code hand, both versions). The listed-chip PAs (LifeSrd and the like) with three `*` copies are untested. | Testing gap | `plan/wildcard-chips.md` §3.5, §5 |
 | **Not yet tested on real GBA hardware or a full continuous playthrough.** Both `--public` `.bps` builds passed standalone mGBA 0.10.5 and automated PC-port smoke checks, but a start-to-postgame human playthrough and real cartridge/flashcart check remain open. | Testing gap | `docs/tests/mgba.md`, `docs/release-checklist.md` §3 |
 
 ## Ports (`ports/`)

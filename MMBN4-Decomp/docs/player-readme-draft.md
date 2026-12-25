@@ -25,7 +25,14 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 **Every chip**
 - Drops that differ between versions now come from either version's table, 50/50.
 - Bass gives both versions' Bass chips (the results screen names only one; the other is added silently).
-- The Free Tournament fields all 12 Soul Navis without link trades, so all 36 secret chips can be won.
+- The Free Tournament fields all 12 Soul Navis without link trades, so all 36 secret chips can be won. Its prizes never come in code `*`: `*` copies come only from the Wildcard Order.
+- **A `*` copy of every chip.** Every chip, from Cannon to the Giga chips, now also exists in code `*`, which goes with any code in the Custom Screen. Buy them from Higsby's new **Wildcard Order**:
+  - Ask Higsby for a chip order. He now asks "A normal order, or a `*` Wildcard order?"; choose **Wildcard order**.
+  - It lists only chips you already own in some code (chips in your Chip Library). Chips you have only seen aren't listed.
+  - Prices: standard chips 10 times their normal order price, at least 50,000 Zenny (up to 300,000); secret chips 100,000–200,000; Mega chips 100,000–300,000; Giga chips 500,000.
+  - Each chip can be bought **3 times** (standard and secret chips), **twice** (Mega) or **once** (Giga) per save. A sold-out chip shows `------`. The count is kept in your save.
+  - Folder rules don't change: the copies-per-chip, Mega and Giga limits still apply.
+- **Program Advances with `*`:** a row PA, such as GigaCan1 (Cannon A, B, C), now forms with any number of `*` chips in it, e.g. Cannon `*` `*` `*`. The other codes must still be in a row (Cannon `*` A B still fails, as before).
 - **Duo** and **Grand Prix Power**, once event-only chips, are now in the game with names and descriptions. The public patch gives them original placeholder pictures, see "Known issues".
 - **Z-Saver** and **Grand Prix Power** each wait in a Blue Mystery Data in an out-of-the-way corner.
 
@@ -50,12 +57,15 @@ Violet Eclipse is a fan patch for **Mega Man Battle Network 4**. It lets you fin
 | 2 more operators (Raika, Raoul) and the trash can (JunkMan) | ACDC Town, on the street just outside Higsby's: the two operators stand on the path to the right of the shop front, and the trash can (a small purple bin) is next to them, at the corner of the plaza with the pink statue |
 | Friendly matches (9: three per tournament) | DenDome Hall (Den Battle), the Castillo waiting room (Eagle/Hawk), and the open-air stone courtyard with sphinx statues where the Red Sun/Blue Moon tournament waits (the patch notes call it the Colosseum lobby). They are there from the start of a tournament until you have won your second match there (they are gone for the Final), and each disappears once you own that Navi's Soul. Two have a tighter window: Dex (Den Battle) appears only after you win your first match, and Raika (Red Sun/Blue Moon) only before it |
 | Duo's signal, a green cube with pink X marks (rematches) | Meteor Comp 1, near the spot where you first arrive. After the credits, choose Continue (not New Game+): you are back at the last save you made before the final battle, normally inside the Meteor Comp, and the signal is there from then on. It is there again at the end of every later playthrough |
+| Wildcard Order (`*` chips) | Higsby, in his shop in ACDC Town: ask for a chip order, then choose "Wildcard order" |
 | Z-Saver | A Blue Mystery Data (a pale-blue diamond) on a small round pad at the west end of the long yellow bridge, in the western part of Undernet 1 |
 | Grand Prix Power | A Blue Mystery Data (a pale-blue diamond) on a narrow white side path in the south of ACDC Area 2, right beside a green Mystery Data on a small round pad |
 
 ## Saves
 
-Existing saves from the same version work. Shop prices update when you load one. Make a backup of your save first.
+Existing saves from the same version work. Shop prices update when you load one, and the Wildcard Order is open at once with nothing bought yet. Make a backup of your save first.
+
+Don't take a save that holds `*` copies bought from the Wildcard Order back to the original ROM: most of those chips have no `*` code there.
 
 ## Known issues
 

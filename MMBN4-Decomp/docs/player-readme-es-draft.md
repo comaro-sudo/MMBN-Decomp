@@ -25,7 +25,14 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 **Todos los chips**
 - Los botines que difieren entre versiones ahora salen de la tabla de cualquiera de las dos versiones, al 50 %.
 - Bass da los chips de Bass de ambas versiones (la pantalla de resultados nombra solo uno; el otro se añade en silencio).
-- El Free Tournament presenta a los 12 Navis de Soul sin intercambios por link, de modo que se pueden ganar los 36 chips secretos.
+- El Free Tournament presenta a los 12 Navis de Soul sin intercambios por link, de modo que se pueden ganar los 36 chips secretos. Sus premios nunca salen con código `*`: las copias `*` solo se consiguen en el Wildcard Order.
+- **Una copia `*` de cada chip.** Todos los chips, desde Cannon hasta los Giga, existen ahora también con código `*`, que combina con cualquier código en la Custom Screen. Se compran en el nuevo **Wildcard Order** de Higsby:
+  - Pídele a Higsby un pedido de chips (chip order). Ahora pregunta «A normal order, or a `*` Wildcard order?»; elige **Wildcard order**.
+  - Solo aparecen los chips que ya tienes con algún código (los que están en tu Chip Library). Los chips que solo has visto no aparecen.
+  - Precios: los chips estándar, 10 veces su precio de pedido normal, como mínimo 50.000 Zenny (hasta 300.000); los secretos, 100.000–200.000; los Mega, 100.000–300.000; los Giga, 500.000.
+  - Cada chip se puede comprar **3 veces** (estándar y secretos), **2 veces** (Mega) o **1 vez** (Giga) por partida. Un chip agotado muestra `------`. La cuenta se guarda en tu partida.
+  - Las reglas de la carpeta no cambian: siguen los límites de copias por chip, de Mega y de Giga.
+- **Program Advances con `*`:** un PA en fila, como GigaCan1 (Cannon A, B, C), se forma ahora con cualquier cantidad de chips `*`, por ejemplo Cannon `*` `*` `*`. Los demás códigos tienen que seguir en fila (Cannon `*` A B sigue sin funcionar, como antes).
 - **Duo** y **Grand Prix Power**, antes chips exclusivos de eventos, ya están en el juego con nombre y descripción. El parche público les da imágenes provisionales originales; véase «Problemas conocidos».
 - **Z-Saver** y **Grand Prix Power** esperan cada uno en un Blue Mystery Data en un rincón apartado.
 
@@ -50,12 +57,15 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 | 2 operadores más (Raika, Raoul) y el cubo de basura (JunkMan) | La calle de ACDC Town, justo fuera de la tienda de Higsby: los dos operadores están en el camino a la derecha del frente de la tienda, y el cubo de basura (un pequeño contenedor morado) está junto a ellos, en la esquina de la plaza de la estatua rosa |
 | Combates amistosos (9: tres por torneo) | DenDome Hall (Den Battle), la sala de espera del Castillo (Eagle/Hawk) y el patio de piedra al aire libre con estatuas de esfinge donde espera el torneo Red Sun/Blue Moon (las notas del parche lo llaman el vestíbulo del Colosseum). Están allí desde que empieza un torneo hasta que ganas tu segundo combate en él (para la final ya no están), y cada uno desaparece cuando posees el Soul de ese Navi. Dos tienen una ventana más estrecha: Dex (Den Battle) solo aparece después de ganar tu primer combate, y Raika (Red Sun/Blue Moon) solo antes de él |
 | La señal de Duo, un cubo verde con marcas X rosas (revanchas) | Meteor Comp 1, cerca del punto donde llegas por primera vez. Tras los créditos, elige Continue (no New Game+): vuelves a la última partida que guardaste antes del combate final, normalmente dentro del Meteor Comp, y desde entonces la señal está ahí. Vuelve a estar al final de cada partida posterior |
+| Wildcard Order (chips `*`) | Higsby, en su tienda de ACDC Town: pídele un pedido de chips y elige «Wildcard order» |
 | Z-Saver | Un Blue Mystery Data (un diamante azul pálido) en una pequeña plataforma redonda en el extremo oeste del largo puente amarillo, en la parte occidental de Undernet 1 |
 | Grand Prix Power | Un Blue Mystery Data (un diamante azul pálido) en un camino lateral blanco y estrecho, en el sur de ACDC Area 2, justo al lado de un Mystery Data verde sobre una pequeña plataforma redonda |
 
 ## Partidas guardadas
 
-Las partidas guardadas existentes de la misma versión funcionan. Los precios de la tienda se actualizan al cargar una. Haz antes una copia de seguridad de tu partida.
+Las partidas guardadas existentes de la misma versión funcionan. Los precios de la tienda se actualizan al cargar una, y el Wildcard Order está abierto desde el principio, sin nada comprado todavía. Haz antes una copia de seguridad de tu partida.
+
+No lleves a la ROM original una partida que tenga copias `*` compradas en el Wildcard Order: allí la mayoría de esos chips no tienen código `*`.
 
 ## Problemas conocidos
 

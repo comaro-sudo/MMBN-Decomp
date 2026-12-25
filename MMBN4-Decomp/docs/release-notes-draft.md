@@ -59,6 +59,9 @@ First public release: everything below is new.
 - New Blue Mystery Data: Z-Saver Z in Undernet 1, Grand Prix Power G in ACDC Area 2.
 - Green Mystery Data follow the Frequency Tuner, so every reward is reachable on any playthrough.
 - Duo and Grand Prix Power have names, descriptions and placeholder chip art.
+- **Wildcard Order:** every chip now also exists in code `*`. Higsby sells the `*` copy of any chip you already have in your Library: 50,000–300,000 Zenny for standard, secret and Mega chips, 500,000 for Gigas. Each chip can be bought 3 times (standard, secret), twice (Mega) or once (Giga) per save.
+- Row Program Advances (GigaCan1, HeatSprd and the like) now form with two or three `*` chips, e.g. Cannon `*` `*` `*` → GigaCan1.
+- Free Tournament prizes no longer come in code `*`.
 
 ### Quality of life and fixes
 - An NPC in Higsby's, the Frequency Tuner, sets the virus tier: Auto, V1, V2 or V3.
@@ -91,14 +94,14 @@ Full list: `docs/known-issues.md`.
 - Saves from the same version (Red Sun to Red Sun) load, and shop prices sync on load (checked: `docs/tests/existing-saves.md`). Back up the `.sav` first.
 - First release: there is no previous release to upgrade from.
 - Moving a save between Red Sun and Blue Moon is not supported.
-- A save made on the patched game also loads and saves in the original ROM (checked in Red Sun and Blue Moon after Tuner changes, a lobby rematch win and Soul-flag edits): the patch's NPCs and features are just absent there, and the lowered shop prices stay. Not tested with Duo or Grand Prix Power in your folder or pack, so don't take those back to the original. Keep a backup.
+- A save made on the patched game also loads and saves in the original ROM (checked in Red Sun and Blue Moon after Tuner changes, a lobby rematch win and Soul-flag edits): the patch's NPCs and features are just absent there, and the lowered shop prices stay. Not tested with Duo or Grand Prix Power in your folder or pack, so don't take those back to the original. The same goes for `*` chips bought from the Wildcard Order: most of them have no `*` code in the original ROM. Keep a backup.
 
 ## Verification
 
 - `python patch/build.py --public` and `--check`: PASS, both versions.
 - `bps_audit.py`: no ROM data stored verbatim in either `.bps` (about 4.2 KB of new bytes each).
 - Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 8/8, both versions.
-- In-game checks on the PC port: Frequency Tuner (both versions), Duo's signal route, the where-to-find table, the chip art (both versions).
+- In-game checks on the PC port: Wildcard Order (both versions; buying, the 3/2/1 limits and sold-out rows in Red Sun), Cannon `*` `*` `*` → GigaCan1 (Blue Moon, `patch/test/wildcard/pa_battle.py`), Frequency Tuner (both versions), Duo's signal route, the where-to-find table, the chip art (both versions).
 - Full playthrough: <Red Sun: who/when; Blue Moon: who/when>.
 - Emulators and hardware: standalone mGBA 0.10.5, both builds (`docs/tests/mgba.md`). Real hardware not tested.
 
