@@ -489,13 +489,13 @@ dat_08071748:
     .word dat_0807184C
     .word dat_0807184C
     .word dat_0807184C
-    incrom 0x7184C, 0x10
-    @ map script 0x0807185C..0x0807185D
-    ms_end
-    incrom 0x7185D, 0xF
-    @ map script 0x0807186C..0x0807186D
-    ms_end
-    incrom 0x7186D, 0x2F
+    @ jack-in row 0x0807184C
+    jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    @ jack-in row 0x0807185C
+    jackin_row 0x00, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    @ jack-in row 0x0807186C
+    jackin_row 0x00, 0x01, 0x02, 0x03, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    incrom 0x7187C, 0x20
     @ map-init dispatch 0x0807189C..0x080718A8
     cs_range 0x00, 0x0F, dat_080718A8
     cs_jump dat_0807191F
@@ -3681,13 +3681,13 @@ dat_08074038:
     .word dat_080740FC
     .word dat_080740FC
     .word dat_080740FC
-    incrom 0x740FC, 0x10
-    @ map script 0x0807410C..0x0807410D
-    ms_end
-    incrom 0x7410D, 0xF
-    @ map script 0x0807411C..0x0807411D
-    ms_end
-    incrom 0x7411D, 0x1B
+    @ jack-in row 0x080740FC
+    jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    @ jack-in row 0x0807410C
+    jackin_row 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    @ jack-in row 0x0807411C
+    jackin_row 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    incrom 0x7412C, 0xC
     @ map script 0x08074138..0x08074149
     ms_set_flag 0xFF, 0x1100
     ms_set_flag 0xFF, 0x1101
@@ -5700,10 +5700,11 @@ dat_08075E4C:
     .word dat_08075F78
     .word dat_08075F78
     .word dat_08075F88
-    incrom 0x75F78, 0x10
-    @ map script 0x08075F88..0x08075F89
-    ms_end
-    incrom 0x75F89, 0x1F
+    @ jack-in row 0x08075F78
+    jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    @ jack-in row 0x08075F88
+    jackin_row 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    incrom 0x75F98, 0x10
     @ map script 0x08075FA8..0x08075FB1
     ms_set_flag 0xFF, 0x1100
     ms_set_flag 0xFF, 0x1120
@@ -24917,7 +24918,9 @@ dat_08085F4C:
     csc_end
     anim_frame 0x14400038, dat_08086132
     anim_frame 0x14400038, dat_08086164
-    anim_frame 0x60034000, dat_08000000
+    @ camera script 0x08086190..0x08086198 (cutscene op 0x50 target)
+    cam_set 832, 96, 0
+    cam_end
     @ cutscene script 0x08086198..0x080861BE
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -26446,17 +26449,14 @@ dat_0808739C:
     csc_b2 0x49, 0x1C, 0x01
     csc_b2 0x02, 0xFF, 0x1A
     csc_jump dat_0808747F
-    incrom 0x8748A, 0xA
-    @ cutscene script 0x08087494..0x08087497
-    csc_b1 0x04, 0x28
-    csc_end
-    @ gap-filled script (unreferenced) 0x08087497, cutscene
-    csc_ptr 0x40, 0x00004000
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808749D
-    csc_op 0x08
-    csc_end
-    .fill 1, 1, 0x00   @ alignment padding
+    incrom 0x8748A, 0x2
+    @ camera script 0x0808748C..0x08087494 (cutscene op 0x50 target)
+    cam_set -896, 1536, 0
+    cam_end
+    @ camera script 0x08087494..0x0808749E (cutscene op 0x50 target)
+    cam_pan 40, 64, 64, 0
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x080874A0..0x08087539
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -27568,12 +27568,14 @@ dat_08087FEE:
     @ cutscene script 0x08088150..0x08088153
     csc_b1 0x04, 0x00
     csc_end
-    incrom 0x88153, 0x2D
-    @ cutscene script 0x08088180..0x08088187
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x88187, 0x1
+    incrom 0x88153, 0x25
+    @ camera script 0x08088178..0x08088180 (cutscene op 0x50 target)
+    cam_set 1184, 2688, 0
+    cam_end
+    @ camera script 0x08088180..0x08088186 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x08088188..0x080881E9
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -27656,11 +27658,21 @@ dat_08088204:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808823F
     incrom 0x8827A, 0x2
-    anim_frame 0xC0F42000, dat_08000006
-    anim_frame 0xC0F7E000, dat_080000FB
-    anim_frame 0xA0030000, dat_080000F8
-    anim_frame 0xA0086000, dat_080000FA
-    anim_frame 0x40044000, dat_08000004
+    @ camera script 0x0808827C..0x08088284 (cutscene op 0x50 target)
+    cam_set -3040, 1728, 0
+    cam_end
+    @ camera script 0x08088284..0x0808828C (cutscene op 0x50 target)
+    cam_set -2080, -1088, 0
+    cam_end
+    @ camera script 0x0808828C..0x08088294 (cutscene op 0x50 target)
+    cam_set 768, -1888, 0
+    cam_end
+    @ camera script 0x08088294..0x0808829C (cutscene op 0x50 target)
+    cam_set 2144, -1376, 0
+    cam_end
+    @ camera script 0x0808829C..0x080882A4 (cutscene op 0x50 target)
+    cam_set 1088, 1088, 0
+    cam_end
     @ camera script 0x080882A4..0x080882CC
     bcam_scroll 80, 0, 0, 128
     bcam_scroll 80, 256, 0, 0
@@ -27846,11 +27858,10 @@ dat_08088204:
     @ camera script 0x080884FC..0x08088504
     bcam_set -3904, 544, 0
     bcam_end
-    @ cutscene script 0x08088504..0x0808850B
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x8850B, 0x1
+    @ camera script 0x08088504..0x0808850A (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808850C..0x08088596
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -28338,16 +28349,10 @@ sub_080886AC:
     @ camera script 0x08088AF4..0x08088AFC
     bcam_set -4960, 2016, 0
     bcam_end
-    @ cutscene script 0x08088AFC..0x08088AFF
-    csc_b1 0x04, 0x38
-    csc_end
-    @ gap-filled script (unreferenced) 0x08088AFF, cutscene
-    csc_ptr 0x40, 0x00004000
-    csc_end
-    @ gap-filled script (unreferenced) 0x08088B05
-    csc_op 0x08
-    csc_end
-    .fill 1, 1, 0x00   @ alignment padding
+    @ camera script 0x08088AFC..0x08088B06 (cutscene op 0x50 target)
+    cam_pan 56, 64, 64, 0
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x08088B08..0x08088C1C
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -28724,11 +28729,12 @@ _08088F66:
     @ camera script 0x08088F6C..0x08088F74
     bcam_set -2496, 576, 0
     bcam_end
-    @ cutscene script 0x08088F74..0x08088F7B
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x88F7B, 0x7
+    @ camera script 0x08088F74..0x08088F7A (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x08088F7A..0x08088F82 (cutscene op 0x50 target)
+    cam_set -1984, 576, 0
+    cam_end
     @ camera script 0x08088F82..0x08088F8C
     bcam_scroll 184, 128, -128, 0
     bcam_end
@@ -28996,14 +29002,107 @@ _08088F66:
     @ cutscene script 0x080892BB..0x080892C3
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08089277
-    incrom 0x892C3, 0x19
-    @ map script 0x080892DC..0x080892DE
-    ms_op 0x3B
-    ms_end
-    incrom 0x892DE, 0x5E
-    .4byte dat_08321EFF
-    .4byte 0x08080906
-    incrom 0x89344, 0xBB
+    .fill 1, 1, 0   @ alignment padding before the camera script
+    @ camera script 0x080892C4..0x080892CC (cutscene op 0x50 target)
+    cam_set -1472, -64, 0
+    cam_end
+    @ camera script 0x080892CC..0x080892D2 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x080892D2..0x080892DC (cutscene op 0x50 target)
+    cam_pan 50, 64, 64, 0
+    cam_end
+    @ cutscene script 0x080892DC..0x080893F4 (map script start_cutscene target)
+    csc_b1 0x3B, 0x00
+    csc_op 0x06
+    csc_ptr_v 0x3A, 0x887B9074, 0x887B8B04
+    csc_b1_ptr 0x50, 0x00, dat_080892C4
+    csc_b1_ptr 0x46, 0x02, dat_08072DE4
+    csc_b2 0x02, 0xFF, 0x01
+    csc_b1 0x3B, 0x34
+    csc_b1 0x3B, 0x1C
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b3 0x24, 0xFF, 0x00, 0x08
+    csc_op 0x07
+    csc_ptr 0x13, dat_0808940A
+    csc_b1_ptr 0x50, 0x00, dat_080892CC
+    csc_b2 0x32, 0x08, 0x01
+    csc_b2 0x09, 0x08, 0x02
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x00
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b1_ptr 0x50, 0x00, dat_080892D2
+    csc_op 0x08
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_ptr 0x33, dat_080710D8
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x03
+    csc_b2 0x09, 0x08, 0x05
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x05
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x06
+    csc_b2 0x09, 0x08, 0x08
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x10
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x09
+    csc_b2 0x09, 0x08, 0x0A
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x12
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x0B
+    csc_b2 0x09, 0x08, 0x0C
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_spawn 0x20, dat_080893FF
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x13
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x0D
+    csc_b1 0x12, 0x20
+    csc_b2 0x09, 0x08, 0x11
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x16
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x12
+    csc_b2 0x09, 0x08, 0x13
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x18
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x14
+    csc_b2 0x09, 0x08, 0x16
+    csc_spawn 0x20, dat_080893FF
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x1A
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x17
+    csc_b2 0x09, 0x08, 0x18
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x1B
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x32, 0x08, 0x19
+    csc_b1 0x12, 0x20
+    csc_b2 0x09, 0x08, 0x1A
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_b2 0x36, 0xFF, 0x1C
+    csc_b1 0x04, 0x80
+    csc_b2 0x02, 0xFF, 0x1E
+    csc_ptr 0x13, 0x00000000
+    csc_b3 0x3C, 0x04, 0xFF, 0x03
+    csc_b3 0x43, 0x00, 0xFF, 0x03
+    csc_b9 0x3D, 0x00, 0xFF, 0x01, 0x40, 0x02, 0x40, 0x00, 0x00, 0x00
+    csc_b2 0x02, 0xFF, 0x14
+    csc_op 0x60
+    incrom 0x893F4, 0xB
     @ cutscene script 0x080893FF..0x0808940A
     csc_b2 0x49, 0xFB, 0x00
     csc_b2 0x02, 0xFF, 0x20
@@ -29699,11 +29798,13 @@ _08089AB8:
     .global dat_08089ABC
 dat_08089ABC:
     incrom 0x89ABC, 0x4
-    @ cutscene script 0x08089AC0..0x08089AC7
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x89AC7, 0x9
+    @ camera script 0x08089AC0..0x08089AC6 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x08089AC6..0x08089ACE (cutscene op 0x50 target)
+    cam_set -1568, 1376, 0
+    cam_end
+    incrom 0x89ACE, 0x2
     @ cutscene script 0x08089AD0..0x08089B2D
     csc_b3 0x24, 0xFF, 0x0C, 0x08
     csc_op 0x07
@@ -29751,11 +29852,10 @@ _08089B44:
     .global dat_08089B48
 dat_08089B48:
     incrom 0x89B48, 0x1C
-    @ cutscene script 0x08089B64..0x08089B6B
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x89B6B, 0x1
+    @ camera script 0x08089B64..0x08089B6A (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x08089B6C..0x08089BBD
     csc_b3 0x24, 0xFF, 0x0C, 0x08
     csc_op 0x07
@@ -30955,11 +31055,10 @@ _0808A1B0:
     @ camera script 0x0808A880..0x0808A888
     bcam_set -320, 320, 0
     bcam_end
-    @ cutscene script 0x0808A888..0x0808A88F
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x8A88F, 0x1
+    @ camera script 0x0808A888..0x0808A88E (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808A890..0x0808A935
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -31081,11 +31180,10 @@ sub_0808A9E8:
     @ camera script 0x0808A9F8..0x0808AA00
     bcam_set -960, 768, 0
     bcam_end
-    @ cutscene script 0x0808AA00..0x0808AA07
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x8AA07, 0x1
+    @ camera script 0x0808AA00..0x0808AA06 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808AA08..0x0808AAE9
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -31576,16 +31674,10 @@ sub_0808A9E8:
     @ camera script 0x0808B0B4..0x0808B0BC
     bcam_set -1024, 2208, 0
     bcam_end
-    @ cutscene script 0x0808B0BC..0x0808B0BF
-    csc_b1 0x04, 0x30
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808B0BF, cutscene
-    csc_ptr 0x40, 0x00004000
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808B0C5
-    csc_op 0x08
-    csc_end
-    .fill 1, 1, 0x00   @ alignment padding
+    @ camera script 0x0808B0BC..0x0808B0C6 (cutscene op 0x50 target)
+    cam_pan 48, 64, 64, 0
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808B0C8..0x0808B255
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -33281,16 +33373,10 @@ sub_0808C704:
     @ camera script 0x0808C71C..0x0808C724
     bcam_set -960, 1408, 0
     bcam_end
-    @ cutscene script 0x0808C724..0x0808C727
-    csc_b1 0x04, 0x10
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808C727, cutscene
-    csc_ptr 0x40, 0x00004000
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808C72D
-    csc_op 0x08
-    csc_end
-    .fill 1, 1, 0x00   @ alignment padding
+    @ camera script 0x0808C724..0x0808C72E (cutscene op 0x50 target)
+    cam_pan 16, 64, 64, 0
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808C730..0x0808C865
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -34007,11 +34093,12 @@ sub_0808CFD0:
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
     incrom 0x8CFDA, 0x2
-    @ cutscene script 0x0808CFDC..0x0808CFE3
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x8CFE3, 0x7
+    @ camera script 0x0808CFDC..0x0808CFE2 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x0808CFE2..0x0808CFEA (cutscene op 0x50 target)
+    cam_set -704, 320, 512
+    cam_end
     @ camera script 0x0808CFEA..0x0808CFF2
     bcam_set -832, 704, 512
     bcam_end
@@ -34209,22 +34296,44 @@ _0808D1C4:
     anim_frame 0x40FEC000, dat_08000002
     anim_frame 0x20F2E000, dat_08000000
     anim_frame 0x20100000, dat_08000008
-    anim_frame 0x2007E000, dat_08000003
-    anim_frame 0x2007E000, dat_0800000B
-    anim_frame 0x2007E000, dat_080000F5
-    anim_frame 0x20FBE000, dat_080000F9
-    anim_frame 0x40FF0000, dat_08000001
+    @ camera script 0x0808D288..0x0808D290 (cutscene op 0x50 target)
+    cam_set 2016, 800, 0
+    cam_end
+    @ camera script 0x0808D290..0x0808D298 (cutscene op 0x50 target)
+    cam_set 2016, 2848, 0
+    cam_end
+    @ camera script 0x0808D298..0x0808D2A0 (cutscene op 0x50 target)
+    cam_set 2016, -2784, 0
+    cam_end
+    @ camera script 0x0808D2A0..0x0808D2A8 (cutscene op 0x50 target)
+    cam_set -1056, -1760, 0
+    cam_end
+    @ camera script 0x0808D2A8..0x0808D2B0 (cutscene op 0x50 target)
+    cam_set -256, 320, 0
+    cam_end
     anim_frame 0xA00A6000, dat_08000003
     anim_frame 0xA0FA6000, dat_080000F7
     anim_frame 0xA0066000, dat_0800000D
     anim_frame 0xA0086000, dat_080000F7
     anim_frame 0xC0178000, dat_08000003
-    anim_frame 0x400AC000, dat_0800000A
-    anim_frame 0x20FAE000, dat_080000FE
-    anim_frame 0x2002E000, dat_08000002
-    anim_frame 0x20FEE000, dat_08000012
-    anim_frame 0x4008C000, dat_080000FC
-    anim_frame 0x40200000, dat_080000FC
+    @ camera script 0x0808D2D8..0x0808D2E0 (cutscene op 0x50 target)
+    cam_set 2752, 2624, 0
+    cam_end
+    @ camera script 0x0808D2E0..0x0808D2E8 (cutscene op 0x50 target)
+    cam_set -1312, -480, 0
+    cam_end
+    @ camera script 0x0808D2E8..0x0808D2F0 (cutscene op 0x50 target)
+    cam_set 736, 544, 0
+    cam_end
+    @ camera script 0x0808D2F0..0x0808D2F8 (cutscene op 0x50 target)
+    cam_set -288, 4640, 0
+    cam_end
+    @ camera script 0x0808D2F8..0x0808D300 (cutscene op 0x50 target)
+    cam_set 2240, -960, 0
+    cam_end
+    @ camera script 0x0808D300..0x0808D308 (cutscene op 0x50 target)
+    cam_set 8192, -960, 0
+    cam_end
     incrom 0x8D308, 0x64
     .4byte dat_08321EFF
     .4byte 0x08080907
@@ -35213,11 +35322,13 @@ dat_0808D7C0:   @ cam 0x0808D7C0
     @ cutscene script 0x0808E0BC..0x0808E0C4
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808E08C
-    @ cutscene script 0x0808E0C4..0x0808E0CB
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x8E0CB, 0x9
+    @ camera script 0x0808E0C4..0x0808E0CA (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x0808E0CA..0x0808E0D2 (cutscene op 0x50 target)
+    cam_set -3328, -576, 1024
+    cam_end
+    incrom 0x8E0D2, 0x2
     @ cutscene script 0x0808E0D4..0x0808E1FF
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -35447,16 +35558,10 @@ dat_0808D7C0:   @ cam 0x0808D7C0
     @ camera script 0x0808E37C..0x0808E384
     bcam_set -3328, -608, 1024
     bcam_end
-    @ cutscene script 0x0808E384..0x0808E387
-    csc_b1 0x04, 0x20
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808E387, cutscene
-    csc_ptr 0x40, 0x00004000
-    csc_end
-    @ gap-filled script (unreferenced) 0x0808E38D
-    csc_op 0x08
-    csc_end
-    .fill 1, 1, 0x00   @ alignment padding
+    @ camera script 0x0808E384..0x0808E38E (cutscene op 0x50 target)
+    cam_pan 32, 64, 64, 0
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0808E390..0x0808E441
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -37989,10 +38094,10 @@ sub_0808FEB4:
     bcam_wait 60
     bcam_scroll 116, 0, 256, 0
     bcam_end
-    @ cutscene script 0x08090237..0x0809023A
-    csc_b1 0x04, 0x14
-    csc_end
-    incrom 0x9023A, 0xA
+    @ camera script 0x08090237..0x08090241 (cutscene op 0x50 target)
+    cam_pan 20, -64, -64, 0
+    cam_end
+    incrom 0x90241, 0x3
     @ cutscene script 0x08090244..0x08090339
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -38086,11 +38191,10 @@ sub_0808FEB4:
     @ camera script 0x0809034C..0x08090354 (cutscene op 0x50 target)
     cam_set 800, 1984, 1024
     cam_end
-    @ cutscene script 0x08090354..0x0809035B
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x9035B, 0x1
+    @ camera script 0x08090354..0x0809035A (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x0809035C..0x08090471
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -38901,28 +39005,29 @@ sub_08090960:
     @ camera script 0x08090CC4..0x08090CCC (cutscene op 0x50 target)
     cam_set 64, -1088, 1984
     cam_end
-    @ cutscene script 0x08090CCC..0x08090CCF
-    csc_b1 0x04, 0x80
-    csc_end_alt
-    incrom 0x90CCF, 0x7
-    @ cutscene script 0x08090CD6..0x08090CD9
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x90CD9, 0x19
-    @ cutscene script 0x08090CF2..0x08090CFB
-    csc_op 0x0C
-    csc_b2 0x49, 0x01, 0x04
-    csc_b3 0x28, 0x00, 0x00, 0x00
-    csc_end
-    incrom 0x90CFB, 0x16
-    @ cutscene script 0x08090D11..0x08090D14
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x90D14, 0x19
-    @ cutscene script 0x08090D2D..0x08090D30
-    csc_b1 0x04, 0x18
-    csc_end
-    incrom 0x90D30, 0x8
+    @ camera script 0x08090CCC..0x08090CD6 (cutscene op 0x50 target)
+    cam_pan 384, 0, 0, -64
+    cam_end
+    @ camera script 0x08090CD6..0x08090CF2 (cutscene op 0x50 target)
+    cam_pan 40, 0, 256, 0
+    cam_pan 64, 0, 256, -128
+    cam_pan 40, 0, 256, 0
+    cam_end
+    @ camera script 0x08090CF2..0x08090D11 (cutscene op 0x50 target)
+    cam_wait 329
+    cam_pan 40, 0, -256, 0
+    cam_pan 64, 0, -256, 128
+    cam_pan 40, 0, -256, 0
+    cam_end
+    @ camera script 0x08090D11..0x08090D2D (cutscene op 0x50 target)
+    cam_pan 40, 0, -256, 0
+    cam_pan 64, 0, -256, 128
+    cam_pan 40, 0, -256, 0
+    cam_end
+    @ camera script 0x08090D2D..0x08090D37 (cutscene op 0x50 target)
+    cam_pan 24, 0, 0, 128
+    cam_end
+    incrom 0x90D37, 0x1
     @ cutscene script 0x08090D38..0x08090E41
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39400,10 +39505,11 @@ _080913C0:
     @ camera script 0x080913CC..0x080913D4 (cutscene op 0x50 target)
     cam_set 96, -800, 0
     cam_end
-    @ cutscene script 0x080913D4..0x080913D7
-    csc_b1 0x04, 0x80
-    csc_end
-    incrom 0x913D7, 0x11
+    @ camera script 0x080913D4..0x080913E7 (cutscene op 0x50 target)
+    cam_pan 128, 0, 256, 0
+    cam_pan 68, -256, 256, 0
+    cam_end
+    incrom 0x913E7, 0x1
     @ cutscene script 0x080913E8..0x0809149D
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39473,21 +39579,18 @@ _080913C0:
     @ camera script 0x080914B0..0x080914B6 (cutscene op 0x50 target)
     cam_c40 0x2006164
     cam_end
-    @ cutscene script 0x080914B6..0x080914B9
-    csc_b1 0x04, 0x20
-    csc_end
-    incrom 0x914B9, 0x7
-    @ cutscene script 0x080914C0..0x080914C3
-    csc_b1 0x04, 0x80
-    csc_end
-    incrom 0x914C3, 0x7
+    @ camera script 0x080914B6..0x080914C0 (cutscene op 0x50 target)
+    cam_pan 32, -128, 128, 0
+    cam_end
+    @ camera script 0x080914C0..0x080914CA (cutscene op 0x50 target)
+    cam_pan 128, 0, 0, 256
+    cam_end
     @ camera script 0x080914CA..0x080914D2 (cutscene op 0x50 target)
     cam_set -1088, 32, 1024
     cam_end
-    @ cutscene script 0x080914D2..0x080914D5
-    csc_b1 0x04, 0x30
-    csc_end
-    incrom 0x914D5, 0x7
+    @ camera script 0x080914D2..0x080914DC (cutscene op 0x50 target)
+    cam_pan 48, 0, -128, 0
+    cam_end
     @ cutscene script 0x080914DC..0x08091627
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39604,11 +39707,11 @@ _080913C0:
     @ camera script 0x08091630..0x08091638 (cutscene op 0x50 target)
     cam_set -800, 1536, 0
     cam_end
-    @ cutscene script 0x08091638..0x0809163E
-    csc_op 0x0C
-    csc_b3 0x28, 0x00, 0x04, 0x18
-    csc_end
-    incrom 0x9163E, 0xA
+    @ camera script 0x08091638..0x08091645 (cutscene op 0x50 target)
+    cam_wait 40
+    cam_pan 24, 0, 128, 0
+    cam_end
+    incrom 0x91645, 0x3
     @ cutscene script 0x08091648..0x08091727
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39691,10 +39794,11 @@ _080913C0:
     @ camera script 0x08091730..0x08091738 (cutscene op 0x50 target)
     cam_set 3392, 2816, 1024
     cam_end
-    @ cutscene script 0x08091738..0x0809173B
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x9173B, 0x19
+    @ camera script 0x08091738..0x08091754 (cutscene op 0x50 target)
+    cam_pan 64, 128, -128, 0
+    cam_pan 280, 0, -128, 0
+    cam_pan 104, 128, -128, 0
+    cam_end
     @ cutscene script 0x08091754..0x08091835
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39779,14 +39883,12 @@ _080913C0:
     @ camera script 0x08091840..0x08091848 (cutscene op 0x50 target)
     cam_set 4704, -640, 1024
     cam_end
-    @ cutscene script 0x08091848..0x0809184B
-    csc_b1 0x04, 0x9C
-    csc_end
-    incrom 0x9184B, 0x7
-    @ cutscene script 0x08091852..0x08091855
-    csc_b1 0x04, 0x6C
-    csc_end
-    incrom 0x91855, 0x7
+    @ camera script 0x08091848..0x08091852 (cutscene op 0x50 target)
+    cam_pan 156, -512, -512, 0
+    cam_end
+    @ camera script 0x08091852..0x0809185C (cutscene op 0x50 target)
+    cam_pan 108, -256, 256, 0
+    cam_end
     @ cutscene script 0x0809185C..0x08091901
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39849,18 +39951,16 @@ _080913C0:
     @ camera script 0x0809190C..0x08091914 (cutscene op 0x50 target)
     cam_set 256, -6368, 0
     cam_end
-    @ cutscene script 0x08091914..0x08091917
-    csc_b1 0x04, 0x20
-    csc_end
-    incrom 0x91917, 0x7
-    @ cutscene script 0x0809191E..0x08091921
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x91921, 0x7
-    @ cutscene script 0x08091928..0x0809192B
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x9192B, 0x9
+    @ camera script 0x08091914..0x0809191E (cutscene op 0x50 target)
+    cam_pan 32, -64, -64, 0
+    cam_end
+    @ camera script 0x0809191E..0x08091928 (cutscene op 0x50 target)
+    cam_pan 16, 64, 64, 0
+    cam_end
+    @ camera script 0x08091928..0x08091932 (cutscene op 0x50 target)
+    cam_pan 64, -64, -64, 0
+    cam_end
+    incrom 0x91932, 0x2
     @ cutscene script 0x08091934..0x08091A77
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -39968,28 +40068,29 @@ _080913C0:
     @ camera script 0x08091A90..0x08091A98 (cutscene op 0x50 target)
     cam_set 64, -1088, 1984
     cam_end
-    @ cutscene script 0x08091A98..0x08091A9B
-    csc_b1 0x04, 0x80
-    csc_end_alt
-    incrom 0x91A9B, 0x7
-    @ cutscene script 0x08091AA2..0x08091AA5
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x91AA5, 0x19
-    @ cutscene script 0x08091ABE..0x08091AC7
-    csc_op 0x0C
-    csc_b2 0x49, 0x01, 0x04
-    csc_b3 0x28, 0x00, 0x00, 0x00
-    csc_end
-    incrom 0x91AC7, 0x16
-    @ cutscene script 0x08091ADD..0x08091AE0
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x91AE0, 0x19
-    @ cutscene script 0x08091AF9..0x08091AFC
-    csc_b1 0x04, 0x18
-    csc_end
-    incrom 0x91AFC, 0x8
+    @ camera script 0x08091A98..0x08091AA2 (cutscene op 0x50 target)
+    cam_pan 384, 0, 0, -64
+    cam_end
+    @ camera script 0x08091AA2..0x08091ABE (cutscene op 0x50 target)
+    cam_pan 40, 0, 256, 0
+    cam_pan 64, 0, 256, -128
+    cam_pan 40, 0, 256, 0
+    cam_end
+    @ camera script 0x08091ABE..0x08091ADD (cutscene op 0x50 target)
+    cam_wait 329
+    cam_pan 40, 0, -256, 0
+    cam_pan 64, 0, -256, 128
+    cam_pan 40, 0, -256, 0
+    cam_end
+    @ camera script 0x08091ADD..0x08091AF9 (cutscene op 0x50 target)
+    cam_pan 40, 0, -256, 0
+    cam_pan 64, 0, -256, 128
+    cam_pan 40, 0, -256, 0
+    cam_end
+    @ camera script 0x08091AF9..0x08091B03 (cutscene op 0x50 target)
+    cam_pan 24, 0, 0, 128
+    cam_end
+    incrom 0x91B03, 0x1
     @ cutscene script 0x08091B04..0x08091BE7
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40138,14 +40239,12 @@ _080913C0:
     @ camera script 0x08091CDC..0x08091CE4 (cutscene op 0x50 target)
     cam_set 96, -800, 0
     cam_end
-    @ cutscene script 0x08091CE4..0x08091CE7
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x91CE7, 0x7
-    @ cutscene script 0x08091CEE..0x08091CF1
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x91CF1, 0x7
+    @ camera script 0x08091CE4..0x08091CEE (cutscene op 0x50 target)
+    cam_pan 16, 0, 128, 0
+    cam_end
+    @ camera script 0x08091CEE..0x08091CF8 (cutscene op 0x50 target)
+    cam_pan 16, 0, -128, 0
+    cam_end
     @ cutscene script 0x08091CF8..0x08091DA2
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40210,14 +40309,14 @@ _080913C0:
     @ camera script 0x08091DAC..0x08091DB4 (cutscene op 0x50 target)
     cam_set -32, 576, 0
     cam_end
-    @ cutscene script 0x08091DB4..0x08091DB6
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x91DB6, 0xB
-    @ cutscene script 0x08091DC1..0x08091DC4
-    csc_b1 0x04, 0x18
-    csc_end
-    incrom 0x91DC4, 0x8
+    @ camera script 0x08091DB4..0x08091DC1 (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 24, 0, 128, 0
+    cam_end
+    @ camera script 0x08091DC1..0x08091DCB (cutscene op 0x50 target)
+    cam_pan 24, 0, -128, 0
+    cam_end
+    incrom 0x91DCB, 0x1
     @ cutscene script 0x08091DCC..0x08091EAC
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40417,10 +40516,10 @@ dat_08091FC4:
     @ camera script 0x08091FDE..0x08091FE8 (cutscene op 0x50 target)
     cam_pan 0x50, -128, 0, 0
     cam_end
-    @ cutscene script 0x08091FE8..0x08091FEB
-    csc_b1 0x04, 0x50
-    csc_end
-    incrom 0x91FEB, 0x9
+    @ camera script 0x08091FE8..0x08091FF2 (cutscene op 0x50 target)
+    cam_pan 80, 128, 0, 0
+    cam_end
+    incrom 0x91FF2, 0x2
     @ cutscene script 0x08091FF4..0x080920A2
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40576,10 +40675,10 @@ _0809211C:
     @ camera script 0x080921A8..0x080921B0 (cutscene op 0x50 target)
     cam_set -32, 832, 0
     cam_end
-    @ cutscene script 0x080921B0..0x080921B3
-    csc_b1 0x04, 0x1C
-    csc_end
-    incrom 0x921B3, 0x9
+    @ camera script 0x080921B0..0x080921BA (cutscene op 0x50 target)
+    cam_pan 28, 0, 0, -128
+    cam_end
+    incrom 0x921BA, 0x2
     @ cutscene script 0x080921BC..0x08092254
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40640,24 +40739,24 @@ _0809211C:
     @ camera script 0x0809226C..0x08092274 (cutscene op 0x50 target)
     cam_set 64, -1088, 1984
     cam_end
-    @ cutscene script 0x08092274..0x08092277
-    csc_b1 0x04, 0x80
-    csc_end_alt
-    incrom 0x92277, 0x7
-    @ cutscene script 0x0809227E..0x08092281
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x92281, 0x19
-    @ cutscene script 0x0809229A..0x080922A3
-    csc_op 0x0C
-    csc_b2 0x49, 0x01, 0x04
-    csc_b3 0x28, 0x00, 0x00, 0x00
-    csc_end
-    incrom 0x922A3, 0x16
-    @ cutscene script 0x080922B9..0x080922BC
-    csc_b1 0x04, 0x18
-    csc_end
-    incrom 0x922BC, 0x8
+    @ camera script 0x08092274..0x0809227E (cutscene op 0x50 target)
+    cam_pan 384, 0, 0, -64
+    cam_end
+    @ camera script 0x0809227E..0x0809229A (cutscene op 0x50 target)
+    cam_pan 40, 0, 256, 0
+    cam_pan 64, 0, 256, -128
+    cam_pan 40, 0, 256, 0
+    cam_end
+    @ camera script 0x0809229A..0x080922B9 (cutscene op 0x50 target)
+    cam_wait 329
+    cam_pan 40, 0, -256, 0
+    cam_pan 64, 0, -256, 128
+    cam_pan 40, 0, -256, 0
+    cam_end
+    @ camera script 0x080922B9..0x080922C3 (cutscene op 0x50 target)
+    cam_pan 24, 0, 0, 128
+    cam_end
+    incrom 0x922C3, 0x1
     @ cutscene script 0x080922C4..0x080923BE
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40801,14 +40900,14 @@ _0809211C:
     @ camera script 0x08092494..0x0809249A (cutscene op 0x50 target)
     cam_c40 0x2006164
     cam_end
-    @ cutscene script 0x0809249A..0x0809249D
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x9249D, 0x7
-    @ cutscene script 0x080924A4..0x080924A6
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x924A6, 0xE
+    @ camera script 0x0809249A..0x080924A4 (cutscene op 0x50 target)
+    cam_pan 64, 0, 128, 0
+    cam_end
+    @ camera script 0x080924A4..0x080924B1 (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 64, 0, -128, 0
+    cam_end
+    incrom 0x924B1, 0x3
     @ cutscene script 0x080924B4..0x08092558
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40870,11 +40969,11 @@ _0809211C:
     @ camera script 0x08092560..0x08092566 (cutscene op 0x50 target)
     cam_c40 0x2006164
     cam_end
-    @ cutscene script 0x08092566..0x0809256C
-    csc_op 0x0C
-    csc_b3 0x28, 0x00, 0x04, 0xB0
-    csc_end
-    incrom 0x9256C, 0x8
+    @ camera script 0x08092566..0x08092573 (cutscene op 0x50 target)
+    cam_wait 40
+    cam_pan 176, -128, 0, 0
+    cam_end
+    incrom 0x92573, 0x1
     @ cutscene script 0x08092574..0x08092635
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -40948,11 +41047,11 @@ _0809211C:
     @ camera script 0x08092640..0x08092648 (cutscene op 0x50 target)
     cam_set -2080, -1120, 0
     cam_end
-    @ cutscene script 0x08092648..0x0809264E
-    csc_op 0x0C
-    csc_b3 0x28, 0x00, 0x04, 0xE4
-    csc_end
-    incrom 0x9264E, 0xA
+    @ camera script 0x08092648..0x08092655 (cutscene op 0x50 target)
+    cam_wait 40
+    cam_pan 228, 128, 128, 0
+    cam_end
+    incrom 0x92655, 0x3
     @ cutscene script 0x08092658..0x080926D3
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -41068,14 +41167,15 @@ _0809211C:
     @ camera script 0x080927B4..0x080927BC (cutscene op 0x50 target)
     cam_set 6496, -3904, 0
     cam_end
-    @ cutscene script 0x080927BC..0x080927BE
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x927BE, 0xB
-    @ cutscene script 0x080927C9..0x080927CB
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x927CB, 0xD
+    @ camera script 0x080927BC..0x080927C9 (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 16, -128, 0, 0
+    cam_end
+    @ camera script 0x080927C9..0x080927D6 (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 40, -128, 0, 0
+    cam_end
+    incrom 0x927D6, 0x2
     @ cutscene script 0x080927D8..0x080928A6
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -41151,10 +41251,10 @@ _0809211C:
     @ camera script 0x080928B0..0x080928B8 (cutscene op 0x50 target)
     cam_set 6048, -3904, 0
     cam_end
-    @ cutscene script 0x080928B8..0x080928BB
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x928BB, 0x9
+    @ camera script 0x080928B8..0x080928C2 (cutscene op 0x50 target)
+    cam_pan 16, -128, 0, 0
+    cam_end
+    incrom 0x928C2, 0x2
     @ cutscene script 0x080928C4..0x08092930
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -41299,24 +41399,24 @@ _0809211C:
     @ camera script 0x08092A64..0x08092A6C (cutscene op 0x50 target)
     cam_set -2240, -576, 2560
     cam_end
-    @ cutscene script 0x08092A6C..0x08092A6F
-    csc_b1 0x04, 0x40
-    csc_end_alt
-    incrom 0x92A6F, 0x7
-    @ cutscene script 0x08092A76..0x08092A7C
-    csc_op 0x0C
-    csc_b1 0x55, 0x00
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x92A7C, 0x19
-    @ cutscene script 0x08092A95..0x08092A98
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x92A98, 0x19
-    @ cutscene script 0x08092AB1..0x08092AB4
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x92AB4, 0x8
+    @ camera script 0x08092A6C..0x08092A76 (cutscene op 0x50 target)
+    cam_pan 320, 0, 0, -128
+    cam_end
+    @ camera script 0x08092A76..0x08092A95 (cutscene op 0x50 target)
+    cam_wait 85
+    cam_pan 64, -128, 0, 0
+    cam_pan 256, -128, 0, -64
+    cam_pan 128, -128, 0, 0
+    cam_end
+    @ camera script 0x08092A95..0x08092AB1 (cutscene op 0x50 target)
+    cam_pan 64, 256, 0, 0
+    cam_pan 128, 256, 0, 128
+    cam_pan 32, 256, 0, 0
+    cam_end
+    @ camera script 0x08092AB1..0x08092ABB (cutscene op 0x50 target)
+    cam_pan 16, 0, 0, 128
+    cam_end
+    incrom 0x92ABB, 0x1
     @ cutscene script 0x08092ABC..0x08092BB1
     csc_b2 0x4A, 0x09, 0x00
     csc_b1 0x3B, 0x00
@@ -41450,11 +41550,10 @@ _0809211C:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08092C29
     incrom 0x92C71, 0x3
-    @ cutscene script 0x08092C74..0x08092C7B
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x92C7B, 0x1
+    @ camera script 0x08092C74..0x08092C7A (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x08092C7C..0x08092CEF
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -41822,10 +41921,11 @@ dat_08092FD5:   @ cam 0x08092FD5
     @ camera script 0x08093154..0x0809315C (cutscene op 0x50 target)
     cam_set -128, -64, 0
     cam_end
-    @ cutscene script 0x0809315C..0x0809315E
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x9315E, 0xE
+    @ camera script 0x0809315C..0x08093169 (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 24, -128, 0, 0
+    cam_end
+    incrom 0x93169, 0x3
     @ cutscene script 0x0809316C..0x08093201
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -41896,10 +41996,10 @@ dat_08092FD5:   @ cam 0x08092FD5
     cam_pan 0x80, 256, 0, 128
     cam_pan 0x20, 256, 0, 0
     cam_end
-    @ cutscene script 0x08093259..0x0809325C
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x9325C, 0x8
+    @ camera script 0x08093259..0x08093263 (cutscene op 0x50 target)
+    cam_pan 16, 0, 0, 128
+    cam_end
+    incrom 0x93263, 0x1
     @ cutscene script 0x08093264..0x08093360
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42086,10 +42186,10 @@ dat_080933A0:   @ cam 0x080933A0
     @ camera script 0x080934BC..0x080934C4 (cutscene op 0x50 target)
     cam_set -448, -704, 0
     cam_end
-    @ cutscene script 0x080934C4..0x080934C7
-    csc_b1 0x04, 0x18
-    csc_end
-    incrom 0x934C7, 0x9
+    @ camera script 0x080934C4..0x080934CE (cutscene op 0x50 target)
+    cam_pan 24, 0, 128, 0
+    cam_end
+    incrom 0x934CE, 0x2
     @ cutscene script 0x080934D0..0x08093585
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42158,11 +42258,10 @@ dat_080933A0:   @ cam 0x080933A0
     csc_b3 0x03, 0x01, 0x00, 0x03
     csc_end
     incrom 0x93595, 0xB
-    @ cutscene script 0x080935A0..0x080935A7
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x935A7, 0x1
+    @ camera script 0x080935A0..0x080935A6 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x080935A8..0x08093633
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42217,14 +42316,12 @@ dat_080933A0:   @ cam 0x080933A0
     @ camera script 0x0809363C..0x08093644 (cutscene op 0x50 target)
     cam_set -2016, -704, 0
     cam_end
-    @ cutscene script 0x08093644..0x08093647
-    csc_b1 0x04, 0x10
-    csc_end_alt
-    incrom 0x93647, 0x7
-    @ cutscene script 0x0809364E..0x08093651
-    csc_b1 0x04, 0x2C
-    csc_end
-    incrom 0x93651, 0x7
+    @ camera script 0x08093644..0x0809364E (cutscene op 0x50 target)
+    cam_pan 272, 128, 128, 0
+    cam_end
+    @ camera script 0x0809364E..0x08093658 (cutscene op 0x50 target)
+    cam_pan 44, -64, -64, 0
+    cam_end
     @ cutscene script 0x08093658..0x08093703
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42335,10 +42432,9 @@ dat_080933A0:   @ cam 0x080933A0
     @ camera script 0x080937A8..0x080937AE (cutscene op 0x50 target)
     cam_c40 0x2006164
     cam_end
-    @ cutscene script 0x080937AE..0x080937B1
-    csc_b1 0x04, 0x66
-    csc_end
-    incrom 0x937B1, 0x7
+    @ camera script 0x080937AE..0x080937B8 (cutscene op 0x50 target)
+    cam_pan 102, 256, -256, 0
+    cam_end
     @ camera script 0x080937B8..0x080937C0 (cutscene op 0x50 target)
     cam_set -96, 608, 0
     cam_end
@@ -42426,15 +42522,17 @@ dat_080933A0:   @ cam 0x080933A0
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809388E
     incrom 0x938B7, 0x1
-    @ cutscene script 0x080938B8..0x080938BF
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x938BF, 0x10
-    @ cutscene script 0x080938CF..0x080938D2
-    csc_b1 0x04, 0x28
-    csc_end
-    incrom 0x938D2, 0xA
+    @ camera script 0x080938B8..0x080938BE (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x080938BE..0x080938CF (cutscene op 0x50 target)
+    cam_set -960, 640, 0
+    cam_pan 48, -256, 256, 0
+    cam_end
+    @ camera script 0x080938CF..0x080938D9 (cutscene op 0x50 target)
+    cam_pan 40, 0, 64, 0
+    cam_end
+    incrom 0x938D9, 0x3
     @ cutscene script 0x080938DC..0x0809399E
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42508,11 +42606,13 @@ dat_080933A0:   @ cam 0x080933A0
     cam_set -4320, 736, 0
     cam_pan 0x15E, 512, 0, 0
     cam_end
-    @ cutscene script 0x080939B9..0x080939C0
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x939C0, 0x8
+    @ camera script 0x080939B9..0x080939BF (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    @ camera script 0x080939BF..0x080939C7 (cutscene op 0x50 target)
+    cam_set 1696, 1312, 0
+    cam_end
+    incrom 0x939C7, 0x1
     @ cutscene script 0x080939C8..0x08093A60
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42571,10 +42671,10 @@ dat_080933A0:   @ cam 0x080933A0
     @ camera script 0x08093A68..0x08093A70 (cutscene op 0x50 target)
     cam_set 6496, -3904, 0
     cam_end
-    @ cutscene script 0x08093A70..0x08093A73
-    csc_b1 0x04, 0x20
-    csc_end
-    incrom 0x93A73, 0x9
+    @ camera script 0x08093A70..0x08093A7A (cutscene op 0x50 target)
+    cam_pan 32, -128, 0, 0
+    cam_end
+    incrom 0x93A7A, 0x2
     @ cutscene script 0x08093A7C..0x08093B6A
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42698,10 +42798,11 @@ sub_08093B90:
     @ camera script 0x08093BC8..0x08093BD0 (cutscene op 0x50 target)
     cam_set -544, 576, 0
     cam_end
-    @ cutscene script 0x08093BD0..0x08093BD2
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x93BD2, 0xE
+    @ camera script 0x08093BD0..0x08093BDD (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 32, 128, 0, 0
+    cam_end
+    incrom 0x93BDD, 0x3
     @ cutscene script 0x08093BE0..0x08093C96
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -42773,24 +42874,24 @@ sub_08093B90:
     @ camera script 0x08093CB0..0x08093CB8 (cutscene op 0x50 target)
     cam_set -2240, -576, 2560
     cam_end
-    @ cutscene script 0x08093CB8..0x08093CBB
-    csc_b1 0x04, 0x40
-    csc_end_alt
-    incrom 0x93CBB, 0x7
-    @ cutscene script 0x08093CC2..0x08093CC5
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x93CC5, 0x19
-    @ cutscene script 0x08093CDE..0x08093CE4
-    csc_op 0x0C
-    csc_b1 0x55, 0x00
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x93CE4, 0x19
-    @ cutscene script 0x08093CFD..0x08093D00
-    csc_b1 0x04, 0x1C
-    csc_end
-    incrom 0x93D00, 0x8
+    @ camera script 0x08093CB8..0x08093CC2 (cutscene op 0x50 target)
+    cam_pan 320, 0, 0, -128
+    cam_end
+    @ camera script 0x08093CC2..0x08093CDE (cutscene op 0x50 target)
+    cam_pan 64, 256, 0, 0
+    cam_pan 128, 256, 0, 128
+    cam_pan 32, 256, 0, 0
+    cam_end
+    @ camera script 0x08093CDE..0x08093CFD (cutscene op 0x50 target)
+    cam_wait 85
+    cam_pan 64, -128, 0, 0
+    cam_pan 256, -128, 0, -64
+    cam_pan 128, -128, 0, 0
+    cam_end
+    @ camera script 0x08093CFD..0x08093D07 (cutscene op 0x50 target)
+    cam_pan 28, 0, 0, 128
+    cam_end
+    incrom 0x93D07, 0x1
     @ cutscene script 0x08093D08..0x08093DE9
     csc_b2 0x4A, 0x09, 0x00
     csc_b1 0x3B, 0x00
@@ -42928,11 +43029,10 @@ sub_08093B90:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08093E72
     incrom 0x93EC9, 0x3
-    @ cutscene script 0x08093ECC..0x08093ED3
-    csc_ptr 0x40, 0x02006164
-    csc_op 0x08
-    csc_end
-    incrom 0x93ED3, 0x1
+    @ camera script 0x08093ECC..0x08093ED2 (cutscene op 0x50 target)
+    cam_c40 0x02006164
+    cam_end
+    .fill 2, 1, 0   @ alignment padding
     @ cutscene script 0x08093ED4..0x08093F5D
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -43110,10 +43210,10 @@ sub_08093B90:
     @ camera script 0x080940F0..0x080940F8 (cutscene op 0x50 target)
     cam_set 832, -32, 0
     cam_end
-    @ cutscene script 0x080940F8..0x080940FB
-    csc_b1 0x04, 0x30
-    csc_end
-    incrom 0x940FB, 0x9
+    @ camera script 0x080940F8..0x08094102 (cutscene op 0x50 target)
+    cam_pan 48, 128, 0, 0
+    cam_end
+    incrom 0x94102, 0x2
     @ cutscene script 0x08094104..0x080941B5
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -43190,24 +43290,24 @@ sub_080941D0:
     @ camera script 0x080941DC..0x080941E4 (cutscene op 0x50 target)
     cam_set -2240, -576, 2560
     cam_end
-    @ cutscene script 0x080941E4..0x080941E7
-    csc_b1 0x04, 0x40
-    csc_end_alt
-    incrom 0x941E7, 0x7
-    @ cutscene script 0x080941EE..0x080941F4
-    csc_op 0x0C
-    csc_b1 0x55, 0x00
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x941F4, 0x19
-    @ cutscene script 0x0809420D..0x08094210
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x94210, 0x19
-    @ cutscene script 0x08094229..0x0809422C
-    csc_b1 0x04, 0x10
-    csc_end
-    incrom 0x9422C, 0x8
+    @ camera script 0x080941E4..0x080941EE (cutscene op 0x50 target)
+    cam_pan 320, 0, 0, -128
+    cam_end
+    @ camera script 0x080941EE..0x0809420D (cutscene op 0x50 target)
+    cam_wait 85
+    cam_pan 64, -128, 0, 0
+    cam_pan 256, -128, 0, -64
+    cam_pan 128, -128, 0, 0
+    cam_end
+    @ camera script 0x0809420D..0x08094229 (cutscene op 0x50 target)
+    cam_pan 64, 256, 0, 0
+    cam_pan 128, 256, 0, 128
+    cam_pan 32, 256, 0, 0
+    cam_end
+    @ camera script 0x08094229..0x08094233 (cutscene op 0x50 target)
+    cam_pan 16, 0, 0, 128
+    cam_end
+    incrom 0x94233, 0x1
     @ cutscene script 0x08094234..0x08094330
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -43292,18 +43392,21 @@ sub_080941D0:
     @ camera script 0x0809434C..0x08094354 (cutscene op 0x50 target)
     cam_set -2272, -576, 0
     cam_end
-    @ cutscene script 0x08094354..0x08094357
-    csc_b1 0x04, 0x40
-    csc_end
-    incrom 0x94357, 0x10
-    @ cutscene script 0x08094367..0x08094369
-    csc_op 0x0C
-    csc_end_alt
-    incrom 0x94369, 0x14
-    @ cutscene script 0x0809437D..0x08094380
-    csc_b1 0x04, 0x20
-    csc_end
-    incrom 0x94380, 0x1C
+    @ camera script 0x08094354..0x08094367 (cutscene op 0x50 target)
+    cam_pan 64, 256, 0, 0
+    cam_pan 96, 256, 0, 128
+    cam_end
+    @ camera script 0x08094367..0x0809437D (cutscene op 0x50 target)
+    cam_wait 1
+    cam_pan 64, 128, 0, 64
+    cam_pan 64, 128, 0, 0
+    cam_end
+    @ camera script 0x0809437D..0x08094399 (cutscene op 0x50 target)
+    cam_pan 32, -256, 0, 0
+    cam_pan 128, -256, 0, -128
+    cam_pan 64, -256, 0, 0
+    cam_end
+    incrom 0x94399, 0x3
     @ cutscene script 0x0809439C..0x080944A4
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -43584,7 +43687,10 @@ sub_0809464C:
     .hword 0x0000
     .global dat_08094658
 dat_08094658:
-    incrom 0x94658, 0x10
+    menu_sprite4 47, 4, 0xFF00
+    menu_sprite4 47, 5, 0xFF01
+    menu_sprite4 47, 6, 0xFF02
+    menu_sprite4_end
     @ cutscene script 0x08094668..0x0809469B
     csc_b1 0x3B, 0x00
     csc_op 0x06
