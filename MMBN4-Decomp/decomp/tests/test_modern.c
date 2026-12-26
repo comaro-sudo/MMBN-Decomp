@@ -3894,6 +3894,240 @@ int main(void) {
         }
     }
     test_ewram_list_and_sprite_cache();
+
+    /* cprep2 A1-A6 fixes verification */
+    {
+        u8 alive[2] = { 0u, 1u };
+        u16 tmaps[4][1024];
+        u16 tileSrc[2] = { 0x1234u, 0x5678u };
+        struct RomPanelStepCellState pc;
+        u8 disp = 0u, ref = 0u, sfx = 0u;
+        struct RomSpriteObj sp;
+
+        /* A1: RomBattleSideCountDown wraps 0 -> 0xFF */
+        RomBattleSideCountDown(alive, 0u);
+        assert(alive[0] == 0xFFu);
+
+        /* A2: RomBattleScaleByPlaythrough caps at 0xFF */
+        assert(RomBattleScaleByPlaythrough(200u, 0u, 2u) == 0xFFu);
+        assert(RomBattleScaleByPlaythrough(200u, 0x80u, 2u) == 200u);
+
+        /* A3: RomPanelStepCell (type 8 lava +0xE & type 0xA sand +0x12) */
+        memset(&pc, 0, sizeof(pc));
+        pc.type00 = 8u; pc.lavaTimer0E = 1u;
+        assert(RomPanelStepCell(&pc, &disp, &ref, &sfx) == 2u && pc.type00 == 2u && ref == 1u && sfx == 0u);
+        memset(&pc, 0, sizeof(pc));
+        pc.type00 = 0x0Au; pc.sandTimer12 = 0x8001u; pc.flags04 = 0x00800000u; /* armed + occupant -> clears bit 15, dec 1->0 -> reverts */
+        assert(RomPanelStepCell(&pc, &disp, &ref, &sfx) == 2u && pc.type00 == 2u && ref == 1u);
+
+        /* A4: RomBgTilemapWriteRowWrap / ColWrap do-while writes 1 entry for count <= 0 */
+        memset(tmaps, 0, sizeof(tmaps));
+        RomBgTilemapWriteRowWrap(tmaps, 0u, 1u, 2u, tileSrc, 0);
+        assert(tmaps[0][(2u << 5) | 1u] == 0x1234u);
+        RomBgTilemapWriteColWrap(tmaps, 1u, 3u, 4u, tileSrc, -1);
+        assert(tmaps[1][(4u << 5) | 3u] == 0x1234u);
+
+        /* A6: Sprite setters unmasked OR */
+        memset(&sp, 0, sizeof(sp));
+        RomSpriteObjSetPriority(&sp, 0x05u); /* (5 << 2) = 0x14 unmasked */
+        assert(sp.attr2Hi == 0x14u);
+        RomSpriteObjSetPaletteBankRaw(&sp, 0x31u); /* clears 0xF0, ORs 0x31 unmasked */
+        assert(sp.attr2Hi == (0x04u | 0x31u));
+        RomSpriteObjSetFlip(&sp, 0x05u); /* (5 << 4) = 0x50 unmasked */
+        assert(sp.attr1Hi == 0x50u && sp.flags16 == 0x50u);
+    }
+
+    /* cprep2 B1: core_ngplus_rom.c (15 NG+ Backup/Restore pairs) */
+    {
+        static u8 ngEwram[0x40000];
+        u32 sl = 0x02009000u;
+        u32 r7 = 0x0202A000u;
+        u32 r7End;
+        u32 efAddr = 0x02003000u;
+        u32 gsAddr = 0x02008000u;
+        u32 prAddr = 0x02008200u;
+
+        memset(ngEwram, 0, sizeof(ngEwram));
+        /* Populate Toolkit slots */
+        ngEwram[(sl + 0x40u) - 0x02000000u] = (u8)(gsAddr & 0xFFu); ngEwram[(sl + 0x41u) - 0x02000000u] = (u8)(gsAddr >> 8);
+        ngEwram[(sl + 0x42u) - 0x02000000u] = (u8)(gsAddr >> 16);   ngEwram[(sl + 0x43u) - 0x02000000u] = (u8)(gsAddr >> 24);
+        ngEwram[(sl + 0x44u) - 0x02000000u] = (u8)(prAddr & 0xFFu); ngEwram[(sl + 0x45u) - 0x02000000u] = (u8)(prAddr >> 8);
+        ngEwram[(sl + 0x46u) - 0x02000000u] = (u8)(prAddr >> 16);   ngEwram[(sl + 0x47u) - 0x02000000u] = (u8)(prAddr >> 24);
+        ngEwram[(sl + 0x48u) - 0x02000000u] = (u8)(efAddr & 0xFFu); ngEwram[(sl + 0x49u) - 0x02000000u] = (u8)(efAddr >> 8);
+        ngEwram[(sl + 0x4Au) - 0x02000000u] = (u8)(efAddr >> 16);   ngEwram[(sl + 0x4Bu) - 0x02000000u] = (u8)(efAddr >> 24);
+
+        /* Set RS SoulPool flag 0x18 (byte 3, bit 7 = 0x80) and tournament flag 0x15D0 + 0x2D */
+        ngEwram[(efAddr + (0x18u >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x18u & 7u));
+        ngEwram[(efAddr + (0x15D0u >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x15D0u & 7u));
+        ngEwram[(efAddr + (0x2Du >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x2Du & 7u));
+        ngEwram[0x020073A0u - 0x02000000u] = 0x5Au;
+        ngEwram[(prAddr + 0x0Du) - 0x02000000u] = 3u; /* playthrough */
+
+        r7End = RomNgPlusBackupTournamentFlags(ngEwram, sl, r7);
+        assert(r7End == r7 + 14u);
+        assert(RomNgPlusBackupSoulPool(ngEwram, sl, r7End, 0u) == r7End + 0x30u);
+        assert(RomNgPlusBackupSoulPool(ngEwram, sl, r7End, 1u) == r7End); /* BM flag 0x21 clear */
+        assert(RomNgPlusBackupCoreStats(ngEwram, sl, 0x0202B000u) == 0x0202B068u);
+
+        /* Wipe and restore */
+        ngEwram[0x020073A0u - 0x02000000u] = 0u;
+        ngEwram[(prAddr + 0x0Du) - 0x02000000u] = 0u;
+        assert(RomNgPlusRestoreTournamentFlags(ngEwram, sl, r7) == r7End);
+        assert((ngEwram[(efAddr + (0x75u >> 3)) - 0x02000000u] & (u8)(0x80u >> (0x75u & 7u))) != 0u);
+        assert((ngEwram[(efAddr + (0x81u >> 3)) - 0x02000000u] & (u8)(0x80u >> (0x81u & 7u))) != 0u);
+        assert(RomNgPlusRestoreSoulPool(ngEwram, sl, r7End, 0u) == r7End + 0x30u);
+        assert(ngEwram[0x020073A0u - 0x02000000u] == 0x5Au);
+        assert(RomNgPlusRestoreCoreStats(ngEwram, sl, 0x0202B000u) == 0x0202B068u);
+        assert(ngEwram[(prAddr + 0x0Du) - 0x02000000u] == 3u);
+
+        /* cprep2 B3: core_camera_scroll_rom.c (0x080260BC..0x08026142) */
+        {
+            u32 rndAddr = 0x02008400u;
+            u32 camAddr = 0x02008500u;
+            ngEwram[(sl + 8u) - 0x02000000u] = (u8)(rndAddr & 0xFFu); ngEwram[(sl + 9u) - 0x02000000u] = (u8)(rndAddr >> 8);
+            ngEwram[(sl + 10u) - 0x02000000u] = (u8)(rndAddr >> 16);  ngEwram[(sl + 11u) - 0x02000000u] = (u8)(rndAddr >> 24);
+            ngEwram[(sl + 12u) - 0x02000000u] = (u8)(camAddr & 0xFFu); ngEwram[(sl + 13u) - 0x02000000u] = (u8)(camAddr >> 8);
+            ngEwram[(sl + 14u) - 0x02000000u] = (u8)(camAddr >> 16);   ngEwram[(sl + 15u) - 0x02000000u] = (u8)(camAddr >> 24);
+            ngEwram[(camAddr + 4u) - 0x02000000u] = 0x34u; ngEwram[(camAddr + 5u) - 0x02000000u] = 0x12u;
+            ngEwram[(camAddr + 6u) - 0x02000000u] = 0x78u; ngEwram[(camAddr + 7u) - 0x02000000u] = 0x56u;
+            RomCameraApplyScrollAll3(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x1Au) - 0x02000000u] == 0x78u);
+            RomCameraApplyScrollBg01(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x18u) - 0x02000000u] == 0u);
+            RomCameraApplyScrollBg1Only(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0u && ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0x34u);
+            RomCameraApplyScrollBg0Only(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0u);
+        }
+
+        /* cprep2 B2: core_sprite_loader_rom.c (LoadList) */
+        {
+            u8 fakeRom[64];
+            memset(fakeRom, 0, sizeof(fakeRom));
+            /* spriteLists[0] = 0x08000010; subTable[0] = 0x88000020 (compressed); lzHdr at 0x20 = 0x00004010 (64B) */
+            fakeRom[0] = 0x10u; fakeRom[3] = 0x08u;
+            fakeRom[0x10] = 0x20u; fakeRom[0x13] = 0x88u;
+            fakeRom[0x20] = 0x10u; fakeRom[0x21] = 0x40u; /* size 0x40 */
+            /* list at 0x30: (0, 0), 0xFF */
+            fakeRom[0x30] = 0x00u; fakeRom[0x31] = 0x00u; fakeRom[0x32] = 0xFFu;
+            u32 dataOut = 0u, lastKeyOut = 0u;
+            RomGbaSpriteCacheInit(ngEwram, 0x0200F720u, 0x02020000u);
+            assert(RomGbaSpriteCacheLoadList(ngEwram, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000030u, NULL, NULL) == 1u);
+            assert(ngEwram[0x0200F720u - 0x02000000u] == 1u);
+            assert(RomGbaSpriteCacheLookup(ngEwram, 0x0200F720u, 0x0000u, &dataOut, &lastKeyOut) == 0);
+            assert(dataOut == 0x02020004u);
+        }
+
+        /* cprep2 B4: core_status_effects_rom.c */
+        {
+            u32 act = 0x02014000u;
+            u32 col = 0x02014100u;
+            u8 fxMask = 0u;
+            memset(ngEwram + (act - 0x02000000u), 0, 0x200u);
+            /* [act + 0x54] = col */
+            ngEwram[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+            ngEwram[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+            ngEwram[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+            ngEwram[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+
+            RomStatusBarrierSet(ngEwram, act, 6u); /* LifeAura: hp=1, thresh=200, dur=0xBB8 */
+            assert(ngEwram[(col + 4u) - 0x02000000u] == 6u);
+            assert(ngEwram[(col + 0x20u) - 0x02000000u] == 1u);
+            assert(ngEwram[(col + 0x22u) - 0x02000000u] == 200u);
+
+            RomStatusApplyAilmentCode(ngEwram, act, 0x10u); /* Group 1 tier 0: 90f stun, mask 0x08 */
+            assert(RomStatusGetAilmentBits(ngEwram, act) == 0x08u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 90u);
+
+            RomStatusStepAllTimed(ngEwram, act, &fxMask);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0800u) != 0u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 4u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 89u);
+            assert(fxMask == 0u);
+
+            /* Shadow timer: trigger via ailment bit 2 -> 120f, decrement to 0 -> playSfx if status&2 */
+            RomStatusSetAilmentBits(ngEwram, act, 2u);
+            assert(RomStatusStepShadowTimer(ngEwram, act) == 0u);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0200u) != 0u);
+            ngEwram[(col + 0x18u) - 0x02000000u] = 1u;
+            ngEwram[(col + 0x19u) - 0x02000000u] = 0u;
+            RomStatusSetBits(ngEwram, act, 2u);
+            assert(RomStatusStepShadowTimer(ngEwram, act) == 1u);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0202u) == 0u);
+
+            RomStatusClearAllAilments(ngEwram, act);
+            assert((RomStatusGetBits(ngEwram, act) & 0xE800u) == 0u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 0u);
+        }
+
+        /* cprep2 B5: core_custom_screen_rom.c */
+        {
+            u32 idx = 0u;
+            memset(ngEwram + (0x02036170u - 0x02000000u), 0, 0x300u);
+            memset(ngEwram + (0x0203BE80u - 0x02000000u), 0, 0x120u);
+
+            RomCustomTilemapFillRect(ngEwram, 1u, 1u, 0x100u, 2u, 2u, 0u);
+            assert(ngEwram[(0x02036170u + 0x1Eu + 2u) - 0x02000000u] == 0x00u);
+            assert(ngEwram[(0x02036170u + 0x1Eu + 3u) - 0x02000000u] == 0x01u);
+
+            RomCustomMarkUsedSoulBit(ngEwram, 3u); /* bit (1<<3)>>1 = 4 */
+            assert(ngEwram[0x0203BF88u - 0x02000000u] == 4u);
+
+            assert(RomCustomCodeTileAddr(0x1B, 0x0870C3C0u, 0x08020EDCu) == 0x08020EDCu);
+            assert(RomCustomCodeTileAddr(2, 0x0870C3C0u, 0x08020EDCu) == 0x0870C440u);
+            assert(RomCustomChipNameBank(0x0105u, 0x087481D8u, 0x08748C14u, &idx) == 0x08748C14u);
+            assert(idx == 5u);
+
+            /* Deal 3 chips from deck 0x0203BE80 into hand 0x02036440 */
+            ngEwram[(0x02036440u + 0x11u) - 0x02000000u] = 3u;
+            ngEwram[(0x0203BE80u + 0u) - 0x02000000u] = 0x01u;
+            ngEwram[(0x0203BE80u + 2u) - 0x02000000u] = 0x02u;
+            ngEwram[(0x0203BE80u + 4u) - 0x02000000u] = 0x03u;
+            ngEwram[(0x0203BE80u + 6u) - 0x02000000u] = 0xFFu;
+            ngEwram[(0x0203BE80u + 7u) - 0x02000000u] = 0xFFu;
+            RomCustomDealHandFromDeck(ngEwram);
+            assert(ngEwram[(0x02036440u + 0x20u) - 0x02000000u] == 0u);
+            assert(ngEwram[(0x02036440u + 0x21u) - 0x02000000u] == 1u);
+            assert(ngEwram[(0x02036440u + 0x22u) - 0x02000000u] == 2u);
+            assert(ngEwram[(0x02036440u + 0x24u) - 0x02000000u] == 4u);
+        }
+
+        /* cprep2 B6: core_enemy_ai_rom.c */
+        {
+            u32 act = 0x02015000u;
+            memset(ngEwram + (act - 0x02000000u), 0, 0x100u);
+            memset(ngEwram + (0x02035B20u - 0x02000000u), 0, 0x200u);
+            ngEwram[(act + 0x16u) - 0x02000000u] = 1u; /* side 1 */
+            RomAiTakeSideData(ngEwram, act);
+            assert(RomAiOfSideAddr(1u) == 0x02035BE0u);
+            RomAiSetRequestBits(ngEwram, act, 0x15u);
+            assert(RomAiGetRequestBits(ngEwram, act) == 0x15u);
+            RomAiClearRequestBits(ngEwram, act, 0x05u);
+            assert(RomAiGetRequestBits(ngEwram, act) == 0x10u);
+            assert(RomAiKarmaPaletteTier(1000) == 4u);
+            assert(RomAiKarmaPaletteTier(500) == 0u);
+            assert(RomAiKarmaPaletteTier(470) == 3u);
+            assert(RomAiKarmaPaletteTier(469) == 2u);
+            assert(RomAiInRangeExclusiveLow(2, 5, 2) == 0u);
+            assert(RomAiInRangeExclusiveLow(2, 5, 5) == 1u);
+            assert(RomAiInRangeInclusive(2, 5, 2) == 1u);
+
+            /* Mettaur: not queue head + V2 (version=1) -> guard state 0xA */
+            ngEwram[(act + 4u) - 0x02000000u] = 1u;
+            RomMettaurDecideState(ngEwram, act, 0u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 0x0Au);
+            /* Mettaur: queue head, first turn -> wait state 7, timer 0x1E */
+            RomMettaurDecideState(ngEwram, act, 1u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 7u);
+            assert(ngEwram[(act + 7u) - 0x02000000u] == 0x1Eu);
+            /* Mettaur: queue head, same row -> shockwave attack state 9 */
+            ngEwram[(act + 0x13u) - 0x02000000u] = 2u;
+            RomMettaurDecideState(ngEwram, act, 1u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 9u);
+            assert(RomMettaurNextChaseRow(2u, 1u) == 1u);
+            assert(RomMettaurNextChaseRow(2u, 3u) == 3u);
+        }
+    }
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

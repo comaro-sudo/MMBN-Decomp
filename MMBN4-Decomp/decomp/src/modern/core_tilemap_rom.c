@@ -27,38 +27,38 @@ void RomBgTilemapSetEntry(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y, u16 entry
     tilemaps[bg][((y & 31u) << 5) | (x & 31u)] = entry;
 }
 
-/* 0x08001E34: WriteBgTileRowWrap */
+/* 0x08001E34: WriteBgTileRowWrap (asm is a do-while: count <= 0 still writes 1 entry) */
 void RomBgTilemapWriteRowWrap(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y,
                               const u16 *src, s32 count) {
     u32 rowBase;
 
-    if (!tilemaps || !src || bg >= 4u || count <= 0) {
+    if (!tilemaps || !src || bg >= 4u) {
         return;
     }
     rowBase = (y & 31u) << 5;
     x &= 31u;
-    while (count > 0) {
+    do {
         tilemaps[bg][rowBase | x] = *src++;
         x = (x + 1u) & 31u;
         count -= 1;
-    }
+    } while (count > 0);
 }
 
-/* 0x08001E58: WriteBgTileColWrap */
+/* 0x08001E58: WriteBgTileColWrap (asm is a do-while: count <= 0 still writes 1 entry) */
 void RomBgTilemapWriteColWrap(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y,
                               const u16 *src, s32 count) {
     u32 col;
 
-    if (!tilemaps || !src || bg >= 4u || count <= 0) {
+    if (!tilemaps || !src || bg >= 4u) {
         return;
     }
     col = x & 31u;
     y &= 31u;
-    while (count > 0) {
+    do {
         tilemaps[bg][(y << 5) | col] = *src++;
         y = (y + 1u) & 31u;
         count -= 1;
-    }
+    } while (count > 0);
 }
 
 /* Reverse the 8 4-bit nibbles of a 32-bit GBA 4bpp tile row (0x08002242). */

@@ -2788,6 +2788,154 @@ u8 RomEmotionCheckSynchroAura(u8 naviId23,
                               u8 *outSynchroStat22,
                               u32 *ioStatusBits);
 
+/* --- cprep2 A3/A6 additions (core_panel_rom.c & core_oam_rom.c) --- */
+struct RomPanelStepCellState {
+    u8 type00;         /* +0x00 */
+    u32 flags04;       /* +0x04 */
+    u32 flagsLast08;   /* +0x08 */
+    u16 brokenTimer0C; /* +0x0C */
+    u16 lavaTimer0E;   /* +0x0E */
+    u16 sandTimer12;   /* +0x12 (bit 15 = armed) */
+};
+
+u8 RomPanelStepCell(struct RomPanelStepCellState *cell,
+                    u8 *outDisplayType,
+                    u8 *outNeedsFlagRefresh,
+                    u8 *outPlayBreakSfx);
+void RomSpriteObjSetPaletteBankRaw(struct RomSpriteObj *sp, u8 rawBits);
+
+/* --- core_ngplus_rom.c (ROM-traced: 0x08000EC0..0x0800175F; 15 NG+ Backup/Restore pairs, C2-B5 rest) --- */
+u32 RomNgPlusBackupEventFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreEventFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupTournamentFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreTournamentFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupPaLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestorePaLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupNaviCustAndRecords(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreNaviCustAndRecords(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupLinkAndVsData(u8 *ewram, u32 r7);
+u32 RomNgPlusRestoreLinkAndVsData(u8 *ewram, u32 r7);
+u32 RomNgPlusBackupShopAndMailData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreShopAndMailData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupSoulIcons(u8 *ewram, u32 r7);
+u32 RomNgPlusRestoreSoulIcons(u8 *ewram, u32 r7);
+u32 RomNgPlusBackupSoulPool(u8 *ewram, u32 slAddr, u32 r7, u8 isBlueMoon);
+u32 RomNgPlusRestoreSoulPool(u8 *ewram, u32 slAddr, u32 r7, u8 isBlueMoon);
+u32 RomNgPlusBackupMysteryData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreMysteryData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupFoldersAndPack(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreFoldersAndPack(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupItemsAndSubChips(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreItemsAndSubChips(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupKeyItems(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreKeyItems(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupExtraSaveSlots(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreExtraSaveSlots(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupCoreStats(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreCoreStats(u8 *ewram, u32 slAddr, u32 r7);
+
+/* --- core_sprite_loader_rom.c (ROM-traced: 0x08002A4A, 0x08002AEC, 0x08002BA6; cprep2 B2) --- */
+typedef void (*RomLz77DecompFn)(u32 romSrcAddr, u32 ewramDstAddr, void *ctx);
+typedef void (*RomEnemySpriteKeyFn)(u8 enemyId, u8 *outListOff, u8 *outSpriteIdx, void *ctx);
+
+u32 RomGbaSpriteCacheLoadList(u8 *ewram,
+                              const u8 *rom,
+                              u32 romSize,
+                              u32 spriteListsTableAddr,
+                              u32 listAddr,
+                              RomLz77DecompFn lz77WramFn,
+                              void *ctx);
+u32 RomGbaSpriteCachePreload(u8 *ewram,
+                             const u8 *rom,
+                             u32 romSize,
+                             u32 spriteListsTableAddr,
+                             u32 formationAddr,
+                             RomEnemySpriteKeyFn enemyKeyFn,
+                             RomLz77DecompFn lz77WramFn,
+                             void *ctx);
+u32 RomGbaSpriteCacheLoadEnemyTemp(u8 *ewram,
+                                   const u8 *rom,
+                                   u32 romSize,
+                                   u32 spriteListsTableAddr,
+                                   u8 enemyId,
+                                   RomEnemySpriteKeyFn enemyKeyFn,
+                                   RomLz77DecompFn lz77WramFn,
+                                   void *ctx);
+
+/* --- core_camera_scroll_rom.c (ROM-traced: 0x080260BC..0x08026142; cprep2 B3) --- */
+void RomCameraApplyScrollAll3(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg01(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg1Only(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg0Only(u8 *ewram, u32 slAddr);
+
+/* --- core_status_effects_rom.c (ROM-traced: 0x0800AE58, 0x08012DB2..0x08013588; cprep2 B4) --- */
+void RomStatusCollSyncPanel(u8 *ewram, u32 actorAddr);
+void RomStatusCollDeactivate(u8 *ewram, u32 actorAddr);
+void RomStatusCollSetActive(u8 *ewram, u32 actorAddr, u8 val);
+void RomStatusBarrierSet(u8 *ewram, u32 actorAddr, u8 kind);
+void RomStatusBarrierClear(u8 *ewram, u32 actorAddr);
+void RomStatusSetBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomStatusClearBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomStatusGetBits(const u8 *ewram, u32 actorAddr);
+void RomStatusSetAilmentBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomStatusClearAilmentBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomStatusGetAilmentBits(const u8 *ewram, u32 actorAddr);
+void RomStatusSetGiven(u8 *ewram, u32 actorAddr, u8 val);
+void RomStatusClearAllAilments(u8 *ewram, u32 actorAddr);
+void RomStatusClearStunAilment(u8 *ewram, u32 actorAddr);
+void RomStatusCheckHitStop(u8 *ewram, u32 actorAddr);
+void RomStatusDecFlinchTimer(u8 *ewram, u32 actorAddr);
+void RomStatusSetParam(u8 *ewram, u32 actorAddr, u32 lo, u32 hi);
+void RomStatusApplyPendingAilment(u8 *ewram, u32 actorAddr);
+void RomStatusApplyPendingAilmentGroup1(u8 *ewram, u32 actorAddr);
+void RomStatusApplyAilmentCode(u8 *ewram, u32 actorAddr, u8 code);
+void RomStatusClearScratch(u8 *ewram, u32 actorAddr);
+u32  RomStatusStepShadowTimer(u8 *ewram, u32 actorAddr);
+void RomStatusCancelShadowOnHit(u8 *ewram, u32 actorAddr);
+void RomStatusClearShadowTimer(u8 *ewram, u32 actorAddr);
+void RomStatusResetHitFrameState(u8 *ewram, u32 actorAddr);
+void RomStatusZeroHitDamageSlots(u8 *ewram, u32 actorAddr);
+void RomStatusStepAllTimed(u8 *ewram, u32 actorAddr, u8 *outSpawnFxMask);
+
+/* --- core_custom_screen_rom.c (ROM-traced: 0x0801ED30..0x08020232; cprep2 B5) --- */
+typedef void (*RomShuffleU16Fn)(u32 ewramAddr, u32 count, u32 swaps, void *ctx);
+
+void RomCustomTilemapFillRect(u8 *ewram, u32 col, u32 row,
+                              u16 baseTile, u32 width, u32 height, u32 colMajor);
+void RomCustomMarkUsedSoulBit(u8 *ewram, u32 soulId);
+void RomCustomConsumeRegChipFlag(u8 *ewram, u32 slAddr, u32 queueAddr);
+u32  RomCustomCodeTileAddr(s32 code, u32 codeTableAddr, u32 darkTileAddr);
+u32  RomCustomHandHasDeckOff(const u8 *ewram, u32 deckByteOff);
+void RomCustomDealHandFromDeck(u8 *ewram);
+void RomCustomUpdateHandTilePalettes(u8 *ewram, u32 customAddr);
+u32  RomCustomChipNameBank(u32 packedChip, u32 bank0Addr, u32 bank1Addr, u32 *outIndex);
+void RomCustomShuffleUnpickedDeck(u8 *ewram, u32 customAddr, u32 slAddr,
+                                  RomShuffleU16Fn shuffleFn, void *ctx);
+void RomCustomPrepareShuffleScratch(u8 *ewram, u32 customAddr, u32 slAddr,
+                                    RomShuffleU16Fn shuffleFn, void *ctx);
+void RomCustomWriteBackShuffledDeck(u8 *ewram, u32 customAddr, u32 slAddr);
+
+/* --- core_enemy_ai_rom.c (ROM-traced: 0x0800A17A..0x0800C09A, Mettaur 0x080B36E8..0x080B37F8; cprep2 B6) --- */
+u8   RomAiTargetRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr);
+void RomAiTargetColRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
+                             u8 *outCol, u8 *outRow);
+u32  RomAiInRangeExclusiveLow(s32 a, s32 b, s32 v);
+u32  RomAiInRangeInclusive(s32 a, s32 b, s32 v);
+void RomAiSetRequestBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomAiClearRequestBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomAiGetRequestBits(const u8 *ewram, u32 actorAddr);
+u32  RomAiQueueSlotAddr(u32 side);
+u16  RomAiGetCurrentQueuedChip(const u8 *ewram, u32 actorAddr);
+u32  RomAiOfSideAddr(u32 side);
+u32  RomAiKarmaPaletteTier(s32 karma);
+void RomAiTakeSideData(u8 *ewram, u32 actorAddr);
+void RomMettaurDecideState(u8 *ewram, u32 actorAddr, u32 isQueueHead,
+                           u32 statusBits, u8 targetRow);
+void RomMettaurConfusedWaitStep(u8 *ewram, u32 actorAddr, u32 rngVal);
+u8   RomMettaurNextChaseRow(u8 selfRow, u8 targetRow);
+
 #ifdef __cplusplus
 }
 #endif
