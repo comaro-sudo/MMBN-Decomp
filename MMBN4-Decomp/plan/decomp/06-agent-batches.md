@@ -118,6 +118,55 @@ Files without `_rom` in their name may be behavioural C rather than ROM-traced. 
    5. Commit and push, then delete the worktree.
 5. **If an agent fails** or runs out of budget, its branch still holds its partial work. The integrator reads the report and either finishes the batch itself or gives a new agent the same brief plus "continue from branch X".
 
+## Brief template
+
+Copy this into the agent prompt and fill in the `<...>` parts. It collects the setup lessons from batches 4 to 6, C3-B1 and C4-B1.
+
+```text
+Goal: <batch id>: <one line>. Scope: <functions, with addresses, or "survey only">.
+
+Read first: AGENTS.md; MMBN4-Decomp/plan/decomp/06-agent-batches.md;
+MMBN4-Decomp/docs/tests/<latest hle-*.md>; ports/common/hle/hle_util.h;
+<area file(s)>; <the decomp C files in scope>.
+
+Setup (in your worktree, from the worktree root):
+1. git checkout -B claude/<branch> <main sha>
+   (the worktree starts at the main checkout's HEAD, which can be a Gemini branch)
+2. Junctions, links only:  mklink /J MMBN4-Decomp\tools <main>\MMBN4-Decomp\tools
+   and the same for ext. Copy the ROMs into MMBN4-Decomp\roms (do not link them).
+3. Own build folder, own scratch folder <scratchpad>\<branch>, own saves copy.
+4. mmbn4.exe is a GUI-subsystem binary: pipe its output (| Out-String or > file)
+   so PowerShell waits for it. Stop only processes you started.
+
+Where things go:
+- Hooks: ports/common/hle/<area>.c only (a new area = new file + one HLE_AREAS row
+  in registry.c). Shared helpers in hle_util.h only if two areas need them.
+- Results: docs/tests/<hle-batch>.md, plus one row in docs/README.md.
+- New decomp C (if needed): new files in decomp/src/modern/, plus a
+  decomp/notes/handoff-claude-to-gemini-<date>-<batch>.md. Never edit TODO.md.
+
+Rules: declined inputs run the asm; no writes to BIOS scratch outside FUZZ_SCRATCH;
+charge cycles with the HLE_CYCLES_* helpers; mark a hook required only if the
+corpus reaches it.
+
+Gate (all must pass; give the numbers in the report):
+- --hle check fuzz RS and BM: 0 bad, every new function called
+- one mutation per new function: caught
+- corpus runs (RS walk, BM battle, RS forced): 0 bad
+- --diff on all three runs: converged (exit 3)
+- smoke.py -k hle: Python and Rust identical
+- GCC syntax check of ports/common/hle/*.c: no warnings
+- if decomp C changed: make modern-test, make -B compare VERSION=rs and bm
+
+Git: stage by explicit path, commit on your branch, do not push, no ROM data.
+
+Cleanup at the end: delete the tools/ext junctions and any baserom.gba links
+(links only, never their targets), delete the ROM copies.
+
+Report: branch and commit id; functions hooked, declined, deferred (with why);
+gate numbers; files touched outside your area file; open questions.
+```
+
 ## Owner decisions (2026-12-26)
 
 - **Agents may write new C in `decomp/src/modern/`** where a batch needs it, e.g. the GBA-address object list and sprite cache for C2-B6. They do it in new files, keep `make modern-test` and `make -B compare` passing, and leave a handoff for Gemini.
