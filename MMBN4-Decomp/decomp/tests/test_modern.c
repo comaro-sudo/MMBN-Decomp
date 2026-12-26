@@ -4017,6 +4017,48 @@ int main(void) {
             assert(RomGbaSpriteCacheLookup(ngEwram, 0x0200F720u, 0x0000u, &dataOut, &lastKeyOut) == 0);
             assert(dataOut == 0x02020004u);
         }
+
+        /* cprep2 B4: core_status_effects_rom.c */
+        {
+            u32 act = 0x02014000u;
+            u32 col = 0x02014100u;
+            u8 fxMask = 0u;
+            memset(ngEwram + (act - 0x02000000u), 0, 0x200u);
+            /* [act + 0x54] = col */
+            ngEwram[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+            ngEwram[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+            ngEwram[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+            ngEwram[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+
+            RomStatusBarrierSet(ngEwram, act, 6u); /* LifeAura: hp=1, thresh=200, dur=0xBB8 */
+            assert(ngEwram[(col + 4u) - 0x02000000u] == 6u);
+            assert(ngEwram[(col + 0x20u) - 0x02000000u] == 1u);
+            assert(ngEwram[(col + 0x22u) - 0x02000000u] == 200u);
+
+            RomStatusApplyAilmentCode(ngEwram, act, 0x10u); /* Group 1 tier 0: 90f stun, mask 0x08 */
+            assert(RomStatusGetAilmentBits(ngEwram, act) == 0x08u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 90u);
+
+            RomStatusStepAllTimed(ngEwram, act, &fxMask);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0800u) != 0u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 4u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 89u);
+            assert(fxMask == 0u);
+
+            /* Shadow timer: trigger via ailment bit 2 -> 120f, decrement to 0 -> playSfx if status&2 */
+            RomStatusSetAilmentBits(ngEwram, act, 2u);
+            assert(RomStatusStepShadowTimer(ngEwram, act) == 0u);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0200u) != 0u);
+            ngEwram[(col + 0x18u) - 0x02000000u] = 1u;
+            ngEwram[(col + 0x19u) - 0x02000000u] = 0u;
+            RomStatusSetBits(ngEwram, act, 2u);
+            assert(RomStatusStepShadowTimer(ngEwram, act) == 1u);
+            assert((RomStatusGetBits(ngEwram, act) & 0x0202u) == 0u);
+
+            RomStatusClearAllAilments(ngEwram, act);
+            assert((RomStatusGetBits(ngEwram, act) & 0xE800u) == 0u);
+            assert(ngEwram[(col + 0x10u) - 0x02000000u] == 0u);
+        }
     }
     printf("modern-test: ALL PASSED\n");
     return 0;

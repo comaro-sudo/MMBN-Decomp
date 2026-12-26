@@ -2870,6 +2870,35 @@ void RomCameraApplyScrollBg01(u8 *ewram, u32 slAddr);
 void RomCameraApplyScrollBg1Only(u8 *ewram, u32 slAddr);
 void RomCameraApplyScrollBg0Only(u8 *ewram, u32 slAddr);
 
+/* --- core_status_effects_rom.c (ROM-traced: 0x0800AE58, 0x08012DB2..0x08013588; cprep2 B4) --- */
+void RomStatusCollSyncPanel(u8 *ewram, u32 actorAddr);
+void RomStatusCollDeactivate(u8 *ewram, u32 actorAddr);
+void RomStatusCollSetActive(u8 *ewram, u32 actorAddr, u8 val);
+void RomStatusBarrierSet(u8 *ewram, u32 actorAddr, u8 kind);
+void RomStatusBarrierClear(u8 *ewram, u32 actorAddr);
+void RomStatusSetBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomStatusClearBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomStatusGetBits(const u8 *ewram, u32 actorAddr);
+void RomStatusSetAilmentBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomStatusClearAilmentBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomStatusGetAilmentBits(const u8 *ewram, u32 actorAddr);
+void RomStatusSetGiven(u8 *ewram, u32 actorAddr, u8 val);
+void RomStatusClearAllAilments(u8 *ewram, u32 actorAddr);
+void RomStatusClearStunAilment(u8 *ewram, u32 actorAddr);
+void RomStatusCheckHitStop(u8 *ewram, u32 actorAddr);
+void RomStatusDecFlinchTimer(u8 *ewram, u32 actorAddr);
+void RomStatusSetParam(u8 *ewram, u32 actorAddr, u32 lo, u32 hi);
+void RomStatusApplyPendingAilment(u8 *ewram, u32 actorAddr);
+void RomStatusApplyPendingAilmentGroup1(u8 *ewram, u32 actorAddr);
+void RomStatusApplyAilmentCode(u8 *ewram, u32 actorAddr, u8 code);
+void RomStatusClearScratch(u8 *ewram, u32 actorAddr);
+u32  RomStatusStepShadowTimer(u8 *ewram, u32 actorAddr);
+void RomStatusCancelShadowOnHit(u8 *ewram, u32 actorAddr);
+void RomStatusClearShadowTimer(u8 *ewram, u32 actorAddr);
+void RomStatusResetHitFrameState(u8 *ewram, u32 actorAddr);
+void RomStatusZeroHitDamageSlots(u8 *ewram, u32 actorAddr);
+void RomStatusStepAllTimed(u8 *ewram, u32 actorAddr, u8 *outSpawnFxMask);
+
 #ifdef __cplusplus
 }
 #endif
