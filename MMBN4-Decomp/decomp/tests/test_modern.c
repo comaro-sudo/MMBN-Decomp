@@ -3979,6 +3979,44 @@ int main(void) {
         assert(ngEwram[0x020073A0u - 0x02000000u] == 0x5Au);
         assert(RomNgPlusRestoreCoreStats(ngEwram, sl, 0x0202B000u) == 0x0202B068u);
         assert(ngEwram[(prAddr + 0x0Du) - 0x02000000u] == 3u);
+
+        /* cprep2 B3: core_camera_scroll_rom.c (0x080260BC..0x08026142) */
+        {
+            u32 rndAddr = 0x02008400u;
+            u32 camAddr = 0x02008500u;
+            ngEwram[(sl + 8u) - 0x02000000u] = (u8)(rndAddr & 0xFFu); ngEwram[(sl + 9u) - 0x02000000u] = (u8)(rndAddr >> 8);
+            ngEwram[(sl + 10u) - 0x02000000u] = (u8)(rndAddr >> 16);  ngEwram[(sl + 11u) - 0x02000000u] = (u8)(rndAddr >> 24);
+            ngEwram[(sl + 12u) - 0x02000000u] = (u8)(camAddr & 0xFFu); ngEwram[(sl + 13u) - 0x02000000u] = (u8)(camAddr >> 8);
+            ngEwram[(sl + 14u) - 0x02000000u] = (u8)(camAddr >> 16);   ngEwram[(sl + 15u) - 0x02000000u] = (u8)(camAddr >> 24);
+            ngEwram[(camAddr + 4u) - 0x02000000u] = 0x34u; ngEwram[(camAddr + 5u) - 0x02000000u] = 0x12u;
+            ngEwram[(camAddr + 6u) - 0x02000000u] = 0x78u; ngEwram[(camAddr + 7u) - 0x02000000u] = 0x56u;
+            RomCameraApplyScrollAll3(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x1Au) - 0x02000000u] == 0x78u);
+            RomCameraApplyScrollBg01(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x18u) - 0x02000000u] == 0u);
+            RomCameraApplyScrollBg1Only(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0u && ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0x34u);
+            RomCameraApplyScrollBg0Only(ngEwram, sl);
+            assert(ngEwram[(rndAddr + 0x10u) - 0x02000000u] == 0x34u && ngEwram[(rndAddr + 0x14u) - 0x02000000u] == 0u);
+        }
+
+        /* cprep2 B2: core_sprite_loader_rom.c (LoadList) */
+        {
+            u8 fakeRom[64];
+            memset(fakeRom, 0, sizeof(fakeRom));
+            /* spriteLists[0] = 0x08000010; subTable[0] = 0x88000020 (compressed); lzHdr at 0x20 = 0x00004010 (64B) */
+            fakeRom[0] = 0x10u; fakeRom[3] = 0x08u;
+            fakeRom[0x10] = 0x20u; fakeRom[0x13] = 0x88u;
+            fakeRom[0x20] = 0x10u; fakeRom[0x21] = 0x40u; /* size 0x40 */
+            /* list at 0x30: (0, 0), 0xFF */
+            fakeRom[0x30] = 0x00u; fakeRom[0x31] = 0x00u; fakeRom[0x32] = 0xFFu;
+            u32 dataOut = 0u, lastKeyOut = 0u;
+            RomGbaSpriteCacheInit(ngEwram, 0x0200F720u, 0x02020000u);
+            assert(RomGbaSpriteCacheLoadList(ngEwram, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000030u, NULL, NULL) == 1u);
+            assert(ngEwram[0x0200F720u - 0x02000000u] == 1u);
+            assert(RomGbaSpriteCacheLookup(ngEwram, 0x0200F720u, 0x0000u, &dataOut, &lastKeyOut) == 0);
+            assert(dataOut == 0x02020004u);
+        }
     }
     printf("modern-test: ALL PASSED\n");
     return 0;

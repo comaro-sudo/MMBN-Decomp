@@ -2836,6 +2836,40 @@ u32 RomNgPlusRestoreExtraSaveSlots(u8 *ewram, u32 slAddr, u32 r7);
 u32 RomNgPlusBackupCoreStats(u8 *ewram, u32 slAddr, u32 r7);
 u32 RomNgPlusRestoreCoreStats(u8 *ewram, u32 slAddr, u32 r7);
 
+/* --- core_sprite_loader_rom.c (ROM-traced: 0x08002A4A, 0x08002AEC, 0x08002BA6; cprep2 B2) --- */
+typedef void (*RomLz77DecompFn)(u32 romSrcAddr, u32 ewramDstAddr, void *ctx);
+typedef void (*RomEnemySpriteKeyFn)(u8 enemyId, u8 *outListOff, u8 *outSpriteIdx, void *ctx);
+
+u32 RomGbaSpriteCacheLoadList(u8 *ewram,
+                              const u8 *rom,
+                              u32 romSize,
+                              u32 spriteListsTableAddr,
+                              u32 listAddr,
+                              RomLz77DecompFn lz77WramFn,
+                              void *ctx);
+u32 RomGbaSpriteCachePreload(u8 *ewram,
+                             const u8 *rom,
+                             u32 romSize,
+                             u32 spriteListsTableAddr,
+                             u32 formationAddr,
+                             RomEnemySpriteKeyFn enemyKeyFn,
+                             RomLz77DecompFn lz77WramFn,
+                             void *ctx);
+u32 RomGbaSpriteCacheLoadEnemyTemp(u8 *ewram,
+                                   const u8 *rom,
+                                   u32 romSize,
+                                   u32 spriteListsTableAddr,
+                                   u8 enemyId,
+                                   RomEnemySpriteKeyFn enemyKeyFn,
+                                   RomLz77DecompFn lz77WramFn,
+                                   void *ctx);
+
+/* --- core_camera_scroll_rom.c (ROM-traced: 0x080260BC..0x08026142; cprep2 B3) --- */
+void RomCameraApplyScrollAll3(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg01(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg1Only(u8 *ewram, u32 slAddr);
+void RomCameraApplyScrollBg0Only(u8 *ewram, u32 slAddr);
+
 #ifdef __cplusplus
 }
 #endif
