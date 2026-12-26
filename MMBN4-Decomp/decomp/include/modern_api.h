@@ -1102,6 +1102,49 @@ void RomSpriteCacheInit(struct RomSpriteCache *cache);
 u32 RomSpriteCacheInsert(struct RomSpriteCache *cache, u16 key, const void *dataPtr);
 const void *RomSpriteCacheLookup(const struct RomSpriteCache *cache, u16 key);
 
+/*
+ * C-2 batch 6 (2026-12-26): the object list, object allocation and sprite cache
+ * on the game's own RAM (core_object_list_rom.c, core_sprite_cache_rom.c).
+ * `ewram` is a host image of EWRAM; u32 addresses are GBA addresses. The
+ * functions return 0 (lookup: -1) and write nothing for a pointer outside
+ * EWRAM.
+ */
+#define ROM_OBJLIST_HEAD_ADDR    0x02009E40u
+#define ROM_OBJLIST_TAIL_ADDR    0x0200A4C0u
+#define ROM_OBJLIST_CURRENT_ADDR 0x0200B48Cu
+#define ROM_AFFINE_ALLOC_ADDR    0x0200A42Cu
+#define ROM_SPRITE_CACHE_ADDR    0x0200F720u
+#define ROM_OBJLIST_AFTER        1
+#define ROM_OBJLIST_TAIL         2
+
+struct RomGbaObjDelete {
+    u32 prev, next;                             /* the unlinked node's neighbours */
+    u32 spriteOff, spriteMode;                  /* obj[2] & 0xF0; sprite[0x11] */
+    u32 affineSlot, affineBit, affineMask;      /* set only if freedAffine */
+    u32 freedAffine;
+};
+struct RomGbaObjPool {                          /* 16-byte ROM record at 0x08003268 + 16 * kind */
+    u32 maskAddr, first, end;
+    u8 stride, clearSize, flags;
+};
+struct RomGbaObjSpawn {
+    u32 obj;                                    /* 0 = pool full */
+    u32 bit, scanEnd;
+};
+
+void RomGbaObjListInit(u8 *ewram);
+int RomGbaObjListInsertTail(u8 *ewram, u32 node, u32 *lastOut);
+int RomGbaObjListInsertHead(u8 *ewram, u32 node, u32 *firstOut);
+int RomGbaObjListInsertAfterCurrent(u8 *ewram, u32 node, u32 *curOut, u32 *otherOut);
+int RomGbaObjListValid(const u8 *ewram, u32 node);
+int RomGbaObjDelete(u8 *ewram, u32 obj, u32 maskAddr, struct RomGbaObjDelete *res);
+int RomGbaObjSpawnCommon(u8 *ewram, const struct RomGbaObjPool *pool, const u32 params[5],
+                         struct RomGbaObjSpawn *res);
+int RomObjectRunnerGate(u8 flags, u8 paused, int hitstop);
+int RomGbaSpriteCacheInit(u8 *ewram, u32 cache, u32 dataAddr);
+int RomGbaSpriteCacheLookup(const u8 *ewram, u32 cache, u32 key, u32 *dataOut, u32 *lastKeyOut);
+int RomGbaSpriteCacheClearNextSlot(u8 *ewram, u32 cache);
+
 /* --- core_battle_field_rom.c (ROM-traced: 0x08009AEC..0x08009BF0, 0x0800B230..0x0800B272, 0x080185E0) --- */
 struct RomObstacleRegistry {
     void *slots[6]; /* [0..2]=player (2 FIFO + 1 special), [3..5]=enemy */

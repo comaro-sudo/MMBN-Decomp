@@ -3678,6 +3678,72 @@ static void test_custom_unite_rom(void) {
     }
 }
 
+/* C-2 batch 6: object list, object allocation and sprite cache on an EWRAM image */
+static u32 t_r32(const u8 *ew, u32 a) {
+    const u8 *p = ew + (a - 0x02000000u);
+    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
+}
+
+static void test_ewram_list_and_sprite_cache(void) {
+    static u8 ew[0x40000];
+    const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
+    const u32 head = ROM_OBJLIST_HEAD_ADDR, tail = ROM_OBJLIST_TAIL_ADDR;
+    u32 cur = 0u, other = 0u, data = 0u, key = 0u;
+
+    memset(ew, 0, sizeof(ew));
+    RomGbaObjListInit(ew);
+    assert(t_r32(ew, head + 4u) == tail && t_r32(ew, tail) == head);
+    assert(RomGbaObjListInsertTail(ew, a, &other) == 1 && other == head);
+    assert(RomGbaObjListInsertHead(ew, b, &other) == 1 && other == a);
+    /* no current object: the tail path */
+    assert(RomGbaObjListInsertAfterCurrent(ew, c, &cur, &other) == ROM_OBJLIST_TAIL && cur == 0u && other == a);
+    assert(t_r32(ew, head + 4u) == b && t_r32(ew, b + 4u) == a && t_r32(ew, a + 4u) == c && t_r32(ew, c + 4u) == tail);
+    /* bad pointers write nothing */
+    assert(RomGbaObjListInsertTail(ew, 0x03000000u, NULL) == 0 && RomGbaObjListInsertHead(ew, a + 2u, NULL) == 0);
+    assert(t_r32(ew, tail) == c);
+
+    {
+        /* delete a's object: pool bit, neighbours, affine slot; a's own links stay */
+        struct RomGbaObjDelete res;
+        const u32 obj = a + 0x10u, mask = 0x02002000u;
+        u8 *o = ew + (obj - 0x02000000u);
+        o[0] = 0x19u; o[2] = 0x21u; o[3] = 1u;
+        o[0x20 + 0x11] = 0x43u; o[0x20 + 0x13] = 0xC5u; /* slot 2 */
+        memset(ew + 0x2000, 0xFF, 4);
+        memset(ew + (ROM_AFFINE_ALLOC_ADDR - 0x02000000u), 0xFF, 4);
+        assert(RomGbaObjDelete(ew, obj, mask, &res) == 1);
+        assert(o[0] == 0u && t_r32(ew, mask) == 0xBFFFFFFFu);
+        assert(t_r32(ew, b + 4u) == c && t_r32(ew, c) == b && t_r32(ew, a) == b && t_r32(ew, a + 4u) == c);
+        assert(res.freedAffine == 1u && res.affineSlot == 2u && o[0x31] == 0x40u && o[0x33] == 0xC1u);
+        assert(t_r32(ew, ROM_AFFINE_ALLOC_ADDR) == 0xDFFFFFFFu);
+    }
+    {
+        const struct RomGbaObjPool pool = { 0x02002004u, 0x02003000u, 0x02003200u, 0x80u, 0x40u, 0x19u };
+        const u32 params[5] = { 0x1234u, 1u, 2u, 3u, 4u };
+        struct RomGbaObjSpawn res;
+        memset(ew + 0x2004, 0, 4);
+        ew[0x2004 + 3] = 0x80u; /* element 0 taken */
+        memset(ew + 0x3000, 0xAA, 0x200);
+        assert(RomGbaObjSpawnCommon(ew, &pool, params, &res) == 1 && res.obj == 0x02003090u);
+        assert(ew[0x3090] == 0x19u && ew[0x3091] == 0x34u && ew[0x3092] == 0xAAu && t_r32(ew, 0x02003094u) == 4u);
+        assert(t_r32(ew, 0x020030C4u) == 1u && t_r32(ew, 0x020030CCu) == 3u && t_r32(ew, 0x02002004u) == 0xC0000000u);
+        memset(ew + 0x2004, 0xFF, 4);
+        assert(RomGbaObjSpawnCommon(ew, &pool, params, &res) == 1 && res.obj == 0u && res.scanEnd == pool.end);
+    }
+
+    assert(RomObjectRunnerGate(0u, 0u, 0) == 1 && RomObjectRunnerGate(0x10u, 1u, 0) == 0);
+    assert(RomObjectRunnerGate(0x14u, 1u, 1) == 1 && RomObjectRunnerGate(0x04u, 0u, 1) == 0);
+
+    assert(RomGbaSpriteCacheInit(ew, ROM_SPRITE_CACHE_ADDR, 0x02030000u) == 1);
+    assert(t_r32(ew, ROM_SPRITE_CACHE_ADDR + 4u) == 0x7FFF7FFFu);
+    assert(t_r32(ew, ROM_SPRITE_CACHE_ADDR + 0x14u) == 0xFFFFFFFFu);
+    assert(t_r32(ew, ROM_SPRITE_CACHE_ADDR + 0x34u) == 0x02030000u);
+    assert(RomGbaSpriteCacheLookup(ew, ROM_SPRITE_CACHE_ADDR, 0x0102u, &data, &key) == 8 && data == 0u && key == 0x7FFFu);
+    assert(RomGbaSpriteCacheLookup(ew, ROM_SPRITE_CACHE_ADDR, 0x7FFFu, &data, &key) == 0 && data == 0xFFFFFFFFu);
+    assert(RomGbaSpriteCacheClearNextSlot(ew, ROM_SPRITE_CACHE_ADDR) == 1);
+    assert(RomGbaSpriteCacheLookup(ew, ROM_SPRITE_CACHE_ADDR, 0xFF7Fu, &data, &key) == 0);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -3826,6 +3892,7 @@ int main(void) {
             assert(RomEmotionCheckSynchroAura(0u, 0u, 0u, 100u, 2u, 1u, 0u, &syn, &sbits) == 1u && syn == 1u && sbits == 1u);
         }
     }
+    test_ewram_list_and_sprite_cache();
     printf("modern-test: ALL PASSED\n");
     return 0;
 }
