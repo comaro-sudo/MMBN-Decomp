@@ -298,6 +298,33 @@ Four worktree agents ran in parallel (plan [06-agent-batches.md](../../plan/deco
 | GCC `-Wall -Wextra` syntax check, Wii U build | clean, builds. The 3DS build was not run: devkitARM is not installed in WSL |
 | Smoke `hle` | 64 required hooks (`mmbn4 --hle-required`): the 28 earlier ones and 36 of the merged batches that the battle runs reach |
 
+## Merge of gemini/cprep2 (2026-12-26)
+
+The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-claude-2026-12-26-cprep2.md`). Its new files (NG+, loaders, camera scroll, status, custom screen, AI) are not hooked yet. The hook count stays 141.
+
+| Hook | Wrapper change | Declined of fuzz calls, before → after (RS and BM alike) |
+|---|---|---|
+| `SpriteObj_SetPaletteBank` (and `...BankMax`) | any `r1`, through `RomSpriteObjSetPaletteBankRaw`; `r0` is the 32-bit OR | 73 of 600 → 0 (`Max`: 0 → 0) |
+| `SpriteObj_SetPriority` | any `r0`; `r0`, `r1` and C from the 32-bit shift | 43 → 0 |
+| `SpriteObj_SetPaletteBankIdx` | any `r0`; same | 32 of 300 → 0 |
+| `WriteBgTileRowWrap` | `count <= 0` writes one entry; `r4 = count - 1` and its flags | 48 of 300 → 21 |
+| `WriteBgTileColWrap` | same | 39 of 300 → 17 |
+| `SpriteObj_SetFlip` | none: `r0 > 3` still declined | 32 of 300 → 61, only because the fuzz now sends twice as many such values |
+
+- **`SetFlip` is still not exact.** The asm masks the value to `0x30` before it ORs it into `flags16`; the C does not. With the decline removed the fuzz mismatches. Handoff: `decomp/notes/handoff-claude-to-gemini-2026-12-26-cp2merge.md`.
+- **Fuzz:** one call in four of the sprite setters is out of range, half of those any 32-bit value.
+- `INT32_MIN` as a tile count is declined: `subs` wraps it and the asm keeps looping.
+
+| Check | Result |
+|---|---|
+| Fuzz, 141 hooks, RS and BM, 300 calls | 0 bad |
+| Game corpus, three runs, `--hle check` | 0 bad |
+| `--diff --hle all` | converged: RS walk 6..2185, BM battle 6..848, RS forced 6..802 (as before the merge) |
+| Mutation, the 7 hooks above | all caught |
+| `make modern-check`, `modern-test`, `compare` RS and BM | OK (139 files), all passed, both OK |
+| GCC `-Wall -Wextra`, the 12 `ports/common/hle/*.c` | no warnings |
+| Smoke `hle`, Python and Rust | PASS in both, identical output: 670,908 calls of 141 functions |
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).

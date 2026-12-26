@@ -81,3 +81,98 @@ u32 RomPanelStep(struct BattlePanel *panel, u16 *timer, u8 actorJustLeft) {
     }
     return 0u;
 }
+
+/* 0x08009740 (BN4_PANEL_STEP): pure leaf step for one 0x20-byte panel cell.
+ * Handles all panel paths: 0 (none), 1 (broken +0xC), 3 (cracked -> broken + SFX 0x95),
+ * 8 (lava/ice +0xE), 0xA (sand +0x12 with bit-15 armed gate), and default reload
+ * (+0xC = 0x258, +0xE = 0x3C0). Leaves sub_08009ADC (flag refresh) and PlaySoundEffect
+ * (0x95) to the caller via *outNeedsFlagRefresh and *outPlayBreakSfx. */
+u8 RomPanelStepCell(struct RomPanelStepCellState *cell,
+                    u8 *outDisplayType,
+                    u8 *outNeedsFlagRefresh,
+                    u8 *outPlayBreakSfx)
+{
+    u8 disp;
+
+    if (outNeedsFlagRefresh) {
+        *outNeedsFlagRefresh = 0u;
+    }
+    if (outPlayBreakSfx) {
+        *outPlayBreakSfx = 0u;
+    }
+    if (!cell || cell->type00 == 0u) {
+        return 0u;
+    }
+
+    disp = cell->type00;
+    if (cell->type00 == 1u) {
+        cell->brokenTimer0C = (u16)(cell->brokenTimer0C - 1u);
+        if (cell->brokenTimer0C == 0u) {
+            cell->type00 = 2u;
+            disp = 2u;
+            if (outNeedsFlagRefresh) {
+                *outNeedsFlagRefresh = 1u;
+            }
+            cell->brokenTimer0C = 0x0258u;
+        } else if ((s32)(u32)cell->brokenTimer0C <= 0x3C && (cell->brokenTimer0C & 2u) != 0u) {
+            disp = 2u;
+        }
+    } else if (cell->type00 == 3u) {
+        if ((cell->flagsLast08 & 0x0F800000u) != 0u &&
+            (cell->flagsLast08 & 0x00100000u) == 0u &&
+            (cell->flags04 & 0x0F880080u) == 0u) {
+            cell->type00 = 1u;
+            if (outNeedsFlagRefresh) {
+                *outNeedsFlagRefresh = 1u;
+            }
+            cell->brokenTimer0C = 0x0258u;
+            if (outPlayBreakSfx) {
+                *outPlayBreakSfx = 1u; /* SFX 0x95 */
+            }
+        }
+    } else {
+        cell->brokenTimer0C = 0x0258u;
+        if (cell->type00 == 8u) {
+            cell->lavaTimer0E = (u16)(cell->lavaTimer0E - 1u);
+            if (cell->lavaTimer0E == 0u) {
+                cell->type00 = 2u;
+                disp = 2u;
+                if (outNeedsFlagRefresh) {
+                    *outNeedsFlagRefresh = 1u;
+                }
+                cell->brokenTimer0C = 0x0258u;
+            } else if ((s32)(u32)cell->lavaTimer0E <= 0x3C && (cell->lavaTimer0E & 2u) != 0u) {
+                disp = 2u;
+            }
+        } else if (cell->type00 == 0x0Au) {
+            u16 st = cell->sandTimer12;
+            /* ROM: lsls r0, r0, #0x11; blo -> bit 15 (0x8000) armed check */
+            if ((st & 0x8000u) != 0u) {
+                if ((cell->flags04 & 0x00100000u) != 0u ||
+                    (cell->flags04 & 0x0F800000u) == 0u) {
+                    if (outDisplayType) {
+                        *outDisplayType = disp;
+                    }
+                    return disp;
+                }
+                st = (u16)(st & 0x7FFFu);
+                cell->sandTimer12 = st;
+            }
+            if (cell->sandTimer12 == 0u ||
+                (s32)(u32)(cell->sandTimer12 = (u16)(cell->sandTimer12 - 1u)) <= 0) {
+                cell->type00 = 2u;
+                disp = 2u;
+                if (outNeedsFlagRefresh) {
+                    *outNeedsFlagRefresh = 1u;
+                }
+            }
+        } else {
+            cell->lavaTimer0E = 0x03C0u;
+        }
+    }
+
+    if (outDisplayType) {
+        *outDisplayType = disp;
+    }
+    return disp;
+}

@@ -43,21 +43,23 @@ void RomBattleInputUpdate(struct RomBattleInputState sides[2], u32 side, u16 new
     s->released = (u16)(prev & (u16)(~newHeld));
 }
 
-/* 0x08007990: BN4_SIDE_COUNT_DOWN */
+/* 0x08007990: BN4_SIDE_COUNT_DOWN (asm wraps 0 -> 0xFF without clamping) */
 void RomBattleSideCountDown(u8 sideAliveCount[2], u32 side) {
-    if (sideAliveCount && side < 2u && sideAliveCount[side] > 0u) {
+    if (sideAliveCount && side < 2u) {
         sideAliveCount[side] = (u8)(sideAliveCount[side] - 1u);
     }
 }
 
-/* 0x08007DC0: BattleGetBackgroundOrMode */
+/* 0x08007DC0: BattleGetBackgroundOrMode (asm caps scaled result at 0xFF) */
 u32 RomBattleScaleByPlaythrough(u8 baseVal, u8 recordFlags, u8 playthrough) {
     u32 tier = (playthrough < 2u) ? (u32)playthrough : 2u;
+    u32 res;
 
     if ((recordFlags & 0x80u) != 0u) {
         return (u32)baseVal;
     }
-    return (u32)baseVal + 0x3Cu * tier;
+    res = (u32)baseVal + 0x3Cu * tier;
+    return (res > 0xFFu) ? 0xFFu : res;
 }
 
 void RomBattleQueueClear(struct RomBattleTurnQueue *q) {

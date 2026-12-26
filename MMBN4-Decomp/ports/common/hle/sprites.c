@@ -101,14 +101,15 @@ static int hle_sprite_set_anim(Emu* emu, EmuCpu* c, void* user) {
     return sprite_end(c, h, &s, user);
 }
 
-/* 0x08002E20 SetPaletteBank(r1 = bank << 4; 0x08002E1C passes 0xF0) */
+/* 0x08002E20 SetPaletteBank(r1 = bank bits; 0x08002E1C passes 0xF0). r1 is ORed in
+ * unmasked: r0 is the whole 32-bit result, the byte store keeps its low 8 bits. */
 static int sprite_bank(Emu* emu, EmuCpu* c, void* user, uint32_t bits) {
-    if (bits & ~0xF0u) return -1;  /* the asm ORs r1 in unmasked */
     struct RomSpriteObj s;
     uint8_t* h = sprite_begin(emu, c, c->r[5], &s);
     if (!h) return -1;
-    RomSpriteObjSetPaletteBank(&s, (u8) (bits >> 4));
-    c->r[0] = s.attr2Hi, c->r[1] = bits, c->r[2] = 0xF0;
+    uint32_t kept = s.attr2Hi & 0x0Fu;
+    RomSpriteObjSetPaletteBankRaw(&s, (u8) bits);
+    c->r[0] = kept | bits, c->r[1] = bits, c->r[2] = 0xF0;
     c->cpsr = nz(c->cpsr, c->r[0]);
     return sprite_end(c, h, &s, user);
 }
@@ -148,13 +149,13 @@ static int hle_sprite_frame_status(Emu* emu, EmuCpu* c, void* user) {
 }
 
 static int hle_sprite_priority(Emu* emu, EmuCpu* c, void* user) {
-    if (c->r[0] > 3) return -1;  /* unmasked in the asm */
     struct RomSpriteObj s;
     uint8_t* h = sprite_begin(emu, c, c->r[5], &s);
     if (!h) return -1;
-    RomSpriteObjSetPriority(&s, (u8) c->r[0]);
-    c->r[0] <<= 2, c->r[1] = s.attr2Hi, c->r[2] = 0xC;
-    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), 0, !!(c->cpsr & EMU_CPSR_V));  /* lsls r0, #2: C = 0 */
+    uint32_t v = c->r[0], kept = s.attr2Hi & ~0x0Cu;
+    RomSpriteObjSetPriority(&s, (u8) v);
+    c->r[0] = v << 2, c->r[1] = kept | (v << 2), c->r[2] = 0xC;
+    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), (v >> 30) & 1u, !!(c->cpsr & EMU_CPSR_V));  /* C of lsls r0, #2 */
     return sprite_end(c, h, &s, user);
 }
 
@@ -251,6 +252,7 @@ static int hle_sprite_get_mosaic(Emu* emu, EmuCpu* c, void* user) {
 }
 
 static int hle_sprite_set_flip(Emu* emu, EmuCpu* c, void* user) {
+    /* above 3 the asm keeps only bits 4..5 in flags16 (ands r2, r1); the C ORs them all */
     if (c->r[0] > 3) return -1;
     struct RomSpriteObj s;
     uint8_t* h = sprite_begin(emu, c, c->r[5], &s);
@@ -284,15 +286,15 @@ static int sprite_suboam(Emu* emu, EmuCpu* c, void* user, bool set) {
 static int hle_sprite_suboam_set(Emu* e, EmuCpu* c, void* u) { return sprite_suboam(e, c, u, true); }
 static int hle_sprite_suboam_clear(Emu* e, EmuCpu* c, void* u) { return sprite_suboam(e, c, u, false); }
 
-/* 0x0800309C SetPaletteBankIdx(r0 = bank 0-15) */
+/* 0x0800309C SetPaletteBankIdx(r0 = bank; r0 << 4 is ORed in unmasked) */
 static int hle_sprite_bank_idx(Emu* emu, EmuCpu* c, void* user) {
-    if (c->r[0] > 15) return -1;
     struct RomSpriteObj s;
     uint8_t* h = sprite_begin(emu, c, c->r[5], &s);
     if (!h) return -1;
-    RomSpriteObjSetPaletteBank(&s, (u8) c->r[0]);
-    c->r[0] <<= 4, c->r[1] = s.attr2Hi, c->r[2] = 0xF0;
-    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), 0, !!(c->cpsr & EMU_CPSR_V));
+    uint32_t v = c->r[0], kept = s.attr2Hi & 0x0Fu;
+    RomSpriteObjSetPaletteBank(&s, (u8) v);
+    c->r[0] = v << 4, c->r[1] = kept | (v << 4), c->r[2] = 0xF0;
+    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), (v >> 28) & 1u, !!(c->cpsr & EMU_CPSR_V));  /* C of lsls r0, #4 */
     return sprite_end(c, h, &s, user);
 }
 
@@ -340,9 +342,10 @@ void hle_fuzz_sprites(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
             c->r[0] = obj;
             return;
         }
-        if (strstr(n, "Priority") || strstr(n, "Flip")) c->r[0] = k ? frand() % 4 : frand() % 8;
-        if (strstr(n, "BankIdx")) c->r[0] = k ? frand() % 16 : frand() % 32;
-        if (!strcmp(n, "SpriteObj_SetPaletteBank")) c->r[1] = k ? (frand() % 16) << 4 : frand() & 0x1FF;
+        /* one in four out of range, half of those any 32-bit value */
+        if (strstr(n, "Priority") || strstr(n, "Flip")) c->r[0] = k ? frand() % 4 : frand() & 1 ? frand() : frand() % 8;
+        if (strstr(n, "BankIdx")) c->r[0] = k ? frand() % 16 : frand() & 1 ? frand() : frand() % 32;
+        if (!strcmp(n, "SpriteObj_SetPaletteBank")) c->r[1] = k ? (frand() % 16) << 4 : frand() & 1 ? frand() : frand() & 0x1FF;
         if (strstr(n, "SubOam")) c->r[0] = k ? frand() % 32 : frand() % 64;
         if (strstr(n, "Mosaic") && !strstr(n, "Get")) {
             c->r[0] = k == 0 ? 0 : frand() % 16;
