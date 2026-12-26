@@ -17,6 +17,7 @@ add_executable(mmbn4 WIN32
     ../common/hle_hooks.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_math_rom.c
+    ../../decomp/src/modern/core_oam_rom.c
     ../../decomp/src/modern/core_physics_rom.c
     ../../decomp/src/modern/core_progress.c
     ../../decomp/src/modern/core_projection_col.c

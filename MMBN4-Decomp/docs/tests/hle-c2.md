@@ -1,8 +1,8 @@
-# Plan C-2: 38 more hooked functions and synthetic calls (2026-12-25/26)
+# Plan C-2: 63 more hooked functions and synthetic calls (2026-12-25/26)
 
 Plan step C-2 of [`decomp/notes/native-c-and-3ds-port-plan.md`](../../decomp/notes/native-c-and-3ds-port-plan.md) ("Core Engine & Object Runtime, `code_00`-`code_02`"), first batch. The harness, the per-call proof and the diff are those of C-1: [hle-c1.md](hle-c1.md).
 
-Batch 1 (2026-12-25) is the first part of this page. Batch 2 (2026-12-26), the trig and trajectory block, and batch 3 (2026-12-26), memory, BCD, lists and time, have [their](#batch-2-trig-and-trajectories-2026-12-26) [own](#batch-3-memory-bcd-lists-and-time-2026-12-26) sections.
+Batch 1 (2026-12-25) is the first part of this page. Batch 2 (2026-12-26), the trig and trajectory block, batch 3 (2026-12-26), memory, BCD, lists and time, and batch 4 (2026-12-26), the sprite setters, have their own sections: [batch 2](#batch-2-trig-and-trajectories-2026-12-26), [batch 3](#batch-3-memory-bcd-lists-and-time-2026-12-26), [batch 4](#batch-4-sprite-setters-2026-12-26).
 
 **Result of batch 1:** the hook table grows from 6 to 23 functions.
 - Each new function matches the asm call for call in Red Sun and Blue Moon, in the game (the C-1 corpus) and on random inputs.
@@ -219,9 +219,52 @@ A/B on the `hle` smoke check, 3 alternating pairs: Python 112.44, 122.17, 115.15
 
 The smoke check's required list grows from 14 to 20 functions: the six new ones the game reaches and no other fuzzed hook calls. `BcdConvert` stays out, as the `BcdTime` fuzz calls it.
 
+## Batch 4: sprite setters (2026-12-26)
+
+**Result:** 25 more functions, 69 in all. They are `SpriteObj_InitFromData` (`0x080028C4`) and the accessors `0x08002DEC..0x0800309C` of `code_00` (same addresses in Blue Moon), with the C in `decomp/src/modern/core_oam_rom.c`. All 25 match the asm on random inputs and in the game, after two fixes to the C. Ten are reached by the game corpus, the busiest thousands of times per run.
+
+Every accessor finds its SpriteObj at `obj + ((obj[2] >> 4) << 4)`. It leaves r3 = that address and the NZCV of the `adds`, except where a later instruction sets flags. Most take the object in r5, the getters in r0. `struct RomSpriteObj` matches the 0x38-byte layout up to `+0x17`. From `+0x18` it holds host pointers, so the wrappers copy the fields between GBA RAM and a host struct.
+
+| Function | Address | Contract the wrapper keeps |
+|---|---|---|
+| `SpriteObj_InitFromData` | `0x080028C4` | r5 is the SpriteObj itself (no offset); r0 = 8; C and V of `adds r0, #4`. Declines a null archive |
+| `SetPaletteIndex`, `SetAnimIndex`, `SetAnimIndex_Alt`, `SetFlashColor` | `0x08002DEC`, `0x08002E04`, `0x08002E10`, `0x08002F22` | the byte or halfword store |
+| `GetPaletteIndex`, `GetFlashColor` | `0x08002DF8`, `0x08002F2E` | r0 = the field |
+| `SetPaletteBankMax` → `SetPaletteBank` | `0x08002E1C` → `0x08002E20` | r1 = bank << 4 (0xF0 for Max), r0 = new attr2Hi, r2 = 0xF0. Declines r1 with bits outside 0xF0 (the asm ORs it in unmasked) |
+| `GetPaletteBank`, `ClearPaletteBank` | `0x08002E34`, `0x08002E44` | r0 = attr2Hi, r1 = bank bits / 0xF0 |
+| `GetAnimFrameStatus` | `0x08002E56` | r0 = status (bits 6-7 cleared while a delay runs), r1 = r2 = anim index; flags of `cmp delay, #0` |
+| `SetPriority`, `SetPaletteBankIdx`, `SetFlip` | `0x08002E80`, `0x0800309C`, `0x08002FAE` | the shifted argument, the new byte, the mask; C = 0. Decline values above 3 / 15 / 3 (unmasked in the asm) |
+| `PauseAnim`, `ResumeAnim` | `0x08002E96`, `0x08002EAC` | r0 = new flags, r1 = 4 |
+| `ClearFlashColor` | `0x08002F3A` | r0 = 0, Z = 1 |
+| `SetMosaicHV`, `EnableMosaic` | `0x08002F48`, `0x08002F54` | size 0 or attr bits 0: DisableMosaic's result. Else attr0Hi \|= attr bits and the size goes into the high byte of the mosaic shadow (`[sl+8]+2`); r1 = the new halfword, r3 = `[sl+8]` |
+| `DisableMosaic`, `GetMosaic` | `0x08002F7E`, `0x08002F90` | r1 = attr0Hi, r0 = 0x10 / r0 = size, r2 = attr0Hi & 0x10 |
+| `GetFlip` | `0x08002FD0` | r0 = flip, r1 = 0x30 |
+| `SetSubOamBit`, `ClearSubOamBit` | `0x08003010`, `0x08003026` | r0 = new mask, r1 = bit. Decline an index ≥ 32 |
+
+### What the check found
+
+- **Two fixes to the C** (`core_oam_rom.c`, Gemini's file: `decomp/notes/handoff-claude-to-gemini-2026-12-26-c2b4.md`):
+  1. `RomSpriteObjInit` cleared the whole struct with `memset`. The asm stores only some fields. It keeps bytes +1 and +2 (anim delay and status; +2's high nibble is the sub-struct offset), the tile number, the screen position, `curFrameTiles` and `frameMeta[0]`. The C now clears exactly what the asm stores.
+  2. Mosaic had only the attribute bit. `RomSpriteObjEnableMosaic` (the size in the mosaic register shadow, attribute bits from the caller, and 0 meaning disable) and `RomSpriteObjGetMosaic` are new.
+  `make modern-test` passes unchanged, and both ROMs stay byte-identical.
+- **Shared exits.** `SetPaletteBankMax` tail-calls `SetPaletteBank`, and both mosaic entry points can end in `DisableMosaic`, so two calls end at one `mov pc, lr`. Check mode and the probe now put one hook on each return address. It closes every pending call that ends there, innermost first. All three install paths now locate every function before patching any: before, the BKPT over a shared exit failed the next function's return check.
+- **Not hooked:** the object list (`0x0800312C..0x080033D4`) and the sprite cache (`0x08002A18..0x08002BA6`). Their C uses host-pointer structs (`struct RomObjectNode *`, `const void *ptrs[8]`), not the ROM's fixed RAM addresses (the list head at `0x02009E40`, the tail at `0x0200A4C0`, the current object at `0x0200B48C`). The runner `0x0800314C` dispatches through ROM tables into game code, so it is not a leaf. Proving these needs a GBA-address version of the C (noted in the handoff).
+
+### Results
+
+| Check | Result |
+|---|---|
+| Fuzz, 300 calls per function (Red Sun) | **0 mismatches**. Declined: the out-of-range arguments the fuzz aims at (about 10% for the unmasked setters) and the null archive |
+| Mutation, each of the 25, 20 fuzz calls | all caught, on call 1 (call 2 where call 1 was a declined input) |
+| Game corpus, all 69 hooks | 0 mismatches. Reached: `SetPaletteIndex` (2,498 / 834 / 175 calls in the three runs), `SetPriority` (3,068 / 1,494 / 76), `SetFlip` (575 / 750 / 58), `ClearFlashColor`, `SetFlashColor`, `SetMosaicHV`, `DisableMosaic`, `PauseAnim`, `InitFromData` (14 / 4 / 9) and `SetAnimIndex_Alt` |
+| `--diff`, all 69 hooks | converged in all three runs, at the same frames as with 44 (RS walk 6..2184, BM 6..848, RS forced 6..802) |
+| Smoke `hle` | `PASS hle: 211662 calls of 69 functions match the asm`; Python and Rust identical |
+
+The smoke check's required list grows from 20 to 28: the 8 sprite functions both smoke runs reach. `DisableMosaic` and `SetPaletteBank` stay out, as the fuzz of `EnableMosaic` and `SetPaletteBankMax` calls them nested.
+
 ## Open
 
-- **More of C-2.** Still to come: LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800312C..0x08003516`) and the sprite cache / `SpriteObj_*` setters (`0x080028C4..0x0800309C`). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
+- **More of C-2.** Still to come: LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object list and runner (`0x0800312C..0x08003516`) and the sprite cache (`0x08002A18..0x08002BA6`), which need GBA-address C first (batch 4). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
 - **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
 - **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes. That only moves interrupts, as in C-1.
 - **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).

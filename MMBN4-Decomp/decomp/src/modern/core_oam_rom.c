@@ -12,16 +12,33 @@
 #include <string.h>
 #include "modern_api.h"
 
-/* 0x080028C4: SpriteObj_InitFromData */
+/* 0x080028C4: SpriteObj_InitFromData
+ * Clears only the fields the asm stores: animDelay/animStatus (+1/+2, the
+ * sub-struct offset lives in +2's high nibble), vramTile, the screen position,
+ * curFrameTiles and frameMeta[0] keep their values. */
 void RomSpriteObjInit(struct RomSpriteObj *sp, const u8 *archiveBase) {
     if (!sp) {
         return;
     }
-    memset(sp, 0, sizeof(*sp));
-    sp->spriteData     = archiveBase ? (archiveBase + 4) : NULL;
-    sp->lastTileOffset = -1;
-    sp->attr2Hi        = 8u; /* default priority 2 (bits 2..3 = 2 << 2) */
-    sp->flags16        = 8u;
+    sp->spriteData       = archiveBase ? (archiveBase + 4) : NULL;
+    sp->flags            = 0u;
+    sp->animIndex        = 0u;
+    sp->frameMeta[1]     = 0u;
+    sp->paletteIndex     = 0u;
+    sp->pad0A            = 0u;
+    sp->flashColor       = 0u;
+    sp->subOamMask       = 0u;
+    sp->attr0Lo          = 0u;
+    sp->attr0Hi          = 0u;
+    sp->attr1Lo          = 0u;
+    sp->attr1Hi          = 0u;
+    sp->attr2Lo          = 0u;
+    sp->pad05            = 0u;
+    sp->field30          = 0u;
+    sp->customPalettePtr = NULL;
+    sp->lastTileOffset   = -1;
+    sp->attr2Hi          = 8u; /* default priority 2 (bits 2..3 = 2 << 2) */
+    sp->flags16          = 8u;
 }
 
 /* 0x08002DEC / 0x08002DF8: palette index */
@@ -113,6 +130,33 @@ void RomSpriteObjSetMosaic(struct RomSpriteObj *sp, u8 enable) {
     } else {
         sp->attr0Hi = (u8)(sp->attr0Hi & (u8)(~0x10u));
     }
+}
+
+/* 0x08002F54: SpriteObj_EnableMosaic (0x08002F48 SetMosaicHV passes h | v << 4
+ * and attrBits 0x10). With size or attrBits 0 it is DisableMosaic. Otherwise it
+ * ORs attrBits into attr0Hi and puts size in the high byte of the mosaic
+ * register shadow (`[sl+8]+2`, BG size in the low byte). */
+void RomSpriteObjEnableMosaic(struct RomSpriteObj *sp, u16 *mosaicReg, u32 size, u32 attrBits) {
+    if (!sp) {
+        return;
+    }
+    if (attrBits == 0u || size == 0u) {
+        RomSpriteObjSetMosaic(sp, 0u);
+        return;
+    }
+    sp->attr0Hi = (u8)(sp->attr0Hi | attrBits);
+    if (mosaicReg) {
+        *mosaicReg = (u16)((*mosaicReg & 0x00FFu) | (size << 8));
+    }
+}
+
+/* 0x08002F90: SpriteObj_GetMosaic: the sprite size (high byte of the register
+ * shadow); *enabledOut = attr0Hi & 0x10 */
+u8 RomSpriteObjGetMosaic(const struct RomSpriteObj *sp, const u16 *mosaicReg, u8 *enabledOut) {
+    if (enabledOut) {
+        *enabledOut = sp ? (u8)(sp->attr0Hi & 0x10u) : 0u;
+    }
+    return mosaicReg ? (u8)(*mosaicReg >> 8) : 0u;
 }
 
 /* 0x08002FAE / 0x08002FD0: 2-bit H/V flip (bits 4..5 of attr1Hi & flags16) */

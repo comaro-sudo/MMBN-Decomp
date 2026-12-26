@@ -1091,6 +1091,8 @@ void RomSpriteObjResumeAnim(struct RomSpriteObj *sp);
 void RomSpriteObjSetFlashColor(struct RomSpriteObj *sp, u16 rgb555);
 u16 RomSpriteObjGetFlashColor(const struct RomSpriteObj *sp);
 void RomSpriteObjSetMosaic(struct RomSpriteObj *sp, u8 enable);
+void RomSpriteObjEnableMosaic(struct RomSpriteObj *sp, u16 *mosaicReg, u32 size, u32 attrBits);
+u8 RomSpriteObjGetMosaic(const struct RomSpriteObj *sp, const u16 *mosaicReg, u8 *enabledOut);
 void RomSpriteObjSetFlip(struct RomSpriteObj *sp, u8 flip2bit);
 u8 RomSpriteObjGetFlip(const struct RomSpriteObj *sp);
 void RomSpriteObjSetSubOamBit(struct RomSpriteObj *sp, u32 bitIndex);
