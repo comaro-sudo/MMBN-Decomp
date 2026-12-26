@@ -20866,7 +20866,15 @@ dat_08082300:
     anim_frame 0x0000000C, dat_0860E0F0
     anim_frame 0x0000000C, dat_0860E110
     anim_end 0xC, 1
-    incrom 0x823B0, 0x28
+    @ b11-02 0x080823B0: tile-anim header + 4-halfword index list (dat_080823D0)
+    ptr_v 0x0861AFA8, 0x0861AD90
+    .4byte 0x0600CF20
+    anim_frame 0x0C040204, dat_080823D0
+    anim_frame 0x00000004, dat_080823D8
+    anim_end 0x4, 1
+    .global dat_080823D0
+dat_080823D0:
+    .hword 0x0001, 0x0002, 0x0003, 0x0004
     @ cutscene script 0x080823D8..0x080823DC
     csc_b1 0x05, 0x00
     csc_op 0x06
@@ -30899,7 +30907,8 @@ dat_08089F10:
     csc_b3 0x24, 0xFF, 0x08, 0x08
     csc_op 0x07
     csc_jump dat_08089F98
-    incrom 0x89F98, 0x4
+    @ b11-02 0x08089F98: null cutscene terminator
+    .4byte 0x00000000
 
     .global sub_08089F9C
     .thumb_func
