@@ -39,11 +39,12 @@ and screenshots never reach the repo. Checks:
   in Blue Moon (a scripted random battle) and Red Sun (its net save has no random battles, so a temporary ROM copy
   whose BN4_ENCOUNTER_CHECK returns a fixed record), vanilla keeps three Cannons; Sword *, WideSwrd *, LongSwrd *
   give LifeSrd (0x158, Blue Moon; no vanilla control, those chips have no `*` there).
-- hle: plan C-1, ROM-traced C proven in the live game. `mmbn4 --hle check` runs each of the six hooked
+- hle: plans C-1/C-2, ROM-traced C proven in the live game. `mmbn4 --hle check` runs each of the 23 hooked
   functions (ports/common/hle_hooks.c) as C on a snapshot and then as the original asm, and compares registers,
   NZCV and all of EWRAM/IWRAM at the asm's return, on the vanilla ROMs: a Blue Moon net walk into a random battle
-  and the Red Sun forced battle. Every function must be reached and every call must match; then GetRNG is
-  deliberately broken (--hle-mutate) and must be caught.
+  and the Red Sun forced battle, each followed by 200 synthetic calls per function with random inputs
+  (--hle-fuzz). Every call must match, the 14 functions the game calls there must be reached by the game itself,
+  and every function by the fuzz; then GetRNG is deliberately broken (--hle-mutate) and must be caught.
 
 The inputs are frame-timed (`--input`), so a check can fail when the ROM boots at a different speed; the
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
@@ -483,12 +484,17 @@ def check_wildcard_pa(s):
     return "Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)"
 
 
-# ---------- plan C-1: ROM-traced C in the live game ----------
-HLE_FUNCS = ("SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap")
+# ---------- plans C-1/C-2: ROM-traced C in the live game ----------
+# Functions the game itself must reach in the runs; the others (IncPlaythrough at game clear, the iso
+# camera, ...) only get the synthetic calls.
+HLE_FUNCS = ("SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap",
+             "CountBcdDigits", "CapIncrementGameTimeFrames", "GetPlaythrough", "GetPositiveSignedRNG",
+             "GetSecondaryRNG", "GetPositiveSignedSecondaryRNG", "CylinderCol_Push", "ClearEventFlag")
 HLE_RUNS = (("bm", 5500), ("rs", 4000))  # net walk + random battle; forced battle
+HLE_FUZZ = 200  # synthetic calls per function after each run
 
 
-def hle_run(s, ver, frames, mutate=None):
+def hle_run(s, ver, frames, mutate=None, fuzz=0):
     """Runs `mmbn4 --hle check` on the vanilla ROM; returns (exit code, {function: (calls, ok, bad)})."""
     walk, start, _, forced = PA_SETUPS[ver]
     sav = s.save(ver, NET_SAVE[ver])
@@ -500,6 +506,8 @@ def hle_run(s, ver, frames, mutate=None):
     cmd = [str(s.exe), str(rom), "--save", str(sav), "--test", str(frames), "--input", inp, "--hle", "check"]
     if mutate:
         cmd += ["--hle-mutate", mutate]
+    if fuzz:
+        cmd += ["--hle-fuzz", str(fuzz)]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     res = {}
     for line in r.stdout.splitlines():
@@ -513,22 +521,27 @@ def hle_run(s, ver, frames, mutate=None):
 
 
 def check_hle(s):
-    """Plan C-1: the six hooked C functions match the asm call for call (RS, BM), and a broken one is caught."""
-    total, reached = 0, set()
+    """Plans C-1/C-2: the 23 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught."""
+    total, reached, funcs = 0, set(), set()
     for ver, frames in HLE_RUNS:
-        code, res = hle_run(s, ver, frames)
+        code, res = hle_run(s, ver, frames, fuzz=HLE_FUZZ)
         bad = {n: v for n, v in res.items() if v[2]}
         if code != 0 or bad:
             raise AssertionError(f"{ver}: mismatches {bad} (exit {code})")
+        short = [n for n, v in res.items() if v[0] < HLE_FUZZ]
+        if short:
+            raise AssertionError(f"{ver}: no synthetic calls for {short}")
         total += sum(v[0] for v in res.values())
-        reached |= {n for n, v in res.items() if v[0]}
+        reached |= {n for n, v in res.items() if v[0] > HLE_FUZZ}
+        funcs |= set(res)
     missing = [n for n in HLE_FUNCS if n not in reached]
     if missing:
-        raise AssertionError(f"not reached: {missing}")
+        raise AssertionError(f"not reached by the game: {missing}")
     code, res = hle_run(s, "bm", HLE_RUNS[0][1], mutate="GetRNG")
     if code == 0 or not res.get("GetRNG", (0, 0, 0))[2]:
         raise AssertionError(f"mutated GetRNG not caught (exit {code}, {res.get('GetRNG')})")
-    return f"{total} calls of {len(HLE_FUNCS)} functions match the asm (RS, BM); a broken GetRNG is caught"
+    return (f"{total} calls of {len(funcs)} functions match the asm (RS, BM; {len(reached)} reached by the game, "
+            f"{HLE_FUZZ} random calls each per run); a broken GetRNG is caught")
 
 
 CHECKS = [

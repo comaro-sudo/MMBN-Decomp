@@ -698,12 +698,30 @@ fn check_wildcard_pa(s: &mut Smoke) -> R<String> {
     Ok("Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)".into())
 }
 
-// ---------- plan C-1: ROM-traced C in the live game ----------
-const HLE_FUNCS: [&str; 6] = ["SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap"];
+// ---------- plans C-1/C-2: ROM-traced C in the live game ----------
+/// Functions the game itself must reach in the runs; the others (IncPlaythrough at game clear, the iso
+/// camera, ...) only get the synthetic calls.
+const HLE_FUNCS: [&str; 14] = [
+    "SeedRNG",
+    "GetRNG",
+    "TestEventFlag",
+    "SetEventFlag",
+    "WorldToScreen_Ortho",
+    "CylinderCol_TestOverlap",
+    "CountBcdDigits",
+    "CapIncrementGameTimeFrames",
+    "GetPlaythrough",
+    "GetPositiveSignedRNG",
+    "GetSecondaryRNG",
+    "GetPositiveSignedSecondaryRNG",
+    "CylinderCol_Push",
+    "ClearEventFlag",
+];
 const HLE_RUNS: [(&str, u32); 2] = [("bm", 5500), ("rs", 4000)]; // net walk + random battle; forced battle
+const HLE_FUZZ: u64 = 200; // synthetic calls per function after each run
 
 /// Runs `mmbn4 --hle check` on the vanilla ROM; returns (exit code, [(function, calls, ok, bad)]).
-fn hle_run(s: &mut Smoke, ver: &str, frames: u32, mutate: Option<&str>) -> R<(i32, Vec<(String, u64, u64, u64)>)> {
+fn hle_run(s: &mut Smoke, ver: &str, frames: u32, mutate: Option<&str>, fuzz: u64) -> R<(i32, Vec<(String, u64, u64, u64)>)> {
     let (walk, start, _, forced) = pa_setup(ver);
     let sav = s.sv(ver, net_save(ver))?;
     let mut rom = s.rom_path(ver, false)?;
@@ -721,6 +739,9 @@ fn hle_run(s: &mut Smoke, ver: &str, frames: u32, mutate: Option<&str>) -> R<(i3
     cmd.arg(&rom).arg("--save").arg(&sav).arg("--test").arg(frames.to_string()).arg("--input").arg(&inp).arg("--hle").arg("check");
     if let Some(m) = mutate {
         cmd.arg("--hle-mutate").arg(m);
+    }
+    if fuzz > 0 {
+        cmd.arg("--hle-fuzz").arg(fuzz.to_string());
     }
     let r = run_exe(&mut cmd).map_err(|e| E::Fail(format!("mmbn4.exe failed: {}", e)))?;
     let mut res = Vec::new();
@@ -742,26 +763,44 @@ fn hle_run(s: &mut Smoke, ver: &str, frames: u32, mutate: Option<&str>) -> R<(i3
 fn check_hle(s: &mut Smoke) -> R<String> {
     let mut total = 0u64;
     let mut reached: Vec<String> = vec![];
+    let mut funcs: Vec<String> = vec![];
     for (ver, frames) in HLE_RUNS {
-        let (code, res) = hle_run(s, ver, frames, None)?;
+        let (code, res) = hle_run(s, ver, frames, None, HLE_FUZZ)?;
         let bad: Vec<String> = res.iter().filter(|v| v.3 != 0).map(|v| format!("'{}': ({}, {}, {})", v.0, v.1, v.2, v.3)).collect();
         if code != 0 || !bad.is_empty() {
             return fail(format!("{}: mismatches {{{}}} (exit {})", ver, bad.join(", "), code));
         }
+        let short: Vec<String> = res.iter().filter(|v| v.1 < HLE_FUZZ).map(|v| format!("'{}'", v.0)).collect();
+        if !short.is_empty() {
+            return fail(format!("{}: no synthetic calls for [{}]", ver, short.join(", ")));
+        }
         total += res.iter().map(|v| v.1).sum::<u64>();
-        reached.extend(res.iter().filter(|v| v.1 > 0).map(|v| v.0.clone()));
+        for v in &res {
+            if v.1 > HLE_FUZZ && !reached.contains(&v.0) {
+                reached.push(v.0.clone());
+            }
+            if !funcs.contains(&v.0) {
+                funcs.push(v.0.clone());
+            }
+        }
     }
     let missing: Vec<String> = HLE_FUNCS.iter().filter(|n| !reached.iter().any(|r| r == *n)).map(|n| format!("'{}'", n)).collect();
     if !missing.is_empty() {
-        return fail(format!("not reached: [{}]", missing.join(", ")));
+        return fail(format!("not reached by the game: [{}]", missing.join(", ")));
     }
-    let (code, res) = hle_run(s, "bm", HLE_RUNS[0].1, Some("GetRNG"))?;
+    let (code, res) = hle_run(s, "bm", HLE_RUNS[0].1, Some("GetRNG"), 0)?;
     let g = res.iter().find(|v| v.0 == "GetRNG");
     if code == 0 || g.map_or(true, |v| v.3 == 0) {
         let shown = g.map_or("None".to_string(), |v| format!("({}, {}, {})", v.1, v.2, v.3));
         return fail(format!("mutated GetRNG not caught (exit {}, {})", code, shown));
     }
-    Ok(format!("{} calls of {} functions match the asm (RS, BM); a broken GetRNG is caught", total, HLE_FUNCS.len()))
+    Ok(format!(
+        "{} calls of {} functions match the asm (RS, BM; {} reached by the game, {} random calls each per run); a broken GetRNG is caught",
+        total,
+        funcs.len(),
+        reached.len(),
+        HLE_FUZZ
+    ))
 }
 
 type CheckFn = fn(&mut Smoke) -> R<String>;
@@ -775,7 +814,7 @@ const CHECKS: [(&str, &str, CheckFn); 10] = [
     ("pet-place", "The PC port's PET area name (read from the ROM) for two saves.", check_pet_place),
     ("duo-signal", "Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM.", check_duo_signal),
     ("wildcard-pa", "WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips.", check_wildcard_pa),
-    ("hle", "Plan C-1: the six hooked C functions match the asm call for call (RS, BM), and a broken one is caught.", check_hle),
+    ("hle", "Plans C-1/C-2: the 23 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught.", check_hle),
 ];
 
 fn find_root(arg: Option<PathBuf>) -> PathBuf {

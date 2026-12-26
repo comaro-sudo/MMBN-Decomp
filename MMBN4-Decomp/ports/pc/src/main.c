@@ -135,7 +135,7 @@ static bool dump_ewram(Emu* emu, const char* path) {
     return SDL_CloseIO(io) && ok;
 }
 
-typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; } TestExtras;
+typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; int hle_fuzz; } TestExtras;
 
 /* Applies the input-script entries for frame f (see run_test). */
 static void script_step(const char** pp, int f, uint32_t* keys) {
@@ -208,12 +208,15 @@ static int run_test(const char* rom, int frames, const char* shot, const char* s
         if (pm.save_valid)
             printf("place=%02X,%02X %s\n", pm.map_group, pm.map_id, pm.map_name ? pm.map_name : "");
     }
-    int check_failed = 0;
-    if (x->hle && !strcmp(x->hle, "probe")) hle_probe_report(stdout);
-    else if (x->hle && !SDL_strncmp(x->hle, "check", 5)) check_failed = hle_check_report(stdout);
-    else if (x->hle) hle_report(emu, stdout);
     if (x->dump) printf("dump=%s %s\n", x->dump, dump_ewram(emu, x->dump) ? "ok" : "FAILED");
     if (x->state_out) printf("state=%s %s\n", x->state_out, emu_save_state(emu, x->state_out) ? "ok" : "FAILED");
+    int check_failed = 0;
+    if (x->hle && !strcmp(x->hle, "probe")) hle_probe_report(stdout);
+    else if (x->hle && !SDL_strncmp(x->hle, "check", 5)) {
+        /* --hle-fuzz N: synthetic calls after the run (the game state is spent) */
+        if (x->hle_fuzz > 0 && hle_check_fuzz(emu, x->hle_fuzz, 0, stdout) != 0) check_failed = 1;
+        check_failed += hle_check_report(stdout);
+    } else if (x->hle) hle_report(emu, stdout);
     SDL_DestroySurface(s);
     emu_close(emu);
     return check_failed ? 1 : 0;
@@ -500,6 +503,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--state-out")) extras.state_out = argv[++i];
         else if (!strcmp(argv[i], "--hle")) extras.hle = argv[++i];
         else if (!strcmp(argv[i], "--hle-mutate")) extras.hle_mutate = argv[++i];
+        else if (!strcmp(argv[i], "--hle-fuzz")) extras.hle_fuzz = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--diff")) diff_frames = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--diff-out")) extras.diff_out = argv[++i];
     }

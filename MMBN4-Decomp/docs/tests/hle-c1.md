@@ -73,7 +73,7 @@ So the per-frame diff is a system check ("nothing drifts"), and `--hle check` is
 
 | Mutated | `--hle check` | `--diff` |
 |---|---|---|
-| SeedRNG | caught on call 1 (r0) | diverged at frame 11 |
+| SeedRNG | caught on call 1 (r0) | converged (exit 3): frames 11..193 differ, then the save load overwrites the seed (corrected in [hle-c2.md](hle-c2.md)) |
 | GetRNG | caught on call 1 (r0) | diverged at frame 6 |
 | TestEventFlag | caught on call 1 (Z flag) | diverged at frame 10 |
 | SetEventFlag | caught on call 1 (r0; 2 of 44 calls hit a flag that was already set) | diverged at frame 10 |

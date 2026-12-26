@@ -30,6 +30,11 @@ void hle_probe_report(FILE* out);
  * hle_check_report returns the number of functions with mismatches. */
 int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log);
 int hle_check_report(FILE* out);
+/* After a check run: calls each checked function n times with random inputs
+ * (seeded) so the check also covers inputs the run never reached. Uses the
+ * last real call's sp and sl; destroys the game state. Returns the number of
+ * calls that did not return, or -1 if no real call was seen. */
+int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out);
 
 /* The hook names, joined with ','. */
 const char* hle_list(void);

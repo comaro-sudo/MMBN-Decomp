@@ -102,6 +102,12 @@ void emu_hle_enable(Emu* emu, int id, bool on);
 uint64_t emu_hle_hits(const Emu* emu, int id);
 /* CPU cycles since power-on (16.78 MHz), valid inside a hook too. */
 uint64_t emu_cycles(const Emu* emu);
+/* Calls the Thumb function at regs->r[15] with regs->r[0..14] and the NZCV
+ * bits of regs->cpsr, in system mode with IRQs masked, until the CPU reaches
+ * trap (set regs->r[14] = trap | 1) or max_insns instructions have run.
+ * Hooks fire as usual. On return regs holds the CPU state. The game's own
+ * CPU state is not restored: for test runs that end afterwards. */
+bool emu_call(Emu* emu, EmuCpu* regs, uint32_t trap, uint32_t max_insns);
 
 bool emu_save_state(Emu* emu, const char* path);
 bool emu_load_state(Emu* emu, const char* path);

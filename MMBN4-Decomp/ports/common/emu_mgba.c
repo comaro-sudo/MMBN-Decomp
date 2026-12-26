@@ -268,6 +268,31 @@ uint64_t emu_hle_hits(const Emu* emu, int id) {
     return (emu && id >= 0 && id < emu->n_hooks) ? emu->hooks[id].hits : 0;
 }
 
+bool emu_call(Emu* emu, EmuCpu* regs, uint32_t trap, uint32_t max_insns) {
+    struct ARMCore* cpu = emu->core->cpu;
+    ARMSetPrivilegeMode(cpu, MODE_SYSTEM);
+    cpu->cpsr.priv = MODE_SYSTEM;
+    cpu->cpsr.packed = (int32_t) (((uint32_t) cpu->cpsr.packed & 0x0FFFFFFFu) | (regs->cpsr & 0xF0000000u));
+    cpu->cpsr.i = 1;
+    _ARMSetMode(cpu, MODE_THUMB);
+    cpu->halted = 0;
+    for (int i = 0; i < 15; ++i) cpu->gprs[i] = (int32_t) regs->r[i];
+    cpu->gprs[ARM_PC] = (int32_t) (regs->r[15] & ~1u);
+    cpu->cycles += ThumbWritePC(cpu);
+    bool returned = false;
+    for (uint32_t n = 0; n < max_insns; ++n) {
+        if ((uint32_t) cpu->gprs[ARM_PC] - 2 * WORD_SIZE_THUMB == trap && cpu->executionMode == MODE_THUMB) {
+            returned = true;
+            break;
+        }
+        ARMRun(cpu);
+    }
+    for (int i = 0; i < 15; ++i) regs->r[i] = (uint32_t) cpu->gprs[i];
+    regs->r[15] = (uint32_t) cpu->gprs[ARM_PC] - 2 * WORD_SIZE_THUMB;
+    regs->cpsr = (uint32_t) cpu->cpsr.packed;
+    return returned;
+}
+
 uint64_t emu_cycles(const Emu* emu) {
     const struct GBA* gba = emu->core->board;
     return mTimingGlobalTime(&gba->timing);
