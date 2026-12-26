@@ -12719,7 +12719,10 @@ _080F5AD8:
     orrs r0, r1
     add sp, #0x10
     pop {r4, r6, r7, pc}
-    incrom 0xF5AE0, 0x8
+    @ b10-05 0x080F5AE0
+    @ pointer / literal words
+    .4byte dat_0801881D
+    .4byte 0x0000FFFF
 
     .global sub_080F5AE8
     .thumb_func
@@ -28467,7 +28470,11 @@ _08105342:
     pop {pc}
 _08105344:
     .word 0x02028000
-    incrom 0x105348, 0xC
+    @ b10-05 0x08105348
+    @ pointer / literal words
+    .4byte dat_086CEC70
+    .4byte 0x03002800
+    .4byte 0x00000140
 
     .global sub_08105354
     .thumb_func
@@ -32243,7 +32250,11 @@ sub_08106F20:
     .fill 2, 1, 0x00   @ alignment padding
     .4byte dat_0874CBE0
     .4byte dat_0874F03C
-    incrom 0x106F50, 0xC
+    @ b10-05 0x08106F50
+    @ pointer / literal words
+    .4byte 0x06011600
+    .4byte dat_08694F5C
+    .4byte 0x02017800
 _08106F5C:
     .word 0x000000B0
 
@@ -37834,7 +37845,10 @@ sub_08109958:
     ldr r1, _08109A0C
     bl sub_0803172C
     pop {r4, r5, r6, r7, pc}
-    incrom 0x1099AC, 0x8
+    @ b10-05 0x081099AC
+    @ pointer / literal words
+    .4byte 0xFFFFFF2E
+    .4byte 0x0201A000
 _081099B4:
     .word 0x000000E0
 _081099B8:

@@ -36,7 +36,8 @@ sub_080612C8:
     .4byte dat_08061322
     .4byte dat_08060862
     .4byte dat_0806137C
-    incrom 0x61308, 0x4
+    @ b10-05 0x08061308
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x0806130C..0x08061322
     npc_op 0x08
     npc_set_sprite 0x2C
@@ -164,7 +165,8 @@ sub_080612C8:
     .4byte dat_08061837
     .4byte dat_08061859
     .4byte dat_08061896
-    incrom 0x61450, 0x4
+    @ b10-05 0x08061450
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061454..0x08061464
     npc_op 0x08
     npc_jump_if_phase 0x13, 0x14, dat_08061464
@@ -498,7 +500,8 @@ sub_080612C8:
     .4byte dat_080619AC
     .4byte dat_080619C4
     .4byte dat_080619DC
-    incrom 0x618C4, 0x4
+    @ b10-05 0x080618C4
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x080618C8..0x08061930
     npc_op 0x08
     npc_op 0x1F
@@ -638,7 +641,8 @@ _08061962:
     .4byte dat_08061A21
     .4byte dat_08061A3E
     .4byte dat_08061A4F
-    incrom 0x61A04, 0x4
+    @ b10-05 0x08061A04
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061A08..0x08061A21
     npc_op 0x08
     npc_set_sprite 0x2B
@@ -676,7 +680,8 @@ _08061962:
     .4byte dat_08061A85
     .4byte dat_08061A3E
     .4byte dat_08061A4F
-    incrom 0x61A70, 0x4
+    @ b10-05 0x08061A70
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061A74..0x08061A85
     npc_op 0x08
     npc_set_sprite 0x01
@@ -697,7 +702,8 @@ _08061962:
     .4byte dat_08061B0E
     .4byte dat_08061B24
     .4byte dat_08061B3A
-    incrom 0x61AB0, 0x4
+    @ b10-05 0x08061AB0
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061AB4..0x08061AE7
     npc_op 0x08
     npc_op 0x1F
@@ -758,7 +764,8 @@ _08061962:
     .4byte dat_08061B60
     .4byte dat_08061B93
     .4byte dat_08061BA9
-    incrom 0x61B5C, 0x4
+    @ b10-05 0x08061B5C
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061B60..0x08061B93
     npc_op 0x08
     npc_op 0x1F
@@ -849,7 +856,8 @@ _08061962:
     .4byte dat_08061D13
     .4byte dat_08061D24
     .4byte dat_08061D35
-    incrom 0x61C58, 0x4
+    @ b10-05 0x08061C58
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061C5C..0x08061C91
     npc_op 0x08
     npc_set_sprite 0x00
@@ -954,7 +962,8 @@ _08061962:
     .4byte dat_08061F52
     .4byte dat_08061F78
     .4byte dat_08061FA6
-    incrom 0x61D8C, 0x4
+    @ b10-05 0x08061D8C
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061D90..0x08061DD4
     npc_op 0x08
     npc_op 0x1F
@@ -1208,7 +1217,8 @@ _08061F24:
     .4byte dat_08061D13
     .4byte dat_08061D24
     .4byte dat_08061D35
-    incrom 0x61FE4, 0x4
+    @ b10-05 0x08061FE4
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08061FE8..0x08062020
     npc_op 0x08
     npc_set_sprite 0x00
@@ -1413,7 +1423,8 @@ _080621AA:
     .4byte dat_08061D13
     .4byte dat_08061D24
     .4byte dat_08061D35
-    incrom 0x621D0, 0x4
+    @ b10-05 0x080621D0
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x080621D4..0x080621E5
     npc_op 0x08
     npc_set_sprite 0x00
@@ -1451,7 +1462,8 @@ _080621AA:
     .4byte dat_08062270
     .4byte dat_0806228B
     .4byte dat_080622C9
-    incrom 0x62240, 0x4
+    @ b10-05 0x08062240
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08062244..0x0806224D
     npc_op 0x08
     npc_jump_if_phase 0x13, 0x14, dat_0806224D
@@ -2901,7 +2913,8 @@ _0806368C:
     .4byte dat_08063DF7
     .4byte dat_08063E1B
     .4byte dat_08063E41
-    incrom 0x63BDC, 0x4
+    @ b10-05 0x08063BDC
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08063BE0..0x08063BEB
     npc_op 0x08
     npc_set_sprite 0x12
@@ -3091,7 +3104,8 @@ _0806368C:
     .4byte dat_08063ECE
     .4byte dat_08063F27
     .4byte dat_08063F52
-    incrom 0x63E6C, 0x4
+    @ b10-05 0x08063E6C
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08063E70..0x08063ECE
     npc_op 0x08
     npc_op 0x1F
@@ -3251,7 +3265,8 @@ _0806368C:
     .4byte dat_08064299
     .4byte dat_080642E4
     .4byte dat_0806432F
-    incrom 0x64004, 0x4
+    @ b10-05 0x08064004
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08064008..0x08064010
     npc_jump_if_phase 0x65, 0x66, dat_08064010
     npc_hide
@@ -3517,7 +3532,8 @@ _0806368C:
     .4byte dat_080643D9
     .4byte dat_080643F1
     .4byte dat_08064409
-    incrom 0x64390, 0x4
+    @ b10-05 0x08064390
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08064394..0x080643AC
     npc_op 0x08
     npc_op 0x1F
@@ -3588,7 +3604,8 @@ _0806368C:
     .4byte dat_080642B9
     .4byte dat_08064304
     .4byte dat_0806434F
-    incrom 0x64440, 0x4
+    @ b10-05 0x08064440
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08064444..0x08064470
     npc_op 0x08
     npc_op 0x1F
@@ -3621,7 +3638,8 @@ _0806368C:
     .4byte dat_08064498
     .4byte dat_080644FC
     .4byte dat_080641BF
-    incrom 0x64494, 0x4
+    @ b10-05 0x08064494
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08064498..0x080644FC
     npc_op 0x08
     npc_op 0x1F
@@ -3699,7 +3717,8 @@ _0806368C:
     .4byte dat_08064592
     .4byte dat_080645B0
     .4byte dat_080645CB
-    incrom 0x6455C, 0x4
+    @ b10-05 0x0806455C
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x08064560..0x08064572
     npc_op 0x08
     npc_set_sprite 0x0C
@@ -4911,7 +4930,8 @@ _08064BBE:
     .4byte dat_080650B4
     .4byte dat_080650E8
     .4byte dat_0806512F
-    incrom 0x650B0, 0x4
+    @ b10-05 0x080650B0
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x080650B4..0x080650E8
     npc_op 0x08
     npc_op 0x1F
@@ -5043,7 +5063,8 @@ _08064BBE:
     .4byte dat_080652D0
     .4byte dat_0806530C
     .4byte dat_080653A5
-    incrom 0x651F4, 0x4
+    @ b10-05 0x080651F4
+    .4byte 0x000000FF   @ end of the NPC list (sub_08026748)
     @ npc script 0x080651F8..0x08065259
     npc_op 0x08
     npc_op 0x1F

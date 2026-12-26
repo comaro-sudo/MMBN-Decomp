@@ -15277,7 +15277,8 @@ dat_08018610:   @ BN4_MODE_FOLDER_PTRS
     .4byte dat_08017EE4
     .4byte dat_08017F20
     .4byte dat_08017F5C
-    incrom 0x18720, 0x1C
+    @ b10-05 0x08018720
+    null_ptrs 7   @ battle modes 68..74: no fixed folder
     .global dat_0801873C
 dat_0801873C:   @ BN4_MODE_FLAGS8
     .fill 64, 1, 1   @ b7-01: per battle mode 0..74 flag
@@ -18869,7 +18870,8 @@ dat_0801DE68:
     incrom 0x1DE68, 0x4
     dma_desc 0x06016C00, 0x00000040, dat_0870B060
     dma_desc 0x06017040, 0x00000100, dat_0870C360
-    incrom 0x1DE84, 0xC
+    @ b10-05 0x0801DE84
+    dma_desc 0x030027E0, 0x00000020, 0x00000000
 
     .global sub_0801DE90
     .thumb_func

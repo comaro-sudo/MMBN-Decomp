@@ -916,7 +916,10 @@ _08035884:
     .word 0x03002B30
 _08035888:
     .word 0x00000100
-    incrom 0x3588C, 0x8
+    @ b10-05 0x0803588C
+    @ pointer / literal words
+    .4byte dat_086F82CC
+    .4byte 0x0200A448
 
     .global sub_08035894
     .thumb_func
@@ -3493,7 +3496,10 @@ _08036C2C:
     .word dat_08036C30
     .global dat_08036C30
 dat_08036C30:
-    incrom 0x36C30, 0x8
+    @ b10-05 0x08036C30
+    @ pointer / literal words
+    .4byte 0xFFFF3834
+    .4byte dat_0804772D
 
     .global sub_08036C38
     .thumb_func
@@ -4850,7 +4856,10 @@ _080378C4:
     .word 0x0201A800
 _080378C8:
     .word 0x00000578
-    incrom 0x378CC, 0x8
+    @ b10-05 0x080378CC
+    @ pointer / literal words
+    .4byte 0x0201AD78
+    .4byte 0x0000013F
 _080378D4:
     .word dat_08038B54
 
@@ -4942,7 +4951,10 @@ _08037978:
     .word 0x0201B000
 _0803797C:
     .word 0x00000578
-    incrom 0x37980, 0x8
+    @ b10-05 0x08037980
+    @ pointer / literal words
+    .4byte 0x0201B578
+    .4byte 0x0000013F
 _08037988:
     .word 0x000016C0
 _0803798C:
@@ -10467,7 +10479,17 @@ dat_0803ACC8:
     .4byte dat_0803AD80
     .4byte dat_0803AD80
     .4byte dat_0803AD80
-    incrom 0x3AD70, 0x24
+    @ b10-05 0x0803AD70
+    @ 4-byte rows of the lists in dat_0803ACC8
+    .byte 0x04, 0x05, 0x06, 0x09
+    .byte 0x09, 0x0A, 0x00, 0x00
+    .byte 0x0B, 0x0C, 0x00, 0x00
+    .byte 0x0D, 0x0E, 0x00, 0x00
+    .byte 0x04, 0x05, 0x0F, 0x0F
+    .byte 0x0B, 0x0F, 0x00, 0x00
+    .byte 0x07, 0x08, 0x00, 0x00
+    .byte 0x00, 0x00, 0x00, 0x00
+    .byte 0x00, 0x01, 0x02, 0x03
 _0803AD94:
     .word dat_0803AD98
     .global dat_0803AD98
@@ -10482,7 +10504,17 @@ dat_0803AD98:
     .4byte dat_0803ADD1
     .4byte dat_0803ADD5
     .4byte dat_0803ADD9
-    incrom 0x3ADBC, 0x24
+    @ b10-05 0x0803ADBC
+    @ rows of dat_0803AD98, indexed by [r5+0x14]
+    .byte 0x0C, 0x10, 0x14, 0x18
+    .byte 0x20, 0x20, 0x20
+    .byte 0x00, 0x04
+    .byte 0x08, 0x08, 0x08, 0x08
+    .byte 0x0C, 0x0C, 0x0C, 0x0C
+    .byte 0x0C, 0x10, 0x14, 0x18
+    .byte 0x0C, 0x10, 0x14, 0x18
+    .byte 0x0C, 0x10, 0x14, 0x18
+    .byte 0x0C, 0x0C, 0x0C, 0x0C, 0x00, 0x00, 0x00
 _0803ADE0:
     .word dat_0803ADE4
     .global dat_0803ADE4
@@ -10497,7 +10529,9 @@ dat_0803ADE4:
     .4byte dat_0803AE1D
     .4byte dat_0803AE21
     .4byte dat_0803AE25
-    incrom 0x3AE08, 0x6
+    @ b10-05 0x0803AE08
+    @ first row of dat_0803ADE4, indexed by [r5+0x14]
+    .byte 0x03, 0x02, 0x02, 0x02, 0x02, 0x02
 
     .global sub_0803AE0E
     .thumb_func
@@ -11161,7 +11195,11 @@ sub_0803B2D4:
     movs r0, #0xff
     str r0, [r5, #0x58]
     pop {pc}
-    incrom 0x3B2F8, 0xC
+    @ b10-05 0x0803B2F8
+    @ pointer / literal words
+    .4byte 0x42345745
+    .4byte dat_0803B300
+    .4byte 0x00000401
 
     .global sub_0803B304
     .thumb_func
@@ -13814,7 +13852,10 @@ _0803C754:
     .word 0x00000078
 _0803C758:
     .word 0x00001F40
-    incrom 0x3C75C, 0x8
+    @ b10-05 0x0803C75C
+    @ pointer / literal words
+    .4byte dat_086CEC70
+    .4byte 0x03002B90
 _0803C764:
     .word dat_0803C594
 _0803C768:
@@ -13825,7 +13866,11 @@ _0803C770:
     .word 0x02027400
 _0803C774:
     .word 0x00000400
-    incrom 0x3C778, 0xC
+    @ b10-05 0x0803C778
+    @ pointer / literal words
+    .4byte 0x0201C000
+    .4byte dat_0803C780
+    .4byte 0x03006645
 _0803C784:
     .word 0x03006584
     .word 0x0202A000
@@ -14096,7 +14141,10 @@ _0803C9B4:
     .word 0x0000FFFF
 _0803C9B8:
     .word dat_0803C5C0
-    incrom 0x3C9BC, 0x8
+    @ b10-05 0x0803C9BC
+    @ pointer / literal words
+    .4byte dat_0803C5D0
+    .4byte 0x00000200
 
     .global sub_0803C9C4
     .thumb_func
@@ -14832,7 +14880,10 @@ _0803CF8C:
     .word dat_0803CF90
     .global dat_0803CF90
 dat_0803CF90:
-    incrom 0x3CF90, 0x8
+    @ b10-05 0x0803CF90
+    @ pointer / literal words
+    .4byte 0x02014200
+    .4byte 0x02014400
 _0803CF98:
     .word dat_0803CF9C
     .global dat_0803CF9C
@@ -17921,7 +17972,10 @@ _0803E8BC:
     .word dat_0803E8C0
     .global dat_0803E8C0
 dat_0803E8C0:
-    incrom 0x3E8C0, 0x8
+    @ b10-05 0x0803E8C0
+    @ pointer / literal words
+    .4byte 0x02018200
+    .4byte 0x02018400
 _0803E8C8:
     .word dat_0803E8CC
     .global dat_0803E8CC
@@ -18895,7 +18949,11 @@ _0803EFD8:
     .word 0x06000020
 _0803EFDC:
     .word 0x00002760
-    incrom 0x3EFE0, 0xC
+    @ b10-05 0x0803EFE0
+    @ pointer / literal words
+    .4byte dat_086CF8D0
+    .4byte 0x02031000
+    .4byte dat_0868DEDC
 _0803EFEC:
     .word 0x03002BD0
 _0803EFF0:
@@ -20173,7 +20231,13 @@ _0803F96C:
     .word 0x020014F0
 _0803F970:
     .word 0x02006F40
-    incrom 0x3F974, 0xC
+    @ b10-05 0x0803F974
+    .4byte dat_0803F978
+    .if VERSION_BM
+    .byte 0x00, 0x01, 0x04, 0x05, 0x08, 0x09, 0x00, 0x00
+    .else
+    .byte 0x02, 0x03, 0x06, 0x07, 0x0A, 0x0B, 0x00, 0x00
+    .endif
 
     .global sub_0803F980
     .thumb_func
@@ -20659,7 +20723,11 @@ _0803FD58:
     .word 0x06000020
 _0803FD5C:
     .word 0x00002760
-    incrom 0x3FD60, 0xC
+    @ b10-05 0x0803FD60
+    @ pointer / literal words
+    .4byte dat_086CF8D0
+    .4byte 0x02031000
+    .4byte dat_0868DEDC
 _0803FD6C:
     .word 0x03002BD0
 _0803FD70:
@@ -22092,7 +22160,10 @@ _08040890:
     .word 0x03002BD0
 _08040894:
     .word 0x00000020
-    incrom 0x40898, 0x8
+    @ b10-05 0x08040898
+    @ pointer / literal words
+    .4byte 0x03002BB0
+    .4byte 0x00000020
 _080408A0:
     .word dat_086A00FC
 _080408A4:
@@ -24056,7 +24127,9 @@ _0804178C:
     .word dat_08041790
     .global dat_08041790
 dat_08041790:
-    incrom 0x41790, 0xC
+    @ b10-05 0x08041790
+    @ byte values (ldrb r2, [r1, r0], literal at 0x0804178C)
+    .byte 0x02, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x0E, 0x0F, 0x0C, 0x08, 0x04, 0x00
 
     .global sub_0804179C
     .thumb_func
@@ -28304,7 +28377,10 @@ _08043544:
     .word dat_08043548
     .global dat_08043548
 dat_08043548:
-    incrom 0x43548, 0x8
+    @ b10-05 0x08043548
+    @ pointer / literal words
+    .4byte 0x03002A50
+    .4byte 0x03002BF0
 _08043550:
     .word dat_08043554
     .global dat_08043554
@@ -28863,7 +28939,11 @@ dat_08043AFC:   @ BN4_BRACKET_MAPS
     .4byte dat_086C747C
 _08043B14:
     .word 0x00001F40
-    incrom 0x43B18, 0xC
+    @ b10-05 0x08043B18
+    @ pointer / literal words
+    .4byte dat_08043B1C
+    .4byte 0x00000800
+    .4byte 0x00001000
 _08043B24:
     .word 0x02009440
 _08043B28:
@@ -31767,10 +31847,14 @@ _08045090:
     .word dat_080450A0
     .global dat_08045094
 dat_08045094:
-    incrom 0x45094, 0xC
+    @ b10-05 0x08045094
+    @ 12 values, index min(x, 11)
+    .byte 0x03, 0x03, 0x03, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x02, 0x02, 0x02
     .global dat_080450A0
 dat_080450A0:
-    incrom 0x450A0, 0xC
+    @ b10-05 0x080450A0
+    @ 12 values, index min(x, 11)
+    .byte 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x02, 0x02, 0x02, 0x03, 0x03, 0x03
 
     .global sub_080450AC
     .thumb_func
@@ -34444,7 +34528,10 @@ _080477C4:
     blt _08047798
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
-    incrom 0x477D4, 0x8
+    @ b10-05 0x080477D4
+    @ pointer / literal words
+    .4byte 0x0201B000
+    .4byte 0x0201B020
 
     .global sub_080477DC
     .thumb_func
@@ -37215,7 +37302,9 @@ _08048C08:
     .word dat_08048C0C
     .global dat_08048C0C
 dat_08048C0C:
-    incrom 0x48C0C, 0x14
+    @ b10-05 0x08048C0C
+    @ 20 amounts, one per step (ldrb r1, [r1, r7])
+    .byte 0x08, 0x10, 0x0C, 0x08, 0x10, 0x0C, 0x08, 0x10, 0x0C, 0x08, 0x10, 0x0C, 0x08, 0x10, 0x0C, 0x08, 0x10, 0x0C, 0x08, 0x10
 
     .global sub_08048C20
     .thumb_func
@@ -37265,7 +37354,10 @@ _08048C90:
     .word dat_08048C94
     .global dat_08048C94
 dat_08048C94:
-    incrom 0x48C94, 0x8
+    @ b10-05 0x08048C94
+    @ pointer / literal words
+    .4byte 0x06000000
+    .4byte 0x03002A50
 _08048C9C:
     .word 0x02018000
 _08048CA0:
@@ -37282,37 +37374,67 @@ dat_08048F8C:
     incrom 0x48F8C, 0x80
     .global dat_0804900C
 dat_0804900C:
-    incrom 0x4900C, 0x10
+    @ b10-05 0x0804900C
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x00001200
+    .4byte 0x00001400
     .4byte 0x02001500
     .4byte 0x02001520
     .4byte 0x020017A0
     .4byte dat_086FB1C8
     .4byte dat_086FB89C
-    incrom 0x49030, 0x10
+    @ b10-05 0x08049030
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x00001240
+    .4byte 0x00001440
     .4byte 0x02001504
     .4byte 0x02001524
     .4byte 0x020017E0
     .4byte dat_086FB1C8
     .4byte dat_086FB8E0
-    incrom 0x49054, 0x10
+    @ b10-05 0x08049054
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x00001280
+    .4byte 0x00001480
     .4byte 0x02001508
     .4byte 0x02001528
     .4byte 0x02001820
     .4byte dat_086FB1C8
     .4byte dat_086FB89C
-    incrom 0x49078, 0x10
+    @ b10-05 0x08049078
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x000012C0
+    .4byte 0x000014C0
     .4byte 0x0200150C
     .4byte 0x0200152C
     .4byte 0x02001860
     .4byte dat_086FB1C8
     .4byte dat_086FB8E0
-    incrom 0x4909C, 0x10
+    @ b10-05 0x0804909C
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x00001300
+    .4byte 0x00001500
     .4byte 0x02001510
     .4byte 0x02001530
     .4byte 0x020018A0
     .4byte dat_086FB1C8
     .4byte dat_086FB8E0
-    incrom 0x490C0, 0x10
+    @ b10-05 0x080490C0
+    @ pointer / literal words
+    .4byte 0x02026000
+    .4byte 0x0202A000
+    .4byte 0x00001340
+    .4byte 0x00001540
     .4byte 0x02001514
     .4byte 0x02001534
     .4byte 0x020018E0
@@ -43062,7 +43184,10 @@ _0804C010:
     .word 0x00000078
 _0804C014:
     .word 0x00001F40
-    incrom 0x4C018, 0x8
+    @ b10-05 0x0804C018
+    @ pointer / literal words
+    .4byte dat_086CEC70
+    .4byte 0x03002B90
 _0804C020:
     .word dat_0804BEB8
 _0804C024:
@@ -43073,7 +43198,11 @@ _0804C02C:
     .word 0x02027400
 _0804C030:
     .word 0x00000400
-    incrom 0x4C034, 0xC
+    @ b10-05 0x0804C034
+    @ pointer / literal words
+    .4byte 0x0201C000
+    .4byte dat_0804C03C
+    .4byte 0x03006645
 _0804C040:
     .word 0x03006584
 
@@ -45211,7 +45340,14 @@ dat_0804CFA0:
     .4byte dat_0804CFBE
     .4byte dat_0804CFC3
     .4byte dat_0804CFC8
-    incrom 0x4CFB4, 0x1C
+    @ b10-05 0x0804CFB4
+    @ rows of dat_0804CFA0 (5 bytes each, then padding)
+    .byte 0x00, 0x01, 0x02, 0x03, 0x04
+    .byte 0x01, 0x00, 0x02, 0x03, 0x04
+    .byte 0x02, 0x01, 0x00, 0x03, 0x04
+    .byte 0x03, 0x02, 0x01, 0x00, 0x04
+    .byte 0x04, 0x03, 0x02, 0x01, 0x00
+    .byte 0x00, 0x00, 0x00
     .global dat_0804CFD0
 dat_0804CFD0:
     @ ptr table 0x0804CFD0..0x0804CFE4 (5 entries)
@@ -45220,7 +45356,14 @@ dat_0804CFD0:
     .4byte dat_0804CFE8
     .4byte dat_0804CFE6
     .4byte dat_0804CFE4
-    incrom 0x4CFE4, 0xC
+    @ b10-05 0x0804CFE4
+    @ pairs of dat_0804CFD0, then padding
+    .byte 0xC0, 0x40
+    .byte 0xA0, 0x60
+    .byte 0x80, 0x80
+    .byte 0x40, 0xC0
+    .byte 0x00, 0xFF
+    .byte 0x00, 0x00
     .global dat_0804CFF0
 dat_0804CFF0:
     .word 0x202040C0
@@ -46756,7 +46899,8 @@ dat_0804E384:
     .4byte dat_08053538
     .4byte dat_08053678
     .4byte dat_080537B8
-    incrom 0x4E3A0, 0x4
+    @ b10-05 0x0804E3A0
+    .4byte 0x000000FF   @ unused 4th entry of the row
 
     .global sub_0804E3A4
     .thumb_func
@@ -47191,7 +47335,9 @@ _0804E6EC:
     .word dat_0804E6F2
 _0804E6F0:
     .word 0x0000E3FC
-    incrom 0x4E6F4, 0x14
+    @ b10-05 0x0804E6F4
+    @ byte table starting at dat_0804E6F2, 0xFF near the end
+    .byte 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0xFF, 0x00, 0x00, 0x00
 
     .global sub_0804E708
     .thumb_func

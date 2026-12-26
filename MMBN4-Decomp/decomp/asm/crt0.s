@@ -122,4 +122,7 @@ _0800021C:
     .word 0x000083FF
 _08000220:
     .word sub_0800029C   @ MainLoop
-    incrom 0x224, 0x8
+    @ b10-05 0x08000224
+    @ pointer / literal words
+    .4byte dat_081111CD
+    .4byte dat_081111BD

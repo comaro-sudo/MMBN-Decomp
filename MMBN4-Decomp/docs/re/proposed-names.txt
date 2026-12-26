@@ -13,3 +13,7 @@
 080898E4 080898F0 data CLAUDE gCameraTargetPositions (x, y, z) 16.16 positions; the first is read by sub_08089A00 (tentative)
 08089E88 08089E94 data CLAUDE gMapFlagByteLists per-map pointers to byte lists (sub_08089E18, sub_08089E40)
 080920F0 080920FC data CLAUDE gWeightedPickValues u32 values picked with WeightedRandomIndex (sub_080920AC)
+# batch 10 (b10-5), 2026-12-25
+080A8C48 080A8C54 code CLAUDE NpcCmd_SwitchFacing NPC op 0x3F: 4 targets, picked by player facing [sl+0x44]+0xC
+08029230 08029234 data CLAUDE BN4_MAP_BG_PRESETS_RW per group, one bg preset number per map (sub_08001CB4)
+08029248 0802924C data CLAUDE BN4_MAP_BG_PRESETS_CW same for groups 0x80+
