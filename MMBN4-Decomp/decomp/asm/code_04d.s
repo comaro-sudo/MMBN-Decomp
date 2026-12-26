@@ -2525,7 +2525,9 @@ _08069554:
 dat_08069558:
     .4byte dat_08069561
     .4byte dat_08069563
-    incrom 0x69560, 0x4
+    @ b10-06 0x08069560: unreached `mov pc, lr` stubs
+    mov pc, lr
+    mov pc, lr
 
     .global sub_08069564
     .thumb_func
@@ -8218,7 +8220,8 @@ _0806DCBC:
     .word dat_0806DCC0
     .global dat_0806DCC0
 dat_0806DCC0:
-    incrom 0x6DCC0, 0xC
+    @ b10-06 0x0806DCC0: 3 words passed to sub_080B13D0
+    .4byte 0x0000016E, 0xFFFFFFD8, 0x0000003C
     @ npc script 0x0806DCCC..0x0806DCDC
     .4byte dat_0806DCEF
     .4byte dat_0806DCFA
@@ -8331,9 +8334,46 @@ _0806DDBE:
     pop {r4, r5, r6, r7, pc}
 _0806DDC4:
     .word 0x000000FA
-    incrom 0x6DDC8, 0x5C
-    @ ptr table 0x0806DE24..0x0806DE34 (4 entries)
-    .4byte dat_080A8EE8
+    @ b10-06 0x0806DDC8: two NPC scripts; the first word of the old ptr table was the last npc_call's target
+    @ npc script 0x0806DDC8
+    npc_op 0x08
+    npc_op 0x1F
+    npc_op 0x27
+    npc_set_talk 0x00
+    npc_b2 0x25, 0x2B, 0x1C
+    npc_set_pos 0xFFEC, 0x0024, 0x0010
+    npc_set_facing 0x01
+    npc_b2 0x3E, 0x08, 0x03
+    npc_ptr 0x35, dat_0806DD8D
+    npc_ptr 0x35, dat_0806DDA3
+    npc_b1 0x10, 0x1E
+    npc_b2 0x28, 0x3D, 0x01
+    npc_set_facing 0x0B
+    npc_b2 0x3C, 0x08, 0x04
+    npc_b2 0x3E, 0x08, 0x05
+    npc_call dat_080A8EE8
+    .global dat_0806DDF8
+dat_0806DDF8:
+    @ npc script 0x0806DDF8
+    npc_op 0x08
+    npc_op 0x1F
+    npc_op 0x27
+    npc_set_talk 0x00
+    npc_b2 0x25, 0x2B, 0x1C
+    npc_set_pos 0xFF2E, 0x0002, 0x0010
+    npc_set_facing 0x02
+    npc_b2 0x3E, 0x08, 0x05
+    npc_ptr 0x35, dat_0806DD8D
+    npc_ptr 0x35, dat_0806DDA3
+    npc_b1 0x10, 0x1E
+    npc_b2 0x28, 0x3D, 0x01
+    npc_set_facing 0x0C
+    npc_b2 0x3C, 0x08, 0x06
+    npc_b2 0x3E, 0x08, 0x07
+    npc_call dat_080A8EE8
+    .global dat_0806DE28
+dat_0806DE28:
+    @ ptr table 0x0806DE28..0x0806DE34 (3 entries)
     .4byte dat_0806DE4B
     .4byte dat_0806DE56
     .4byte dat_0806DE61

@@ -1371,7 +1371,11 @@ _080B0C50:
     .word 0x0200AAB8
     .global dat_080B0C54
 dat_080B0C54:
-    incrom 0xB0C54, 0x18
+    @ b10-06 0x080B0C54: 6-byte records: 3 event flags
+    flag_rec3 0x053A, 0x1102, 0x1122
+    flag_rec3 0x053B, 0x1103, 0x1123
+    flag_rec3 0x053C, 0x1102, 0x1122
+    flag_rec3 0x053D, 0x1103, 0x1123
 
     .global sub_080B0C6C
     .thumb_func
@@ -1805,7 +1809,12 @@ _080B0F88:
     .word 0x00020000
     .global dat_080B0F8C
 dat_080B0F8C:
-    incrom 0xB0F8C, 0x28
+    @ b10-06 0x080B0F8C: 8-byte records: 3 event flags and a u16
+    flag_rec4 0x0A87, 0x1108, 0x1128, 0x00FF
+    flag_rec4 0x0A88, 0x1109, 0x1129, 0x00FF
+    flag_rec4 0x0A89, 0x110A, 0x112A, 0x00FF
+    flag_rec4 0x0A8A, 0x110B, 0x112B, 0x00FF
+    flag_rec4 0x0A8B, 0x110C, 0x112C, 0x00FF
 
     .global sub_080B0FB4
     .thumb_func
@@ -6605,7 +6614,13 @@ _080B31AE:
     pop {pc}
     .global dat_080B31B0
 dat_080B31B0:
-    incrom 0xB31B0, 0x30
+    @ b10-06 0x080B31B0: 8-byte records: 4 event flags
+    flag_rec4 0x0C00, 0x0C06, 0x1101, 0x1121
+    flag_rec4 0x0C01, 0x0C07, 0x1102, 0x1122
+    flag_rec4 0x0C02, 0x0C08, 0x1103, 0x1123
+    flag_rec4 0x0C03, 0x0C09, 0x1104, 0x1124
+    flag_rec4 0x0C04, 0x0C0A, 0x1105, 0x1125
+    flag_rec4 0x0C05, 0x0C0B, 0x1106, 0x1126
 
     .global sub_080B31E0
     .thumb_func
@@ -6628,7 +6643,8 @@ _080B31F8:
 dat_080B31FC:
     .4byte sub_080B3218
     .4byte sub_080B32A2
-    incrom 0xB3204, 0x4
+    @ b10-06 0x080B3204: null pointer-table entry
+    null_ptrs 1
     .4byte sub_080B32AA
     .4byte sub_080B32D8
     .4byte sub_080B3304
@@ -6752,7 +6768,10 @@ sub_080B3304:
     pop {pc}
     .global dat_080B330C
 dat_080B330C:
-    incrom 0xB330C, 0x12
+    @ b10-06 0x080B330C: 6-byte records: 3 event flags
+    flag_rec3 0x0BCC, 0x1100, 0x1120
+    flag_rec3 0x0BCD, 0x1100, 0x1120
+    flag_rec3 0x0BCE, 0x1101, 0x1121
 
     .global sub_080B331E
     .thumb_func
@@ -9324,7 +9343,11 @@ _080B4574:
     .word dat_080B4578
     .global dat_080B4578
 dat_080B4578:
-    incrom 0xB4578, 0x8
+    @ b10-06 0x080B4578: panel step list (sub_080B4598)
+    byte_row 0xFF, 0x00
+    byte_row 0x00, 0x01
+    byte_row 0x00, 0x01
+    byte_row 0x01, 0x00
 
     .global sub_080B4580
     .thumb_func
@@ -9338,7 +9361,11 @@ _080B458C:
     .word dat_080B4590
     .global dat_080B4590
 dat_080B4590:
-    incrom 0xB4590, 0x8
+    @ b10-06 0x080B4590: panel step list (sub_080B4598)
+    byte_row 0x01, 0x00
+    byte_row 0x00, 0x01
+    byte_row 0x00, 0x01
+    byte_row 0xFF, 0x00
 
     .global sub_080B4598
     .thumb_func
@@ -11042,7 +11069,16 @@ _080B524A:
     strb r0, [r6, #9]
     movs r0, #1
     pop {pc}
-    incrom 0xB5252, 0x14
+    @ b10-06 0x080B5252: unreached branch of this function
+    bl sub_08007BE4
+    ldr r1, _080B527C
+    cmp r0, r1
+    blt _080B520C
+    movs r0, #0x14
+    strb r0, [r6]
+    movs r0, #0
+    strh r0, [r6, #2]
+    b _080B524A
 _080B5266:
     bl sub_08007BE4
     ldr r1, _080B527C
@@ -12876,7 +12912,9 @@ _080B5FEA:
     bl sub_08012D9A
 _080B5FEE:
     pop {r4, pc}
-    incrom 0xB5FF0, 0x8
+    @ b10-06 0x080B5FF0: unused literal-pool words
+    .4byte 0x00340000
+    .4byte 0x00040000
 _080B5FF8:
     .word 0x0000A000
 
@@ -14000,7 +14038,8 @@ _080B6808:
 dat_080B680C:
     .4byte sub_080B6708
     .4byte sub_080B6820
-    incrom 0xB6814, 0x4
+    @ b10-06 0x080B6814: null pointer-table entry
+    null_ptrs 1
     .4byte sub_080B67B8
     .4byte sub_080B67D0
 
@@ -14830,7 +14869,14 @@ dat_080B6E24:
     .4byte dat_080B6E30
     .4byte dat_080B6E34
     .4byte dat_080B6E38
-    incrom 0xB6E30, 0xC
+    @ b10-06 0x080B6E30: u8 wait times, 3 lists of 4
+    byte_row 0x50, 0x41, 0x32, 0x28
+    .global dat_080B6E34
+dat_080B6E34:
+    byte_row 0x3C, 0x28, 0x1E, 0x1E
+    .global dat_080B6E38
+dat_080B6E38:
+    byte_row 0x28, 0x19, 0x14, 0x14
 
     .global sub_080B6E3C
     .thumb_func
@@ -15917,9 +15963,24 @@ sub_080B7624:
     movs r0, #0
     strh r0, [r6, #2]
     b _080B7656
-    incrom 0xB7638, 0x1E
+    @ b10-06 0x080B7638: unreached branch of this function
+    ldrb r0, [r5, #4]
+    adds r0, r0, r0
+    ldr r1, _080B7658
+    adds r1, r1, r0
+    ldrb r0, [r1]
+    strh r0, [r7, #8]
+    ldrb r0, [r1, #1]
+    strb r0, [r7, #0xd]
+    movs r0, #0
+    strb r0, [r7, #0xc]
+    movs r0, #0x1e
+    strh r0, [r7, #0xa]
+    movs r0, #8
+    bl sub_0800C9AC
 _080B7656:
     pop {pc}
+_080B7658:
     .word dat_080B73BC
 
     .global sub_080B765C
@@ -16175,7 +16236,17 @@ _080B7820:
     .word dat_080B7824
     .global dat_080B7824
 dat_080B7824:
-    incrom 0xB7824, 0xE
+    @ b10-06 0x080B7824: function pointer table and its function
+    .4byte sub_080B7828
+
+    .global sub_080B7828
+    .thumb_func
+sub_080B7828:
+    movs r0, #7
+    strb r0, [r5, #9]
+    movs r0, #0
+    strh r0, [r5, #0xa]
+    mov pc, lr
 
     .global sub_080B7832
     .thumb_func
@@ -19814,7 +19885,9 @@ _080B9294:
     .hword 0x0000
     .global dat_080B9298
 dat_080B9298:
-    incrom 0xB9298, 0xA
+    @ b10-06 0x080B9298: pointer to a 0-ended u16 list (sub_080B94A8)
+    .4byte dat_080B929C
+    u16_row 0x0080, 0x0010, 0x0000
 
     .global sub_080B92A2
     .thumb_func
@@ -20372,7 +20445,13 @@ _080B96B4:
     .word dat_080B96B8
     .global dat_080B96B8
 dat_080B96B8:
-    incrom 0xB96B8, 0xC
+    @ b10-06 0x080B96B8: panel offset lists
+    panel_offset -1, 0
+    panel_offset 1, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 _080B96C4:
     .word dat_080B96C8
     .global dat_080B96C8
@@ -21459,7 +21538,12 @@ _080B9E74:
     .word dat_080B9E96
     .global dat_080B9E78
 dat_080B9E78:
-    incrom 0xB9E78, 0x9
+    @ b10-06 0x080B9E78: panel offset list
+    panel_offset 1, 0
+    panel_offset -1, 0
+    panel_offset 0, 1
+    panel_offset 0, -1
+    panel_offset_end
     .global dat_080B9E81
 dat_080B9E81:
     .byte 0xFF
@@ -21471,7 +21555,11 @@ dat_080B9E88:
     .word 0x017FFF00
     .word 0x0000FF00
     .word 0x00017FFF
-    incrom 0xB9E98, 0x8
+    @ b10-06 0x080B9E98: panel offset list
+    panel_offset -1, 0
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 _080B9EA0:
     .word 0x00000030
 _080B9EA4:
@@ -22599,7 +22687,14 @@ dat_080BA71C:
     .4byte dat_080BA728
     .4byte dat_080BA72E
     .4byte dat_080BA734
-    incrom 0xBA728, 0x12
+    @ b10-06 0x080BA728: u8 wait times, 3 lists of 6
+    byte_row 0x3C, 0x32, 0x2D, 0x28, 0x1E, 0x16
+    .global dat_080BA72E
+dat_080BA72E:
+    byte_row 0x32, 0x28, 0x1E, 0x19, 0x18, 0x10
+    .global dat_080BA734
+dat_080BA734:
+    byte_row 0x1E, 0x1E, 0x14, 0x10, 0x0C, 0x0A
 
     .global sub_080BA73A
     .thumb_func
@@ -23535,12 +23630,14 @@ _080BAE40:
     .word dat_080BAE44
     .global dat_080BAE44
 dat_080BAE44:
-    incrom 0xBAE44, 0x8
+    @ b10-06 0x080BAE44: 4 u16 passed to sub_080BAF3E
+    u16_row 0x0080, 0x0090, 0x0011, 0x0000
 _080BAE4C:
     .word dat_080BAE50
     .global dat_080BAE50
 dat_080BAE50:
-    incrom 0xBAE50, 0x8
+    @ b10-06 0x080BAE50: 4 u16 passed to sub_080BAF3E
+    u16_row 0x0080, 0x00A0, 0x0021, 0x0000
 _080BAE58:
     .word dat_080BAE5C
     .global dat_080BAE5C
@@ -28967,7 +29064,11 @@ _080BD644:
     .word dat_080BD648
     .global dat_080BD648
 dat_080BD648:
-    incrom 0xBD648, 0x8
+    @ b10-06 0x080BD648: panel offset list
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 _080BD650:
     .word 0x00000030
 _080BD654:
@@ -34226,7 +34327,13 @@ _080BFCE8:
     .word dat_080BFCEC
     .global dat_080BFCEC
 dat_080BFCEC:
-    incrom 0xBFCEC, 0xC
+    @ b10-06 0x080BFCEC: panel offset lists
+    panel_offset -1, 0
+    panel_offset 1, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_080BFCF8
     .thumb_func
@@ -35611,7 +35718,11 @@ _080C0698:
     .word dat_080C069C
     .global dat_080C069C
 dat_080C069C:
-    incrom 0xC069C, 0x8
+    @ b10-06 0x080C069C: panel offset list
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_080C06A4
     .thumb_func
@@ -38794,7 +38905,14 @@ dat_080C1DB0:
     .word 0x00FF0001
     .global dat_080C1DB4
 dat_080C1DB4:
-    incrom 0xC1DB4, 0xD
+    @ b10-06 0x080C1DB4: panel offset list
+    panel_offset 1, -1
+    panel_offset 1, 1
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset -1, -1
+    panel_offset -1, 1
+    panel_offset_end
     .global dat_080C1DC1
 dat_080C1DC1:
     .byte 0x01
@@ -38888,7 +39006,12 @@ dat_080C1E50:
     .word 0x7F0101FF
     .global dat_080C1E58
 dat_080C1E58:
-    incrom 0xC1E58, 0x8
+    @ b10-06 0x080C1E58: panel offset list
+    panel_offset -1, -1
+    panel_offset -1, 0
+    panel_offset -1, 1
+    panel_offset_end
+    .fill 1, 1, 0   @ padding
 
     .global sub_080C1E60
     .thumb_func
@@ -38951,7 +39074,12 @@ _080C1EC8:
 dat_080C1ECC:
     .word 0x017F00FF
     .word 0xFFFF7F00
-    incrom 0xC1ED4, 0x8
+    @ b10-06 0x080C1ED4: panel offset list
+    panel_offset 1, -1
+    panel_offset -1, 1
+    panel_offset 1, 1
+    panel_offset_end
+    .fill 1, 1, 0   @ padding
 _080C1EDC:
     .word 0x00000030
 _080C1EE0:
@@ -44765,7 +44893,11 @@ _080C48B4:
     .word dat_080C48B8
     .global dat_080C48B8
 dat_080C48B8:
-    incrom 0xC48B8, 0x8
+    @ b10-06 0x080C48B8: panel offset list
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 _080C48C0:
     .word 0x00000030
 _080C48C4:
@@ -45127,7 +45259,13 @@ _080C4B78:
     .word dat_080C4B7C
     .global dat_080C4B7C
 dat_080C4B7C:
-    incrom 0xC4B7C, 0xC
+    @ b10-06 0x080C4B7C: panel offset lists
+    panel_offset 1, 0
+    panel_offset -1, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_080C4B88
     .thumb_func
@@ -65181,7 +65319,17 @@ dat_080CDD4C:
     .4byte dat_080CDD58
     .4byte dat_080CDD59
     .4byte dat_080CDD5C
-    incrom 0xCDD58, 0xC
+    @ b10-06 0x080CDD58: panel offset lists (pointer table dat_080CDD4C)
+    panel_offset_end
+    panel_offset 1, 0
+    panel_offset_end
+    .global dat_080CDD5C
+dat_080CDD5C:
+    panel_offset 1, -1
+    panel_offset 1, 0
+    panel_offset 1, 1
+    panel_offset_end
+    .fill 1, 1, 0   @ padding
 
     .global sub_080CDD64
     .thumb_func
@@ -65618,7 +65766,14 @@ _080CE086:
     pop {pc}
     .global dat_080CE088
 dat_080CE088:
-    incrom 0xCE088, 0x1C
+    @ b10-06 0x080CE088: 4-byte records indexed by [r5+4]
+    byte_row 0x0A, 0x05, 0x00, 0x00
+    byte_row 0x04, 0x05, 0x03, 0x01
+    byte_row 0x0A, 0x05, 0x01, 0x00
+    byte_row 0x0A, 0x05, 0x03, 0x00
+    byte_row 0x0A, 0x05, 0x03, 0x00
+    byte_row 0x0A, 0x05, 0x03, 0x00
+    byte_row 0x0A, 0x05, 0x03, 0x03
 
     .global sub_080CE0A4
     .thumb_func
@@ -68089,7 +68244,15 @@ _080CF4B2:
     bx r1
     bl sub_08012D62
     pop {r7, pc}
-    incrom 0xCF4C2, 0x12
+    @ b10-06 0x080CF4C2: unreached function tail
+    bl sub_08012DC0
+    ldrb r0, [r5]
+    movs r1, #2
+    bics r0, r1
+    strb r0, [r5]
+    movs r0, #8
+    str r0, [r5, #8]
+    pop {r7, pc}
 _080CF4D4:
     .word dat_080CF4D8
     .global dat_080CF4D8
@@ -68730,7 +68893,20 @@ sub_080CF964:
     movs r0, #0
     strh r0, [r5, #0xa]
     b _080CF9AC
-    incrom 0xCF988, 0x18
+    @ b10-06 0x080CF988: unreached branch of this function
+    ldrb r0, [r5, #0xb]
+    tst r0, r0
+    bne _080CF998
+    movs r0, #0xf0
+    adds r0, r0, r0
+    strh r0, [r5, #0x20]
+    movs r0, #4
+    strb r0, [r5, #0xb]
+_080CF998:
+    ldrh r0, [r5, #0x20]
+    subs r0, #1
+    strh r0, [r5, #0x20]
+    bgt _080CF9AC
 _080CF9A0:
     bl sub_08012DC0
     movs r0, #8
@@ -68994,7 +69170,16 @@ _080CFB8A:
     pop {pc}
     .global dat_080CFB8C
 dat_080CFB8C:   @ mettaur_moved_for.kinds
-    incrom 0xCFB8C, 0x24
+    @ b10-06 0x080CFB8C: {u8, u8, u16} records indexed by [r5+4]
+    rec_bbh 0x04, 0x00, 0x0019
+    rec_bbh 0x04, 0x00, 0x0014
+    rec_bbh 0x04, 0x01, 0x0010
+    rec_bbh 0x04, 0x01, 0x000C
+    rec_bbh 0x04, 0x02, 0x000A
+    rec_bbh 0x04, 0x02, 0x0008
+    rec_bbh 0x04, 0x00, 0x000A
+    rec_bbh 0x04, 0x01, 0x0007
+    rec_bbh 0x04, 0x02, 0x0004
 
     .global sub_080CFBB0
     .thumb_func
@@ -69499,7 +69684,19 @@ dat_080CFF64:
     .4byte dat_080CFF70
     .4byte dat_080CFF73
     .4byte dat_080CFF78
-    incrom 0xCFF70, 0x10
+    @ b10-06 0x080CFF70: panel offset lists (pointer table dat_080CFF64)
+    panel_offset 0, 0
+    panel_offset_end
+    panel_offset 0, 0
+    panel_offset 1, 0
+    panel_offset_end
+    .global dat_080CFF78
+dat_080CFF78:
+    panel_offset 0, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 1, 1, 0   @ padding
 
     .global sub_080CFF80
     .thumb_func

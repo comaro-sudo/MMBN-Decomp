@@ -11412,7 +11412,8 @@ _08015A08:
     .word dat_08015A0C
     .global dat_08015A0C
 dat_08015A0C:
-    incrom 0x15A0C, 0x4
+    @ b10-06 0x08015A0C: pointer to graphics data
+    .4byte dat_08707800
     dma_desc 0x03002800, 0x00000020, dat_08707C20
     dma_desc 0x0600A600, 0x00000640, dat_08708260
     dma_desc 0x03002BF0, 0x00000020, dat_0868EF9C
@@ -13094,7 +13095,8 @@ _0801667C:
     .word dat_08016680
     .global dat_08016680
 dat_08016680:
-    incrom 0x16680, 0x4
+    @ b10-06 0x08016680: pointer to graphics data
+    .4byte dat_0868EF9C
     dma_desc 0x06017000, 0x00000020, dat_0868EFBC
     dma_desc 0x06017040, 0x00000020, dat_0868E01C
     dma_desc 0x06017020, 0x00000020, dat_0868E03C
@@ -18867,7 +18869,8 @@ _0801DE64:
     .word dat_0801DE68
     .global dat_0801DE68
 dat_0801DE68:
-    incrom 0x1DE68, 0x4
+    @ b10-06 0x0801DE68: pointer to graphics data
+    .4byte dat_0870B020
     dma_desc 0x06016C00, 0x00000040, dat_0870B060
     dma_desc 0x06017040, 0x00000100, dat_0870C360
     @ b10-05 0x0801DE84
@@ -20297,8 +20300,13 @@ dat_0801E954:
     .4byte dat_0801E960
     .4byte dat_0801E963
     .4byte dat_0801E966
-    .4byte 0x080F0804
-    incrom 0x1E964, 0x8
+    @ b10-06 0x0801E960: 3-byte lists (pointer table dat_0801E954; the first bytes were a bogus .4byte)
+    byte_row 0x04, 0x08, 0x0F
+    byte_row 0x08, 0x0C, 0x0F
+    .global dat_0801E966
+dat_0801E966:
+    byte_row 0x0C, 0x0E, 0x0F
+    .fill 3, 1, 0   @ padding
 
     .global sub_0801E96C
     .thumb_func

@@ -5161,7 +5161,9 @@ _0800276C:
     .word dat_08002770   @ gWindowBoxBgRegOffsets
     .global dat_08002770
 dat_08002770:   @ gWindowBoxBgRegOffsets
-    incrom 0x2770, 0x8
+    @ b10-06 0x08002770: window-box BG register offsets
+    byte_row 0x18, 0x1A, 0x03, 0xFF
+    byte_row 0x14, 0x16, 0x02, 0xFF
     .global dat_08002778
 dat_08002778:
     @ b8-01: RGB555 white-flash and black-flash 16-color palettes
@@ -6841,15 +6843,19 @@ dat_08003268:
     .4byte 0x02035800
     .4byte 0x0203B170
     .4byte 0x0203B830
-    incrom 0x3284, 0x14
+    @ b10-06 0x08003284: struct template words
+    .4byte 0x00198CD8
+    .4byte 0x00000000, 0x00000000, 0x00000000, 0x00000000
     .4byte 0x020360B0
     .4byte 0x0203C070
     .4byte 0x0203DB70
-    incrom 0x32A4, 0x4
+    @ b10-06 0x080032A4: struct template word
+    .4byte 0x00098CD8
     .4byte 0x02037A60
     .4byte 0x02037D00
     .4byte 0x02039600
-    incrom 0x32B4, 0x4
+    @ b10-06 0x080032B4: struct template word
+    .4byte 0x00197CC8
 
     .global sub_080032B8
     .thumb_func
@@ -13173,7 +13179,8 @@ _08006A64:
     .word dat_08006A68
     .global dat_08006A68
 dat_08006A68:
-    incrom 0x6A68, 0x4
+    @ b10-06 0x08006A68: pointer to LZ77 graphics
+    .4byte dat_087073C0
     dma_desc 0x03002A70, 0x00000100, dat_087074C0
     dma_desc 0x03002A50, 0x00000020, dat_087074C0
     dma_desc 0x03002780, 0x00000020, 0   @ zero source word (tentative: list tail)
@@ -13221,10 +13228,23 @@ _08006AD0:
     .word dat_08006AEA
     .global dat_08006AD4
 dat_08006AD4:
-    incrom 0x6AD4, 0x16
+    @ b10-06 0x08006AD4: {u16 offset, u16 value} writes, ended by offset 0xFF
+    u16_row 0x0004, 0x1C08
+    u16_row 0x0006, 0x1D03
+    u16_row 0x0008, 0x1E02
+    u16_row 0x000A, 0x1F00
+    u16_row 0x0000, 0x7F60
+    u16_row 0x00FF
     .global dat_08006AEA
 dat_08006AEA:
-    incrom 0x6AEA, 0x1A
+    @ b10-06 0x08006AEA: {u16 offset, u16 value} writes, ended by offset 0xFF
+    u16_row 0x0000, 0xF000
+    u16_row 0x0002, 0xF000
+    u16_row 0x0004, 0xA000
+    u16_row 0x0006, 0xA000
+    u16_row 0x0008, 0x3F3F
+    u16_row 0x000A, 0x3F3F
+    u16_row 0x00FF
 _08006B04:
     .word 0x0000FFFF
 _08006B08:
@@ -31289,7 +31309,8 @@ _0800EF48:
     .word dat_0800EF4C
     .global dat_0800EF4C
 dat_0800EF4C:
-    incrom 0xEF4C, 0x10
+    @ b10-06 0x0800EF4C: 4 words copied to two buffers
+    .4byte 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF
 _0800EF5C:
     .word 0x02006F50
 _0800EF60:
@@ -32813,7 +32834,11 @@ dat_0800FAB8:
     word_row 0x30, 0xF880080
     .global dat_0800FAC8
 dat_0800FAC8:
-    incrom 0xFAC8, 0x8
+    @ b10-06 0x0800FAC8: panel offset list
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_0800FAD0
     .thumb_func

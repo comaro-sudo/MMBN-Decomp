@@ -5622,7 +5622,11 @@ _080F2810:
     strh r0, [r7]
 _080F2814:
     pop {pc}
-    incrom 0xF2816, 0xE
+    @ b10-06 0x080F2816: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte dat_080F281C
+    .4byte 0x04000000
+    .4byte dat_08000000
 
     .global sub_080F2824
     .thumb_func
@@ -26336,7 +26340,10 @@ dat_0810433F:   @ BN4_PLATE_SPRITES
     u8_row 0x3, 0x4, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x2   @ 26
     .global dat_08104362
 dat_08104362:
-    incrom 0x104362, 0x1A
+    @ b10-06 0x08104362: u8 per r6
+    byte_row 0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0
+    .fill 8, 1, 0   @ padding
+    byte_row 0x04
     .4byte 0x08080804
     .4byte 0x08080808
     .global dat_08104384
@@ -28434,7 +28441,11 @@ _081052EC:
     adds r0, #4
     strb r0, [r5, #9]
     pop {pc}
-    incrom 0x1052FA, 0xE
+    @ b10-06 0x081052FA: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x000015C0
+    .4byte 0x00001640
+    .4byte 0x00000080
 
     .global sub_08105308
     .thumb_func
@@ -28514,7 +28525,11 @@ sub_08105354:
     strb r0, [r5, #9]
 _0810539C:
     pop {pc}
-    incrom 0x10539E, 0xE
+    @ b10-06 0x0810539E: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x02028000
+    .4byte 0x06015600
+    .4byte dat_086C7C50
 _081053AC:
     .word dat_086D5770
 _081053B0:
@@ -28988,7 +29003,9 @@ _08105726:
     pop {pc}
 _08105728:
     .word 0x07FFFFFF
-    incrom 0x10572C, 0x8
+    @ b10-06 0x0810572C: unused literal-pool words
+    .4byte 0x04000000
+    .4byte 0x00080000
 
     .global sub_08105734
     .thumb_func
@@ -31793,7 +31810,10 @@ _08106B84:
     cmp r6, #6
     blt _08106B84
     pop {r0, r1, r2, r6, pc}
-    incrom 0x106B9E, 0xA
+    @ b10-06 0x08106B9E: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0xFFFFFF36
+    .4byte 0x0201A000
 _08106BA8:
     .word 0x06013000
 _08106BAC:
@@ -38024,7 +38044,10 @@ _08109B0C:
     pop {r3}
     mov r8, r3
     pop {r4, r5, r6, r7, pc}
-    incrom 0x109B12, 0xA
+    @ b10-06 0x08109B12: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x00003600
+    .4byte 0x00000400
 
     .global sub_08109B1C
     .thumb_func

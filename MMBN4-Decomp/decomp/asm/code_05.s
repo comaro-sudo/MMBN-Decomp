@@ -7430,7 +7430,10 @@ dat_0807738C:
     .4byte dat_08077399
     .4byte dat_0807739B
     .4byte dat_0807739D
-    incrom 0x77398, 0x6
+    @ b10-06 0x08077398: `mov pc, lr` stubs (pointer table above)
+    mov pc, lr
+    mov pc, lr
+    mov pc, lr
 
     .global sub_0807739E
     .thumb_func
@@ -14408,7 +14411,10 @@ dat_0807CC5C:
     .4byte dat_0807CC69
     .4byte dat_0807CC6B
     .4byte dat_0807CC6D
-    incrom 0x7CC68, 0x6
+    @ b10-06 0x0807CC68: `mov pc, lr` stubs (pointer table above)
+    mov pc, lr
+    mov pc, lr
+    mov pc, lr
 
     .global sub_0807CC6E
     .thumb_func
@@ -29984,7 +29990,8 @@ _08089854:
     .word dat_08089858
     .global dat_08089858
 dat_08089858:
-    incrom 0x89858, 0x4
+    @ b10-06 0x08089858: pointer to graphics data
+    .4byte dat_0806CA18
     @ camera script 0x0808985C..0x08089864
     cam_set 64, 2336, 736
     cam_end
@@ -30127,12 +30134,15 @@ _080899C4:
     .word dat_080899C8
     .global dat_080899C8
 dat_080899C8:
-    incrom 0x899C8, 0xC
+    @ b10-06 0x080899C8: u16 event flags
+    u16_row 0x044F, 0x0451, 0x0452, 0x0453, 0x0454, 0x0455
 _080899D4:
     .word dat_080899D8
     .global dat_080899D8
 dat_080899D8:
-    incrom 0x899D8, 0x8
+    @ b10-06 0x080899D8: u16 event flags (0xFFFF = none)
+    u16_row 0xFFFF, 0x0152, 0x0153
+    .fill 2, 1, 0   @ padding
 _080899E0:
     .word 0x0000FFFF
 
@@ -30246,7 +30256,8 @@ _08089AB8:
     .word dat_08089ABC
     .global dat_08089ABC
 dat_08089ABC:
-    incrom 0x89ABC, 0x4
+    @ b10-06 0x08089ABC: pointer to graphics data
+    .4byte dat_0806C004
     @ camera script 0x08089AC0..0x08089AC6 (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -30300,7 +30311,20 @@ _08089B44:
     .word dat_08089B48
     .global dat_08089B48
 dat_08089B48:
-    incrom 0x89B48, 0x1C
+    @ b10-06 0x08089B48: NPC list pointer and unreached callbacks
+    .4byte dat_0806C01C
+    ldrb r1, [r5, #4]
+    lsls r1, r1, #1
+    strb r1, [r5, #7]
+    movs r0, #0
+    mov pc, lr
+    .hword 0x0000   @ padding
+    ldrb r1, [r5, #4]
+    lsls r1, r1, #1
+    adds r1, #1
+    strb r1, [r5, #7]
+    movs r0, #0
+    mov pc, lr
     @ camera script 0x08089B64..0x08089B6A (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -30391,7 +30415,14 @@ _08089C40:
     .word dat_08089C44
     .global dat_08089C44
 dat_08089C44:
-    incrom 0x89C44, 0x10
+    @ b10-06 0x08089C44: u16 event flags and an unreached callback
+    u16_row 0x0174, 0x043C
+    mov r1, sl
+    ldr r1, [r1, #0x40]
+    ldrb r1, [r1, #5]
+    strb r1, [r5, #7]
+    movs r0, #0
+    mov pc, lr
     @ cutscene script 0x08089C54..0x08089C9A
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -30611,7 +30642,8 @@ _08089EB4:
     .word dat_08089EB8
     .global dat_08089EB8
 dat_08089EB8:
-    incrom 0x89EB8, 0x8
+    @ b10-06 0x08089EB8: u16 event flags
+    u16_row 0x0411, 0x0412, 0x0413, 0x0417
 
     .global sub_08089EC0
     .thumb_func
@@ -30795,7 +30827,8 @@ _0808A070:
     .word dat_0808A074
     .global dat_0808A074
 dat_0808A074:
-    incrom 0x8A074, 0x8
+    @ b10-06 0x0808A074: u16 event flags
+    u16_row 0x0411, 0x0412, 0x0413, 0x0417
 
     .global sub_0808A07C
     .thumb_func
@@ -44064,7 +44097,10 @@ _080945BC:
     .word dat_080945C0
     .global dat_080945C0
 dat_080945C0:
-    incrom 0x945C0, 0xC
+    @ b10-06 0x080945C0: u8 rows of 4 (indexed 4 * [r5+7])
+    byte_row 0xFF, 0x07, 0x0A, 0xFF
+    byte_row 0x03, 0x03, 0x03, 0xFF
+    byte_row 0x06, 0x06, 0x06, 0xFF
 
     .global sub_080945CC
     .thumb_func
@@ -44139,7 +44175,10 @@ _0809463C:
     strb r3, [r5, #8]
     movs r0, #0
     pop {pc}
-    incrom 0x94642, 0xA
+    @ b10-06 0x08094642: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x0200AAB1
+    .4byte 0x0200AAB2
 
     .global sub_0809464C
     .thumb_func

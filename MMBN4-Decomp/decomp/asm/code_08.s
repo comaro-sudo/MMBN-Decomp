@@ -76,7 +76,10 @@ sub_080D00F8:   @ BN4_FLAME_CROSS
     .hword 0x0000
     .global dat_080D013C
 dat_080D013C:   @ BN4_T3_1A_KINDS
-    incrom 0xD013C, 0x12
+    @ b10-06 0x080D013C: 6-byte kind records (BN4_T3_1A_KINDS)
+    byte_row 0x0A, 0x50, 0x38, 0x01, 0x01, 0x01
+    byte_row 0x0A, 0x50, 0x3A, 0x01, 0x01, 0x01
+    byte_row 0x0A, 0x50, 0x3C, 0x01, 0x01, 0x01
 
     .global sub_080D014E
     .thumb_func
@@ -1259,7 +1262,11 @@ _080D0A5C:
     .hword 0x0000
     .global dat_080D0A60
 dat_080D0A60:   @ BN4_T3_1E_KINDS
-    incrom 0xD0A60, 0x14
+    @ b10-06 0x080D0A60: 6-byte kind records (BN4_T3_1E_KINDS)
+    byte_row 0x04, 0x02, 0x01, 0x04, 0xA5, 0x00
+    byte_row 0x04, 0x08, 0x01, 0x04, 0xA6, 0x00
+    byte_row 0x0B, 0x08, 0x01, 0x04, 0xA6, 0x22
+    .fill 2, 1, 0   @ padding
 
     .global sub_080D0A74
     .thumb_func
@@ -5742,7 +5749,18 @@ dat_080D2CAC:
     .4byte dat_080D2CB8
     .4byte dat_080D2CBB
     .4byte dat_080D2CC0
-    incrom 0xD2CB8, 0x10
+    @ b10-06 0x080D2CB8: panel offset lists (pointer table dat_080D2CAC)
+    panel_offset 1, 0
+    panel_offset_end
+    panel_offset 1, 1
+    panel_offset 1, -1
+    panel_offset_end
+    .global dat_080D2CC0
+dat_080D2CC0:
+    panel_offset 0, 1
+    panel_offset 0, -1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_080D2CC8
     .thumb_func
@@ -5973,7 +5991,10 @@ _080D2E90:
     .word dat_080D2E94
     .global dat_080D2E94
 dat_080D2E94:
-    incrom 0xD2E94, 0x22
+    @ b10-06 0x080D2E94: u32 speeds per [r5+4], then a pointer and its u8 list
+    .4byte 0x00020000, 0x0002CCCD, 0x0003999A, 0x00046666, 0x00053333, 0x00060000
+    .4byte dat_080D2EB0
+    byte_row 0x14, 0x10, 0x0C, 0x0A, 0x08, 0x08
 
     .global sub_080D2EB6
     .thumb_func
@@ -6046,7 +6067,18 @@ dat_080D2F40:
     .4byte dat_080D2F4C
     .4byte dat_080D2F4F
     .4byte dat_080D2F54
-    incrom 0xD2F4C, 0x10
+    @ b10-06 0x080D2F4C: panel offset lists (pointer table dat_080D2F40)
+    panel_offset 1, 0
+    panel_offset_end
+    panel_offset 1, 1
+    panel_offset 1, -1
+    panel_offset_end
+    .global dat_080D2F54
+dat_080D2F54:
+    panel_offset 0, 1
+    panel_offset 0, -1
+    panel_offset_end
+    .fill 3, 1, 0   @ padding
 
     .global sub_080D2F5C
     .thumb_func
@@ -6361,7 +6393,30 @@ dat_080D31AC:
     .4byte dat_080D31DD
     .global dat_080D31BC
 dat_080D31BC:
-    incrom 0xD31BC, 0x30
+    @ b10-06 0x080D31BC: 4 panel flag words, then 4 panel offset lists (pointer table dat_080D31AC)
+    .4byte 0x00200002, 0x00201002, 0x00201102, 0x00201202
+    .global dat_080D31CC
+dat_080D31CC:
+    panel_offset 0, 0
+    panel_offset_end
+    panel_offset 0, 0
+    panel_offset 1, 0
+    panel_offset_end
+    .global dat_080D31D4
+dat_080D31D4:
+    panel_offset 0, 0
+    panel_offset 1, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset_end
+    panel_offset 0, 0
+    panel_offset 1, 0
+    panel_offset 0, -1
+    panel_offset 0, 1
+    panel_offset 1, -1
+    panel_offset 1, 1
+    panel_offset_end
+    .fill 2, 1, 0   @ padding
     .global dat_080D31EC
 dat_080D31EC:   @ BN4_BOOMERANG_FLIGHTS
     boomerang_flight 0x1E, 0x1E, 0x00040000, 0x00026666   @ 0
@@ -7308,7 +7363,12 @@ _080D3916:
     ldrb r0, [r5, #4]
     cmp r0, #2
     b _080D3928
-    incrom 0xD391C, 0xC
+    @ b10-06 0x080D391C: unreached function body
+    movs r0, #0x34
+    adds r0, r0, r5
+    ldm r0!, {r1, r2, r3}
+    movs r4, #0x12
+    bl sub_080E18EE
 _080D3928:
     bl sub_08012DC0
     movs r0, #8
@@ -10849,7 +10909,33 @@ sub_080D5334:
     movs r1, #0x1e
     bl sub_0802608C   @ BN4_CAMERA_SHAKE_SET
     b _080D5388
-    incrom 0xD534E, 0x3A
+    @ b10-06 0x080D534E: unreached part of sub_080D5334
+    .hword 0x1C04   @ adds r4, r0, #0
+    mov r7, sp
+    bl sub_08009FC4
+    cmp r0, #0
+    beq _080D5388
+    subs r6, r0, #1
+    .hword 0x1C01   @ adds r1, r0, #0
+    movs r2, #8
+    mov r0, sp
+    bl sub_08000AAA
+    cmp r6, r4
+    blt _080D536C
+    subs r6, r4, #1
+_080D536C:
+    ldrb r0, [r7, r6]
+    lsrs r1, r0, #4
+    lsls r0, r0, #0x1d
+    lsrs r0, r0, #0x1d
+    bl sub_0800AB3E
+    .hword 0x1C0A   @ adds r2, r1, #0
+    .hword 0x1C01   @ adds r1, r0, #0
+    movs r3, #0
+    movs r4, #0x2a
+    bl sub_080E18EE
+    subs r6, #1
+    bpl _080D536C
 _080D5388:
     add sp, #0x18
     pop {r4, r6, r7, pc}
@@ -11428,7 +11514,11 @@ _080D5802:
     bx r1
     bl sub_08012D62
     pop {r7, pc}
-    incrom 0xD5812, 0xA
+    @ b10-06 0x080D5812: unreached code
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    pop {r7, pc}
 _080D581C:
     .word dat_080D5820
     .global dat_080D5820
@@ -15231,7 +15321,12 @@ _080D74A0:
     bx r1
     bl sub_08012D62
     pop {pc}
-    incrom 0xD74B0, 0xC
+    @ b10-06 0x080D74B0: unreached code
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    pop {pc}
+    .hword 0x0000   @ padding
 _080D74BC:
     .word dat_080D74C0
     .global dat_080D74C0
@@ -15399,7 +15494,13 @@ sub_080D7590:
     str r0, [r5, #8]
     bl sub_080D760C
     pop {r4, pc}
-    incrom 0xD75FE, 0xE
+    @ b10-06 0x080D75FE: unreached code
+    ldr r0, [r5, #0x70]
+    ldrb r1, [r0]
+    adds r1, #1
+    strb r1, [r0]
+    bl sub_080033D4
+    pop {r4, pc}
 
     .global sub_080D760C
     .thumb_func
@@ -17639,7 +17740,15 @@ sub_080D867C:
     bl sub_080143FC
     bl sub_08012D62
     pop {pc}
-    incrom 0xD869A, 0x12
+    @ b10-06 0x080D869A: unreached code
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    ldrb r0, [r5]
+    movs r1, #2
+    bics r0, r1
+    strb r0, [r5]
+    pop {pc}
 _080D86AC:
     .word dat_080D86B0
     .global dat_080D86B0
@@ -20085,7 +20194,11 @@ sub_080D98C0:
     bx r1
     bl sub_08012D62
     pop {r7, pc}
-    incrom 0xD9916, 0xA
+    @ b10-06 0x080D9916: unreached code
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    pop {r7, pc}
 _080D9920:
     .word dat_080D9924
     .global dat_080D9924
@@ -20669,7 +20782,12 @@ _080D9D50:
     movs r0, #0xc8
     bl sub_08000560   @ PlaySoundEffect
     b _080D9D70
-    incrom 0xD9D64, 0xC
+    @ b10-06 0x080D9D64: unreached code
+    movs r0, #0x34
+    adds r0, r0, r5
+    ldm r0!, {r1, r2, r3}
+    movs r4, #0xe
+    bl sub_080E18EE
 _080D9D70:
     bl sub_08012DC0
     movs r0, #8
@@ -20966,7 +21084,15 @@ _080D9F7C:
 dat_080D9F80:
     .4byte dat_080D9F88
     .4byte dat_080D9F94
-    incrom 0xD9F88, 0x18
+    @ b10-06 0x080D9F88: {u16 start, u16 end} timer windows, 2 lists of 3 (pointer table dat_080D9F80)
+    u16_row 0x8D00, 0x8100
+    u16_row 0x8700, 0x7B00
+    u16_row 0x8100, 0x7500
+    .global dat_080D9F94
+dat_080D9F94:
+    u16_row 0x8BB1, 0x7DFF
+    u16_row 0x8581, 0x7C7F
+    u16_row 0x8101, 0x797F
 
     .global sub_080D9FA0
     .thumb_func
@@ -21087,7 +21213,12 @@ _080DA08A:
     movs r0, #0xc8
     bl sub_08000560   @ PlaySoundEffect
     b _080DA0AA
-    incrom 0xDA09E, 0xC
+    @ b10-06 0x080DA09E: unreached code
+    movs r0, #0x34
+    adds r0, r0, r5
+    ldm r0!, {r1, r2, r3}
+    movs r4, #0xe
+    bl sub_080E18EE
 _080DA0AA:
     bl sub_08012DC0
     movs r0, #8
@@ -22715,11 +22846,20 @@ _080DAD12:
     adds r0, #1
     strb r0, [r5, #0xc]
     b _080DAD4C
-    incrom 0xDAD3A, 0x12
+    @ b10-06 0x080DAD3A: unreached code
+    ldrb r0, [r5]
+    movs r1, #2
+    bics r0, r1
+    strb r0, [r5]
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    b _080DAD54
 _080DAD4C:
     ldrb r0, [r5, #0x12]
     ldrb r1, [r5, #0x13]
     bl sub_08009DA0   @ BN4_HIGHLIGHT_PANEL
+_080DAD54:
     bl sub_08012D62
     pop {r4, pc}
     .hword 0x0000
@@ -29330,7 +29470,10 @@ _080DDE98:
     movs r0, #4
     strb r0, [r5, #8]
     pop {r7, pc}
-    incrom 0xDDEBE, 0xA
+    @ b10-06 0x080DDEBE: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x01000000
+    .4byte 0x01000000
 _080DDEC8:
     .word dat_080DDDE8
 
@@ -29348,7 +29491,15 @@ sub_080DDECC:
     bl sub_080143FC
     bl sub_08012D62
     pop {pc}
-    incrom 0xDDEEA, 0x12
+    @ b10-06 0x080DDEEA: unreached code
+    bl sub_08012DC0
+    movs r0, #8
+    str r0, [r5, #8]
+    ldrb r0, [r5]
+    movs r1, #2
+    bics r0, r1
+    strb r0, [r5]
+    pop {pc}
 _080DDEFC:
     .word dat_080DDF00
     .global dat_080DDF00
@@ -31172,7 +31323,12 @@ _080DEC60:
     movs r0, #0xc8
     bl sub_08000560   @ PlaySoundEffect
     b _080DEC80
-    incrom 0xDEC74, 0xC
+    @ b10-06 0x080DEC74: unreached code
+    movs r0, #0x34
+    adds r0, r0, r5
+    ldm r0!, {r1, r2, r3}
+    movs r4, #0xe
+    bl sub_080E18EE
 _080DEC80:
     bl sub_08012DC0
     bl sub_0800B272   @ BN4_OBSTACLE_REMOVE
@@ -32052,7 +32208,14 @@ dat_080DF318:
     .4byte dat_080DF324
     .4byte dat_080DF32A
     .4byte dat_080DF32C
-    incrom 0xDF324, 0xE
+    @ b10-06 0x080DF324: u8 lists (pointer table dat_080DF318)
+    byte_row 0x01, 0x01, 0x01, 0x03, 0x26, 0x03
+    .global dat_080DF32A
+dat_080DF32A:
+    byte_row 0x21, 0x02
+    .global dat_080DF32C
+dat_080DF32C:
+    byte_row 0x01, 0x03, 0x01, 0x01, 0x26, 0x01
 
     .global sub_080DF332
     .thumb_func
@@ -37333,7 +37496,8 @@ _080E1BD4:
     .word dat_080E1BD8
     .global dat_080E1BD8
 dat_080E1BD8:
-    incrom 0xE1BD8, 0x4
+    @ b10-06 0x080E1BD8: pointer to graphics data
+    .4byte dat_087074E0
     dma_desc 0x060013C0, 0x000000A0, dat_08707500
     dma_desc 0x06015000, 0x00000020, dat_08707500
     dma_desc 0x06015020, 0x00000020, dat_08707500
@@ -37484,7 +37648,8 @@ _080E1D38:
     bl sub_080033D4   @ Object_Delete
 _080E1D66:
     pop {r4, pc}
-    incrom 0xE1D68, 0x4
+    @ b10-06 0x080E1D68: unused literal-pool pointer
+    .4byte dat_080E1D6C
     .4byte 0x03001A4A
     .4byte 0x03001A54
     .4byte 0x03001A5E
@@ -45876,7 +46041,11 @@ sub_080E592C:
     mov lr, pc
     bx r1
     pop {pc}
-    incrom 0xE593C, 0x8
+    @ b10-06 0x080E593C: unreached code
+    movs r0, #8
+    str r0, [r5, #8]
+    pop {pc}
+    .hword 0x0000   @ padding
 _080E5944:
     .word dat_080E5948
     .global dat_080E5948
@@ -52802,7 +52971,11 @@ _080E888C:
     strh r0, [r5, #0xa]
 _080E8894:
     pop {r4, r6, r7, pc}
-    incrom 0xE8896, 0xE
+    @ b10-06 0x080E8896: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte dat_080E889C
+    .4byte 0x00200000
+    .4byte 0x00400000
 
     .global sub_080E88A4
     .thumb_func
@@ -61902,7 +62075,11 @@ _080ECA78:
     strh r0, [r7]
 _080ECA84:
     pop {r4, r6, r7, pc}
-    incrom 0xECA86, 0xA
+    @ b10-06 0x080ECA86: unused literal-pool pointer and u8 list
+    .fill 2, 1, 0   @ padding
+    .4byte dat_080ECA8C
+    byte_row 0x19, 0x18, 0x17
+    .fill 1, 1, 0   @ padding
 
     .global sub_080ECA90
     .thumb_func
@@ -62364,7 +62541,12 @@ _080ECDDC:
     .word dat_080ECE10
 _080ECDE0:
     .word 0x00000002
-    incrom 0xECDE4, 0xC
+    @ b10-06 0x080ECDE4: unused literal-pool words
+    .4byte 0x00020000
+    .global dat_080ECDE8
+dat_080ECDE8:
+    .4byte 0x51000000
+    .4byte 0xA2000000
     .global dat_080ECDF0
 dat_080ECDF0:
     @ b8-11 080ECDF0 u8 32 B
@@ -67953,7 +68135,22 @@ dat_080EF770:
     u8_tab 0x8, 0x8, 0x8
     .global dat_080EF77B
 dat_080EF77B:
-    incrom 0xEF77B, 0x25
+    @ b10-06 0x080EF77B: u8 values (indexed like dat_080EF770) and an unreached function
+    byte_row 0x1E, 0x1E, 0x1E, 0x1E, 0x3C, 0x3C, 0x3C, 0x78, 0x78, 0x78, 0x78
+    .fill 2, 1, 0   @ padding
+    movs r0, #0x60
+    adds r0, r0, r5
+    ldr r1, [r0]
+    tst r1, r1
+    beq _080EF79E
+    movs r0, #0x64
+    adds r0, r0, r5
+    ldr r1, [r0]
+    tst r1, r1
+    beq _080EF79E
+    movs r0, #0
+_080EF79E:
+    mov pc, lr
 
     .global sub_080EF7A0
     .thumb_func
@@ -69010,7 +69207,10 @@ _080EFF1E:
     movs r0, #4
     strh r0, [r7]
     pop {pc}
-    incrom 0xEFF2C, 0x8
+    @ b10-06 0x080EFF2C: unreached code
+    movs r0, #0
+    strb r0, [r7, #0x1a]
+    bl sub_0800CA28
 _080EFF34:
     pop {pc}
 

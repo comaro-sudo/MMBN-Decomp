@@ -431,7 +431,10 @@ _0804F4F8:
     .word dat_0804F4FC
     .global dat_0804F4FC
 dat_0804F4FC:
-    incrom 0x4F4FC, 0x30
+    @ b10-06 0x0804F4FC: u8 script command lengths
+    byte_row 0x06, 0x06, 0x06, 0x06, 0x06, 0x04, 0x06, 0x07, 0x09, 0x09, 0x07, 0x07, 0x04, 0x07, 0x09, 0x09
+    byte_row 0x06, 0x09, 0x09, 0x09, 0x06, 0x09, 0x06, 0x06, 0x06, 0x06, 0x06, 0x05, 0x05, 0x05, 0x08, 0x04
+    byte_row 0x06, 0x06, 0x05, 0x00, 0x06, 0x06, 0x06, 0x06, 0x07, 0x03, 0x08, 0x04, 0x04, 0x00, 0x00, 0x00
 
     .global sub_0804F52C
     .thumb_func
@@ -541,7 +544,8 @@ _0804F5E0:
     .word dat_0804F5E4
     .global dat_0804F5E4
 dat_0804F5E4:
-    incrom 0x4F5E4, 0x8
+    @ b10-06 0x0804F5E4: u8 script command lengths
+    byte_row 0x03, 0x06, 0xFF, 0x0A, 0xFF, 0xFF, 0xFF, 0x12
 
     .global sub_0804F5EC
     .thumb_func
@@ -891,7 +895,9 @@ _0804F844:
     .word dat_0804F848
     .global dat_0804F848
 dat_0804F848:
-    incrom 0x4F848, 0x8
+    @ b10-06 0x0804F848: u8 script command lengths
+    byte_row 0x03, 0x02, 0x03, 0x03, 0x03
+    .fill 3, 1, 0   @ padding
 
     .global sub_0804F850
     .thumb_func
@@ -1018,7 +1024,9 @@ _0804F928:
     .word dat_0804F92C
     .global dat_0804F92C
 dat_0804F92C:
-    incrom 0x4F92C, 0x8
+    @ b10-06 0x0804F92C: u8 script command lengths
+    byte_row 0x06, 0x06, 0x06, 0x09, 0x09, 0x02
+    .fill 2, 1, 0   @ padding
 
     .global sub_0804F934
     .thumb_func
@@ -1204,7 +1212,8 @@ _0804FA6C:
     .word dat_0804FA70
     .global dat_0804FA70
 dat_0804FA70:
-    incrom 0x4FA70, 0x1C
+    @ b10-06 0x0804FA70: u32 script command lengths
+    .4byte 0x00000002, 0x00000003, 0x00000002, 0x00000002, 0x00000002, 0x00000003, 0x00000002
 
     .global sub_0804FA8C
     .thumb_func
@@ -1904,7 +1913,9 @@ _0804FFD4:
     .word dat_0804FFD8
     .global dat_0804FFD8
 dat_0804FFD8:
-    incrom 0x4FFD8, 0x8
+    @ b10-06 0x0804FFD8: u8 script command lengths
+    byte_row 0xFF, 0x04, 0x05, 0x04, 0x04
+    .fill 3, 1, 0   @ padding
 
     .global sub_0804FFE0
     .thumb_func
@@ -2112,7 +2123,8 @@ _08050130:
     .word dat_08050134
     .global dat_08050134
 dat_08050134:
-    incrom 0x50134, 0x30
+    @ b10-06 0x08050134: u32 script command lengths
+    .4byte 0x00000004, 0x00000004, 0x00000002, 0x00000002, 0x00000002, 0x00000004, 0x00000004, 0x00000002, 0x00000002, 0x00000002, 0x00000002, 0x00000004
 
     .global sub_08050164
     .thumb_func
@@ -2132,7 +2144,8 @@ dat_08050178:
     .4byte sub_080501B8
     .4byte sub_080501F4
     .4byte sub_08050228
-    incrom 0x50184, 0x8
+    @ b10-06 0x08050184: null pointer-table entries
+    null_ptrs 2
     @ ptr table 0x0805018C..0x0805019C (4 entries)
     .4byte dat_0805025D
     .4byte dat_08050281
@@ -2712,7 +2725,9 @@ _08050560:
     .word dat_08050564
     .global dat_08050564
 dat_08050564:
-    incrom 0x50564, 0xC
+    @ b10-06 0x08050564: u8 script command lengths
+    byte_row 0x05, 0x05, 0x02, 0x04, 0x02, 0x02, 0x02, 0x04, 0x04
+    .fill 3, 1, 0   @ padding
 
     .global sub_08050570
     .thumb_func
@@ -2772,7 +2787,9 @@ _080505E0:
     .word dat_080505E4
     .global dat_080505E4
 dat_080505E4:
-    incrom 0x505E4, 0x10
+    @ b10-06 0x080505E4: {u32, u32} rows indexed by script byte 4
+    .4byte 0x0000001E, 0x00000008
+    .4byte 0x00000014, 0x00000008
 
     .global sub_080505F4
     .thumb_func
@@ -2925,7 +2942,9 @@ _080506C4:
     .word dat_080506C8
     .global dat_080506C8
 dat_080506C8:
-    incrom 0x506C8, 0xC
+    @ b10-06 0x080506C8: u8 script command lengths
+    byte_row 0x05, 0x02, 0x05, 0x02, 0x04, 0x04, 0x04, 0x03, 0x03, 0x03, 0x04
+    .fill 1, 1, 0   @ padding
 
     .global sub_080506D4
     .thumb_func
@@ -3558,7 +3577,16 @@ _08050B36:
     adds r4, #6
     movs r0, #1
     pop {pc}
-    incrom 0x50B3C, 0x14
+    @ b10-06 0x08050B3C: unreached script-command tail, its pool word and length table
+    subs r0, #0x16
+    ldr r1, _08050B48
+    ldrb r0, [r1, r0]
+    adds r4, r4, r0
+    pop {pc}
+    .fill 2, 1, 0   @ padding
+_08050B48:
+    .4byte dat_08050B4C
+    byte_row 0x09, 0x09, 0x06, 0x09
 
     .global sub_08050B50
     .thumb_func
@@ -4052,7 +4080,11 @@ _08050ED0:
     .word dat_08050ED4
     .global dat_08050ED4
 dat_08050ED4:
-    incrom 0x50ED4, 0x10
+    @ b10-06 0x08050ED4: u8 rows of 4
+    byte_row 0x01, 0x01, 0x01, 0xFF
+    byte_row 0x01, 0x01, 0x02, 0xFF
+    byte_row 0x02, 0x02, 0x01, 0xFF
+    byte_row 0x02, 0x01, 0x01, 0x02
 
     .global sub_08050EE4
     .thumb_func
@@ -4108,7 +4140,9 @@ _08050F50:
     .word dat_08050F54
     .global dat_08050F54
 dat_08050F54:
-    incrom 0x50F54, 0x8
+    @ b10-06 0x08050F54: u16 event flags
+    u16_row 0x014D, 0x0444, 0x0436
+    .fill 2, 1, 0   @ padding
 
     .global sub_08050F5C
     .thumb_func
@@ -4145,7 +4179,20 @@ _08050F98:
     .word dat_08050F9C
     .global dat_08050F9C
 dat_08050F9C:
-    incrom 0x50F9C, 0x34
+    @ b10-06 0x08050F9C: 4-byte records indexed by r4
+    byte_row 0x26, 0x02, 0x31, 0x01
+    byte_row 0x28, 0x02, 0x33, 0x01
+    byte_row 0x2A, 0x03, 0x35, 0x01
+    byte_row 0x2D, 0x03, 0x31, 0x01
+    byte_row 0x30, 0x03, 0x34, 0x01
+    byte_row 0x33, 0x04, 0x37, 0x01
+    byte_row 0x37, 0x04, 0x31, 0x01
+    byte_row 0x3B, 0x04, 0x35, 0x01
+    byte_row 0x3F, 0x04, 0x39, 0x01
+    byte_row 0x43, 0x04, 0x31, 0x01
+    byte_row 0x47, 0x04, 0x35, 0x01
+    byte_row 0x48, 0x03, 0x36, 0x01
+    byte_row 0x4B, 0x04, 0x39, 0x01
 
     .global sub_08050FD0
     .thumb_func
@@ -5082,7 +5129,19 @@ dat_08051CC4:
     .word 8, 8, 8, 8, 8, 8, 8, 8, 8
     .global dat_080523A8
 dat_080523A8:
-    incrom 0x523A8, 0x18
+    @ b10-06 0x080523A8: {u8 id, u8 value} pairs, ended by 0xFF
+    byte_row 0x28, 0x01
+    byte_row 0x29, 0x01
+    byte_row 0x2A, 0x01
+    byte_row 0x2B, 0x01
+    byte_row 0x4A, 0x01
+    byte_row 0x64, 0x02
+    byte_row 0x24, 0x01
+    byte_row 0x46, 0x01
+    byte_row 0x65, 0x01
+    byte_row 0x39, 0x01
+    byte_row 0x3F, 0x01
+    byte_row 0xFF, 0xFF
     .global dat_080523C0
 dat_080523C0:
     .word 0x014D0146
@@ -6667,7 +6726,21 @@ _08053A64:
     .word dat_08053A68
     .global dat_08053A68
 dat_08053A68:
-    incrom 0x53A68, 0x38
+    @ b10-06 0x08053A68: 8-byte sprite records {u32 attr, u8, u8, u8, u8}
+    .4byte 0x0000E2B8
+    byte_row 0x00, 0x00, 0x00, 0xFF
+    .4byte 0x0000E0B0
+    byte_row 0x00, 0x03, 0x01, 0xFF
+    .4byte 0x0000E0B0
+    byte_row 0x00, 0x03, 0x01, 0xFF
+    .4byte 0x00008340
+    byte_row 0x00, 0x03, 0x00, 0xFF
+    .4byte 0x0000E340
+    byte_row 0x00, 0x00, 0x00, 0xFF
+    .4byte 0x0000E340
+    byte_row 0x00, 0x00, 0x00, 0xFF
+    .4byte 0x0000E340
+    byte_row 0x00, 0x00, 0x00, 0xFF
     .global dat_08053AA0
 dat_08053AA0:   @ BN4_TEXT_CODE_HANDLERS
     @ text-engine control-code handlers (codes 0xE5.., glyph loop sub_08053AFC; tentative names)

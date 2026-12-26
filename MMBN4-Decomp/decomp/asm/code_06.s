@@ -343,7 +343,9 @@ sub_08094A18:
     strb r1, [r5, #7]
     movs r0, #0
     pop {pc}
-    incrom 0x94A2C, 0x8
+    @ b10-06 0x08094A2C: unused literal-pool words
+    .4byte 0x00616440
+    .4byte 0x00000802
     @ cutscene script 0x08094A34..0x08094A67
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -498,7 +500,10 @@ _08094BC4:
     strb r2, [r5, #7]
     movs r0, #0
     pop {pc}
-    incrom 0x94BCA, 0xA
+    @ b10-06 0x08094BCA: unused literal-pool words
+    .fill 2, 1, 0   @ padding
+    .4byte 0x00616440
+    .4byte 0x00000802
     @ cutscene script 0x08094BD4..0x08094BF1
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -561,8 +566,10 @@ _08094C60:
     .word dat_08094C64
     .global dat_08094C64
 dat_08094C64:
-    incrom 0x94C64, 0x2D
-    .fill 3, 1, 0   @ alignment padding before the camera script
+    @ b10-06 0x08094C64: 16-byte rows {s32 x, y, z, facing} (the 3 padding bytes end the last one)
+    .4byte 0xFFDC0000, 0x01BE0000, 0x00000000, 0x00000007
+    .4byte 0xFFBE0000, 0x01900000, 0x00400000, 0x00000007
+    .4byte 0xFEBE0000, 0x00720000, 0x00000000, 0x00000007
     @ camera script 0x08094C94..0x08094C9C (cutscene op 0x50 target)
     cam_set -448, -704, 0
     cam_end
@@ -3780,7 +3787,9 @@ sub_080973D4:
     bl sub_080A6D7C
     movs r0, #0
     pop {r4, r5, r6, r7, pc}
-    incrom 0x973F2, 0x6
+    @ b10-06 0x080973F2: unused literal-pool word
+    .fill 2, 1, 0   @ padding
+    .4byte 0x020005E0
     @ camera script 0x080973F8..0x08097400 (cutscene op 0x50 target)
     cam_set 320, -1600, 1024
     cam_end
@@ -13466,7 +13475,13 @@ _0809EC90:
 dat_0809EC94:
     .4byte dat_0809EC9C
     .4byte dat_0809ECA8
-    incrom 0x9EC9C, 0x18
+    @ b10-06 0x0809EC9C: fixed-point {x, y} pairs
+    .4byte 0x00240000, 0xFFDC0000
+    .4byte 0x00240000
+    .global dat_0809ECA8
+dat_0809ECA8:
+    .4byte 0xFFA40000
+    .4byte 0x000C0000, 0x00240000
 
     .global sub_0809ECB4
     .thumb_func
@@ -14746,7 +14761,17 @@ _0809F784:
     .hword 0x0000
     .global dat_0809F788
 dat_0809F788:
-    incrom 0x9F788, 0x14
+    @ b10-06 0x0809F788: {s8, s8} pairs picked by WeightedRandomIndex
+    byte_row 0x76, 0xCA
+    byte_row 0x56, 0xAA
+    byte_row 0x36, 0xAA
+    byte_row 0x16, 0xAA
+    byte_row 0xF6, 0xCA
+    byte_row 0x76, 0x0A
+    byte_row 0x56, 0x2A
+    byte_row 0x36, 0x2A
+    byte_row 0x16, 0x2A
+    byte_row 0xF6, 0x0A
     .global dat_0809F79C
 dat_0809F79C:
     @ ptr table 0x0809F79C..0x0809F7BC (8 entries)
@@ -20003,7 +20028,18 @@ _080A2C62:
     bl sub_0802BD10   @ BN4_START_CUTSCENE
     pop {r0, r1, r2, r3, r4, r5, r6, r7}
     b _080A2CA0
-    incrom 0xA2C78, 0x18
+    @ b10-06 0x080A2C78: unreached branch of this function
+    mov r1, sl
+    ldr r1, [r1, #0x44]
+    ldrb r0, [r1, #0xb]
+    subs r0, #1
+    blt _080A2CA0
+    strb r0, [r1, #0xb]
+    ldr r0, _080A2CEC
+    bl sub_08000560
+    ldr r0, _080A2CF4
+    strh r0, [r5, #0xe]
+    b _080A2CA0
 _080A2C90:
     ldr r0, _080A2CF4
     strh r0, [r5, #0xe]
@@ -20514,7 +20550,11 @@ _080A30F8:
     .word dat_087EDB3C
     .global dat_080A30FC
 dat_080A30FC:
-    incrom 0xA30FC, 0x30
+    @ b10-06 0x080A30FC: 24-byte records indexed by [r5+4] (positions, then 6 bytes)
+    s16_row -518, 150, 64, -486, 118, 32, -518, 150, 80
+    byte_row 0x00, 0x0A, 0x14, 0x14, 0x08, 0x00
+    s16_row 50, -18, 0, 50, -18, 0, 50, -18, 16
+    byte_row 0x0A, 0x14, 0x1E, 0x1E, 0x00, 0x00
 
     .global sub_080A312C
     .thumb_func
@@ -21990,7 +22030,12 @@ _080A3C68:
     .word dat_080A3C6C
     .global dat_080A3C6C
 dat_080A3C6C:
-    incrom 0xA3C6C, 0x14
+    @ b10-06 0x080A3C6C: load list {source (bit 31: uncompressed), size}, 0-ended (sub_080259B0)
+    ptr_v 0x887041E0, 0x88703CD4
+    .4byte 0x00000460
+    ptr_v 0x88704640, 0x88704134
+    .4byte 0x00000020
+    .4byte 0x00000000
 _080A3C80:
     .word dat_080A3C84
     .global dat_080A3C84
@@ -24936,7 +24981,9 @@ _080A5880:
 dat_080A5884:
     .4byte dat_084C4444
     ptr_v 0x884C44CC, 0x884C4454
-    incrom 0xA588C, 0x8
+    @ b10-06 0x080A588C: size word and end of the load list above
+    .4byte 0x00000020
+    .4byte 0x00000000
 _080A5894:
     .word dat_080A5898
     .global dat_080A5898
@@ -26617,12 +26664,17 @@ _080A67E8:
 _080A67F6:
     add sp, #0xc
     pop {pc}
-    .hword 0x2000
-    .word 0x0300E7F4
-    incrom 0xA6800, 0xE
+    @ b10-06 0x080A67FA: unreached code and the d-pad direction table dat_080A67FE
+    movs r0, #0
+    b _080A67E8
+    .global dat_080A67FE
+dat_080A67FE:
+    byte_row 0x00, 0x03, 0x07, 0xFF, 0x01, 0x02, 0x08, 0xFF, 0x05, 0x04, 0x06, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
     .global dat_080A680E
 dat_080A680E:
-    incrom 0xA680E, 0x1A
+    @ b10-06 0x080A680E: d-pad direction table, and 10 bytes left incrom
+    byte_row 0x00, 0x07, 0x03, 0xFF, 0x05, 0x06, 0x04, 0xFF, 0x01, 0x08, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    incrom 0xA681E, 0xA
 _080A6828:
     .word dat_080A67FE
 _080A682C:
@@ -29079,7 +29131,9 @@ _080A8382:
 _080A8388:
     bl sub_080A8DCA
     pop {pc}
-    incrom 0xA838E, 0x6
+    @ b10-06 0x080A838E: unused literal-pool word
+    .fill 2, 1, 0   @ padding
+    .4byte 0x00000002
     .4byte dat_080A82EE
     .4byte dat_080A82F6
 
@@ -37087,7 +37141,13 @@ sub_080AE8F0:
     pop {pc}
     .global dat_080AE8F8
 dat_080AE8F8:
-    incrom 0xAE8F8, 0x18
+    @ b10-06 0x080AE8F8: static prop record (sub_080AE93C)
+    byte_row 0x1C, 0x0B
+    u16_row 0x033D, 0x1100, 0x1120
+    u16_row 0x0001
+    s16_row -154, -146, -32
+    s16_row -216, -130, 0
+    byte_row 0x02, 0x03
 
     .global sub_080AE910
     .thumb_func
