@@ -3851,14 +3851,21 @@ int main(void) {
             csRom[0] = 0x02u; csRom[1] = 0xFFu; csRom[2] = 0x01u;
             csRom[3] = 0x00u;
             mem.rom = csRom; mem.romSize = sizeof(csRom);
-            RomCutsceneStart(&csVm, 0x08000000u, 0x42u);
+            RomCutsceneStart(&csVm, 0x08000000u, 0x42u, 0u);
             assert(RomCutsceneIsActive(&csVm) == 0x08000000u);
-            RomCutsceneStepFrame(&csVm, &mem, 0u, 16u, &unOp); /* rem 1->0 (>=0: waits) */
+            assert(csVm.raw[0x20] == 0xDCu && csVm.raw[0x34] == 0x44u); /* RS idle/init34 */
+            RomCutsceneStepFrame(&csVm, &mem, 0u, 0u, 16u, NULL, NULL, &unOp); /* rem 1->0 (>=0: waits) */
             assert(unOp == 0xFFu && RomCutsceneTestWaitBit(&csVm, 0u) == 1u && RomCutsceneIsActive(&csVm) == 0x08000000u);
-            RomCutsceneStepFrame(&csVm, &mem, 0u, 16u, &unOp); /* rem 0->-1 (<0: advances to 0x00 End) */
+            assert(csVm.raw[0x12] == 4u);
+            RomCutsceneStepFrame(&csVm, &mem, 0u, 0u, 16u, NULL, NULL, &unOp); /* rem 0->-1 (<0: advances to 0x00 End) */
             assert(unOp == 0xFFu && RomCutsceneIsActive(&csVm) == 1u);
             RomCutsceneFinishIfEnded(&csVm);
             assert(RomCutsceneIsActive(&csVm) == 0u);
+            /* BM versioned addresses (+4): idle=0x0802C2E0, init34=0x0802BD48 */
+            RomCutsceneStart(&csVm, 0x08000000u, 0x42u, 1u);
+            assert(csVm.raw[0x20] == 0xE0u && csVm.raw[0x34] == 0x48u);
+            RomCutsceneEnd(&csVm, 1u);
+            assert(csVm.raw[0x20] == 0xE0u);
         }
 
         /* 4. core_soul_rules_rom.c */
@@ -4035,7 +4042,7 @@ int main(void) {
             assert(ngEwram[(col + 0x20u) - 0x02000000u] == 1u);
             assert(ngEwram[(col + 0x22u) - 0x02000000u] == 200u);
 
-            RomStatusApplyAilmentCode(ngEwram, act, 0x10u); /* Group 1 tier 0: 90f stun, mask 0x08 */
+            RomStatusApplyAilmentCode(ngEwram, act, act, 0x10u); /* Group 1 tier 0: 90f stun, mask 0x08 */
             assert(RomStatusGetAilmentBits(ngEwram, act) == 0x08u);
             assert(ngEwram[(col + 0x10u) - 0x02000000u] == 90u);
 

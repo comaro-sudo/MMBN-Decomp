@@ -2728,20 +2728,39 @@ struct RomCutsceneVmRam {
     u8 raw[0x84]; /* exact 0x84-byte GBA Cutscene VM layout ([sl+0x10]: +0x1C..+0x28=4 threads, +0x2C=waitBits) */
 };
 
-void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg);
-void RomCutsceneEnd(struct RomCutsceneVmRam *vm);
-void RomCutsceneEndAndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress);
+typedef void (*RomCutsceneAuxFn)(void *ctx);
+
+void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg, u8 isBlueMoon);
+void RomCutsceneEnd(struct RomCutsceneVmRam *vm, u8 isBlueMoon);
+void RomCutsceneEndAndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress, u8 isBlueMoon);
 void RomCutsceneFinishIfEnded(struct RomCutsceneVmRam *vm);
 u32 RomCutsceneIsActive(const struct RomCutsceneVmRam *vm);
 void RomCutsceneSetWaitBit(struct RomCutsceneVmRam *vm, u32 bit);
 void RomCutsceneClearWaitBit(struct RomCutsceneVmRam *vm, u32 bit);
 u32 RomCutsceneTestWaitBit(const struct RomCutsceneVmRam *vm, u32 bit);
+u32 RomCsOp00_End(struct RomCutsceneVmRam *vm, u8 isBlueMoon);
+u32 RomCsOp01_EndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress, u8 isBlueMoon);
 u32 RomCsOp02_WaitFramesU8(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
 u32 RomCsOp03_WaitFramesU16(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCsOp08_WaitCamBusy13(const struct RomCutsceneVmRam *vm, u32 *ioPc);
+u32 RomCsOp09_WaitRegEq(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCsOp0A_WaitThreadIdle(const struct RomCutsceneVmRam *vm,
+                             const struct RomMapScriptMemView *mem,
+                             const u8 *code, u32 *ioPc, u8 isBlueMoon);
+u32 RomCsOp0D_WaitFlagSet(const struct RomEventFlags *eventFlags, const u8 *code, u32 *ioPc);
+u32 RomCsOp0E_WaitFlagClear(const struct RomEventFlags *eventFlags, const u8 *code, u32 *ioPc);
+u32 RomCsOp10_Yield(void);
+u32 RomCsOp11_SpawnThread(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCsOp12_KillThread(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc, u8 isBlueMoon);
+u32 RomCsOp13_SetSkipTarget38(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCsOp1B_JumpIfRegEq(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
 u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
                          const struct RomMapScriptMemView *mem,
                          u8 skipPressed,
+                         u8 isBlueMoon,
                          u32 maxStepsPerThread,
+                         RomCutsceneAuxFn auxFn,
+                         void *auxCtx,
                          u8 *outUnhandledOp);
 
 /* --- core_soul_rules_rom.c (ROM-traced: 0x0801FFC6, 0x0800E194..E28A, 0x0800D554..D634, 0x0800D98A; C3-B4 prep) --- */
@@ -2890,7 +2909,7 @@ void RomStatusDecFlinchTimer(u8 *ewram, u32 actorAddr);
 void RomStatusSetParam(u8 *ewram, u32 actorAddr, u32 lo, u32 hi);
 void RomStatusApplyPendingAilment(u8 *ewram, u32 actorAddr);
 void RomStatusApplyPendingAilmentGroup1(u8 *ewram, u32 actorAddr);
-void RomStatusApplyAilmentCode(u8 *ewram, u32 actorAddr, u8 code);
+void RomStatusApplyAilmentCode(u8 *ewram, u32 timerActorAddr, u32 ailmentActorAddr, u8 code);
 void RomStatusClearScratch(u8 *ewram, u32 actorAddr);
 u32  RomStatusStepShadowTimer(u8 *ewram, u32 actorAddr);
 void RomStatusCancelShadowOnHit(u8 *ewram, u32 actorAddr);

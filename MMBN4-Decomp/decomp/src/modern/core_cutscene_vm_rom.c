@@ -6,44 +6,48 @@
  * ROM-traced 4-Thread Cutscene Script VM (0x0802BD10..0x0802D093, jump table
  * BN4_CUTSCENE_COMMANDS dat_0802C140: 103 entries 0x00..0x66) from MMBN4 (RS/BM) code_02.s.
  *
- * Pure leaf lifecycle & bit-flag helpers:
- *   - 0x0802BD10 (BN4_START_CUTSCENE): RomCutsceneStart (pure leaf; 0x84B state)
- *   - 0x0802BD54: RomCutsceneEndAndClearProgress (pure leaf)
- *   - 0x0802BD74: RomCutsceneEnd (pure leaf)
+ * Pure leaf lifecycle & bit-flag helpers (BM addresses = RS + 4):
+ *   - 0x0802BD10 (BN4_START_CUTSCENE): RomCutsceneStart (pure leaf; 0x84B state; RS/BM)
+ *   - 0x0802BD54: RomCutsceneEndAndClearProgress (pure leaf; RS/BM)
+ *   - 0x0802BD74: RomCutsceneEnd (pure leaf; RS/BM)
  *   - 0x0802BD90: RomCutsceneFinishIfEnded (pure leaf)
  *   - 0x0802BDA2: RomCutsceneIsActive (pure leaf; CPSR Z=1 when 0)
  *   - 0x0802D064: RomCutsceneSetWaitBit (pure leaf)
  *   - 0x0802D074: RomCutsceneClearWaitBit (pure leaf)
  *   - 0x0802D084: RomCutsceneTestWaitBit (pure leaf; CPSR Z)
- *   - 0x0802CFF2: RomCutsceneStepFrame (4-thread dispatcher loop)
+ *   - 0x0802CFF2: RomCutsceneStepFrame (4-thread dispatcher loop + optional 0x0802BE0C callback)
  *
- * Opcode table dat_0802C140 (0x00..0x66):
- *   TRACED (32 pure/wait/thread/flag/RAM opcodes):
- *     0x00 0x0802C3C8 End (calls 0x0802BD74, returns 0)
- *     0x01 0x0802C3D2 EndClearProgress (calls 0x0802BD54, returns 0)
- *     0x02 0x0802C3DC WaitFramesU8 (per-thread +0x0C[tid], waitBit tid)
- *     0x03 0x0802C428 WaitFramesU16 (per-thread +0x14[tid*2], waitBit tid+4)
- *     0x08 0x0802C4DE WaitCamBusy13 (waits while +0x13 != 0)
- *     0x09 0x0802C4F0 WaitRegEq (waits until vm[b1] == b2)
- *     0x0A 0x0802C50E WaitThreadIdle (waits until *u32[vm+b1] == 0x10)
- *     0x0D 0x0802C54E WaitFlagSet (TestEventFlag)
- *     0x0E 0x0802C568 WaitFlagClear (TestEventFlag)
- *     0x10 0x0802C594 Yield (pure leaf, returns 0)
- *     0x11 0x0802C598 SpawnThread (sets thread pc + clears wait bits tid & tid+4)
- *     0x12 0x0802C5C4 KillThread (sets thread pc = dat_0802C2DC)
- *     0x13 0x0802C5DC SetSkipTarget38 (+0x38 = u32)
- *     0x14..0x1A: shared map-script ops 0x01..0x07 (Jump, ProgressRange, FlagSet/Clear/Range, MemEq)
- *     0x1B 0x0802C5EC JumpIfRegEq (vm[b1] == b2 -> u32[+3] else +7)
- *     0x25..0x30: shared map-script ops 0x1B..0x21, 0x24..0x28 (Gs12_13, Set/ClearFlag/Range/List, WriteMem, WriteGs, WriteProgress)
- *
- *   SKIPPED (71 opcodes calling external game subsystems):
- *     0x04..0x07 (dialogue/NPC/fade waits: 0x08053918, 0x080A6F4C, 0x080A6E38, 0x08005B7C)
- *     0x0B..0x0C, 0x0F (ScreenEffect/Camera/Overlay waits)
- *     0x1C..0x24 (Item/ChipPack/MapCollision/FadeStart)
- *     0x31..0x66 (TileAnim, Dialogue/TextArchive, NPC spawn/move, Sound/Music, Tournament, Shop, World, WriteChipKey)
+ * Standalone factored opcode handlers (cprep3 A2):
+ *   - 0x0802C3C8  RomCsOp00_End
+ *   - 0x0802C3D2  RomCsOp01_EndClearProgress
+ *   - 0x0802C3DC  RomCsOp02_WaitFramesU8
+ *   - 0x0802C428  RomCsOp03_WaitFramesU16
+ *   - 0x0802C4DE  RomCsOp08_WaitCamBusy13
+ *   - 0x0802C4F0  RomCsOp09_WaitRegEq
+ *   - 0x0802C50E  RomCsOp0A_WaitThreadIdle
+ *   - 0x0802C54E  RomCsOp0D_WaitFlagSet
+ *   - 0x0802C568  RomCsOp0E_WaitFlagClear
+ *   - 0x0802C594  RomCsOp10_Yield
+ *   - 0x0802C598  RomCsOp11_SpawnThread
+ *   - 0x0802C5C4  RomCsOp12_KillThread
+ *   - 0x0802C5DC  RomCsOp13_SetSkipTarget38
+ *   - 0x0802C5EC  RomCsOp1B_JumpIfRegEq
  */
 
-#define ROM_CUTSCENE_IDLE_ADDR 0x0802C2DCu
+#define ROM_CUTSCENE_IDLE_ADDR_RS   0x0802C2DCu
+#define ROM_CUTSCENE_IDLE_ADDR_BM   0x0802C2E0u
+#define ROM_CUTSCENE_INIT34_ADDR_RS 0x0802BD44u
+#define ROM_CUTSCENE_INIT34_ADDR_BM 0x0802BD48u
+
+static u32 CsIdleAddr(u8 isBlueMoon)
+{
+    return (isBlueMoon != 0u) ? ROM_CUTSCENE_IDLE_ADDR_BM : ROM_CUTSCENE_IDLE_ADDR_RS;
+}
+
+static u32 CsInit34Addr(u8 isBlueMoon)
+{
+    return (isBlueMoon != 0u) ? ROM_CUTSCENE_INIT34_ADDR_BM : ROM_CUTSCENE_INIT34_ADDR_RS;
+}
 
 static u16 CsReadU16(const struct RomCutsceneVmRam *vm, u32 off)
 {
@@ -72,10 +76,10 @@ static void CsWriteU32(struct RomCutsceneVmRam *vm, u32 off, u32 val)
     vm->raw[off + 3u] = (u8)((val >> 24) & 0xFFu);
 }
 
-static const u8 *CsResolveRom(const struct RomMapScriptMemView *mem, u32 gbaAddr)
+static const u8 *CsResolveRom(const struct RomMapScriptMemView *mem, u32 gbaAddr, u8 isBlueMoon)
 {
-    static const u8 s_idle_bytecode[1] = { 0x10u }; /* dat_0802C2DC: 0x10 Yield */
-    if (gbaAddr == ROM_CUTSCENE_IDLE_ADDR) {
+    static const u8 s_idle_bytecode[1] = { 0x10u }; /* dat_0802C2DC / 0x0802C2E0: 0x10 Yield */
+    if (gbaAddr == CsIdleAddr(isBlueMoon)) {
         return s_idle_bytecode;
     }
     if (!mem || !mem->rom || gbaAddr < 0x08000000u) {
@@ -88,9 +92,10 @@ static const u8 *CsResolveRom(const struct RomMapScriptMemView *mem, u32 gbaAddr
 }
 
 /* 0x0802BD10 (BN4_START_CUTSCENE): zero 0x84B state and arm thread 0 */
-void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg)
+void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg, u8 isBlueMoon)
 {
     u32 i;
+    u32 idle = CsIdleAddr(isBlueMoon);
     if (!vm) {
         return;
     }
@@ -100,30 +105,31 @@ void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg)
     CsWriteU32(vm, 0x1Cu, scriptAddr);
     CsWriteU32(vm, 0x40u, scriptAddr);
     CsWriteU32(vm, 0x04u, arg);
-    CsWriteU32(vm, 0x20u, ROM_CUTSCENE_IDLE_ADDR);
-    CsWriteU32(vm, 0x24u, ROM_CUTSCENE_IDLE_ADDR);
-    CsWriteU32(vm, 0x28u, ROM_CUTSCENE_IDLE_ADDR);
+    CsWriteU32(vm, 0x20u, idle);
+    CsWriteU32(vm, 0x24u, idle);
+    CsWriteU32(vm, 0x28u, idle);
     CsWriteU32(vm, 0x30u, 0x02030000u);
-    CsWriteU32(vm, 0x34u, 0x0802BD44u);
+    CsWriteU32(vm, 0x34u, CsInit34Addr(isBlueMoon));
 }
 
 /* 0x0802BD74: end cutscene (thread 0 = 1, threads 1..3 = idle, skipTarget38 = 0) */
-void RomCutsceneEnd(struct RomCutsceneVmRam *vm)
+void RomCutsceneEnd(struct RomCutsceneVmRam *vm, u8 isBlueMoon)
 {
+    u32 idle = CsIdleAddr(isBlueMoon);
     if (!vm) {
         return;
     }
     CsWriteU32(vm, 0x1Cu, 1u);
-    CsWriteU32(vm, 0x20u, ROM_CUTSCENE_IDLE_ADDR);
-    CsWriteU32(vm, 0x24u, ROM_CUTSCENE_IDLE_ADDR);
-    CsWriteU32(vm, 0x28u, ROM_CUTSCENE_IDLE_ADDR);
+    CsWriteU32(vm, 0x20u, idle);
+    CsWriteU32(vm, 0x24u, idle);
+    CsWriteU32(vm, 0x28u, idle);
     CsWriteU32(vm, 0x38u, 0u);
 }
 
 /* 0x0802BD54: end cutscene and zero progress[+0x26] & progress[+0x28] (u16 each) */
-void RomCutsceneEndAndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress)
+void RomCutsceneEndAndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress, u8 isBlueMoon)
 {
-    RomCutsceneEnd(vm);
+    RomCutsceneEnd(vm, isBlueMoon);
     if (progress) {
         progress[0x26] = 0u;
         progress[0x27] = 0u;
@@ -175,6 +181,20 @@ u32 RomCutsceneTestWaitBit(const struct RomCutsceneVmRam *vm, u32 bit)
     return ((CsReadU32(vm, 0x2Cu) & (1u << bit)) != 0u) ? 1u : 0u;
 }
 
+/* 0x0802C3C8: op 0x00 End */
+u32 RomCsOp00_End(struct RomCutsceneVmRam *vm, u8 isBlueMoon)
+{
+    RomCutsceneEnd(vm, isBlueMoon);
+    return 0u;
+}
+
+/* 0x0802C3D2: op 0x01 EndClearProgress */
+u32 RomCsOp01_EndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress, u8 isBlueMoon)
+{
+    RomCutsceneEndAndClearProgress(vm, progress, isBlueMoon);
+    return 0u;
+}
+
 /* 0x0802C3DC: op 0x02 WaitFramesU8 (signed countdown, completes when < 0) */
 u32 RomCsOp02_WaitFramesU8(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc)
 {
@@ -218,14 +238,116 @@ u32 RomCsOp03_WaitFramesU16(struct RomCutsceneVmRam *vm, const u8 *code, u32 *io
     return 1u;
 }
 
+/* 0x0802C4DE: op 0x08 WaitCamBusy13 */
+u32 RomCsOp08_WaitCamBusy13(const struct RomCutsceneVmRam *vm, u32 *ioPc)
+{
+    if (vm->raw[0x13] == 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C4F0: op 0x09 WaitRegEq */
+u32 RomCsOp09_WaitRegEq(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc)
+{
+    if (vm->raw[RomMapScriptReadU8(code, 1u)] == RomMapScriptReadU8(code, 2u)) {
+        *ioPc += 3u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C50E: op 0x0A WaitThreadIdle */
+u32 RomCsOp0A_WaitThreadIdle(const struct RomCutsceneVmRam *vm,
+                             const struct RomMapScriptMemView *mem,
+                             const u8 *code, u32 *ioPc, u8 isBlueMoon)
+{
+    u32 tpc = CsReadU32(vm, RomMapScriptReadU8(code, 1u));
+    const u8 *tc = CsResolveRom(mem, tpc, isBlueMoon);
+    if (tc && tc[0] == 0x10u) {
+        *ioPc += 2u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C54E: op 0x0D WaitFlagSet */
+u32 RomCsOp0D_WaitFlagSet(const struct RomEventFlags *eventFlags, const u8 *code, u32 *ioPc)
+{
+    if (eventFlags && RomEventFlagTest(eventFlags, RomMapScriptReadU16(code, 1u)) != 0u) {
+        *ioPc += 3u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C568: op 0x0E WaitFlagClear */
+u32 RomCsOp0E_WaitFlagClear(const struct RomEventFlags *eventFlags, const u8 *code, u32 *ioPc)
+{
+    if (!eventFlags || RomEventFlagTest(eventFlags, RomMapScriptReadU16(code, 1u)) == 0u) {
+        *ioPc += 3u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C594: op 0x10 Yield */
+u32 RomCsOp10_Yield(void)
+{
+    return 0u;
+}
+
+/* 0x0802C598: op 0x11 SpawnThread */
+u32 RomCsOp11_SpawnThread(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc)
+{
+    u8 tOff = RomMapScriptReadU8(code, 1u);
+    u32 newPc = RomMapScriptReadU32(code, 2u);
+    u32 childTid = ((u32)tOff - 0x1Cu) >> 2;
+    CsWriteU32(vm, tOff, newPc);
+    RomCutsceneClearWaitBit(vm, childTid);
+    RomCutsceneClearWaitBit(vm, childTid + 4u);
+    *ioPc += 6u;
+    return 1u;
+}
+
+/* 0x0802C5C4: op 0x12 KillThread */
+u32 RomCsOp12_KillThread(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc, u8 isBlueMoon)
+{
+    CsWriteU32(vm, RomMapScriptReadU8(code, 1u), CsIdleAddr(isBlueMoon));
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802C5DC: op 0x13 SetSkipTarget38 */
+u32 RomCsOp13_SetSkipTarget38(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc)
+{
+    CsWriteU32(vm, 0x38u, RomMapScriptReadU32(code, 1u));
+    *ioPc += 5u;
+    return 1u;
+}
+
+/* 0x0802C5EC: op 0x1B JumpIfRegEq */
+u32 RomCsOp1B_JumpIfRegEq(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc)
+{
+    if (vm->raw[RomMapScriptReadU8(code, 1u)] == RomMapScriptReadU8(code, 2u)) {
+        *ioPc = RomMapScriptReadU32(code, 3u);
+    } else {
+        *ioPc += 7u;
+    }
+    return 1u;
+}
+
 /* 0x0802CFF2: 4-thread cutscene VM frame stepper.
- * Runs threads 0..3 (+0x1C..+0x28). If skipPressed != 0 and skipTarget38 != 0,
- * jumps thread 0 to skipTarget38 and clears skipTarget38.
- * Returns total traced opcodes executed; *outUnhandledOp = 0xFF if clean. */
+ * Runs threads 0..3 (+0x1C..+0x28), leaves vm->raw[0x12] == 4 (matching asm),
+ * invokes auxFn (0x0802BE0C) when [vm+0x3C] != 0, and handles skipTarget38. */
 u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
                          const struct RomMapScriptMemView *mem,
                          u8 skipPressed,
+                         u8 isBlueMoon,
                          u32 maxStepsPerThread,
+                         RomCutsceneAuxFn auxFn,
+                         void *auxCtx,
                          u8 *outUnhandledOp)
 {
     u32 totalSteps = 0u;
@@ -238,18 +360,14 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
         return 0u;
     }
 
+    vm->raw[0x12] = 0u;
     for (tid = 0u; tid < 4u; tid++) {
         u32 slotOff = 0x1Cu + (tid << 2);
         u32 pc = CsReadU32(vm, slotOff);
         u32 steps = 0u;
 
-        vm->raw[0x12] = (u8)tid;
-        if (pc == 0u || pc == 1u) {
-            continue;
-        }
-
         while (steps < maxStepsPerThread) {
-            const u8 *code = CsResolveRom(mem, pc);
+            const u8 *code = CsResolveRom(mem, pc, isBlueMoon);
             u8 op;
             u32 cont = 0u;
 
@@ -261,70 +379,19 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             totalSteps++;
 
             switch (op) {
-            case 0x00u: /* 0x0802C3C8: End */
-                RomCutsceneEnd(vm);
-                cont = 0u;
-                break;
-            case 0x01u: /* 0x0802C3D2: EndClearProgress */
-                RomCutsceneEndAndClearProgress(vm, mem->progress);
-                cont = 0u;
-                break;
+            case 0x00u: cont = RomCsOp00_End(vm, isBlueMoon); break;
+            case 0x01u: cont = RomCsOp01_EndClearProgress(vm, mem->progress, isBlueMoon); break;
             case 0x02u: cont = RomCsOp02_WaitFramesU8(vm, code, &pc); break;
             case 0x03u: cont = RomCsOp03_WaitFramesU16(vm, code, &pc); break;
-            case 0x08u: /* 0x0802C4DE: WaitCamBusy13 */
-                if (vm->raw[0x13] == 0u) { pc += 1u; cont = 1u; } else { cont = 0u; }
-                break;
-            case 0x09u: /* 0x0802C4F0: WaitRegEq */
-                if (vm->raw[RomMapScriptReadU8(code, 1u)] == RomMapScriptReadU8(code, 2u)) {
-                    pc += 3u; cont = 1u;
-                } else {
-                    cont = 0u;
-                }
-                break;
-            case 0x0Au: { /* 0x0802C50E: WaitThreadIdle */
-                u32 tpc = CsReadU32(vm, RomMapScriptReadU8(code, 1u));
-                const u8 *tc = CsResolveRom(mem, tpc);
-                if (tc && tc[0] == 0x10u) { pc += 2u; cont = 1u; } else { cont = 0u; }
-                break;
-            }
-            case 0x0Du: /* 0x0802C54E: WaitFlagSet */
-                if (mem->eventFlags && RomEventFlagTest(mem->eventFlags, RomMapScriptReadU16(code, 1u)) != 0u) {
-                    pc += 3u; cont = 1u;
-                } else {
-                    cont = 0u;
-                }
-                break;
-            case 0x0Eu: /* 0x0802C568: WaitFlagClear */
-                if (!mem->eventFlags || RomEventFlagTest(mem->eventFlags, RomMapScriptReadU16(code, 1u)) == 0u) {
-                    pc += 3u; cont = 1u;
-                } else {
-                    cont = 0u;
-                }
-                break;
-            case 0x10u: /* 0x0802C594: Yield */
-                cont = 0u;
-                break;
-            case 0x11u: { /* 0x0802C598: SpawnThread */
-                u8 tOff = RomMapScriptReadU8(code, 1u);
-                u32 newPc = RomMapScriptReadU32(code, 2u);
-                u32 childTid = ((u32)tOff - 0x1Cu) >> 2;
-                CsWriteU32(vm, tOff, newPc);
-                RomCutsceneClearWaitBit(vm, childTid);
-                RomCutsceneClearWaitBit(vm, childTid + 4u);
-                pc += 6u;
-                cont = 1u;
-                break;
-            }
-            case 0x12u: /* 0x0802C5C4: KillThread */
-                CsWriteU32(vm, RomMapScriptReadU8(code, 1u), ROM_CUTSCENE_IDLE_ADDR);
-                pc += 2u;
-                cont = 1u;
-                break;
-            case 0x13u: /* 0x0802C5DC: SetSkipTarget38 */
-                CsWriteU32(vm, 0x38u, RomMapScriptReadU32(code, 1u));
-                pc += 5u;
-                cont = 1u;
-                break;
+            case 0x08u: cont = RomCsOp08_WaitCamBusy13(vm, &pc); break;
+            case 0x09u: cont = RomCsOp09_WaitRegEq(vm, code, &pc); break;
+            case 0x0Au: cont = RomCsOp0A_WaitThreadIdle(vm, mem, code, &pc, isBlueMoon); break;
+            case 0x0Du: cont = RomCsOp0D_WaitFlagSet(mem->eventFlags, code, &pc); break;
+            case 0x0Eu: cont = RomCsOp0E_WaitFlagClear(mem->eventFlags, code, &pc); break;
+            case 0x10u: cont = RomCsOp10_Yield(); break;
+            case 0x11u: cont = RomCsOp11_SpawnThread(vm, code, &pc); break;
+            case 0x12u: cont = RomCsOp12_KillThread(vm, code, &pc, isBlueMoon); break;
+            case 0x13u: cont = RomCsOp13_SetSkipTarget38(vm, code, &pc); break;
             case 0x14u: cont = RomMsOp01_Jump(code, &pc); break;
             case 0x15u: cont = RomMsOp02_JumpIfProgressInRange(code, mem->gameState ? mem->gameState[0x06] : 0u, &pc); break;
             case 0x16u: cont = RomMsOp03_JumpIfFlagSet(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
@@ -332,14 +399,7 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             case 0x18u: cont = RomMsOp05_JumpIfFlagClear(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
             case 0x19u: cont = RomMsOp06_JumpIfFlagRangeNotAllSet(code, mem->eventFlags, &pc); break;
             case 0x1Au: cont = RomMsOp07_JumpIfMemEq(code, mem, &pc); break;
-            case 0x1Bu: /* 0x0802C5EC: JumpIfRegEq */
-                if (vm->raw[RomMapScriptReadU8(code, 1u)] == RomMapScriptReadU8(code, 2u)) {
-                    pc = RomMapScriptReadU32(code, 3u);
-                } else {
-                    pc += 7u;
-                }
-                cont = 1u;
-                break;
+            case 0x1Bu: cont = RomCsOp1B_JumpIfRegEq(vm, code, &pc); break;
             case 0x25u: cont = RomMsOp1B_SetGs12_13(code, mem->gameState, &pc); break;
             case 0x26u: cont = RomMsOp1C_SetFlag(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
             case 0x27u: cont = RomMsOp1D_ClearFlag(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
@@ -365,10 +425,16 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             }
         }
 
+        vm->raw[0x12] = (u8)(vm->raw[0x12] + 1u);
         /* ROM: only write back pc if slot was not set to 1 (ended) */
         if (CsReadU32(vm, slotOff) != 1u) {
             CsWriteU32(vm, slotOff, pc);
         }
+    }
+
+    /* ROM 0x0802D03A: if [vm + 0x3C] != 0, call sub_0802BE0C */
+    if (CsReadU32(vm, 0x3Cu) != 0u && auxFn) {
+        auxFn(auxCtx);
     }
 
     /* ROM: if skip button (SELECT, bit 2) pressed and skipTarget38 != 0 */

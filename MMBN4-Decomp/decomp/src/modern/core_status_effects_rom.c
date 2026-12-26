@@ -314,13 +314,23 @@ void RomStatusApplyPendingAilmentGroup1(u8 *ewram, u32 actorAddr) {
     }
 }
 
-/* 0x080134C4 */
-void RomStatusApplyAilmentCode(u8 *ewram, u32 actorAddr, u8 code) {
-    u32 coll = actor_coll(ewram, actorAddr);
-    if (!ew_ok(coll, 0x6Cu, 4u) || code == 0u) {
+/* 0x080134C4: writes timer to [timerActor+0x54] (r0), ORs ailment mask into [ailmentActor+0x54] (r5) */
+void RomStatusApplyAilmentCode(u8 *ewram, u32 timerActorAddr, u32 ailmentActorAddr, u8 code) {
+    u32 timerColl = actor_coll(ewram, timerActorAddr);
+    u32 ailColl   = actor_coll(ewram, ailmentActorAddr);
+    u32 group = (u32)(code >> 4);
+    u32 tier  = (u32)(code & 0x0Fu);
+    const struct RomStatusDurEntry *e;
+
+    if (code == 0u || group == 0u || group > 4u || tier >= 4u) {
         return;
     }
-    apply_ailment_code_impl(ewram, coll, code);
+    if (!ew_ok(timerColl, 0x1Cu, 4u) || !ew_ok(ailColl, 0x6Cu, 4u)) {
+        return;
+    }
+    e = &s_statusDurTable[group - 1u][tier];
+    ew_w16(ewram, timerColl + (u32)e->timerOff, e->frames);
+    ew_w32(ewram, ailColl + 0x68u, ew_r32(ewram, ailColl + 0x68u) | e->ailmentMask);
 }
 
 /* 0x080134EC */
