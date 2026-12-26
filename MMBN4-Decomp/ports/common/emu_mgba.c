@@ -29,6 +29,21 @@ typedef struct {
     uint64_t hits;
 } HleHook;
 
+/* A hooked call that costs more than HLE_LONG_CALL cycles is charged in
+ * slices: the BKPT runs again until the debt is paid, so interrupts are taken
+ * during it, as during the asm (two VBlanks charged at once raise one IRQ, and
+ * the game's frame counters drift for good). The C has run by then; only the
+ * registers wait. A call is told from a nested one (from an IRQ) by sp, lr. */
+#define HLE_LONG_CALL 20000
+#define HLE_SLICE     64
+#define HLE_MAX_LONG  4
+
+typedef struct {
+    uint32_t pc, sp, lr;
+    int left;
+    EmuCpu result;
+} HleLong;
+
 struct Emu {
     struct mCore* core;
     uint32_t* fb;
@@ -37,6 +52,8 @@ struct Emu {
     HleHook* hooks;
     int n_hooks;
     void (*orig_bkpt16)(struct ARMCore*, int);
+    HleLong longs[HLE_MAX_LONG];
+    int n_longs;
 };
 
 /* bkpt16 gets only the CPU; map it back to its Emu (a --diff run has two). */
@@ -202,6 +219,21 @@ uint32_t emu_frame(const Emu* emu) { return emu->core->frameCounter(emu->core); 
 
 /* ---- HLE hooks (emu_backend.h) ---- */
 
+/* Leaves the CPU about to run the BKPT again, a slice later. */
+static void hle_again(struct ARMCore* cpu, uint32_t pc) {
+    cpu->gprs[ARM_PC] = (int32_t) pc;
+    ThumbWritePC(cpu);
+    cpu->cycles += HLE_SLICE;
+}
+
+static void hle_return(struct ARMCore* cpu, HleHook* h, const EmuCpu* c, int cycles) {
+    for (int i = 0; i < 15; ++i) cpu->gprs[i] = (int32_t) c->r[i];
+    cpu->cpsr.packed = (int32_t) (((uint32_t) cpu->cpsr.packed & 0x0FFFFFFFu) | (c->cpsr & 0xF0000000u));
+    cpu->gprs[ARM_PC] = (int32_t) (c->r[15] & ~1u);
+    cpu->cycles += ThumbWritePC(cpu) + cycles;
+    ++h->hits;
+}
+
 static void hle_bkpt16(struct ARMCore* cpu, int imm) {
     Emu* emu = NULL;
     for (int i = 0; i < HLE_MAX_EMUS; ++i)
@@ -214,20 +246,46 @@ static void hle_bkpt16(struct ARMCore* cpu, int imm) {
         return;
     }
     HleHook* h = &emu->hooks[id];
+    HleLong* l = emu->n_longs ? &emu->longs[emu->n_longs - 1] : NULL;
+    if (l && l->pc == pc && l->sp == (uint32_t) cpu->gprs[ARM_SP] && l->lr == (uint32_t) cpu->gprs[ARM_LR]) {
+        if (l->left > HLE_SLICE) {
+            l->left -= HLE_SLICE;
+            hle_again(cpu, pc);
+            return;
+        }
+        --emu->n_longs;
+        hle_return(cpu, h, &l->result, l->left);
+        return;
+    }
     if (h->on) {
         EmuCpu c;
         for (int i = 0; i < 16; ++i) c.r[i] = (uint32_t) cpu->gprs[i];
         c.r[15] = pc;
         c.cpsr = (uint32_t) cpu->cpsr.packed;
         int cycles = h->fn(emu, &c, h->user);
-        if (cycles >= 0) {
-            for (int i = 0; i < 15; ++i) cpu->gprs[i] = (int32_t) c.r[i];
-            cpu->cpsr.packed = (int32_t) (((uint32_t) cpu->cpsr.packed & 0x0FFFFFFFu) | (c.cpsr & 0xF0000000u));
-            cpu->gprs[ARM_PC] = (int32_t) (c.r[15] & ~1u);
-            cpu->cycles += ThumbWritePC(cpu) + cycles;
-            ++h->hits;
+        if (cycles > HLE_LONG_CALL && emu->n_longs < HLE_MAX_LONG) {
+            l = &emu->longs[emu->n_longs++];
+            l->pc = pc, l->sp = (uint32_t) cpu->gprs[ARM_SP], l->lr = (uint32_t) cpu->gprs[ARM_LR];
+            l->left = cycles - HLE_SLICE;
+            l->result = c;
+            hle_again(cpu, pc);
             return;
         }
+        if (cycles >= 0) {
+            hle_return(cpu, h, &c, cycles);
+            return;
+        }
+    }
+    if ((h->orig & 0xFF00) == 0xDF00) {
+        /* A replaced svc: mGBA's HLE BIOS reads the SWI number back from the
+         * code (hle-bios.s swiBase: ldrb r12, [lr, #-2]), so the original has to
+         * be in place until it has: the vector's branch and five instructions. */
+        emu->core->rawWrite16(emu->core, pc, -1, h->orig);
+        cpu->irqh.swi16(cpu, h->orig & 0xFF);
+        for (int i = 0; i < 6 && cpu->executionMode == MODE_ARM; ++i) ARMRun(cpu);
+        emu->core->rawWrite16(emu->core, pc, -1, (uint16_t) (0xBE00 | imm));
+        cpu->nextEvent = cpu->cycles;  /* leave ARMRunLoop's Thumb loop: the CPU may be in ARM now */
+        return;
     }
     ARMRunFake(cpu, h->orig);  /* run the replaced instruction, then the asm continues */
 }

@@ -82,6 +82,11 @@ static uint8_t* ram_ptr(Emu* emu, uint32_t addr, uint32_t len) {
 #define HLE_CYCLES_SET_EVENT_FLAG   23
 #define HLE_CYCLES_ORTHO            60
 #define HLE_CYCLES_OVERLAP          74
+#define HLE_CYCLES_CHECKSUM         425000
+#define HLE_CYCLES_LZ77_BASE        100
+#define HLE_CYCLES_LZ77_LITERAL     38
+#define HLE_CYCLES_LZ77_MATCH       56
+#define HLE_CYCLES_LZ77_BYTE_X2     17
 
 /* ---- 0x08001AF8 SeedRNG: ldr r0,=seed; ldr r1,=0x02001790; str r0,[r1]; mov pc,lr ---- */
 #define RNG_ADDR 0x02001790u
@@ -2638,6 +2643,140 @@ static int hle_sum_hit_slots(Emu* emu, EmuCpu* c, void* user) {
     return 80;
 }
 
+/* ---- batch 5: New Game+, save checksum, LZ77 ---- */
+
+/* The New Game+ backup/restore block (0x08000EC0..0x080016F0) has no C in
+ * decomp/src/modern, so it is not hooked. */
+
+#define SAVE_IMAGE_LEN 0x73D2u
+
+/* [sl+0x44] + 0x34 as an offset into the save image, or 0 if the C cannot take it. */
+static uint32_t checksum_field(Emu* emu, const EmuCpu* c, uint32_t* progress) {
+    *progress = emu_read32(emu, c->r[10] + 0x44);
+    uint32_t off = *progress + 0x34u - 0x02000000u;
+    if ((*progress & 3) || *progress < 0x02000000u || off + 4u > SAVE_IMAGE_LEN) return 0;
+    return off;
+}
+
+static uint8_t checksum_version(const Emu* emu) {
+    char code[16];
+    emu_game_code(emu, code);
+    return !strcmp(code, "AGB-B4BE");
+}
+
+/* 0x08048960 ComputeSaveChecksum (BM +8): r7 = progress (not saved); zeroes
+ * +0x34, adds up 0x02000000..0x020073D1 from the end down, adds the version
+ * key and stores. r0 = sum, r1 = 0x02000000, r2 = -1, r3 = byte 0; flags of
+ * the adds. */
+static int hle_compute_checksum(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t progress, off = checksum_field(emu, c, &progress);
+    uint8_t* image = ram_ptr(emu, 0x02000000u, SAVE_IMAGE_LEN);
+    if (!off || !image) return -1;
+    uint8_t ver = checksum_version(emu);
+    uint32_t sum = RomSramComputeSaveChecksum(image, off, ver);
+    uint32_t key = RomSaveChecksumKey(ver);
+    c->cpsr = flags_add(c->cpsr, sum - key, key);
+    if (MUTATE(user)) sum ^= 1, image[off] ^= 1;
+    c->r[0] = sum;
+    c->r[1] = 0x02000000u;
+    c->r[2] = 0xFFFFFFFFu;
+    c->r[3] = image[0];
+    c->r[7] = progress;
+    c->r[15] = c->r[14];
+    return HLE_CYCLES_CHECKSUM;
+}
+
+/* 0x0804898E VerifySaveChecksum (BM +8): push {r4-r7, lr}; leaves +0x34 zeroed.
+ * r0 = 0 (match) or 1, r1-r3 as above; C and V from cmp r0, r6, N and Z from
+ * the movs. */
+static int hle_verify_checksum(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t progress, off = checksum_field(emu, c, &progress);
+    uint8_t* image = ram_ptr(emu, 0x02000000u, SAVE_IMAGE_LEN);
+    if (!off || !image) return -1;
+    uint32_t sp = c->r[13];
+    const uint32_t pushed[5] = { c->r[4], c->r[5], c->r[6], c->r[7], c->r[14] };
+    push_words(emu, sp, pushed, 5);
+    uint32_t stored = emu_read32(emu, progress + 0x34);
+    uint8_t ver = checksum_version(emu);
+    uint32_t bad = RomSramVerifySaveChecksum(image, off, ver);
+    uint32_t sum = RomSaveChecksumKey(ver);
+    for (uint32_t i = 0; i < SAVE_IMAGE_LEN; ++i) sum += image[i];  /* for the cmp's C and V */
+    if (MUTATE(user)) bad ^= 1;
+    c->cpsr = nz(flags_cmp(c->cpsr, sum, stored), bad);
+    c->r[0] = bad;
+    c->r[1] = 0x02000000u;
+    c->r[2] = 0xFFFFFFFFu;
+    c->r[3] = image[0];
+    c->r[15] = c->r[14];
+    return HLE_CYCLES_CHECKSUM;
+}
+
+/* 0x08111890 svc 0x12; bx lr (LZ77UnCompVram) and 0x08111894 svc 0x11; bx lr
+ * (LZ77UnCompWram), BM +0x14. The port's BIOS is mGBA's HLE (bios.c _unLz77):
+ * r0 = end of the source read, r1 = dst + size, r3 = 0; no flags. Its stall
+ * loop runs as BIOS code, which pushes on the caller's and the SVC stack
+ * (BIOS_SCRATCH in check mode). VRAM is written in halfwords: an odd last
+ * byte is never stored.
+ *
+ * Declined: a bad type byte, a match reaching before dst or past the
+ * size (the BIOS runs on), for VRAM a distance of 1 (it reads the halfword
+ * still being built) or an odd dst, overlapping source and destination, a WRAM
+ * unpack outside EWRAM/IWRAM, an ARM caller. */
+#define LZ77_MAX_OUT 0x40000u
+
+/* Length of the source stream, or 0 if the C cannot model it. *cost is the
+ * cycles to charge: per literal, match and matched byte, fitted to the in-game
+ * calls (asm entry to return, Red Sun). */
+static uint32_t lz77_scan(Emu* emu, uint32_t src, uint32_t size, bool vram, uint32_t* cost) {
+    uint32_t pos = 4, out = 0;
+    while (out < size) {
+        uint32_t flags = emu_read8(emu, src + pos++);
+        for (int bit = 0; bit < 8 && out < size; ++bit, flags <<= 1) {
+            if (!(flags & 0x80)) {
+                ++pos, ++out;
+                *cost += HLE_CYCLES_LZ77_LITERAL;
+                continue;
+            }
+            uint32_t b1 = emu_read8(emu, src + pos), b2 = emu_read8(emu, src + pos + 1);
+            uint32_t count = (b1 >> 4) + 3, disp = ((b1 & 0xF) << 8 | b2) + 1;
+            if (disp > out || (vram && disp == 1) || out + count > size) return 0;
+            pos += 2, out += count;
+            *cost += HLE_CYCLES_LZ77_MATCH + HLE_CYCLES_LZ77_BYTE_X2 * count / 2;
+        }
+    }
+    return pos;
+}
+
+static int lz77_call(Emu* emu, EmuCpu* c, void* user, bool vram) {
+    static uint8_t in[LZ77_MAX_OUT + LZ77_MAX_OUT / 8 + 8], out[LZ77_MAX_OUT];
+    uint32_t src = c->r[0], dst = c->r[1];
+    bool rom = src >= 0x08000000u && src < 0x0A000000u;
+    if ((src & 3) || !(c->r[14] & 1) || (!rom && !ram_span(emu, src, 4))) return -1;
+    uint32_t header = emu_read32(emu, src), size = header >> 8;
+    if ((header & 0xFF) != 0x10 || size > LZ77_MAX_OUT) return -1;  /* size 0 happens in the game */
+    uint32_t cost = 0, used = lz77_scan(emu, src, size, vram, &cost);
+    if (!used || !read_src(emu, src, used, in, sizeof in)) return -1;
+    bool in_vram = vram && dst >= 0x06000000u && dst < 0x06018000u && size <= 0x06018000u - dst;
+    uint8_t* host = in_vram ? NULL : ram_span(emu, dst, size);
+    if ((!in_vram && !host && size) || (vram && (dst & 1))) return -1;
+    if (!rom && src < dst + size && dst < src + used) return -1;  /* unpacking over itself */
+    if (Lz77Decompress(in, used, out, size) != size) return -1;
+    if (MUTATE(user) && size) out[0] ^= 1;
+    uint32_t stored = vram ? size & ~1u : size;
+    if (in_vram)
+        for (uint32_t i = 0; i < stored; i += 2) emu_write16(emu, dst + i, (uint16_t) (out[i] | out[i + 1] << 8));
+    else
+        if (stored) memcpy(host, out, stored);
+    c->r[0] = src + used;
+    c->r[1] = dst + size;
+    c->r[3] = 0;
+    c->r[15] = c->r[14];
+    return HLE_CYCLES_LZ77_BASE + (int) (vram ? cost + cost / 8 : cost);  /* VRAM: halfword reads and writes */
+}
+
+static int hle_lz77_vram(Emu* emu, EmuCpu* c, void* user) { return lz77_call(emu, c, user, true); }
+static int hle_lz77_wram(Emu* emu, EmuCpu* c, void* user) { return lz77_call(emu, c, user, false); }
+
 /* ---- table ---- */
 
 typedef struct {
@@ -2798,6 +2937,11 @@ static const HleDef DEFS[] = {
     { "BattleActorSubHP", 0x0800AB92u, 0, 0x1A098CA9u, hle_actor_sub_hp, { 0x0800AB9Cu }, false, false },
     { "BattleActorAddHP", 0x0800ABBAu, 0, 0x18098CA9u, hle_actor_add_hp, { 0x0800ABC8u }, false, false },
     { "BattleSumHitSlots", 0x0800AC20u, 0, 0x6D6BB510u, hle_sum_hit_slots, { 0x0800AC38u }, false, false },
+    /* save checksum and LZ77 (C-2 batch 5) */
+    { "ComputeSaveChecksum", 0x08048960u, 8, 0x6C7F4657u, hle_compute_checksum, { 0x0804897Au }, false, false },
+    { "VerifySaveChecksum", 0x0804898Eu, 8, 0x4657B5F0u, hle_verify_checksum, { 0x080489B0u, 0x080489B4u }, false, false },
+    { "LZ77UnCompVram", 0x08111890u, 0x14, 0x4770DF12u, hle_lz77_vram, { 0x08111892u }, true, false },
+    { "LZ77UnCompWram", 0x08111894u, 0x14, 0x4770DF11u, hle_lz77_wram, { 0x08111896u }, true, false },
 };
 #define N_DEFS ((int) (sizeof DEFS / sizeof DEFS[0]))
 
@@ -2811,7 +2955,7 @@ static int64_t rom_delta(const Emu* emu, const HleDef* d) {
 }
 
 /* Checks the function is where DEFS says (first word, and every return is a
- * pop {.., pc} or mov pc, lr). Returns its shift, or -1 with a message. */
+ * pop {.., pc}, mov pc, lr or bx lr). Returns its shift, or -1 with a message. */
 static int64_t def_locate(Emu* emu, int i) {
     const HleDef* d = &DEFS[i];
     int64_t delta = rom_delta(emu, d);
@@ -2827,7 +2971,7 @@ static int64_t def_locate(Emu* emu, int i) {
     }
     for (int e = 0; e < 4 && d->exits[e]; ++e) {
         uint16_t op = (uint16_t) emu_read16(emu, d->exits[e] + (uint32_t) delta);
-        if ((op & 0xFF00) != 0xBD00 && op != 0x46F7) {
+        if ((op & 0xFF00) != 0xBD00 && op != 0x46F7 && op != 0x4770) {
             fprintf(stderr, "hle: %s: no return at %08X\n", d->name, (unsigned) (d->exits[e] + (uint32_t) delta));
             return -1;
         }
@@ -3048,15 +3192,17 @@ void hle_probe_report(FILE* out) {
 #define EW_SIZE 0x40000u
 #define IW_SIZE 0x8000u
 #define CHECK_MAX_WRITES 1024
+#define CHECK_MAX_WRITES_LZ77 0x40000  /* an unpack's whole output is logged */
+#define VRAM_SIZE 0x18000u
 #define CHECK_DEPTH 4  /* nested checked calls (a hooked function calling another) */
 
 typedef struct {
     int def;
     bool pending, skip;
     EmuCpu pred;
-    uint32_t n_writes;
-    uint32_t w_addr[CHECK_MAX_WRITES];
-    uint8_t w_val[CHECK_MAX_WRITES];
+    uint32_t n_writes, max_writes;
+    uint32_t* w_addr;
+    uint8_t* w_val;
     uint64_t calls, ok, bad, declined, irq;
     char first_bad[256];
     uint16_t exit_op[4];
@@ -3064,6 +3210,7 @@ typedef struct {
     bool mutate;     /* --hle-mutate: the C result is deliberately broken */
     int level;       /* its snapshot while pending (nesting depth at entry) */
     uint32_t entry_sp, entry_lr;
+    uint8_t* snap_vram;  /* an unpack's own VRAM snapshot, else NULL */
 } Check;
 
 /* An interrupt between entry and return pushes its frame on the IRQ stack
@@ -3082,6 +3229,14 @@ static uint8_t* g_snap_ew[CHECK_DEPTH];
 static uint8_t* g_snap_iw[CHECK_DEPTH];
 static int g_depth;
 static FILE* g_check_log;
+static bool def_unpacks(int i) { return DEFS[i].fn == hle_lz77_vram || DEFS[i].fn == hle_lz77_wram; }
+
+/* Host pointer to a logged address's region, and the offset in it. */
+static uint8_t* region_of(uint32_t a, uint8_t* ew, uint8_t* iw, uint8_t* vr) {
+    if (a >= 0x06000000u) return vr + (a - 0x06000000u);
+    if (a >= 0x03000000u) return iw + (a - 0x03000000u);
+    return ew + (a - 0x02000000u);
+}
 static EmuCpu g_ctx;  /* the last real call's registers: a valid sp and sl for --hle-fuzz */
 static bool g_have_ctx;
 static bool g_fuzzing;  /* set during hle_check_fuzz: nested calls must not move g_ctx */
@@ -3091,6 +3246,9 @@ static int check_entry(Emu* emu, EmuCpu* c, void* user) {
     size_t ews = 0, iws = 0;
     uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
     uint8_t* iw = emu_mem_ptr(emu, EMU_MEM_IWRAM, &iws);
+    size_t vrs = 0;
+    uint8_t* vr = emu_mem_ptr(emu, EMU_MEM_VRAM, &vrs);
+    bool unpacks = k->snap_vram != NULL;
     /* CopyBytes loops back to its first instruction: that is the asm's loop, not a call */
     if (k->pending && c->r[13] == k->entry_sp && c->r[14] == k->entry_lr) return -1;
     ++k->calls;
@@ -3103,24 +3261,39 @@ static int check_entry(Emu* emu, EmuCpu* c, void* user) {
     if (!g_fuzzing) g_ctx = *c, g_have_ctx = true;
     memcpy(g_pre_ew, ew, EW_SIZE);
     memcpy(g_pre_iw, iw, IW_SIZE);
+    if (unpacks) memcpy(k->snap_vram, vr, VRAM_SIZE);
     k->pred = *c;
     k->entry_sp = c->r[13], k->entry_lr = c->r[14];
     int cyc = DEFS[k->def].fn(emu, &k->pred, k->mutate ? (void*) emu : NULL);
     k->skip = cyc < 0;
     k->n_writes = 0;
     bool overflow = false;
-    for (uint32_t i = 0; i < EW_SIZE + IW_SIZE; ++i) {
-        uint8_t* cur = i < EW_SIZE ? &ew[i] : &iw[i - EW_SIZE];
-        uint8_t pre = i < EW_SIZE ? g_pre_ew[i] : g_pre_iw[i - EW_SIZE];
-        if (*cur == pre) continue;
-        if (k->n_writes < CHECK_MAX_WRITES) {
-            k->w_addr[k->n_writes] = i < EW_SIZE ? 0x02000000u + i : 0x03000000u + (i - EW_SIZE);
-            k->w_val[k->n_writes] = *cur;
-            ++k->n_writes;
-        } else {
-            overflow = true;
+    /* An unpack's output [dst, dst + size) is logged whole, so that a call split
+     * by an interrupt still has every output byte compared. */
+    uint32_t out_lo = unpacks && !k->skip ? c->r[1] : 0, out_hi = unpacks && !k->skip ? k->pred.r[1] : 0;
+    const struct { uint32_t base, size; uint8_t *cur, *pre; } regions[3] = {
+        { 0x02000000u, EW_SIZE, ew, g_pre_ew },
+        { 0x03000000u, IW_SIZE, iw, g_pre_iw },
+        { 0x06000000u, unpacks ? VRAM_SIZE : 0, vr, k->snap_vram },
+    };
+    for (int g = 0; g < 3; ++g) {
+        for (uint32_t at = 0; at < regions[g].size; at += 64) {  /* all sizes are multiples of 64 */
+            uint32_t a = regions[g].base + at;
+            if (!(a < out_hi && a + 64 > out_lo) && !memcmp(regions[g].cur + at, regions[g].pre + at, 64)) continue;
+            for (uint32_t i = 0; i < 64; ++i, ++a) {
+                uint8_t* cur = &regions[g].cur[at + i];
+                uint8_t pre = regions[g].pre[at + i];
+                if (*cur == pre && !(a >= out_lo && a < out_hi)) continue;
+                if (k->n_writes < k->max_writes) {
+                    k->w_addr[k->n_writes] = a;
+                    k->w_val[k->n_writes] = *cur;
+                    ++k->n_writes;
+                } else {
+                    overflow = true;
+                }
+                *cur = pre;  /* undo: the asm runs from the same state */
+            }
         }
-        *cur = pre;  /* undo: the asm runs from the same state */
     }
     if (overflow) k->skip = true;
     if (k->skip) ++k->declined;
@@ -3159,14 +3332,15 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
             if (op & (1u << r)) after.r[r] = emu_read32(emu, sp), sp += 4;
         if (op & 0x100) after.r[15] = emu_read32(emu, sp), sp += 4;
         after.r[13] = sp;
-    } else if (op == 0x46F7) {  /* mov pc, lr */
+    } else if (op == 0x46F7 || op == 0x4770) {  /* mov pc, lr; bx lr */
         after.r[15] = c->r[14];
     } else {
         return -1;
     }
-    size_t ews = 0, iws = 0;
-    const uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
-    const uint8_t* iw = emu_mem_ptr(emu, EMU_MEM_IWRAM, &iws);
+    size_t ews = 0, iws = 0, vrs = 0;
+    uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
+    uint8_t* iw = emu_mem_ptr(emu, EMU_MEM_IWRAM, &iws);
+    uint8_t* vr = emu_mem_ptr(emu, EMU_MEM_VRAM, &vrs);
     bool split = memcmp(iw + IRQ_STACK_LO, g_pre_iw + IRQ_STACK_LO, IRQ_STACK_HI - IRQ_STACK_LO) != 0;
     if (split) ++k->irq;
     uint64_t bad0 = k->bad;
@@ -3175,16 +3349,13 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     if ((after.r[15] & ~1u) != (k->pred.r[15] & ~1u)) check_fail(k, "pc%u", 0, k->pred.r[15], after.r[15]);
     if ((after.cpsr ^ k->pred.cpsr) & 0xF0000000u) check_fail(k, "nzcv%u", 0, k->pred.cpsr >> 28, after.cpsr >> 28);
     /* expected RAM = pre-state + predicted writes */
-    for (uint32_t w = 0; w < k->n_writes; ++w) {
-        uint32_t a = k->w_addr[w];
-        if (a < 0x03000000u) g_pre_ew[a - 0x02000000u] = k->w_val[w];
-        else g_pre_iw[a - 0x03000000u] = k->w_val[w];
-    }
+    for (uint32_t w = 0; w < k->n_writes; ++w)
+        *region_of(k->w_addr[w], g_pre_ew, g_pre_iw, k->snap_vram) = k->w_val[w];
     int ram_bad = 0;
     if (split) {
         for (uint32_t w = 0; w < k->n_writes && ram_bad < 4; ++w) {
             uint32_t a = k->w_addr[w];
-            uint8_t got = a < 0x03000000u ? ew[a - 0x02000000u] : iw[a - 0x03000000u];
+            uint8_t got = *region_of(a, ew, iw, vr);
             if (got != k->w_val[w]) check_fail(k, "ram %08X", a, k->w_val[w], got), ++ram_bad;
         }
         if (k->bad == bad0) ++k->ok;
@@ -3192,6 +3363,9 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     }
     for (uint32_t i = 0; i < EW_SIZE && ram_bad < 4; ++i)
         if (ew[i] != g_pre_ew[i]) check_fail(k, "ram %08X", 0x02000000u + i, g_pre_ew[i], ew[i]), ++ram_bad;
+    if (k->snap_vram)
+        for (uint32_t i = 0; i < VRAM_SIZE && ram_bad < 4; ++i)
+            if (vr[i] != k->snap_vram[i]) check_fail(k, "vram %08X", 0x06000000u + i, k->snap_vram[i], vr[i]), ++ram_bad;
     /* BIOS_SCRATCH: mGBA's HLE BIOS burns a SWI's stall in BIOS code that pushes
      * {r2, lr} on the caller's stack and {spsr, r11, r12, lr} on the SVC stack
      * (ext/mgba/src/gba/hle-bios.s). For functions that call the BIOS, writes
@@ -3247,8 +3421,14 @@ int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log)
     int n = 0;
     for (int i = 0; i < N_DEFS; ++i) {
         Check* k = &g_checks[i];
+        free(k->w_addr), free(k->w_val), free(k->snap_vram);
         memset(k, 0, sizeof *k);
         k->def = i;
+        k->max_writes = def_unpacks(i) ? CHECK_MAX_WRITES_LZ77 : CHECK_MAX_WRITES;
+        k->w_addr = malloc(k->max_writes * sizeof *k->w_addr);
+        k->w_val = malloc(k->max_writes);
+        if (!k->w_addr || !k->w_val) return -1;
+        if (def_unpacks(i) && !(k->snap_vram = malloc(VRAM_SIZE))) return -1;
         if (!in_list(list, DEFS[i].name)) { k->def = -1; continue; }
         int64_t delta = def_locate(emu, i);
         if (delta < 0) return -1;
@@ -3556,6 +3736,51 @@ static void fuzz_setup(Emu* emu, int i, EmuCpu* c) {
             if (frand() % 4 == 0)
                 for (uint32_t k = 0; k < 5; ++k) emu_write16(emu, ai + 0x2A + 2 * k, 0xFFFF);
         }
+    /* batch 5: save checksum and LZ77 (streams and output in FUZZ_SCRATCH + 0xC00 ..) */
+    if (strstr(n, "SaveChecksum")) {
+        uint32_t ps = emu_read32(emu, sl + 0x44);
+        for (int k = 0; k < 16; ++k) {
+            uint32_t a = 0x02000000u + frand() % 0x73D2;
+            if (a - ps >= 0x80u) emu_write8(emu, a, (uint8_t) frand());
+        }
+        uint32_t sum = RomSaveChecksumKey(checksum_version(emu));
+        emu_write32(emu, ps + 0x34, 0);
+        for (uint32_t a = 0; a < SAVE_IMAGE_LEN; ++a) sum += emu_read8(emu, 0x02000000u + a);
+        uint32_t k = frand() % 4;  /* matching, off by one, anything */
+        emu_write32(emu, ps + 0x34, k < 2 ? sum : k == 2 ? sum + (frand() & 1 ? 1u : ~0u) : frand());
+        return;
+    }
+    if (!strncmp(n, "LZ77", 4)) {
+        bool vram = strstr(n, "Vram") != NULL;
+        uint32_t src = FUZZ_SCRATCH + 0xC00, pos = src + 4, out = 0;
+        if (frand() % 16 == 0) {  /* the ROM's bracket tiles, 0x26C4 bytes */
+            c->r[0] = checksum_version(emu) ? 0x086C4984u : 0x086C4E40u;
+            c->r[1] = vram ? 0x06008020u : 0x0202E000u;
+            return;
+        }
+        uint32_t size = frand() % 8 ? 1 + frand() % 0x180 : frand() % 5, min = vram ? 2 : 1;
+        emu_write32(emu, src, 0x10u | size << 8);
+        while (out < size) {
+            uint32_t at = pos++, flags = 0;
+            for (int bit = 0; bit < 8 && out < size; ++bit) {
+                if (out >= min && size - out >= 3 && frand() % 2) {
+                    uint32_t count = 3 + frand() % 16;
+                    if (count > size - out) count = size - out;
+                    uint32_t disp = min + frand() % (frand() % 2 && out - min >= 4 ? 4 : out - min + 1);
+                    emu_write8(emu, pos++, (uint8_t) ((count - 3) << 4 | (disp - 1) >> 8));
+                    emu_write8(emu, pos++, (uint8_t) (disp - 1));
+                    flags |= 0x80u >> bit;
+                    out += count;
+                } else {
+                    emu_write8(emu, pos++, (uint8_t) frand());
+                    ++out;
+                }
+            }
+            emu_write8(emu, at, (uint8_t) flags);
+        }
+        c->r[0] = src;
+        c->r[1] = vram && frand() % 2 ? 0x06010000u + 2 * (frand() % 0x1000)
+                                      : FUZZ_SCRATCH + 0xE00 + (vram ? 2 : 1) * (frand() % 8);
         return;
     }
     /* batch 3: lists and copies in FUZZ_SCRATCH + 0x400 .. + 0xC00 */
