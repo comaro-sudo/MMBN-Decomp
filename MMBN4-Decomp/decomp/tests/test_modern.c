@@ -1648,6 +1648,7 @@ static void test_rom_traced_engine(void) {
 
         assert(RomBattleSubHpClamped(120, 50) == 70);
         assert(RomBattleSubHpClamped(120, 200) == 0);
+        assert(RomBattleSubHpClamped(120, -5) == 125);
         assert(RomBattleCanMove(0u, 0x5040u, 0u, 0u) == 1u);
         assert(RomBattleCanMove(0x40u, 0x5040u, 0u, 0u) == 0u);
         assert(RomBattleCanMove(0u, 0x5040u, 1u, 0u) == 0u); /* Sand/Hold blocks grounded */
@@ -1739,7 +1740,7 @@ static void test_rom_traced_engine(void) {
         struct RomBattleTurnQueue bq;
         u8 alive[2] = { 1u, 3u };
 
-        assert(RomBattleIsTimeStop(0x04u) == 1u && RomBattleIsTimeStop(0x02u) == 0u);
+        assert(RomBattleIsTimeStop(0x06u) == 4u && RomBattleIsTimeStop(0x02u) == 0u);
         RomBattleInputClear(binp);
         RomBattleInputUpdate(binp, 0u, 0x0003u);
         assert(binp[0].held == 0x0003u && binp[0].pressed == 0x0003u && binp[0].released == 0u);
@@ -1758,7 +1759,7 @@ static void test_rom_traced_engine(void) {
         assert(RomBattleQueueEnter(&bq, 5u) == 1u);
         assert(RomBattleQueueIsHead(&bq, 2u) == 1u && RomBattleQueueIsHead(&bq, 5u) == 0u);
         RomBattleQueueLeave(&bq, 2u);
-        assert(RomBattleQueueIsHead(&bq, 5u) == 1u && bq.slots[1] == 0xFFu);
+        assert(RomBattleQueueIsHead(&bq, 5u) == 1u && bq.slots[1] == 5u && bq.slots[7] == 0xFFu);
     }
 
     /* 0x08007EEC..0x08008558 core_busting_rom.c (mode flags, stats, multi-delete, busting level) */
@@ -1960,7 +1961,7 @@ static void test_rom_traced_engine(void) {
         assert(RomPanelMatchesMasks(0x13u, 0x11u, 0x04u) == 1u);
         assert(RomPanelMatchesMasks(0x15u, 0x11u, 0x04u) == 0u);
         assert(RomPanelMatchesMasks(0u, 0u, 0u) == 0u);
-        assert(RomPanelIsFloor(0x10u) == 1u && RomPanelIsFloor(0x0Fu) == 0u);
+        assert(RomPanelIsFloor(0x1010u) == 0x10u && RomPanelIsFloor(0x0Fu) == 0u);
 
         memset(&pg, 0, sizeof(pg));
         for (y = 1; y <= 3; ++y) {

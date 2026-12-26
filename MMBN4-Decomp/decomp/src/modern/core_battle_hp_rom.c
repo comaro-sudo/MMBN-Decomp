@@ -14,14 +14,14 @@
 #include "modern_api.h"
 
 /* 0x0800ABBA: adds amount to *ioHp, clamped to maxHp */
-u16 RomBattleActorAddHP(u16 *ioHp, u16 maxHp, u16 amount) {
+u16 RomBattleActorAddHP(u16 *ioHp, u16 maxHp, s32 amount) {
     u32 v;
 
     if (!ioHp) {
         return 0u;
     }
     v = (u32)(*ioHp) + (u32)amount;
-    if (v > (u32)maxHp) {
+    if ((s32)v > (s32)maxHp) { /* cmp/ble: signed */
         v = (u32)maxHp;
     }
     *ioHp = (u16)v;
@@ -29,7 +29,7 @@ u16 RomBattleActorAddHP(u16 *ioHp, u16 maxHp, u16 amount) {
 }
 
 /* 0x0800AC20: sums 5 incoming hit-damage slots into totalOut */
-u16 RomBattleSumHitSlots(const u16 hitSlots[5], u16 *outTotal) {
+u32 RomBattleSumHitSlots(const u16 hitSlots[5], u16 *outTotal) {
     u32 sum = 0u;
     u32 i;
 
@@ -45,7 +45,7 @@ u16 RomBattleSumHitSlots(const u16 hitSlots[5], u16 *outTotal) {
     if (outTotal) {
         *outTotal = (u16)sum;
     }
-    return (u16)sum;
+    return sum; /* r0: the full sum; only the stored copy is cut to 16 bits */
 }
 
 /*

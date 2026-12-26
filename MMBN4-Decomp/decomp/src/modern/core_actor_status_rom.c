@@ -25,13 +25,11 @@ static const u8 kRomFormElements[16] = {
 
 /* 0x0800AB92 / 0x0800AB9E: BattleActorSubHP / BattleMegaManSubHP */
 s16 RomBattleSubHpClamped(s16 hp, s32 damage) {
-    s32 res;
+    /* The asm reads the HP with ldrh (unsigned) and clamps on subs/bge, a
+     * signed compare; a negative damage adds (stored as 16 bits). */
+    u32 cur = (u16)hp;
 
-    if (damage <= 0) {
-        return hp;
-    }
-    res = (s32)hp - damage;
-    return (res < 0) ? 0 : (s16)res;
+    return ((s32)cur >= damage) ? (s16)(u16)(cur - (u32)damage) : 0;
 }
 
 /* 0x0800AD2A / 0x0800AD54 / 0x0800AD7E: BN4_CAN_MOVE variants */

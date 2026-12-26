@@ -15,12 +15,22 @@ add_executable(mmbn4 WIN32
     ../common/emu_mgba.c
     ../common/game.c
     ../common/hle_hooks.c
+    ../../decomp/src/modern/core_actor_status_rom.c
+    ../../decomp/src/modern/core_battle_coord_rom.c
+    ../../decomp/src/modern/core_battle_grid.c
+    ../../decomp/src/modern/core_battle_hp_rom.c
+    ../../decomp/src/modern/core_battle_queue_rom.c
+    ../../decomp/src/modern/core_battle_state_rom.c
     ../../decomp/src/modern/core_bgscroll_rom.c
     ../../decomp/src/modern/core_camera_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_math_rom.c
     ../../decomp/src/modern/core_oam_rom.c
     ../../decomp/src/modern/core_object_list_rom.c
+    ../../decomp/src/modern/core_panel_grid_rom.c
+    ../../decomp/src/modern/core_panel_mut_rom.c
+    ../../decomp/src/modern/core_panel_query_rom.c
+    ../../decomp/src/modern/core_panel_rom.c
     ../../decomp/src/modern/core_physics_rom.c
     ../../decomp/src/modern/core_progress.c
     ../../decomp/src/modern/core_projection_col.c

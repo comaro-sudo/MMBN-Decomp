@@ -15,9 +15,9 @@
 #include <string.h>
 #include "modern_api.h"
 
-/* 0x08007948: BN4_TIME_STOP */
+/* 0x08007948: BN4_TIME_STOP. Returns the flag bit itself (4 or 0), as the asm's ands does. */
 u32 RomBattleIsTimeStop(u32 battleFlags) {
-    return (battleFlags & 4u) != 0u ? 1u : 0u;
+    return battleFlags & 4u;
 }
 
 /* 0x08007954: BattleInput_Clear (2 sides at 0x02037C40) */
@@ -94,7 +94,9 @@ u32 RomBattleQueueEnter(struct RomBattleTurnQueue *q, u8 actorId) {
     return 0u;
 }
 
-/* 0x08007F46 + 0x08007F6A: BN4_QUEUE_LEAVE + move_up */
+/* 0x08007F46 + 0x08007F6A: BN4_QUEUE_LEAVE + move_up. As the ROM does it:
+ * move_up compacts slots 0..6 only, and its fill loop writes 0xFF to slot 7
+ * (not to the freed slots), so slots past the last kept one keep their bytes. */
 void RomBattleQueueLeave(struct RomBattleTurnQueue *q, u8 actorId) {
     u32 i;
     u32 dst = 0u;
@@ -107,12 +109,12 @@ void RomBattleQueueLeave(struct RomBattleTurnQueue *q, u8 actorId) {
             q->slots[i] = 0xFFu;
         }
     }
-    for (i = 0u; i < 8u; ++i) {
+    for (i = 0u; i < 7u; ++i) {
         if (q->slots[i] != 0xFFu) {
             q->slots[dst++] = q->slots[i];
         }
     }
-    while (dst < 8u) {
-        q->slots[dst++] = 0xFFu;
+    if (dst < 7u) {
+        q->slots[7] = 0xFFu;
     }
 }

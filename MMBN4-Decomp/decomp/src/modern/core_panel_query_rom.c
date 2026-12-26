@@ -57,9 +57,9 @@ u32 RomPanelMatchesMasks(u32 flags, u32 reqMask, u32 forbidMask) {
     return 1u;
 }
 
-/* 0x08009ED8: PanelIsFloor */
+/* 0x08009ED8: PanelIsFloor. Returns the floor bit itself (0x10 or 0), as the asm's ands does. */
 u32 RomPanelIsFloor(u32 flags) {
-    return (flags & 0x10u) != 0u ? 1u : 0u;
+    return flags & 0x10u;
 }
 
 /* 0x08009F40: BN4_PANEL_COUNT */
