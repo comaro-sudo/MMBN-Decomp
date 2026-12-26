@@ -74,7 +74,7 @@ In priority order. Each item names the batch in `plan/decomp/06-agent-batches.md
 
 - **Scratch RAM for tests and fuzz.** The agents found that `0x0203C000..0x0203DB6F` is in use in battle: the kind-3 object pool ends at `0x0203DB70`. If your tests need fixed EWRAM addresses, take them from the game's own structures, not that range.
 - **B6 is the biggest item.** The AI files may be large, so do B1–B5 first and leave B6 for last.
-- **Not yet verified on the merged build:** Claude is running the full check of all 141 hooks while writing this. If it turns up a C bug, Claude adds it to this handoff before pushing, or writes a short follow-up.
+- **The merged build is verified** (`docs/tests/hle-c2.md`, merge section). All 141 hooks show 0 mismatches in fuzz and in the game. `--diff` converges, `modern-test` passes, and both ROMs compare OK. It found **no C bugs**. The one problem was the LZ77 hooks' cycle charge, which is harness work in `ports/` (Claude's).
 
 ## Immediate Next Steps
 
