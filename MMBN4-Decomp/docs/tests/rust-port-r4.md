@@ -69,3 +69,5 @@ A tenth check, `hle`, was added to both versions at once (`check_hle` / `hle_run
 **Update (plan C-2 batch 3, 2026-12-26):** 44 functions, 20 required. Identity: `--list` and `-k hle` identical (196,030 calls). Timing, 3 alternating pairs: Python median 140.62 s (139.65-141.09), Rust 142.27 s (139.25-142.48). Within noise: **Rust stays the default.**
 
 **Update (plan C-2 batch 4, 2026-12-26):** 69 functions, 28 required. Identity: `--list` and `-k hle` identical (211,662 calls). Timing not yet measured: two agents were building and running the emulator in parallel, which would skew it. Rust stays the default until then.
+
+**Update (step 0 and the agent merge, 2026-12-26):** 141 functions, 64 required. The required list is now data: both versions read it from `mmbn4 --hle-required`, so a batch no longer edits two languages. Identity: `-k hle` identical (212,238 calls with the 69 of batch 4, 670,908 with 141); in the full run the only difference is the path separator in the SKIP lines of the 9 patched-ROM checks (the worktree had no patched ROMs). Timing not measured yet: due once no agents are running. Rust stays the default.

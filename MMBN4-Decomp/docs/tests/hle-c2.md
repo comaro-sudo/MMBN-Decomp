@@ -262,9 +262,47 @@ Every accessor finds its SpriteObj at `obj + ((obj[2] >> 4) << 4)`. It leaves r3
 
 The smoke check's required list grows from 20 to 28: the 8 sprite functions both smoke runs reach. `DisableMosaic` and `SetPaletteBank` stay out, as the fuzz of `EnableMosaic` and `SetPaletteBankMax` calls them nested.
 
+## Merge of batches 5, 6, C-3 and C-4 batch 1 (2026-12-26)
+
+Four worktree agents ran in parallel (plan [06-agent-batches.md](../../plan/decomp/06-agent-batches.md)). The main session merged their branches into `claude/step0` together with Gemini's ROM-traced C prep (`gemini/cprep`), then ran the full gate on the merged build.
+
+| Batch | Results page | Hooks | Branch commit |
+|---|---|---|---|
+| C-2 batch 5: save checksum, LZ77 BIOS wrappers | [hle-c2-b5.md](hle-c2-b5.md) | 4 | `000ae34` |
+| C-2 batch 6: object list, spawns, sprite cache | [hle-c2-b6.md](hle-c2-b6.md) | 17 | `97d76e4` |
+| C-3 batch 1: battle panels, state, actor HP | [hle-c3.md](hle-c3.md) | 31 | `00de45b` |
+| C-4 batch 1: camera shake, appear bits, BG tiles and scroll | [hle-c4.md](hle-c4.md) | 20 | `be142dc` |
+
+**Result: 141 hooked functions.**
+
+### What the merge needed
+
+- **Hook ids past 192.** A Thumb BKPT has an 8-bit immediate, and mGBA keeps `0x00..0x3F`. Check mode with 141 functions installs about 300 hooks: entries plus exits.
+  - Hook id now uses immediate `0x40 + id % 192`, and the handler steps the id by 192 until the hook's address matches the BKPT's, up to 1,024 hooks.
+  - Ids below 192 behave as before.
+- **The name list** (`hle_list`, shown in "unknown hook" messages) grew from 1,024 to 8,192 bytes.
+- **LZ77 out of the run-mode `all`.**
+  - The cause: with `LZ77UnCompWram` on, `--diff` on the RS walk diverged for good, from frame 6 (1,142 frames). It is the only hook that does this. A bisect over the seven new hooks the walk reaches cleared the other six. It diverges in batch 5's own 48-hook setup too.
+  - Why: its cycle charge is a fit. mGBA charges an LZ77 per access, with the wait states of every load and store (`ext/mgba/src/gba/bios.c`, `_unLz77`), and then spends the stall in its BIOS loop.
+  - So both LZ77 hooks stay in `--hle check all` and the fuzz, which prove their output, but `--hle all` doesn't run them. They can still be run by name.
+- **Blocks:** C-3 batch 1 and C-2 batch 5 branched before batch 4. Their table rows, wrappers and fuzz blocks were moved into the current file as whole blocks. A check confirmed that every line each agent added is in the merged file.
+
+### Results
+
+| Check | Result |
+|---|---|
+| Fuzz, all 141, Red Sun and Blue Moon (300 calls each) | 0 mismatches. Declines are the deliberate out-of-range inputs, the CopyWords write-log overflow and PanelGetPtr calls nested past depth 4 |
+| Game corpus, all 141 (RS walk, BM battle, RS forced battle) | 0 mismatches in all three |
+| `--diff --hle all` | all three converge, at the frames of the 69-hook build: RS walk 6..2185, BM battle 6..848, RS forced 6..802 |
+| `make modern-check`, `modern-test`, `compare` RS and BM | OK (133 files), ALL PASSED, both ROMs byte-identical |
+| GCC `-Wall -Wextra` syntax check, Wii U build | clean, builds. The 3DS build was not run: devkitARM is not installed in WSL |
+| Smoke `hle` | 64 required hooks (`mmbn4 --hle-required`): the 28 earlier ones and 36 of the merged batches that the battle runs reach |
+
 ## Open
 
-- **More of C-2.** Still to come: LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object list and runner (`0x0800312C..0x08003516`) and the sprite cache (`0x08002A18..0x08002BA6`), which need GBA-address C first (batch 4). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
+- **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
+- **LZ77 cycle charge.** Make it mGBA's per-access cost, so the two LZ77 hooks can join the run-mode `all`.
+- **The RS scripted save** of batch 5 diverges in `--diff` because of batch 3's `CopyBytes`, which batch 5 saw with all of the earlier hooks too. Not part of the corpus yet.
 - **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
 - **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes. That only moves interrupts, as in C-1.
 - **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).
