@@ -28,8 +28,12 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_bgscroll_rom.c
     ../../decomp/src/modern/core_camera_rom.c
     ../../decomp/src/modern/core_input.c
+    ../../decomp/src/modern/core_karma_record_rom.c
+    ../../decomp/src/modern/core_karma_rom.c
     ../../decomp/src/modern/core_lz77.c
     ../../decomp/src/modern/core_math_rom.c
+    ../../decomp/src/modern/core_navi_pal_rom.c
+    ../../decomp/src/modern/core_navi_stats_rom.c
     ../../decomp/src/modern/core_number_trader_rom.c   # event flags for core_sram_save_rom
     ../../decomp/src/modern/core_oam_rom.c
     ../../decomp/src/modern/core_object_list_rom.c
@@ -40,6 +44,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_physics_rom.c
     ../../decomp/src/modern/core_progress.c
     ../../decomp/src/modern/core_projection_col.c
+    ../../decomp/src/modern/core_records_rom.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
     ../../decomp/src/modern/core_sram_save_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c

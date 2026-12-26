@@ -12,7 +12,8 @@
     X(objects) \
     X(camera_bg) \
     X(battle_panels) \
-    X(save_lz77)
+    X(save_lz77) \
+    X(navi_stats)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
