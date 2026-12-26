@@ -80,3 +80,4 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
   - Not pushed: ask the owner.
   - b9-1's note: the `ms_end` at the first byte of the 32-byte rows at 0x0806A3D5 is a wrong decode (they are anim frame data). It is left as is.
 - ~~The full `regen.sh` run of 2026-12-13~~: superseded by the 2026-12-25 proof above.
+- **Batch 10 (owner, 2026-12-25: "start the batch 10 survey"):** survey done, [`docs/re/batch10-survey.md`](../docs/re/batch10-survey.md). 30.2 KB left outside `code_10`, of which about 9-10 KB is graphics or text that stays. Six proposed tasks (b10-1 alignment padding +1.36 KB; b10-2 npc scripts past `npc_call`; b10-3 map-script opcodes; b10-4 cutscene/camera tails and bogus `anim_frame` decodes; b10-5 pointer tables and tails; b10-6 referenced tables), about +7-11 KB, so 94.3-94.6%. Script-decoder fixes must land in both the Python and the Rust emitters. Waiting for the owner's go.

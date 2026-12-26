@@ -49,6 +49,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |
 | [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |
 | [re/code05-tables.md](re/code05-tables.md), [re/code06-tables.md](re/code06-tables.md), [re/misc-tables.md](re/misc-tables.md) | Table blocks found in `code_05`, `code_06` and elsewhere (feeds the decomp batches) | Current |
+| [re/batch10-survey.md](re/batch10-survey.md) | Batch 10 survey: the 30 KB of `incrom` left outside `code_10`, classified (graphics that stays, padding, script remnants, tables), why the script decoders stopped, and six proposed tasks (about +7–11 KB, 94.3–94.6%) | Current (2026-12-25) |
 | [re/m4a-tables.md](re/m4a-tables.md) | Tables that look like m4a data; the finding is that they are not m4a | Current |
 | [re/coll-masks.md](re/coll-masks.md) | Collision masks | Current |
 | [re/encounter-rates.md](re/encounter-rates.md) | Random-encounter rates | Current |
