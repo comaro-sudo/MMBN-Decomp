@@ -1,8 +1,10 @@
-# Plan C-2, batch 1: 17 more hooked functions and synthetic calls (2026-12-25)
+# Plan C-2: 25 more hooked functions and synthetic calls (2026-12-25/26)
 
 Plan step C-2 of [`decomp/notes/native-c-and-3ds-port-plan.md`](../../decomp/notes/native-c-and-3ds-port-plan.md) ("Core Engine & Object Runtime, `code_00`-`code_02`"), first batch. The harness, the per-call proof and the diff are those of C-1: [hle-c1.md](hle-c1.md).
 
-**Result:** the hook table grows from 6 to 23 functions.
+Batch 1 (2026-12-25) is the first part of this page; batch 2 (2026-12-26), the trig and trajectory block, is [its own section](#batch-2-trig-and-trajectories-2026-12-26).
+
+**Result of batch 1:** the hook table grows from 6 to 23 functions.
 - Each new function matches the asm call for call in Red Sun and Blue Moon, in the game (the C-1 corpus) and on random inputs.
 - A new mode, `--hle-fuzz N`, calls every function N times straight from the CPU after a run. It covers the 9 functions the corpus never reaches (game clear, the isometric camera, ...). On those, a deliberately broken hook is caught on its first call.
 
@@ -134,8 +136,56 @@ Result: `PASS hle: 108427 calls of 23 functions match the asm (RS, BM; 15 reache
 
 The ranges overlap, so this is within noise. Rust stays the default and Python the reference. The time is the three `mmbn4.exe` runs (about 10 s more than C-1, from the 2 × 4,600 synthetic calls).
 
+## Batch 2: trig and trajectories (2026-12-26)
+
+**Result:** 8 more functions, 31 in all. They are the trig and trajectory block `0x08001760..0x080019A6` (`decomp/src/modern/core_physics_rom.c`). All 8 match the asm on random inputs, after fixes to the C. The game corpus does not reach them: their callers are battle objects (`code_08`, 20 calls).
+
+| Function | Address | Calls | What the wrapper keeps |
+|---|---|---|---|
+| `Atan2_8Bit` | `0x08001760` | BIOS ArcTan2 | push {lr}; r1 = the BIOS polynomial's a (or y on an axis), r2 = dy >> 16, r3 = 0x170; C = bit 7 of the 16-bit angle |
+| `VecToCardinalDir4` | `0x0800176E` | Atan2_8Bit | as Atan2_8Bit, plus its push and lr = `0x0800177B` |
+| `PolarToCartesian` | `0x080017A8` | (none) | r2 = radius × sin, r3 = radius × cos (the ROM tables); C = bit 7 of r2. Declines an angle above 255 |
+| `CardinalDirToVec` | `0x080017C8` | PolarToCartesian | lr = `0x080017D7`. Declines a direction above 4 |
+| `CalcParabolaVzAndFrames` | `0x08001834` | Div, Sqrt | three paths, see below |
+| `CalcParabolaVelFromVz` | `0x080018AE` | Div ×3 | r3 = \|vx\|, r7 = start y, lr = `0x080018E7`. Declines a zero divisor |
+| `CalcArcVelocityByApex` | `0x080018EC` | Atan2, Sqrt, Div, Polar, Div | r3 = gravity, r4 = dir 0-7, r6 = 0xE0, r7 = r8. Declines half-frames ≤ 0 |
+| `CalcArcVelocityByFrames` | `0x08001956` | Atan2, Sqrt, Div, Polar, Div | r3 = \|vz\|, lr = `0x0800198D`. Declines frames ≤ 0 |
+
+### What the harness needed
+
+- **Nested checks.** Four of these call hooked functions. Check mode now keeps one RAM snapshot per nesting level (up to 4), so an inner check no longer overwrites the outer one. The write log per call grew from 64 to 1,024 bytes.
+- **The BIOS.** The port loads no BIOS file, so Div, Sqrt and ArcTan2 are mGBA's HLE versions (`ext/mgba/src/gba/bios.c`). The wrappers rebuild the registers those leave (Div: r1 = remainder, r3 = \|quotient\|; ArcTan2: r1, r3).
+
+  For a long enough stall, mGBA runs the call through its BIOS code (`hle-bios.s`). That code pushes {r2, lr} on the caller's stack and four words on the SVC stack. These are emulator scratch, not part of the function. **For functions that call the BIOS, check mode allows writes it did not predict in the 128 bytes of dead stack below the entry sp and on the SVC stack.** Predicted writes must still be there. Registers, NZCV and all other RAM stay strict, and functions without BIOS calls keep the full check.
+- **`--hle-log FILE`** writes every mismatch, with the entry and return sp of each failing call.
+- **The fuzz context** comes from real calls only. Nested calls during the fuzz used to replace it, so sp drifted down by 10 KB over a run.
+
+### What the check found in the C
+
+Before the fixes, 5 of the 8 failed on random inputs. Four bugs, all fixed in `core_physics_rom.c`:
+
+1. **The cos table.** The ROM's table (`0x08005E18`, 320 entries) is exactly `trunc(256 × cos(i × π/128))`. The C's hand-typed quarter table had 5 wrong entries (13, 14, 17, 34, 41), which broke `PolarToCartesian` and the vy of both arc functions. Regenerated from the formula.
+2. **`CalcParabolaVzAndFrames`, no speed and a falling target.** The asm takes the BIOS Sqrt of the raw quotient. A negative quotient reads as a large u32, giving 0x100 frames where the C's `abs` gave 1.
+3. **`CalcParabolaVzAndFrames`, 0 frames.** A speed whose distance rounds to 0 frames makes the asm fall into the no-speed path with its pointer already past x and y (`ldm r0!`). So it reads z from word 4 (`+0x10`) and uses half the speed. The C's prototype is now `const s32 *startPos` with that documented.
+4. **`CalcParabolaVelFromVz` rounding.** The asm compares the remainder with \|quotient\| / 2, not vz / 2: the BIOS Div has already replaced r3 (vz) with \|quotient\|. Frames came out 0x7F where the asm gives 0x80.
+
+The divisions now go through one `bios_div` helper (INT32_MIN / -1 cannot trap the host). `make modern-test` passes unchanged, and both ROMs are still byte-identical (`make -B compare`, RS and BM).
+
+### Results
+
+| Check | Result |
+|---|---|
+| Fuzz, 300 calls per function (Red Sun) | **0 mismatches**. Nested calls included, `Atan2_8Bit` has 1,157 calls and `PolarToCartesian` 1,126. Declined: VelFromVz 70, Apex 48, ByFrames 52 (the zero-divisor and ≤ 0 inputs the fuzz aims at) |
+| Mutation, each of the 8, 50 fuzz calls | all caught on call 1 |
+| Game corpus, all 31 hooks | the 23 earlier functions still 0 mismatches; the 8 new ones not reached |
+| `--diff`, all 31 hooks | converged in all three runs, the same 6 boot and load frames as batch 1 |
+| Smoke `hle` | `PASS hle: 113893 calls of 31 functions match the asm`; Python and Rust identical |
+
+A/B on the `hle` smoke check, 3 alternating pairs: Python 112.44, 122.17, 115.15 s (median 115.15 s); Rust 115.98, 111.72, 110.71 s (median 111.72 s). The ranges overlap, so Rust stays the default.
+
 ## Open
 
-- **More of C-2.** Still to come: `memcpy`/fill, LZ77, trig/parabola (`0x08001760..0x08001956`), save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800312C..0x08003516`) and the sprite cache / `SpriteObj_*` setters (`0x080028C4..0x0800309C`). The bigger ones write more than the 64 bytes check mode records per call. The limit has to grow, or the check has to compare whole regions.
+- **More of C-2.** Still to come: `memcpy`/fill, LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800312C..0x08003516`) and the sprite cache / `SpriteObj_*` setters (`0x080028C4..0x0800309C`). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
+- **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
 - **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes. That only moves interrupts, as in C-1.
-- **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked: they wrote more than check mode's 64-byte log holds. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. Raising the limit (next item) checks them too.
+- **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).

@@ -135,7 +135,7 @@ static bool dump_ewram(Emu* emu, const char* path) {
     return SDL_CloseIO(io) && ok;
 }
 
-typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; int hle_fuzz; } TestExtras;
+typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; int hle_fuzz; const char* hle_log; } TestExtras;
 
 /* Applies the input-script entries for frame f (see run_test). */
 static void script_step(const char** pp, int f, uint32_t* keys) {
@@ -160,7 +160,8 @@ static bool install_hle(Emu* emu, const TestExtras* x) {
     }
     if (x->hle && !SDL_strncmp(x->hle, "check", 5)) {  /* check | check:NAME,NAME */
         const char* list = x->hle[5] == ':' ? x->hle + 6 : "all";
-        int n = hle_check_install(emu, list, x->hle_mutate, NULL);
+        FILE* log = x->hle_log ? fopen(x->hle_log, "w") : NULL;  /* one line per mismatch; closed at exit */
+        int n = hle_check_install(emu, list, x->hle_mutate, log);
         printf("hle: checking %d function(s)\n", n);
         return n >= 0;
     }
@@ -504,6 +505,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--hle")) extras.hle = argv[++i];
         else if (!strcmp(argv[i], "--hle-mutate")) extras.hle_mutate = argv[++i];
         else if (!strcmp(argv[i], "--hle-fuzz")) extras.hle_fuzz = SDL_atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--hle-log")) extras.hle_log = argv[++i];
         else if (!strcmp(argv[i], "--diff")) diff_frames = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--diff-out")) extras.diff_out = argv[++i];
     }

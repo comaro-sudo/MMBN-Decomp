@@ -795,10 +795,10 @@ fn check_hle(s: &mut Smoke) -> R<String> {
         return fail(format!("mutated GetRNG not caught (exit {}, {})", code, shown));
     }
     Ok(format!(
-        "{} calls of {} functions match the asm (RS, BM; {} reached by the game, {} random calls each per run); a broken GetRNG is caught",
+        "{} calls of {} functions match the asm (RS, BM; the {} required reached by the game, {} random calls each per run); a broken GetRNG is caught",
         total,
         funcs.len(),
-        reached.len(),
+        HLE_FUNCS.len(),
         HLE_FUZZ
     ))
 }
@@ -814,7 +814,7 @@ const CHECKS: [(&str, &str, CheckFn); 10] = [
     ("pet-place", "The PC port's PET area name (read from the ROM) for two saves.", check_pet_place),
     ("duo-signal", "Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM.", check_duo_signal),
     ("wildcard-pa", "WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips.", check_wildcard_pa),
-    ("hle", "Plans C-1/C-2: the 23 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught.", check_hle),
+    ("hle", "Plans C-1/C-2: the 31 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught.", check_hle),
 ];
 
 fn find_root(arg: Option<PathBuf>) -> PathBuf {

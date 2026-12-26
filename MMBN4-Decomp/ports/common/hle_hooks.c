@@ -12,6 +12,7 @@
  * before it patches anything. */
 #include "hle_hooks.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -549,6 +550,339 @@ static int hle_cap_increment_game_time(Emu* emu, EmuCpu* c, void* user) {
     return 14;
 }
 
+/* ---- BIOS calls, as mGBA's HLE BIOS runs them (the port loads no BIOS file) ----
+ * Div (svc 6): r0 = quotient, r1 = remainder, r3 = |quotient|. Sqrt (svc 8):
+ * r0 only. ArcTan2 (svc 0xA): r0 = u16 angle, r1 = the polynomial's a (or y
+ * on an axis), r3 = 0x170. Flags are untouched. A zero divisor hangs real
+ * hardware, so the wrappers decline those calls. */
+static int32_t atan_poly(int32_t i, int32_t* a_out) {
+    int32_t a = -((i * i) >> 14);
+    int32_t b = ((0xA9 * a) >> 14) + 0x390;
+    b = ((b * a) >> 14) + 0x91C;
+    b = ((b * a) >> 14) + 0xFB6;
+    b = ((b * a) >> 14) + 0x16AA;
+    b = ((b * a) >> 14) + 0x2081;
+    b = ((b * a) >> 14) + 0x3651;
+    b = ((b * a) >> 14) + 0xA2F9;
+    *a_out = a;
+    return (int16_t) ((i * b) >> 16);
+}
+
+static uint32_t swi_atan2(int32_t x, int32_t y, uint32_t* r1) {
+    int32_t a = 0, res;
+    *r1 = (uint32_t) y;
+    if (!y) return x >= 0 ? 0 : 0x8000;
+    if (!x) return y >= 0 ? 0x4000 : 0xC000;
+    if (y >= 0) {
+        if (x >= 0 && x >= y) res = atan_poly((y << 14) / x, &a);
+        else if (x < 0 && -x >= y) res = atan_poly((y << 14) / x, &a) + 0x8000;
+        else res = 0x4000 - atan_poly((x << 14) / y, &a);
+    } else {
+        if (x <= 0 && -x > -y) res = atan_poly((y << 14) / x, &a) + 0x8000;
+        else if (x > 0 && x >= -y) res = atan_poly((y << 14) / x, &a) + 0x10000;
+        else res = 0xC000 - atan_poly((x << 14) / y, &a);
+    }
+    *r1 = (uint32_t) a;
+    return (uint16_t) res;
+}
+
+static uint32_t swi_sqrt(uint32_t v) {
+    uint32_t s = (uint32_t) sqrt((double) v);
+    while ((uint64_t) s * s > v) --s;
+    while ((uint64_t) (s + 1) * (s + 1) <= v) ++s;
+    return s;
+}
+
+/* false on a zero divisor */
+static bool swi_div(uint32_t num, uint32_t den, uint32_t* q, uint32_t* rem, uint32_t* absq) {
+    int32_t n = (int32_t) num, d = (int32_t) den;
+    if (!d) return false;
+    if (d == -1 && n == INT32_MIN) {
+        *q = 0x80000000u, *rem = 0, *absq = 0x80000000u;
+        return true;
+    }
+    int32_t qq = n / d;
+    *q = (uint32_t) qq, *rem = (uint32_t) (n % d), *absq = qq < 0 ? 0u - (uint32_t) qq : (uint32_t) qq;
+    return true;
+}
+
+static uint32_t abs32(uint32_t v) { return (int32_t) v < 0 ? 0u - v : v; }
+
+/* ---- the trig and trajectory block, 0x08001760..0x080019A6 (core_physics_rom.c) ----
+ * Return addresses of the internal bl's (code_00: the same in both ROMs). */
+#define ATAN2_LR_VEC4   0x0800177Bu
+#define POLAR_LR_CARD   0x080017D7u
+#define DIV_LR_VZ_A     0x0800184Du
+#define SQRT_LR_VZ_A    0x08001851u
+#define DIV_LR_VZ_B     0x08001887u
+#define DIV_LR_VZ_C     0x080018A3u
+#define DIV_LR_VEL_3    0x080018E7u
+#define ATAN2_LR_APEX   0x08001905u
+#define DIV_LR_APEX     0x0800193Bu
+#define ATAN2_LR_FRAMES 0x0800196Bu
+#define POLAR_LR_FRAMES 0x0800198Du
+#define POLAR_LITERALS  0x080017C0u /* .word cos table, -sin table */
+
+/* Atan2_8Bit's registers after its return, from r0 = dy, r1 = dx (16.16):
+ * asrs, asrs, adds r1 (C = V = 0), svc ArcTan2, lsrs r0, #8 (C = bit 7). */
+static void atan2_regs(EmuCpu* c, uint32_t ang8) {
+    int32_t y = (int32_t) c->r[0] >> 16, x = (int32_t) c->r[1] >> 16;
+    uint32_t r1;
+    uint32_t a16 = swi_atan2(x, y, &r1);
+    c->r[0] = ang8;
+    c->r[1] = r1;
+    c->r[2] = (uint32_t) y;
+    c->r[3] = 0x170;
+    c->cpsr = set_cv(nz(c->cpsr, ang8), (int) ((a16 >> 7) & 1), 0);
+}
+
+/* PolarToCartesian's registers, from r0 = angle, r1 = radius: r2 = radius *
+ * sin, r3 = radius * cos (the ROM tables); last asrs r1 gives N, Z and C. */
+static void polar_regs(Emu* emu, EmuCpu* c, s32 ox, s32 oy) {
+    uint32_t ang = c->r[0], rad = c->r[1];
+    uint32_t cs = (uint32_t) (int32_t) (int16_t) emu_read16(emu, emu_read32(emu, POLAR_LITERALS) + 2 * ang);
+    uint32_t sn = 0u - (uint32_t) (int32_t) (int16_t) emu_read16(emu, emu_read32(emu, POLAR_LITERALS + 4) + 2 * ang);
+    uint32_t p2 = rad * sn;
+    c->r[0] = (uint32_t) ox;
+    c->r[1] = (uint32_t) oy;
+    c->r[2] = p2;
+    c->r[3] = rad * cs;
+    c->cpsr = set_cv(nz(c->cpsr, (uint32_t) oy), (int) ((p2 >> 7) & 1), 0);
+}
+
+/* 0x08001760 Atan2_8Bit(r0 = dy, r1 = dx): push {lr} */
+static int hle_atan2_8bit(Emu* emu, EmuCpu* c, void* user) {
+    const uint32_t pushed[1] = { c->r[14] };
+    push_words(emu, c->r[13], pushed, 1);
+    u32 ang = RomAtan2_8Bit((s32) c->r[0], (s32) c->r[1]);
+    if (MUTATE(user)) ang ^= 1;
+    atan2_regs(c, ang);
+    c->r[15] = c->r[14];
+    return 40;
+}
+
+/* 0x0800176E VecToCardinalDir4(r0 = dy, r1 = dx): 0 for (0,0), else 1..4; push {lr}, bl Atan2_8Bit */
+static int hle_vec_to_dir4(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sp = c->r[13], ret = c->r[14];
+    const uint32_t pushed[2] = { ATAN2_LR_VEC4, c->r[14] };
+    u32 d = RomVecToCardinalDir4((s32) c->r[0], (s32) c->r[1]);
+    if (MUTATE(user)) d ^= 1;
+    if ((c->r[0] | c->r[1]) == 0) {
+        push_words(emu, sp, pushed + 1, 1);
+        c->r[0] = d;
+        c->r[2] = 0;
+        c->cpsr = set_cv(nz(c->cpsr, 0), 0, 0);  /* adds r2, r0, #0; orrs */
+    } else {
+        push_words(emu, sp, pushed, 2);
+        atan2_regs(c, (u32) RomAtan2_8Bit((s32) c->r[0], (s32) c->r[1]));
+        c->r[0] = d;
+        c->r[14] = ATAN2_LR_VEC4;
+        c->cpsr = flags_add(c->cpsr, d - 1u, 1);
+    }
+    c->r[15] = ret;
+    return 50;
+}
+
+/* 0x080017A8 PolarToCartesian(r0 = angle 0..255, r1 = radius): mov pc, lr */
+static int hle_polar_to_cartesian(Emu* emu, EmuCpu* c, void* user) {
+    if (c->r[0] > 0xFF) return -1;  /* the asm indexes past its tables; the C takes a u8 */
+    s32 ox = 0, oy = 0;
+    RomPolarToCartesian((u8) c->r[0], (s32) c->r[1], &ox, &oy);
+    if (MUTATE(user)) ox += 1;
+    polar_regs(emu, c, ox, oy);
+    c->r[15] = c->r[14];
+    return 20;
+}
+
+/* 0x080017C8 CardinalDirToVec(r0 = dir 0..4, r1 = speed): push {lr}; bl PolarToCartesian */
+static int hle_cardinal_to_vec(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t dir = c->r[0], ret = c->r[14];
+    if (dir > 4) return -1;  /* (dir - 1) << 6 would leave the u8 angle */
+    const uint32_t pushed[1] = { c->r[14] };
+    push_words(emu, c->r[13], pushed, 1);
+    s32 ox = 0, oy = 0;
+    RomCardinalDirToVec(dir, (s32) c->r[1], &ox, &oy);
+    if (MUTATE(user)) ox += 1;
+    if (dir == 0) {
+        c->r[0] = (uint32_t) ox;
+        c->r[1] = (uint32_t) oy;
+        c->cpsr = nz(c->cpsr, 0);  /* tst; movs r0, #0; movs r1, #0: C and V kept */
+    } else {
+        c->r[0] = (dir - 1u) << 6;
+        polar_regs(emu, c, ox, oy);
+        c->r[14] = POLAR_LR_CARD;
+    }
+    c->r[15] = ret;
+    return 30;
+}
+
+/* 0x08001834 CalcParabolaVzAndFrames(r0 = start xyz, r1-r3 = target xyz,
+ * r4 = horizontal speed, r6 = gravity): r0 = vz, r1 = frames. push {r5, lr}.
+ * With a speed whose distance rounds to 0 frames, the asm falls into the
+ * speed-0 path with r0 = start + 8 and r4 = speed >> 1. */
+static int hle_parabola_vz_frames(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sp = c->r[13], p = c->r[0], tx = c->r[1], ty = c->r[2], tz = c->r[3], speed = c->r[4], g = c->r[6];
+    uint32_t ret = c->r[14];
+    s32 start[5];
+    for (int k = 0; k < 5; ++k) start[k] = (s32) emu_read32(emu, p + 4u * (uint32_t) k);
+    s32 vz = 0, frames = 0;
+    RomCalcParabolaVzAndFrames(start, (s32) tx, (s32) ty, (s32) tz, (s32) speed, (s32) g, &vz, &frames);
+    if (MUTATE(user)) vz += 1;
+    uint32_t q, rem, aq;
+    uint32_t base = p, r4 = speed, lr = c->r[14];
+    uint32_t r2 = c->r[2], r3 = c->r[3], r7 = c->r[7];
+    uint32_t w[5] = { 0, 0, 0, c->r[5], c->r[14] };  /* sp-20 .. sp-4 */
+    int nw = 2;
+    if (speed) {
+        int32_t dx = (int32_t) (tx - (uint32_t) start[0]) >> 8, dy = (int32_t) (ty - (uint32_t) start[1]) >> 8;
+        uint32_t sum = (uint32_t) dx * (uint32_t) dx + (uint32_t) dy * (uint32_t) dy;
+        uint32_t dist = swi_sqrt(sum) << 8;
+        swi_div(dist, speed, &q, &rem, &aq);  /* speed != 0 */
+        r4 = speed >> 1;
+        if (!((rem - r4) & 0x80000000u)) q += 1;
+        w[0] = speed, w[1] = p + 8, w[2] = tz;
+        nw = 5;
+        r2 = (uint32_t) dy * (uint32_t) dy;
+        r3 = tz;
+        r7 = (uint32_t) start[1];
+        lr = DIV_LR_VZ_B;
+        if (q) {  /* the frames path */
+            w[2] = q;
+            uint32_t q2, rem2, aq2;
+            swi_div(tz - (uint32_t) start[2], q, &q2, &rem2, &aq2);
+            uint32_t half = ((0u - g) * q) >> 1;
+            push_words(emu, sp, w + 2, 3);  /* sp-20/-16 end as BIOS scratch (svc at sp-12) */
+            c->r[0] = (uint32_t) vz;
+            c->r[1] = (uint32_t) frames;
+            c->r[2] = half;
+            c->r[3] = aq2;
+            c->r[4] = r4;
+            c->r[7] = r7;
+            c->r[14] = DIV_LR_VZ_C;
+            c->cpsr = flags_add(c->cpsr, q2, half);
+            c->r[15] = ret;
+            return 150;
+        }
+        base = p + 8;
+    }
+    /* _0800183A: ldr r0, [base, #8]; subs r0, r3, r0; bmi */
+    uint32_t z = emu_read32(emu, base + 8);  /* start[2], or start[4] after the speed path */
+    uint32_t d = tz - z;
+    if (!(d & 0x80000000u)) {
+        push_words(emu, sp, w + 5 - nw, nw);
+        c->r[0] = (uint32_t) vz;
+        c->r[1] = (uint32_t) frames;
+        c->r[2] = r2;
+        c->r[3] = r3;
+        c->r[4] = r4;
+        c->r[7] = r7;
+        c->r[14] = lr;
+        c->cpsr = set_cv(nz(c->cpsr, 0), 0, 0);  /* adds r0, r4, #0; movs r1, #0 */
+        c->r[15] = ret;
+        return 20;
+    }
+    if (!swi_div(d, g >> 8, &q, &rem, &aq)) return -1;
+    uint32_t sq = swi_sqrt(q);
+    uint32_t up = (sq & 0xFF) ? 1u : 0u;
+    push_words(emu, sp, w + 3, 2);
+    if (nw == 5) push_words(emu, sp - 16, w, 1);  /* sp-16/-12 end as BIOS scratch (svc at sp-8) */
+    c->r[0] = (uint32_t) vz;
+    c->r[1] = (uint32_t) frames;
+    c->r[2] = up;
+    c->r[3] = aq;
+    c->r[4] = r4;
+    c->r[7] = r7;
+    c->r[14] = SQRT_LR_VZ_A;
+    c->cpsr = nz(flags_add(c->cpsr, sq >> 8, up), 0);  /* adds r1, r0, r2; movs r0, #0 */
+    c->r[15] = ret;
+    return 120;
+}
+
+/* 0x080018AE CalcParabolaVelFromVz(r0 = start xy, r1/r2 = target xy, r3 = vz,
+ * r4 = gravity): r0 = frames, r1 = vx, r2 = vy. push {lr}, three Divs. */
+static int hle_parabola_vel_from_vz(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sp = c->r[13], p = c->r[0], ret = c->r[14];
+    s32 start[2] = { (s32) emu_read32(emu, p), (s32) emu_read32(emu, p + 4) };
+    uint32_t dx = c->r[1] - (uint32_t) start[0], dy = c->r[2] - (uint32_t) start[1];
+    uint32_t q, rem, aq, vy, vx, a;
+    if (!swi_div(c->r[3] << 1, 0u - c->r[4], &q, &rem, &aq)) return -1;
+    if (!((rem - (aq >> 1)) & 0x80000000u)) q += 1;
+    if (!q) return -1;  /* the asm divides by 0 frames */
+    swi_div(dy, q, &vy, &rem, &a);
+    swi_div(dx, q, &vx, &rem, &a);
+    s32 frames = 0, cvx = 0, cvy = 0;
+    RomCalcParabolaVelFromVz(start, (s32) c->r[1], (s32) c->r[2], (s32) c->r[3], (s32) c->r[4], &frames, &cvx, &cvy);
+    if (MUTATE(user)) cvx += 1;
+    const uint32_t pushed[3] = { q, (uint32_t) cvy, c->r[14] };  /* sp-12 .. sp-4 after the last push {r0, r2} */
+    push_words(emu, sp, pushed, 3);
+    c->r[0] = (uint32_t) frames;
+    c->r[1] = (uint32_t) cvx;
+    c->r[2] = (uint32_t) cvy;
+    c->r[3] = abs32((uint32_t) cvx);
+    c->r[7] = (uint32_t) start[1];
+    c->r[14] = DIV_LR_VEL_3;
+    c->cpsr = set_cv(nz(c->cpsr, (uint32_t) cvx), 0, 0);  /* adds r1, r0, #0 */
+    c->r[15] = ret;
+    return 200;
+}
+
+/* 0x080018EC CalcArcVelocityByApex(r0 = start xyz, r1/r2 = target xy, r4 =
+ * apex height, r6 = half the frames): r0-r2 = vx, vy, vz, r3 = gravity,
+ * r4 = dir 0..7. Saves r5 and r8; leaves r6 = 0xE0, r7 = r8. */
+static int hle_arc_by_apex(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sp = c->r[13], p = c->r[0], h = c->r[6], ret = c->r[14];
+    if ((int32_t) h <= 0 || h * h == 0) return -1;  /* the C's domain; the asm divides by 2h and h * h */
+    s32 start[3] = { (s32) emu_read32(emu, p), (s32) emu_read32(emu, p + 4), (s32) emu_read32(emu, p + 8) };
+    s32 vx = 0, vy = 0, vz = 0, g = 0;
+    u32 dir = 0;
+    RomCalcArcVelocityByApex(start, (s32) c->r[1], (s32) c->r[2], (s32) c->r[4], (s32) h, &vx, &vy, &vz, &g, &dir);
+    if (MUTATE(user)) vz += 1;
+    /* sp-36: Atan2's push; sp-32/-28 (dy, dx) end as BIOS scratch (svc at sp-24);
+     * sp-24 .. sp-16: vx, vy, r5; sp-12 untouched; sp-8, sp-4: r8, lr */
+    const uint32_t at[1] = { ATAN2_LR_APEX };
+    const uint32_t mid[3] = { (uint32_t) vx, (uint32_t) vy, c->r[5] };
+    const uint32_t hi[2] = { c->r[8], c->r[14] };
+    push_words(emu, sp - 32, at, 1);
+    push_words(emu, sp - 12, mid, 3);
+    push_words(emu, sp, hi, 2);
+    c->r[0] = (uint32_t) vx;
+    c->r[1] = (uint32_t) vy;
+    c->r[2] = (uint32_t) vz;
+    c->r[3] = (uint32_t) g;
+    c->r[4] = dir;
+    c->r[6] = 0xE0;
+    c->r[7] = c->r[8];
+    c->r[14] = DIV_LR_APEX;
+    c->cpsr = set_cv(nz(c->cpsr, dir), 0, 0);  /* lsrs r4, #5: C = bit 4 = 0 */
+    c->r[15] = ret;
+    return 250;
+}
+
+/* 0x08001956 CalcArcVelocityByFrames(r0 = start xyz, r1-r3 = target xyz,
+ * r4 = frames, r6 = gravity): r0-r2 = vx, vy, vz, r3 = |vz|. push {r4-r6, lr}. */
+static int hle_arc_by_frames(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sp = c->r[13], p = c->r[0], f = c->r[4], ret = c->r[14];
+    if ((int32_t) f <= 0) return -1;
+    s32 start[3] = { (s32) emu_read32(emu, p), (s32) emu_read32(emu, p + 4), (s32) emu_read32(emu, p + 8) };
+    s32 vx = 0, vy = 0, vz = 0;
+    RomCalcArcVelocityByFrames(start, (s32) c->r[1], (s32) c->r[2], (s32) c->r[3], (s32) f, (s32) c->r[6], &vx, &vy, &vz);
+    if (MUTATE(user)) vz += 1;
+    /* sp-44: Atan2's push; sp-40 .. sp-28 (dy, dx, sz, tz) end as BIOS scratch;
+     * sp-24 .. sp-4: vx, vy, r4, r5, r6, lr */
+    const uint32_t at[1] = { ATAN2_LR_FRAMES };
+    const uint32_t w[6] = { (uint32_t) vx, (uint32_t) vy, c->r[4], c->r[5], c->r[6], c->r[14] };
+    push_words(emu, sp - 40, at, 1);
+    push_words(emu, sp, w, 6);
+    c->r[0] = (uint32_t) vx;
+    c->r[1] = (uint32_t) vy;
+    c->r[2] = (uint32_t) vz;
+    c->r[3] = abs32((uint32_t) vz);
+    c->r[14] = POLAR_LR_FRAMES;
+    c->cpsr = set_cv(nz(c->cpsr, (uint32_t) vz), 0, 0);  /* adds r2, r0, #0 */
+    c->r[15] = ret;
+    return 250;
+}
+
 /* ---- table ---- */
 
 typedef struct {
@@ -558,34 +892,43 @@ typedef struct {
     uint32_t first;     /* the function's first word (same in both ROMs) */
     EmuHleFn fn;
     uint32_t exits[4];  /* Red Sun addresses of the return instructions (pop {..pc} / mov pc, lr) */
+    bool bios;          /* calls BIOS Div/Sqrt/ArcTan2: see BIOS_SCRATCH in check mode */
 } HleDef;
 
 static const HleDef DEFS[] = {
-    { "SeedRNG", 0x08001AF8u, 0, 0x4920481Fu, hle_seed_rng, { 0x08001AFEu } },
-    { "GetRNG", 0x08001B00u, 0, 0x4F1FB580u, hle_get_rng, { 0x08001B14u } },
-    { "TestEventFlag", 0x080250A0u, 4, 0x6C9B4653u, hle_test_event_flag, { 0x080250B4u } },
-    { "SetEventFlag", 0x0802504Cu, 4, 0x6C9B4653u, hle_set_event_flag, { 0x08025062u } },
-    { "WorldToScreen_Ortho", 0x08003578u, 0, 0x4653B5F0u, hle_world_to_screen_ortho, { 0x080035D2u, 0x080035DAu } },
+    { "SeedRNG", 0x08001AF8u, 0, 0x4920481Fu, hle_seed_rng, { 0x08001AFEu }, false },
+    { "GetRNG", 0x08001B00u, 0, 0x4F1FB580u, hle_get_rng, { 0x08001B14u }, false },
+    { "TestEventFlag", 0x080250A0u, 4, 0x6C9B4653u, hle_test_event_flag, { 0x080250B4u }, false },
+    { "SetEventFlag", 0x0802504Cu, 4, 0x6C9B4653u, hle_set_event_flag, { 0x08025062u }, false },
+    { "WorldToScreen_Ortho", 0x08003578u, 0, 0x4653B5F0u, hle_world_to_screen_ortho, { 0x080035D2u, 0x080035DAu }, false },
     { "CylinderCol_TestOverlap", 0x08003728u, 0, 0x2600B500u, hle_cylinder_test_overlap,
-      { 0x08003754u, 0x0800376Au, 0x08003776u, 0x0800377Au } },
+      { 0x08003754u, 0x0800376Au, 0x08003776u, 0x0800377Au }, false },
     /* C-2 (2026-12-25); return addresses scanned from the ROM up to the next function */
-    { "CountBcdDigits", 0x08000A94u, 0, 0x42002101u, hle_count_bcd_digits, { 0x08000AA8u } },
-    { "CapIncrementGameTimeFrames", 0x08000C2Cu, 0, 0x6C5B4653u, hle_cap_increment_game_time, { 0x08000C3Eu } },
-    { "GetPlaythrough", 0x08000C44u, 0, 0x6C5B4653u, hle_get_playthrough, { 0x08000C4Au } },
-    { "GetPlaythroughTier", 0x08000C4Cu, 0, 0x6C5B4653u, hle_get_playthrough_tier, { 0x08000C58u } },
-    { "IncPlaythrough", 0x08000C5Au, 0, 0x6C5B4653u, hle_inc_playthrough, { 0x08000C68u } },
-    { "CompactByteArrayFF", 0x08000CD6u, 0, 0x1845B560u, hle_compact_bytes, { 0x08000CFAu } },
-    { "CompactHalfwordArrayFFFF", 0x08000CFCu, 0, 0x184AB5E0u, hle_compact_halfwords, { 0x08000D22u } },
-    { "IsPointInSquareRadius", 0x080017DEu, 0, 0x19001A80u, hle_point_in_square, { 0x080017F2u, 0x080017F6u } },
-    { "IsPointInCircleRadius", 0x080017F8u, 0, 0x1AC91A80u, hle_point_in_circle, { 0x08001810u, 0x08001814u } },
-    { "GetPositiveSignedRNG", 0x08001B16u, 0, 0x4F1BB580u, hle_get_pos_rng, { 0x08001B2Eu } },
-    { "GetSecondaryRNG", 0x08001B30u, 0, 0x4F16B580u, hle_get_rng2, { 0x08001B44u } },
-    { "GetPositiveSignedSecondaryRNG", 0x08001B46u, 0, 0x4F11B580u, hle_get_pos_rng2, { 0x08001B5Eu } },
-    { "GetTertiaryRNG", 0x08001B60u, 0, 0x4F0CB580u, hle_get_rng3, { 0x08001B74u } },
-    { "WorldToScreen_Iso", 0x080035E0u, 0, 0x4644B5F0u, hle_world_to_screen_iso, { 0x0800363Cu, 0x08003648u } },
-    { "CylinderCol_Push", 0x0800366Cu, 0, 0x2780B500u, hle_cylinder_push, { 0x08003690u, 0x080036ACu } },
-    { "ClearEventFlag", 0x08025068u, 4, 0x6C9B4653u, hle_clear_event_flag, { 0x0802507Eu } },
-    { "ToggleEventFlag", 0x08025084u, 4, 0x6C9B4653u, hle_toggle_event_flag, { 0x0802509Au } },
+    { "CountBcdDigits", 0x08000A94u, 0, 0x42002101u, hle_count_bcd_digits, { 0x08000AA8u }, false },
+    { "CapIncrementGameTimeFrames", 0x08000C2Cu, 0, 0x6C5B4653u, hle_cap_increment_game_time, { 0x08000C3Eu }, false },
+    { "GetPlaythrough", 0x08000C44u, 0, 0x6C5B4653u, hle_get_playthrough, { 0x08000C4Au }, false },
+    { "GetPlaythroughTier", 0x08000C4Cu, 0, 0x6C5B4653u, hle_get_playthrough_tier, { 0x08000C58u }, false },
+    { "IncPlaythrough", 0x08000C5Au, 0, 0x6C5B4653u, hle_inc_playthrough, { 0x08000C68u }, false },
+    { "CompactByteArrayFF", 0x08000CD6u, 0, 0x1845B560u, hle_compact_bytes, { 0x08000CFAu }, false },
+    { "CompactHalfwordArrayFFFF", 0x08000CFCu, 0, 0x184AB5E0u, hle_compact_halfwords, { 0x08000D22u }, false },
+    { "IsPointInSquareRadius", 0x080017DEu, 0, 0x19001A80u, hle_point_in_square, { 0x080017F2u, 0x080017F6u }, false },
+    { "IsPointInCircleRadius", 0x080017F8u, 0, 0x1AC91A80u, hle_point_in_circle, { 0x08001810u, 0x08001814u }, false },
+    { "GetPositiveSignedRNG", 0x08001B16u, 0, 0x4F1BB580u, hle_get_pos_rng, { 0x08001B2Eu }, false },
+    { "GetSecondaryRNG", 0x08001B30u, 0, 0x4F16B580u, hle_get_rng2, { 0x08001B44u }, false },
+    { "GetPositiveSignedSecondaryRNG", 0x08001B46u, 0, 0x4F11B580u, hle_get_pos_rng2, { 0x08001B5Eu }, false },
+    { "GetTertiaryRNG", 0x08001B60u, 0, 0x4F0CB580u, hle_get_rng3, { 0x08001B74u }, false },
+    { "WorldToScreen_Iso", 0x080035E0u, 0, 0x4644B5F0u, hle_world_to_screen_iso, { 0x0800363Cu, 0x08003648u }, false },
+    { "CylinderCol_Push", 0x0800366Cu, 0, 0x2780B500u, hle_cylinder_push, { 0x08003690u, 0x080036ACu }, false },
+    { "Atan2_8Bit", 0x08001760u, 0, 0x1402B500u, hle_atan2_8bit, { 0x0800176Cu }, true },
+    { "VecToCardinalDir4", 0x0800176Eu, 0, 0x1C02B500u, hle_vec_to_dir4, { 0x08001782u }, true },
+    { "PolarToCartesian", 0x080017A8u, 0, 0x4A050040u, hle_polar_to_cartesian, { 0x080017BCu }, false },
+    { "CardinalDirToVec", 0x080017C8u, 0, 0x4200B500u, hle_cardinal_to_vec, { 0x080017D6u, 0x080017DCu }, false },
+    { "CalcParabolaVzAndFrames", 0x08001834u, 0, 0x4224B520u, hle_parabola_vz_frames, { 0x08001844u, 0x08001860u, 0x080018ACu }, true },
+    { "CalcParabolaVelFromVz", 0x080018AEu, 0, 0x6807B500u, hle_parabola_vel_from_vz, { 0x080018EAu }, true },
+    { "CalcArcVelocityByApex", 0x080018ECu, 0, 0x4647B500u, hle_arc_by_apex, { 0x08001954u }, true },
+    { "CalcArcVelocityByFrames", 0x08001956u, 0, 0xB458B570u, hle_arc_by_frames, { 0x080019A6u }, true },
+    { "ClearEventFlag", 0x08025068u, 4, 0x6C9B4653u, hle_clear_event_flag, { 0x0802507Eu }, false },
+    { "ToggleEventFlag", 0x08025084u, 4, 0x6C9B4653u, hle_toggle_event_flag, { 0x0802509Au }, false },
 };
 #define N_DEFS ((int) (sizeof DEFS / sizeof DEFS[0]))
 
@@ -793,7 +1136,8 @@ void hle_probe_report(FILE* out) {
 #define FUZZ_TRAP 0x08000000u  /* the return address of --hle-fuzz calls (never executed) */
 #define EW_SIZE 0x40000u
 #define IW_SIZE 0x8000u
-#define CHECK_MAX_WRITES 64
+#define CHECK_MAX_WRITES 1024
+#define CHECK_DEPTH 4  /* nested checked calls (a hooked function calling another) */
 
 typedef struct {
     int def;
@@ -807,6 +1151,8 @@ typedef struct {
     uint16_t exit_op[4];
     uint32_t delta;  /* this ROM's address shift */
     bool mutate;     /* --hle-mutate: the C result is deliberately broken */
+    int level;       /* its snapshot while pending (nesting depth at entry) */
+    uint32_t entry_sp, entry_lr;
 } Check;
 
 /* An interrupt between entry and return pushes its frame on the IRQ stack
@@ -814,14 +1160,20 @@ typedef struct {
  * those, registers and NZCV are still compared (the handler restores them)
  * and every byte the C wrote must be present, but RAM the handler itself
  * wrote is not held against the C. */
+#define BIOS_SCRATCH_DEAD 0x80u
+#define BIOS_SVC_STACK_LO 0x7F00u  /* IWRAM offset; crt0 puts the SVC stack below 0x03007FE0 */
 #define IRQ_STACK_LO 0x7A00u
 #define IRQ_STACK_HI 0x7BA0u
 static Check g_checks[N_DEFS];
-static uint8_t* g_pre_ew;
-static uint8_t* g_pre_iw;
+/* One RAM snapshot per nesting level: VecToCardinalDir4's asm calls the
+ * hooked Atan2_8Bit, whose check must not overwrite the outer snapshot. */
+static uint8_t* g_snap_ew[CHECK_DEPTH];
+static uint8_t* g_snap_iw[CHECK_DEPTH];
+static int g_depth;
 static FILE* g_check_log;
 static EmuCpu g_ctx;  /* the last real call's registers: a valid sp and sl for --hle-fuzz */
 static bool g_have_ctx;
+static bool g_fuzzing;  /* set during hle_check_fuzz: nested calls must not move g_ctx */
 
 static int check_entry(Emu* emu, EmuCpu* c, void* user) {
     Check* k = user;
@@ -829,10 +1181,17 @@ static int check_entry(Emu* emu, EmuCpu* c, void* user) {
     uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
     uint8_t* iw = emu_mem_ptr(emu, EMU_MEM_IWRAM, &iws);
     ++k->calls;
-    if (c->r[14] != FUZZ_TRAP + 1u) g_ctx = *c, g_have_ctx = true;
+    if (k->pending || g_depth >= CHECK_DEPTH) {  /* recursion, or nested too deep: let it run unchecked */
+        ++k->declined;
+        return -1;
+    }
+    uint8_t* g_pre_ew = g_snap_ew[g_depth];
+    uint8_t* g_pre_iw = g_snap_iw[g_depth];
+    if (!g_fuzzing) g_ctx = *c, g_have_ctx = true;
     memcpy(g_pre_ew, ew, EW_SIZE);
     memcpy(g_pre_iw, iw, IW_SIZE);
     k->pred = *c;
+    k->entry_sp = c->r[13], k->entry_lr = c->r[14];
     int cyc = DEFS[k->def].fn(emu, &k->pred, k->mutate ? (void*) emu : NULL);
     k->skip = cyc < 0;
     k->n_writes = 0;
@@ -853,6 +1212,7 @@ static int check_entry(Emu* emu, EmuCpu* c, void* user) {
     if (overflow) k->skip = true;
     if (k->skip) ++k->declined;
     k->pending = !k->skip;
+    if (k->pending) k->level = g_depth++;
     return -1;
 }
 
@@ -872,6 +1232,9 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     Check* k = user;
     if (!k->pending) return -1;
     k->pending = false;
+    g_depth = k->level;
+    uint8_t* g_pre_ew = g_snap_ew[k->level];
+    uint8_t* g_pre_iw = g_snap_iw[k->level];
     /* state after the return instruction */
     EmuCpu after = *c;
     uint16_t op = 0;
@@ -916,15 +1279,40 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     }
     for (uint32_t i = 0; i < EW_SIZE && ram_bad < 4; ++i)
         if (ew[i] != g_pre_ew[i]) check_fail(k, "ram %08X", 0x02000000u + i, g_pre_ew[i], ew[i]), ++ram_bad;
-    for (uint32_t i = 0; i < IW_SIZE && ram_bad < 4; ++i)
-        if (iw[i] != g_pre_iw[i]) check_fail(k, "ram %08X", 0x03000000u + i, g_pre_iw[i], iw[i]), ++ram_bad;
+    /* BIOS_SCRATCH: mGBA's HLE BIOS burns a SWI's stall in BIOS code that pushes
+     * {r2, lr} on the caller's stack and {spsr, r11, r12, lr} on the SVC stack
+     * (ext/mgba/src/gba/hle-bios.s). For functions that call the BIOS, writes
+     * the C did not predict are allowed there: in the 128 B of dead stack below
+     * the entry sp, and on the SVC stack. Predicted writes must still be present. */
+    uint32_t scratch_lo = 0, scratch_hi = 0;
+    uint8_t predicted[BIOS_SCRATCH_DEAD] = { 0 };
+    if (DEFS[k->def].bios) {
+        scratch_hi = k->entry_sp - 0x03000000u;
+        scratch_lo = scratch_hi - BIOS_SCRATCH_DEAD;
+        for (uint32_t w = 0; w < k->n_writes; ++w) {
+            uint32_t a = k->w_addr[w] - 0x03000000u;
+            if (a >= scratch_lo && a < scratch_hi) predicted[a - scratch_lo] = 1;
+        }
+    }
+    for (uint32_t i = 0; i < IW_SIZE && ram_bad < 4; ++i) {
+        if (iw[i] == g_pre_iw[i]) continue;
+        if (DEFS[k->def].bios && ((i >= scratch_lo && i < scratch_hi && !predicted[i - scratch_lo]) || i >= BIOS_SVC_STACK_LO))
+            continue;
+        check_fail(k, "ram %08X", 0x03000000u + i, g_pre_iw[i], iw[i]), ++ram_bad;
+    }
     if (k->bad == bad0) ++k->ok;
+    else if (g_check_log)
+        fprintf(g_check_log, "%s call=%llu: entry sp=%08X lr=%08X, at return sp=%08X\n", DEFS[k->def].name,
+                (unsigned long long) k->calls, (unsigned) k->entry_sp, (unsigned) k->entry_lr, (unsigned) c->r[13]);
     return -1;
 }
 
 int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log) {
-    if (!g_pre_ew) g_pre_ew = malloc(EW_SIZE), g_pre_iw = malloc(IW_SIZE);
-    if (!g_pre_ew || !g_pre_iw) return -1;
+    for (int l = 0; l < CHECK_DEPTH; ++l) {
+        if (!g_snap_ew[l]) g_snap_ew[l] = malloc(EW_SIZE), g_snap_iw[l] = malloc(IW_SIZE);
+        if (!g_snap_ew[l] || !g_snap_iw[l]) return -1;
+    }
+    g_depth = 0;
     g_check_log = log;
     int n = 0;
     for (int i = 0; i < N_DEFS; ++i) {
@@ -993,6 +1381,47 @@ static void fuzz_setup(Emu* emu, int i, EmuCpu* c) {
     uint32_t sl = c->r[10];
     for (int r = 0; r < 8; ++r) c->r[r] = frand();
     if (!strcmp(n, "SeedRNG")) return;
+    if (!strcmp(n, "Atan2_8Bit") || !strcmp(n, "VecToCardinalDir4")) {
+        uint32_t k = frand() % 7;
+        uint32_t x = fsmall(0x200), y = fsmall(0x200);
+        if (k == 0) y = 0;            /* the BIOS's axis cases */
+        else if (k == 1) x = 0;
+        else if (k == 2) y = x;       /* the diagonals, where the branches meet */
+        else if (k == 3) y = 0u - x;
+        c->r[0] = y << 16 | (frand() & 0xFFFF);
+        c->r[1] = x << 16 | (frand() & 0xFFFF);
+        if (k == 4) c->r[0] = c->r[1] = 0;
+        return;
+    }
+    if (!strcmp(n, "PolarToCartesian") || !strcmp(n, "CardinalDirToVec")) {
+        c->r[0] = n[0] == 'P' ? frand() & 0xFF : frand() % 5;
+        c->r[1] = frand() % 4 ? fsmall(0x40000) : frand();
+        return;
+    }
+    if (!strncmp(n, "CalcParabola", 12) || !strncmp(n, "CalcArc", 7)) {
+        uint32_t p = FUZZ_SCRATCH + 0x300;
+        for (uint32_t k = 0; k < 5; ++k) emu_write32(emu, p + 4 * k, fsmall(0x100) << 16 | (frand() & 0xFFFF));
+        c->r[0] = p;
+        for (int r = 1; r <= 3; ++r) {
+            uint32_t span = frand() % 4 ? 0x80 : 2;  /* sometimes close: 0 frames */
+            c->r[r] = emu_read32(emu, p + 4u * (uint32_t) (r - 1)) + (fsmall(span) << 16) + (frand() & 0xFFFF);
+        }
+        uint32_t k = frand() % 4;
+        if (!strcmp(n, "CalcParabolaVzAndFrames")) {
+            c->r[4] = k == 0 ? 0 : k == 1 ? 0x100 + frand() % 0x40000 : k == 2 ? frand() % 0x400000 : frand();
+            c->r[6] = frand() % 3 ? fsmall(0x10000) : frand();
+        } else if (!strcmp(n, "CalcParabolaVelFromVz")) {
+            c->r[3] = fsmall(0x80000);
+            c->r[4] = k == 0 ? 0 : fsmall(0x4000);
+        } else if (!strcmp(n, "CalcArcVelocityByApex")) {
+            c->r[4] = frand() % 64;
+            c->r[6] = k == 0 ? fsmall(2) : 1 + frand() % 60;
+        } else {
+            c->r[4] = k == 0 ? fsmall(2) : 1 + frand() % 60;
+            c->r[6] = fsmall(0x4000);
+        }
+        return;
+    }
     if (strstr(n, "RNG")) {
         uint32_t a = strstr(n, "Tertiary") ? RNG3_ADDR : strstr(n, "Secondary") ? RNG2_ADDR : RNG_ADDR;
         emu_write32(emu, a, frand() % 4 ? frand() : frand() % 8);
@@ -1065,6 +1494,7 @@ int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out) {
         return -1;
     }
     g_fuzz_rng = seed ? seed : 0x9E3779B9u;
+    g_fuzzing = true;
     int stuck = 0;
     for (int i = 0; i < N_DEFS; ++i) {
         const Check* k = &g_checks[i];
@@ -1078,6 +1508,7 @@ int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out) {
             if (!emu_call(emu, &c, FUZZ_TRAP, 1u << 20)) ++stuck;
         }
     }
+    g_fuzzing = false;
     fprintf(out, "fuzz: %d synthetic call(s) per function, seed %08X%s\n", n, (unsigned) (seed ? seed : 0x9E3779B9u),
             stuck ? " (some did not return)" : "");
     return stuck;

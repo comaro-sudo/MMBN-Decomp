@@ -983,7 +983,7 @@ u8 RomAtan2_8Bit(s32 dyQ16, s32 dxQ16);
 u32 RomVecToCardinalDir4(s32 dyQ16, s32 dxQ16);
 void RomPolarToCartesian(u8 angle8, s32 radius, s32 *outX, s32 *outY);
 void RomCardinalDirToVec(u32 dir4, s32 speed, s32 *outX, s32 *outY);
-void RomCalcParabolaVzAndFrames(const s32 startPos[3],
+void RomCalcParabolaVzAndFrames(const s32 *startPos, /* x, y, z; word 4 on one path */
                                 s32 targetX, s32 targetY, s32 targetZ,
                                 s32 horizSpeed, s32 gravity,
                                 s32 *outVz, s32 *outFrames);
