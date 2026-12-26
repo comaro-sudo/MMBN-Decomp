@@ -68,7 +68,7 @@ The scripted save is the "souls" save with this input, and it is the only run th
 
 A mutated `VerifySaveChecksum`, `LZ77UnCompWram` or `LZ77UnCompVram` diverges in the forced battle.
 
-The LZ77 cycle charges are a fit to the in-game calls (38 per literal, 56 per match, 8.5 per matched byte, VRAM one eighth more). The diff is sensitive to them: VRAM at 448k cycles for the panel tiles diverged, at 504k it converges.
+*Superseded 2026-12-26 by [hle-c2-lz77.md](hle-c2-lz77.md): the charges are now mGBA's exact per-access cost, with no fit.* The LZ77 cycle charges were a fit to the in-game calls (38 per literal, 56 per match, 8.5 per matched byte, VRAM one eighth more). The diff is sensitive to them: VRAM at 448k cycles for the panel tiles diverged, at 504k it converges.
 
 ## Open
 

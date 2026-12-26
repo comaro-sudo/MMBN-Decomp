@@ -47,3 +47,7 @@ PC build, ARM64. "Divergent" counts frames whose EWRAM, IWRAM without stacks, PR
 - Smoke `hle`, Python and `mmbn-qa`: same PASS line (670,908 calls of 141 functions).
 - GCC `-Wall -Wextra -fsyntax-only` on `ports/common/hle/*.c`: no warnings. The Wii U port builds. The 3DS port was not built (no devkitARM here).
 - The builds were run, not played: nothing was tried on a Wii U console or emulator.
+
+## Merge (2026-12-26)
+
+Cherry-picked onto `main` with the probe clock fix and merged together with `claude/merge-cprep2` (`981f943`). Gate on the combined build, 141 hooks: fuzz RS and BM and the three corpus runs, 0 bad (outputs byte-identical to the pre-merge reference); `--diff --hle all` (LZ77 now included) converged on all three runs at the reference frames (RS walk 6..2185, BM battle 6..848, RS forced 6..802); GCC clean; `make modern-check` OK (139 files), `modern-test` ALL PASSED, `make -B compare` RS and BM OK; smoke `hle` Python and Rust identical (670,908 calls of 141, 64 required); Wii U build OK.

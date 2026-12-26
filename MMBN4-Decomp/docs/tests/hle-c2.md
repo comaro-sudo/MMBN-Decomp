@@ -281,7 +281,7 @@ Four worktree agents ran in parallel (plan [06-agent-batches.md](../../plan/deco
   - Hook id now uses immediate `0x40 + id % 192`, and the handler steps the id by 192 until the hook's address matches the BKPT's, up to 1,024 hooks.
   - Ids below 192 behave as before.
 - **The name list** (`hle_list`, shown in "unknown hook" messages) grew from 1,024 to 8,192 bytes.
-- **LZ77 out of the run-mode `all`.**
+- **LZ77 out of the run-mode `all`** (fixed 2026-12-26: the hooks now charge mGBA's exact per-access cost and are back in `all`, see [hle-c2-lz77.md](hle-c2-lz77.md)).
   - The cause: with `LZ77UnCompWram` on, `--diff` on the RS walk diverged for good, from frame 6 (1,142 frames). It is the only hook that does this. A bisect over the seven new hooks the walk reaches cleared the other six. It diverges in batch 5's own 48-hook setup too.
   - Why: its cycle charge is a fit. mGBA charges an LZ77 per access, with the wait states of every load and store (`ext/mgba/src/gba/bios.c`, `_unLz77`), and then spends the stall in its BIOS loop.
   - So both LZ77 hooks stay in `--hle check all` and the fuzz, which prove their output, but `--hle all` doesn't run them. They can still be run by name.
@@ -328,8 +328,8 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
-- **LZ77 cycle charge.** Make it mGBA's per-access cost, so the two LZ77 hooks can join the run-mode `all`.
+- ~~**LZ77 cycle charge.**~~ Done 2026-12-26 ([hle-c2-lz77.md](hle-c2-lz77.md)).
 - **The RS scripted save** of batch 5 diverges in `--diff` because of batch 3's `CopyBytes`, which batch 5 saw with all of the earlier hooks too. Not part of the corpus yet.
 - **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
-- **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes. That only moves interrupts, as in C-1.
+- **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes (the probe's counts were wrong until the 2026-12-26 clock fix, [hle-c4.md](hle-c4.md); it can now be used to check them). That only moves interrupts, as in C-1.
 - **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).

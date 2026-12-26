@@ -3,7 +3,7 @@
 ## Goal & Current Status
 
 - **The next 12 hook batches are planned:** `plan/decomp/07-batch-survey.md` (on `main`, `ed15aca`). It lists 288 functions in batches N1-N12, the C function each hook would call, and the problems it found in that C.
-- **Your cprep2 (`350b886`)** is being merged by a Claude agent right now. It hasn't been pushed yet. Claude will tell the owner when it is on `main`.
+- **Your cprep2 (`350b886`) is merged** into `main`, with the hook wrappers adapted to your A4 and A6 fixes (merge `981f943`). One more C difference came out of it: A8 below.
 - **The task for you:** fix the C problems the survey found (part A) and write the few missing C functions (part B), so that batches N1-N12 can be handed to agents. Nothing in this handoff has been started.
 - **Order with your current work:** finish `gemini/decomp-b11` first. cprep3 does not depend on it.
 
@@ -28,6 +28,7 @@
 | A4 | N2 | `core_status_effects_rom.c` | `0x080134C4` takes the actor for the timer in **r0**, then calls `0x08012F9C`, which ORs the mask into **r5**'s actor. `RomStatusApplyAilmentCode` applies both to one actor. Its one caller seen (`code_01.s`, chip ids `0xBB..0xC2`) passes the opponent in r0 (item 3). | Take two actor arguments, as the asm does. |
 | A5 | N2, N12 | `core_status_effects_rom.c` / `core_battle_col_rom.c`; `core_enemy_ai_rom.c` / `core_navi_pal_rom.c` | Two C versions of the same functions: the barrier and status bits, and `0x0800BFD6`, `BFEA`, `BFF4` and `C052` (item 6). | Keep the `status_effects` and `enemy_ai` versions (the survey's wrappers use them). Retire the other copy only if `grep` finds no caller in `ports/common/hle/` and `decomp/`; otherwise leave it and list it. |
 | A6 | N12 | `core_enemy_ai_rom.c` | The Mettaur code assumes r6 = actor + 0x80, which is unverified (item 8). | Confirm it in the asm at the call sites, and fix it or record it in a comment. |
+| A8 | - | `core_oam_rom.c` (`RomSpriteObjSetFlip`, line 172) | Found by the cprep2 merge: for an argument above 3 the asm masks with `ands r2, r1` (`0x30`) before ORing into `flags16`; the C ORs all the bits. Fuzz: `r1 asm=00000094 c=000000D4`. The hook declines `r0 > 3` until fixed. Details and an untested one-line fix: `decomp/notes/handoff-claude-to-gemini-2026-12-26-cp2merge.md`. | Mask as the asm does, and add a test with an argument above 3. |
 | A7 | - | your cprep2 handoff | Several New Game+ addresses in its B1 table are wrong, e.g. `0x08000EE0` is given as the event-flag restore, but it is `0x08000F0C`. The C file's header is right (item 7). | Correct the table, or add a note saying the C header is the reference. |
 
 ## Part B: missing C
@@ -49,7 +50,7 @@ Not for you: `0x08000982` (`CopyHalfwords`, a CpuSet wrapper) gets a harness-sid
 
 ## Open Issues / Blockers
 
-- The cprep2 merge is still in progress. If it finds something in your C, Claude will add a note here or in the merge commit.
+- The cprep2 merge found one more difference (A8).
 - Survey item 4 (`0x0801F1FE` takes the Soul id in r7; `0x0801F63C` has its r7 mask fixed at `0x200`) and item 5 (C guards the asm lacks) are dealt with in the hooks, by declining those inputs. You don't need to change anything for them, unless you'd rather make the C accept every input the asm accepts.
 
 ## Immediate Next Steps
