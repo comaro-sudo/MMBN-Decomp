@@ -31,6 +31,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_karma_record_rom.c
     ../../decomp/src/modern/core_karma_rom.c
     ../../decomp/src/modern/core_lz77.c
+    ../../decomp/src/modern/core_map_script_vm_rom.c
     ../../decomp/src/modern/core_math_rom.c
     ../../decomp/src/modern/core_navi_pal_rom.c
     ../../decomp/src/modern/core_navi_stats_rom.c
