@@ -86,16 +86,6 @@ static bool in_list(const char* list, const char* name) {
     return false;
 }
 
-/* Hooks left out of the run-mode "all" list. --hle check all and the fuzz still
- * prove them, and they can be run by name. Their cycle charge is a fit, not
- * mGBA's per-access LZ77 cost (ext/mgba/src/gba/bios.c _unLz77, wait states per
- * load and store), so --diff on the RS walk diverges for good with them on
- * (docs/tests/hle-c2.md, "Merge of batches 5, 6, C-3 and C-4 batch 1"). */
-static bool run_selected(const char* list, const char* name) {
-    if (!strcmp(list, "all") && (!strcmp(name, "LZ77UnCompWram") || !strcmp(name, "LZ77UnCompVram"))) return false;
-    return in_list(list, name);
-}
-
 int hle_install(Emu* emu, const char* list, const char* mutate) {
     defs_init();
     if (!list || !*list) return 0;
@@ -131,10 +121,10 @@ int hle_install(Emu* emu, const char* list, const char* mutate) {
     int count = 0;
     static int64_t deltas[HLE_MAX_DEFS];
     for (int i = 0; i < N_DEFS; ++i)  /* locate all before patching any, as in hle_check_install */
-        if (run_selected(list, DEFS[i].name) && (deltas[i] = def_locate(emu, i)) < 0) return -1;
+        if (in_list(list, DEFS[i].name) && (deltas[i] = def_locate(emu, i)) < 0) return -1;
     for (int i = 0; i < N_DEFS; ++i) {
         g_installed[slot].id[i] = -1;
-        if (!run_selected(list, DEFS[i].name)) continue;
+        if (!in_list(list, DEFS[i].name)) continue;
         void* user = (mutate && !strcmp(mutate, DEFS[i].name)) ? (void*) emu : NULL;
         int64_t delta = deltas[i];
         int id = emu_hle_add(emu, DEFS[i].addr + (uint32_t) delta, DEFS[i].fn, user);

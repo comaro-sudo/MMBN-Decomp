@@ -80,30 +80,73 @@ static int hle_verify_checksum(Emu* emu, EmuCpu* c, void* user) {
  * Declined: a bad type byte, a match reaching before dst or past the
  * size (the BIOS runs on), for VRAM a distance of 1 (it reads the halfword
  * still being built) or an odd dst, overlapping source and destination, a WRAM
- * unpack outside EWRAM/IWRAM, an ARM caller. */
+ * unpack outside EWRAM/IWRAM, an ARM caller.
+ *
+ * Timing: _unLz77 does all its work at the svc, counting a fixed cost per step
+ * plus each bus access; the BIOS code then burns that count, taking IRQs. The
+ * hook does the same accesses in the same order (lz77_unpack, the writes with
+ * the C's bytes) and hands the count to the same BIOS code
+ * (emu_hle_bios_stall), so nothing is fitted. */
 #define LZ77_MAX_OUT 0x40000u
 
-/* Length of the source stream, or 0 if the C cannot model it. *cost is the
- * cycles to charge: per literal, match and matched byte, fitted to the in-game
- * calls (asm entry to return, Red Sun). */
-static uint32_t lz77_scan(Emu* emu, uint32_t src, uint32_t size, bool vram, uint32_t* cost) {
+/* Length of the source stream, or 0 if the C cannot model it. */
+static uint32_t lz77_scan(Emu* emu, uint32_t src, uint32_t size, bool vram) {
     uint32_t pos = 4, out = 0;
     while (out < size) {
         uint32_t flags = emu_read8(emu, src + pos++);
         for (int bit = 0; bit < 8 && out < size; ++bit, flags <<= 1) {
             if (!(flags & 0x80)) {
                 ++pos, ++out;
-                *cost += HLE_CYCLES_LZ77_LITERAL;
                 continue;
             }
             uint32_t b1 = emu_read8(emu, src + pos), b2 = emu_read8(emu, src + pos + 1);
             uint32_t count = (b1 >> 4) + 3, disp = ((b1 & 0xF) << 8 | b2) + 1;
             if (disp > out || (vram && disp == 1) || out + count > size) return 0;
             pos += 2, out += count;
-            *cost += HLE_CYCLES_LZ77_MATCH + HLE_CYCLES_LZ77_BYTE_X2 * count / 2;
         }
     }
     return pos;
+}
+
+/* bios.c _unLz77 over a stream lz77_scan accepted: its bus accesses, writing
+ * the bytes of out to dst. Returns the cycle count (biosStall). */
+static int lz77_unpack(Emu* emu, uint32_t src, uint32_t dst, const uint8_t* out, uint32_t size, bool vram) {
+    int cycles = 20;
+    emu_timed_load(emu, src, 4, &cycles);
+    uint32_t source = src + 4, i = 0, flags = 0;
+    int blocks = 0;
+    while (i < size) {
+        cycles += 14;
+        if (!blocks) {
+            flags = emu_timed_load(emu, source++, 1, &cycles);
+            blocks = 8;
+            continue;
+        }
+        cycles += 18;
+        bool match = flags & 0x80;
+        uint32_t count = 1, from = 0;
+        if (match) {
+            uint32_t lo = emu_timed_load(emu, source + 1, 1, &cycles);
+            uint32_t block = emu_timed_load(emu, source, 1, &cycles) << 8 | lo;
+            source += 2;
+            from = dst + i - (block & 0xFFF) - 1;
+            count = (block >> 12) + 3;
+        } else {
+            emu_timed_load(emu, source++, 1, &cycles);
+        }
+        for (; count; --count, ++i, ++from) {
+            if (match) {
+                cycles += 10;
+                emu_timed_load(emu, vram ? from & ~1u : from, vram ? 2 : 1, &cycles);
+            }
+            if (!vram) emu_timed_store(emu, dst + i, out[i], 1, &cycles);
+            else if (i & 1) emu_timed_store(emu, dst + i - 1, (uint32_t) (out[i - 1] | out[i] << 8), 2, &cycles);
+            if (match && vram) cycles += 4;
+        }
+        flags <<= 1;
+        --blocks;
+    }
+    return cycles;
 }
 
 static int lz77_call(Emu* emu, EmuCpu* c, void* user, bool vram) {
@@ -113,24 +156,19 @@ static int lz77_call(Emu* emu, EmuCpu* c, void* user, bool vram) {
     if ((src & 3) || !(c->r[14] & 1) || (!rom && !ram_span(emu, src, 4))) return -1;
     uint32_t header = emu_read32(emu, src), size = header >> 8;
     if ((header & 0xFF) != 0x10 || size > LZ77_MAX_OUT) return -1;  /* size 0 happens in the game */
-    uint32_t cost = 0, used = lz77_scan(emu, src, size, vram, &cost);
+    uint32_t used = lz77_scan(emu, src, size, vram);
     if (!used || !read_src(emu, src, used, in, sizeof in)) return -1;
     bool in_vram = vram && dst >= 0x06000000u && dst < 0x06018000u && size <= 0x06018000u - dst;
-    uint8_t* host = in_vram ? NULL : ram_span(emu, dst, size);
-    if ((!in_vram && !host && size) || (vram && (dst & 1))) return -1;
+    if ((!in_vram && !ram_span(emu, dst, size) && size) || (vram && (dst & 1))) return -1;
     if (!rom && src < dst + size && dst < src + used) return -1;  /* unpacking over itself */
     if (Lz77Decompress(in, used, out, size) != size) return -1;
     if (MUTATE(user) && size) out[0] ^= 1;
-    uint32_t stored = vram ? size & ~1u : size;
-    if (in_vram)
-        for (uint32_t i = 0; i < stored; i += 2) emu_write16(emu, dst + i, (uint16_t) (out[i] | out[i + 1] << 8));
-    else
-        if (stored) memcpy(host, out, stored);
+    emu_hle_bios_stall(emu, lz77_unpack(emu, src, dst, out, size, vram));
     c->r[0] = src + used;
     c->r[1] = dst + size;
     c->r[3] = 0;
-    c->r[15] = c->r[14];
-    return HLE_CYCLES_LZ77_BASE + (int) (vram ? cost + cost / 8 : cost);  /* VRAM: halfword reads and writes */
+    c->r[15] = c->r[14];  /* where check mode expects the call to end */
+    return 0;
 }
 
 static int hle_lz77_vram(Emu* emu, EmuCpu* c, void* user) { return lz77_call(emu, c, user, true); }

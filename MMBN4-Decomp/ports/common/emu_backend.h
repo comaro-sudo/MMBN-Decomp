@@ -93,6 +93,18 @@ typedef int (*EmuHleFn)(Emu* emu, EmuCpu* cpu, void* user);
 #define EMU_CPSR_C (1u << 29)
 #define EMU_CPSR_V (1u << 28)
 
+/* One bus access by the running CPU (width 1, 2 or 4 bytes), adding to *cycles
+ * what mGBA's HLE BIOS counts for it: the region's wait states and the cart
+ * prefetch, as of the current instruction. Stores are real writes. */
+uint32_t emu_timed_load(Emu* emu, uint32_t addr, int width, int* cycles);
+void emu_timed_store(Emu* emu, uint32_t addr, uint32_t val, int width, int* cycles);
+/* For a hook on a `svc` whose work mGBA's HLE BIOS follows with a stall (LZ77):
+ * called from fn after it has done the work, it makes the run go on as after the
+ * BIOS's own code: the registers are taken, `stall` cycles (>= 18) are burnt in
+ * the BIOS's stall loop, where IRQs land as in the asm, and execution resumes at
+ * the instruction after the svc (not at cpu->r[15], and fn's cycle count is
+ * unused). No effect when fn then declines, or is not running as a hook. */
+void emu_hle_bios_stall(Emu* emu, int stall);
 /* Returns the hook's id (>= 0), or -1 if the address is not a ROM address,
  * is already hooked, or the table is full. */
 int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user);

@@ -57,6 +57,7 @@ struct Emu {
     void (*orig_bkpt16)(struct ARMCore*, int);
     HleLong longs[HLE_MAX_LONG];
     int n_longs;
+    int bios_stall;  /* emu_hle_bios_stall from the running hook, or -1 */
 };
 
 /* bkpt16 gets only the CPU; map it back to its Emu (a --diff run has two). */
@@ -229,9 +230,37 @@ static void hle_again(struct ARMCore* cpu, uint32_t pc) {
     cpu->cycles += HLE_SLICE;
 }
 
-static void hle_return(struct ARMCore* cpu, HleHook* h, const EmuCpu* c, int cycles) {
+static void hle_regs(struct ARMCore* cpu, const EmuCpu* c) {
     for (int i = 0; i < 15; ++i) cpu->gprs[i] = (int32_t) c->r[i];
     cpu->cpsr.packed = (int32_t) (((uint32_t) cpu->cpsr.packed & 0x0FFFFFFFu) | (c->cpsr & 0xF0000000u));
+}
+
+/* Runs the `svc` the BKPT at pc replaced: the whole SWI (stall < 0), or, when a
+ * hook has already done the SWI's work, the rest of mGBA's GBASwi16 for it (the
+ * stall in BIOS code). mGBA's HLE BIOS reads the SWI number back from the code
+ * (hle-bios.s swiBase: ldrb r12, [lr, #-2]), so the original has to be in place
+ * until it has: the vector's branch and five instructions. */
+static void hle_svc(Emu* emu, struct ARMCore* cpu, uint32_t pc, HleHook* h, int imm, int stall) {
+    emu->core->rawWrite16(emu->core, pc, -1, h->orig);
+    /* the svc's own fetch: isa-thumb.c charges it for SWI, not for BKPT */
+    cpu->cycles += 1 + cpu->memory.activeSeqCycles16;
+    if (stall < 0) {
+        cpu->irqh.swi16(cpu, h->orig & 0xFF);
+    } else {
+        struct GBA* gba = emu->core->board;
+        stall -= 18;
+        cpu->cycles += stall & 3;
+        gba->biosStall = (uint32_t) (stall & ~3);
+        ARMRaiseSWI(cpu);
+        gba->memory.biosPrefetch = 0xE3A02004;
+    }
+    for (int i = 0; i < 6 && cpu->executionMode == MODE_ARM; ++i) ARMRun(cpu);
+    emu->core->rawWrite16(emu->core, pc, -1, (uint16_t) (0xBE00 | imm));
+    cpu->nextEvent = cpu->cycles;  /* leave ARMRunLoop's Thumb loop: the CPU may be in ARM now */
+}
+
+static void hle_return(struct ARMCore* cpu, HleHook* h, const EmuCpu* c, int cycles) {
+    hle_regs(cpu, c);
     cpu->gprs[ARM_PC] = (int32_t) (c->r[15] & ~1u);
     cpu->cycles += ThumbWritePC(cpu) + cycles;
     ++h->hits;
@@ -266,7 +295,14 @@ static void hle_bkpt16(struct ARMCore* cpu, int imm) {
         for (int i = 0; i < 16; ++i) c.r[i] = (uint32_t) cpu->gprs[i];
         c.r[15] = pc;
         c.cpsr = (uint32_t) cpu->cpsr.packed;
+        emu->bios_stall = -1;
         int cycles = h->fn(emu, &c, h->user);
+        if (cycles >= 0 && emu->bios_stall >= 18 && (h->orig & 0xFF00) == 0xDF00) {
+            hle_regs(cpu, &c);
+            hle_svc(emu, cpu, pc, h, imm, emu->bios_stall);
+            ++h->hits;
+            return;
+        }
         if (cycles > HLE_LONG_CALL && emu->n_longs < HLE_MAX_LONG) {
             l = &emu->longs[emu->n_longs++];
             l->pc = pc, l->sp = (uint32_t) cpu->gprs[ARM_SP], l->lr = (uint32_t) cpu->gprs[ARM_LR];
@@ -281,14 +317,7 @@ static void hle_bkpt16(struct ARMCore* cpu, int imm) {
         }
     }
     if ((h->orig & 0xFF00) == 0xDF00) {
-        /* A replaced svc: mGBA's HLE BIOS reads the SWI number back from the
-         * code (hle-bios.s swiBase: ldrb r12, [lr, #-2]), so the original has to
-         * be in place until it has: the vector's branch and five instructions. */
-        emu->core->rawWrite16(emu->core, pc, -1, h->orig);
-        cpu->irqh.swi16(cpu, h->orig & 0xFF);
-        for (int i = 0; i < 6 && cpu->executionMode == MODE_ARM; ++i) ARMRun(cpu);
-        emu->core->rawWrite16(emu->core, pc, -1, (uint16_t) (0xBE00 | imm));
-        cpu->nextEvent = cpu->cycles;  /* leave ARMRunLoop's Thumb loop: the CPU may be in ARM now */
+        hle_svc(emu, cpu, pc, h, imm, -1);
         return;
     }
     ARMRunFake(cpu, h->orig);  /* run the replaced instruction, then the asm continues */
@@ -321,6 +350,22 @@ int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user) {
     emu->core->rawWrite16(emu->core, rom_addr, -1, (uint16_t) (0xBE00 | (HLE_IMM_BASE + id % HLE_IMMS)));
     return id;
 }
+
+uint32_t emu_timed_load(Emu* emu, uint32_t addr, int width, int* cycles) {
+    struct ARMCore* cpu = emu->core->cpu;
+    if (width == 1) return cpu->memory.load8(cpu, addr, cycles);
+    if (width == 2) return cpu->memory.load16(cpu, addr, cycles);
+    return cpu->memory.load32(cpu, addr, cycles);
+}
+
+void emu_timed_store(Emu* emu, uint32_t addr, uint32_t val, int width, int* cycles) {
+    struct ARMCore* cpu = emu->core->cpu;
+    if (width == 1) cpu->memory.store8(cpu, addr, (int8_t) val, cycles);
+    else if (width == 2) cpu->memory.store16(cpu, addr, (int16_t) val, cycles);
+    else cpu->memory.store32(cpu, addr, (int32_t) val, cycles);
+}
+
+void emu_hle_bios_stall(Emu* emu, int stall) { emu->bios_stall = stall; }
 
 void emu_hle_enable(Emu* emu, int id, bool on) {
     if (emu && id >= 0 && id < emu->n_hooks) emu->hooks[id].on = on;

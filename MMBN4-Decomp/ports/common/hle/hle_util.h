@@ -88,10 +88,6 @@ static inline uint8_t* ram_ptr(Emu* emu, uint32_t addr, uint32_t len) {
 #define HLE_CYCLES_ORTHO            60
 #define HLE_CYCLES_OVERLAP          74
 #define HLE_CYCLES_CHECKSUM         425000
-#define HLE_CYCLES_LZ77_BASE        100
-#define HLE_CYCLES_LZ77_LITERAL     38
-#define HLE_CYCLES_LZ77_MATCH       56
-#define HLE_CYCLES_LZ77_BYTE_X2     17
 
 /* the three RNG states (primary as SeedRNG writes it) */
 #define RNG_ADDR 0x02001790u
