@@ -2917,6 +2917,25 @@ void RomCustomPrepareShuffleScratch(u8 *ewram, u32 customAddr, u32 slAddr,
                                     RomShuffleU16Fn shuffleFn, void *ctx);
 void RomCustomWriteBackShuffledDeck(u8 *ewram, u32 customAddr, u32 slAddr);
 
+/* --- core_enemy_ai_rom.c (ROM-traced: 0x0800A17A..0x0800C09A, Mettaur 0x080B36E8..0x080B37F8; cprep2 B6) --- */
+u8   RomAiTargetRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr);
+void RomAiTargetColRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
+                             u8 *outCol, u8 *outRow);
+u32  RomAiInRangeExclusiveLow(s32 a, s32 b, s32 v);
+u32  RomAiInRangeInclusive(s32 a, s32 b, s32 v);
+void RomAiSetRequestBits(u8 *ewram, u32 actorAddr, u32 mask);
+void RomAiClearRequestBits(u8 *ewram, u32 actorAddr, u32 mask);
+u32  RomAiGetRequestBits(const u8 *ewram, u32 actorAddr);
+u32  RomAiQueueSlotAddr(u32 side);
+u16  RomAiGetCurrentQueuedChip(const u8 *ewram, u32 actorAddr);
+u32  RomAiOfSideAddr(u32 side);
+u32  RomAiKarmaPaletteTier(s32 karma);
+void RomAiTakeSideData(u8 *ewram, u32 actorAddr);
+void RomMettaurDecideState(u8 *ewram, u32 actorAddr, u32 isQueueHead,
+                           u32 statusBits, u8 targetRow);
+void RomMettaurConfusedWaitStep(u8 *ewram, u32 actorAddr, u32 rngVal);
+u8   RomMettaurNextChaseRow(u8 selfRow, u8 targetRow);
+
 #ifdef __cplusplus
 }
 #endif

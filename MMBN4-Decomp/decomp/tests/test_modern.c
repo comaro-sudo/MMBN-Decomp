@@ -4091,6 +4091,42 @@ int main(void) {
             assert(ngEwram[(0x02036440u + 0x22u) - 0x02000000u] == 2u);
             assert(ngEwram[(0x02036440u + 0x24u) - 0x02000000u] == 4u);
         }
+
+        /* cprep2 B6: core_enemy_ai_rom.c */
+        {
+            u32 act = 0x02015000u;
+            memset(ngEwram + (act - 0x02000000u), 0, 0x100u);
+            memset(ngEwram + (0x02035B20u - 0x02000000u), 0, 0x200u);
+            ngEwram[(act + 0x16u) - 0x02000000u] = 1u; /* side 1 */
+            RomAiTakeSideData(ngEwram, act);
+            assert(RomAiOfSideAddr(1u) == 0x02035BE0u);
+            RomAiSetRequestBits(ngEwram, act, 0x15u);
+            assert(RomAiGetRequestBits(ngEwram, act) == 0x15u);
+            RomAiClearRequestBits(ngEwram, act, 0x05u);
+            assert(RomAiGetRequestBits(ngEwram, act) == 0x10u);
+            assert(RomAiKarmaPaletteTier(1000) == 4u);
+            assert(RomAiKarmaPaletteTier(500) == 0u);
+            assert(RomAiKarmaPaletteTier(470) == 3u);
+            assert(RomAiKarmaPaletteTier(469) == 2u);
+            assert(RomAiInRangeExclusiveLow(2, 5, 2) == 0u);
+            assert(RomAiInRangeExclusiveLow(2, 5, 5) == 1u);
+            assert(RomAiInRangeInclusive(2, 5, 2) == 1u);
+
+            /* Mettaur: not queue head + V2 (version=1) -> guard state 0xA */
+            ngEwram[(act + 4u) - 0x02000000u] = 1u;
+            RomMettaurDecideState(ngEwram, act, 0u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 0x0Au);
+            /* Mettaur: queue head, first turn -> wait state 7, timer 0x1E */
+            RomMettaurDecideState(ngEwram, act, 1u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 7u);
+            assert(ngEwram[(act + 7u) - 0x02000000u] == 0x1Eu);
+            /* Mettaur: queue head, same row -> shockwave attack state 9 */
+            ngEwram[(act + 0x13u) - 0x02000000u] = 2u;
+            RomMettaurDecideState(ngEwram, act, 1u, 0u, 2u);
+            assert(ngEwram[(act + 9u) - 0x02000000u] == 9u);
+            assert(RomMettaurNextChaseRow(2u, 1u) == 1u);
+            assert(RomMettaurNextChaseRow(2u, 3u) == 3u);
+        }
     }
     printf("modern-test: ALL PASSED\n");
     return 0;
