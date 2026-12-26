@@ -701,7 +701,7 @@ fn check_wildcard_pa(s: &mut Smoke) -> R<String> {
 // ---------- plans C-1/C-2: ROM-traced C in the live game ----------
 /// Functions the game itself must reach in the runs; the others (IncPlaythrough at game clear, the iso
 /// camera, ...) only get the synthetic calls.
-const HLE_FUNCS: [&str; 14] = [
+const HLE_FUNCS: [&str; 20] = [
     "SeedRNG",
     "GetRNG",
     "TestEventFlag",
@@ -716,6 +716,12 @@ const HLE_FUNCS: [&str; 14] = [
     "GetPositiveSignedSecondaryRNG",
     "CylinderCol_Push",
     "ClearEventFlag",
+    "ZeroFillByWord",
+    "CopyBytes",
+    "CopyWords",
+    "WeightedRandomIndex",
+    "ShuffleHalfwordList_PrimaryRNG",
+    "ShuffleHalfwordList_SecondaryRNG",
 ];
 const HLE_RUNS: [(&str, u32); 2] = [("bm", 5500), ("rs", 4000)]; // net walk + random battle; forced battle
 const HLE_FUZZ: u64 = 200; // synthetic calls per function after each run
@@ -814,7 +820,7 @@ const CHECKS: [(&str, &str, CheckFn); 10] = [
     ("pet-place", "The PC port's PET area name (read from the ROM) for two saves.", check_pet_place),
     ("duo-signal", "Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM.", check_duo_signal),
     ("wildcard-pa", "WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips.", check_wildcard_pa),
-    ("hle", "Plans C-1/C-2: the 31 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught.", check_hle),
+    ("hle", "Plans C-1/C-2: the 44 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught.", check_hle),
 ];
 
 fn find_root(arg: Option<PathBuf>) -> PathBuf {

@@ -67,18 +67,24 @@ void RomJoypadPoll(struct RomJoypadState *joy, u16 rawKeyInput) {
 }
 
 /* 0x08000A38: memory_bcdConvert */
+/* The asm's compares are `cmp; bmi`: they test the sign of a - b, not a signed
+ * a >= b, so they differ for a - b that overflows (a large negative value). */
+static int sub_not_negative(s32 a, s32 b) {
+    return !(((u32)a - (u32)b) & 0x80000000u);
+}
+
 u32 RomBcdConvert(s32 value) {
     u32 bcd = 0u;
     u32 i;
 
-    if (value >= 0x05F5E0FF) {
+    if (sub_not_negative(value, 0x05F5E0FF)) {
         return 0x99999999u;
     }
     for (i = 0u; i < 8u; ++i) {
         s32 div = kBcdPowersOfTen[i];
         u32 digit = 0u;
         bcd <<= 4;
-        while (value >= div) {
+        while (sub_not_negative(value, div)) {
             value -= div;
             digit += 1u;
         }
@@ -157,14 +163,14 @@ u32 RomBcdTime(s32 frames) {
     u32 i;
     u32 centis;
 
-    if (frames >= 0x01499700) {
+    if (sub_not_negative(frames, 0x01499700)) {
         return 0x99595999u;
     }
     for (i = 0u; i < 6u; ++i) {
         s32 div = kBcdTimeDivisors[i];
         u32 digit = 0u;
         bcd <<= 4;
-        while (frames >= div) {
+        while (sub_not_negative(frames, div)) {
             frames -= div;
             digit += 1u;
         }

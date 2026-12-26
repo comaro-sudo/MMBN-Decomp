@@ -1,8 +1,8 @@
-# Plan C-2: 25 more hooked functions and synthetic calls (2026-12-25/26)
+# Plan C-2: 38 more hooked functions and synthetic calls (2026-12-25/26)
 
 Plan step C-2 of [`decomp/notes/native-c-and-3ds-port-plan.md`](../../decomp/notes/native-c-and-3ds-port-plan.md) ("Core Engine & Object Runtime, `code_00`-`code_02`"), first batch. The harness, the per-call proof and the diff are those of C-1: [hle-c1.md](hle-c1.md).
 
-Batch 1 (2026-12-25) is the first part of this page; batch 2 (2026-12-26), the trig and trajectory block, is [its own section](#batch-2-trig-and-trajectories-2026-12-26).
+Batch 1 (2026-12-25) is the first part of this page. Batch 2 (2026-12-26), the trig and trajectory block, and batch 3 (2026-12-26), memory, BCD, lists and time, have [their](#batch-2-trig-and-trajectories-2026-12-26) [own](#batch-3-memory-bcd-lists-and-time-2026-12-26) sections.
 
 **Result of batch 1:** the hook table grows from 6 to 23 functions.
 - Each new function matches the asm call for call in Red Sun and Blue Moon, in the game (the C-1 corpus) and on random inputs.
@@ -183,9 +183,45 @@ The divisions now go through one `bios_div` helper (INT32_MIN / -1 cannot trap t
 
 A/B on the `hle` smoke check, 3 alternating pairs: Python 112.44, 122.17, 115.15 s (median 115.15 s); Rust 115.98, 111.72, 110.71 s (median 111.72 s). The ranges overlap, so Rust stays the default.
 
+## Batch 3: memory, BCD, lists and time (2026-12-26)
+
+**Result:** 13 more functions, 44 in all: the utility leaves `0x08000938..0x08000CD4` of `code_00` (same addresses in Blue Moon). All 13 match the asm on random inputs and in the game, after one fix to the C. Seven are reached by the game corpus, six of them in every run.
+
+| Function | Address | C (`decomp/src/modern/`) | Contract the wrapper keeps |
+|---|---|---|---|
+| `ZeroFillByWord` | `0x08000938` | `ZeroFillByWord` (`core_input.c`) | BIOS CpuSet fill: push {r0-r3, lr} and the zero word at sp-24; only lr and NZCV change. Declines VRAM/OAM/PRAM, an unaligned dst and a length ≥ 4 MB (CpuSet's 20-bit count) |
+| `CopyBytes` | `0x08000978` | `CopyBytes` | copies from the end down; r2 = 0, r3 = src[0]; Z = C = 1. ROM sources through a buffer, RAM in place (overlap as in the asm). Declines length 0 and non-RAM dst |
+| `CopyWords` | `0x08000994` | `CopyWords` | BIOS CpuSet copy: push {r0-r3, lr}; C = bit 1 of the length, V kept. Declines unaligned, non-RAM dst (the per-frame copy to the BG registers at `0x04000008`) |
+| `BcdConvert` | `0x08000A38` | `RomBcdConvert` | push {r4, r7, lr}; overflow: r1 = 99999999 and flags of the compare; else r1 = 1, r2 = result, r3 = 0 |
+| `ShuffleByteList_{Primary,Secondary}RNG` | `0x08000AAA`, `0x08000ADE` | `RomShuffleByteList` | 8 stack words (length, the last first index, list, 1, r4-r6, lr); r3 = the last first index; Z = C = 1. Declines length ≤ 0 or 0 swaps |
+| `ShuffleHalfwordList_{Primary,Secondary}RNG` | `0x08000B12`, `0x08000B4A` | `RomShuffleHalfwordList` | as above, r3 = index × 2 |
+| `PickRandomByte_PrimaryRNG` | `0x08000B82` | `RomPickRandomByte` | the RNG call's stack and NZCV, then the BIOS Div: r1 = remainder, r3 = \|quotient\| |
+| `SortByteArrayAscending` | `0x08000B96` | `RomSortByteArrayAscending` | push {r4, r6, lr}; r2 = list[length - 1], r3 = length |
+| `BcdTime` | `0x08000BBC` | `RomBcdTime` | 7 stack words incl. the nested BcdConvert frame; r2 = hms << 8. Declines the overflow path: its `pop {pc}` pops the saved r4 (the asm would crash) |
+| `FramesToHoursMinutesSeconds` | `0x08000C6A` | `RomFramesToHms` | r0 = r3 = seconds, r1 = hours, r2 = minutes; NZ of the leftover frames |
+| `WeightedRandomIndex` | `0x08000CA0` | `RomWeightedRandomIndex` | r0 = r2 = index, r1 = roll + 1, r3 = the weight; weights may be in ROM. Declines a zero weight sum |
+
+### What the check found
+
+- **BCD compares, fixed in the C.** The asm's `cmp; bmi` tests the sign of a - b, and the C used a signed `a >= b`. They differ when a - b overflows, so for large negative values the asm returns 0x99999999 and the C converted. `RomBcdConvert` and `RomBcdTime` now test the sign of the difference (`core_util_rom.c`, Gemini's file: noted in `decomp/notes/handoff-claude-to-gemini-2026-12-26-c2b3.md`). `make modern-test` passes and both ROMs stay byte-identical.
+- **A loop through the entry.** `CopyBytes` branches back to its first instruction (`subs r2, #1`), so the entry BKPT fires on every byte. In HLE mode that is harmless: a later hit copies the bytes left. Check mode now ignores a re-entry with the same sp and lr while its call is pending, so these no longer count as declined calls.
+- **Cycle charges.** With all 44 hooks the RS forced battle diverged for good. Each copy hook alone converged; together, their low charges moved interrupts far enough. `CopyBytes` now charges 15 cycles a byte (`--hle probe`), and the two CpuSet wrappers 110 cycles plus 10 (fill) or 16 (copy) a word, from the BIOS loop. With those the run converges at frame 803 again, as with 31 hooks.
+
+### Results
+
+| Check | Result |
+|---|---|
+| Fuzz, 300 calls per function (Red Sun) | **0 mismatches**, 0 declined except `CopyWords` to I/O in the game part |
+| Mutation, each of the 13, 20 fuzz calls | all caught on call 1 |
+| Game corpus, all 44 hooks | 0 mismatches. Reached: `ZeroFillByWord` (2,560 / 864 / 136 calls in the three runs), `CopyBytes` (48 / 32 / 48), `CopyWords` (13 / 7,790 / 6,416 checked), `WeightedRandomIndex` (97 each), `BcdConvert` (about 12,000 in each battle), the two halfword shuffles (1-2 per battle) |
+| `--diff`, all 44 hooks | converged in all three runs: RS walk 6..2184, BM battle 6..848 (193 with 31 hooks: the extra hooks move timing in the load frames), RS forced 6..802 |
+| Smoke `hle` | `PASS hle: 196030 calls of 44 functions match the asm`; Python and Rust identical |
+
+The smoke check's required list grows from 14 to 20 functions: the six new ones the game reaches and no other fuzzed hook calls. `BcdConvert` stays out, as the `BcdTime` fuzz calls it.
+
 ## Open
 
-- **More of C-2.** Still to come: `memcpy`/fill, LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800312C..0x08003516`) and the sprite cache / `SpriteObj_*` setters (`0x080028C4..0x0800309C`). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
+- **More of C-2.** Still to come: LZ77, save checksum and New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800312C..0x08003516`) and the sprite cache / `SpriteObj_*` setters (`0x080028C4..0x0800309C`). Check mode now logs 1,024 bytes per call; bulk copies need more, or a comparison of whole regions.
 - **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
 - **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes. That only moves interrupts, as in C-1.
 - **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).

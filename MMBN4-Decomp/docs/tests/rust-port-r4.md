@@ -65,3 +65,5 @@ A tenth check, `hle`, was added to both versions at once (`check_hle` / `hle_run
 **Update (plan C-2 batch 1, 2026-12-25):** `hle` now covers 23 functions, fuzzes 200 calls per function per run and requires 14 game-reached functions, again in both versions at once ([hle-c2.md](hle-c2.md)). Identity: `--list` and `-k hle` identical (108,427 calls). Timing, 3 alternating pairs: Python median 92.95 s (92.81-93.48), Rust 93.37 s (92.76-93.45). Within noise: **Rust stays the default.**
 
 **Update (plan C-2 batch 2, 2026-12-26):** 31 functions; the summary now names the 14 required ones. Identity: `--list` and `-k hle` identical (113,893 calls). Timing, 3 alternating pairs: Python median 115.15 s (112.44-122.17), Rust 111.72 s (110.71-115.98). Within noise: **Rust stays the default.**
+
+**Update (plan C-2 batch 3, 2026-12-26):** 44 functions, 20 required. Identity: `--list` and `-k hle` identical (196,030 calls). Timing, 3 alternating pairs: Python median 140.62 s (139.65-141.09), Rust 142.27 s (139.25-142.48). Within noise: **Rust stays the default.**
