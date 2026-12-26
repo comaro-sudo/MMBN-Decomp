@@ -2546,6 +2546,205 @@ u8 RomHudFaceGet(u8 emotion,
                  u8 isBlueMoon,
                  u8 *outTurnsLeft);
 
+/* --- core_map_script_vm_rom.c (ROM-traced: dat_0802A7D0, 0x0802A8D0..0x0802AFCE; C4-B2 prep) --- */
+struct RomMapScriptVmRam {
+    u8 raw[0x34]; /* exact 0x34-byte GBA RAM layout at 0x0200B490 (+8=init, +0xC=cont, +0x10=sec) */
+};
+
+struct RomMapScriptMemView {
+    const u8 *rom;
+    u32 romSize;
+    u8 *ewram;
+    u8 *iwram;
+    struct RomEventFlags *eventFlags;
+    u8 *gameState;
+    u8 *progress;
+    s32 playerZ;
+};
+
+u8 RomMapScriptReadU8(const u8 *code, u32 off);
+s8 RomMapScriptReadS8(const u8 *code, u32 off);
+u16 RomMapScriptReadU16(const u8 *code, u32 off);
+s16 RomMapScriptReadS16(const u8 *code, u32 off);
+u32 RomMapScriptReadU32(const u8 *code, u32 off);
+u32 RomMsOp00_End(u32 *ioPc);
+u32 RomMsOp01_Jump(const u8 *code, u32 *ioPc);
+u32 RomMsOp02_JumpIfProgressInRange(const u8 *code, u8 gsProgress06, u32 *ioPc);
+u32 RomMsOp03_JumpIfFlagSet(const u8 *code,
+                            const struct RomMapScriptVmRam *vm,
+                            const struct RomEventFlags *eventFlags,
+                            u32 *ioPc);
+u32 RomMsOp04_JumpIfFlagRangeAllSet(const u8 *code,
+                                    const struct RomEventFlags *eventFlags,
+                                    u32 *ioPc);
+u32 RomMsOp05_JumpIfFlagClear(const u8 *code,
+                              const struct RomMapScriptVmRam *vm,
+                              const struct RomEventFlags *eventFlags,
+                              u32 *ioPc);
+u32 RomMsOp06_JumpIfFlagRangeNotAllSet(const u8 *code,
+                                       const struct RomEventFlags *eventFlags,
+                                       u32 *ioPc);
+u32 RomMsOp07_JumpIfMemEq(const u8 *code,
+                          const struct RomMapScriptMemView *mem,
+                          u32 *ioPc);
+u32 RomMsOp0E_JumpIfBattleResultEq(const u8 *code, u8 gsBattleResult0E, u32 *ioPc);
+u32 RomMsOp0F_JumpIfBattleResultNe(const u8 *code, u8 gsBattleResult0E, u32 *ioPc);
+u32 RomMsOp12_JumpIfPlayerZEq(const u8 *code, s32 playerZ, u32 *ioPc);
+u32 RomMsOp13_JumpIfPlayerZNe(const u8 *code, s32 playerZ, u32 *ioPc);
+u32 RomMsOp14_JumpIfGs58Eq(const u8 *code, u32 gsWord58, u32 *ioPc);
+u32 RomMsOp15_JumpIfGs58Ne(const u8 *code, u32 gsWord58, u32 *ioPc);
+u32 RomMsOp16_JumpIfPlaythroughInRange(const u8 *code, u8 playthrough0D, u32 *ioPc);
+u32 RomMsOp1B_SetGs12_13(const u8 *code, u8 *gameState, u32 *ioPc);
+u32 RomMsOp1C_SetFlag(const u8 *code,
+                      const struct RomMapScriptVmRam *vm,
+                      struct RomEventFlags *eventFlags,
+                      u32 *ioPc);
+u32 RomMsOp1D_ClearFlag(const u8 *code,
+                        const struct RomMapScriptVmRam *vm,
+                        struct RomEventFlags *eventFlags,
+                        u32 *ioPc);
+u32 RomMsOp1E_SetFlagRange(const u8 *code, struct RomEventFlags *eventFlags, u32 *ioPc);
+u32 RomMsOp1F_ClearFlagRange(const u8 *code, struct RomEventFlags *eventFlags, u32 *ioPc);
+u32 RomMsOp20_SetFlagList(const u8 *code,
+                          const struct RomMapScriptMemView *mem,
+                          u32 *ioPc);
+u32 RomMsOp21_ClearFlagList(const u8 *code,
+                            const struct RomMapScriptMemView *mem,
+                            u32 *ioPc);
+u32 RomMsOp24_WriteMemU8(const u8 *code,
+                         const struct RomMapScriptMemView *mem,
+                         u32 *ioPc);
+u32 RomMsOp25_WriteMemU16(const u8 *code,
+                          const struct RomMapScriptMemView *mem,
+                          u32 *ioPc);
+u32 RomMsOp26_WriteMemU32(const u8 *code,
+                          const struct RomMapScriptMemView *mem,
+                          u32 *ioPc);
+u32 RomMsOp27_WriteGsU8(const u8 *code, u8 *gameState, u32 *ioPc);
+u32 RomMsOp28_WriteProgressU8(const u8 *code, u8 *progress, u32 *ioPc);
+u32 RomMsOp36_SetSecondaryScript(const u8 *code,
+                                 struct RomMapScriptVmRam *vm,
+                                 u32 *ioPc);
+u32 RomMapScriptRunAt(struct RomMapScriptVmRam *vm,
+                      const struct RomMapScriptMemView *mem,
+                      u32 startAddr,
+                      u32 maxSteps,
+                      u8 *outUnhandledOp);
+u32 RomMapScriptInitAndRun(struct RomMapScriptVmRam *vm,
+                           const struct RomMapScriptMemView *mem,
+                           u32 initAddr,
+                           u32 contAddr,
+                           u32 maxSteps,
+                           u8 *outUnhandledOp);
+u32 RomMapScriptRunContinuous(struct RomMapScriptVmRam *vm,
+                              const struct RomMapScriptMemView *mem,
+                              u32 maxSteps,
+                              u8 *outUnhandledOp);
+u32 RomMapScriptRunSecondary(struct RomMapScriptVmRam *vm,
+                             const struct RomMapScriptMemView *mem,
+                             u32 maxSteps,
+                             u8 *outUnhandledOp);
+
+/* --- core_npc_vm_rom.c (ROM-traced: sub_080A857C/598, dat_080A85D0; C4-B2 prep) --- */
+struct RomNpcObjRam {
+    u8 raw[0x98]; /* exact 0x98-byte GBA NPC object layout (+0x19=yield, +0x1F=wait, +0x50=pc, +0x5C=auxPc) */
+};
+
+struct RomNpcVmMemView {
+    const u8 *rom;
+    u32 romSize;
+    struct RomEventFlags *eventFlags;
+    u8 *gameState;
+    u8 *progress;
+    u8 *cutsceneRam;
+};
+
+u16 RomNpcReadU16(const u8 *p);
+u32 RomNpcReadU32(const u8 *p);
+void RomNpcWaitTimerStep(struct RomNpcObjRam *npc);
+void RomNpcInitScript(struct RomNpcObjRam *npc, u32 scriptAddr);
+void RomNpcResumeScript(struct RomNpcObjRam *npc);
+void RomNpcYieldScript(struct RomNpcObjRam *npc);
+void RomNpcSaveActionForTalk(struct RomNpcObjRam *npc);
+u32 RomNpcCheckInteractHit(const struct RomNpcObjRam *npc);
+u32 RomNpcStepOpcode(struct RomNpcObjRam *npc,
+                     const struct RomNpcVmMemView *mem,
+                     const u8 *code,
+                     u32 *ioPc);
+u32 RomNpcRunPrimary(struct RomNpcObjRam *npc,
+                     const struct RomNpcVmMemView *mem,
+                     u32 maxSteps,
+                     u8 *outUnhandledOp);
+u32 RomNpcRunSecondary(struct RomNpcObjRam *npc,
+                       const struct RomNpcVmMemView *mem,
+                       u32 maxSteps,
+                       u8 *outUnhandledOp);
+
+/* --- core_cutscene_vm_rom.c (ROM-traced: 0x0802BD10..0x0802D093, dat_0802C140; C4-B2 prep) --- */
+struct RomCutsceneVmRam {
+    u8 raw[0x84]; /* exact 0x84-byte GBA Cutscene VM layout ([sl+0x10]: +0x1C..+0x28=4 threads, +0x2C=waitBits) */
+};
+
+void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg);
+void RomCutsceneEnd(struct RomCutsceneVmRam *vm);
+void RomCutsceneEndAndClearProgress(struct RomCutsceneVmRam *vm, u8 *progress);
+void RomCutsceneFinishIfEnded(struct RomCutsceneVmRam *vm);
+u32 RomCutsceneIsActive(const struct RomCutsceneVmRam *vm);
+void RomCutsceneSetWaitBit(struct RomCutsceneVmRam *vm, u32 bit);
+void RomCutsceneClearWaitBit(struct RomCutsceneVmRam *vm, u32 bit);
+u32 RomCutsceneTestWaitBit(const struct RomCutsceneVmRam *vm, u32 bit);
+u32 RomCsOp02_WaitFramesU8(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCsOp03_WaitFramesU16(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc);
+u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
+                         const struct RomMapScriptMemView *mem,
+                         u8 skipPressed,
+                         u32 maxStepsPerThread,
+                         u8 *outUnhandledOp);
+
+/* --- core_soul_rules_rom.c (ROM-traced: 0x0801FFC6, 0x0800E194..E28A, 0x0800D554..D634, 0x0800D98A; C3-B4 prep) --- */
+struct RomBattleHandQueueDmg {
+    u8 cursor;    /* +0x00 */
+    u8 pad01;
+    u16 chips[6]; /* +0x02..+0x0D (0xFFFF terminated) */
+    u16 dmg[6];   /* +0x26..+0x31 (+0x24 relative to chips[k] in ROM) */
+};
+
+u8 RomSoulUniteFindForKind(u8 chipSubKind07,
+                           const struct RomEventFlags *eventFlags,
+                           const u8 soulFlags[12],
+                           u32 usedSoulMask);
+u32 RomSoulBoostHandNull10(struct RomBattleHandQueueDmg *hq,
+                           const struct RomChipRecord44 *chipTable,
+                           u32 chipCount);
+u32 RomSoulBoostHandNullBreak30(struct RomBattleHandQueueDmg *hq,
+                                const struct RomChipRecord44 *chipTable,
+                                u32 chipCount);
+u32 RomSoulBoostHandWind10(struct RomBattleHandQueueDmg *hq,
+                           const struct RomChipRecord44 *chipTable,
+                           u32 chipCount);
+u32 RomSoulIsChargeCountReady(u8 aiField05);
+void RomSoulArmTimer1(u8 curForm24, s16 *ioAiTimer2C);
+void RomSoulIncChargeCount(u8 curForm24, u8 *ioAiField05);
+u8 RomEmotionApplyChip2xRule(u8 chipFlags09,
+                             u8 emotion,
+                             u16 *ioDamage08,
+                             u8 *ioMood,
+                             u8 *outClearAnger);
+u8 RomChipCheckKarmaUse470(s32 karma,
+                           u8 chipAlign15,
+                           u8 chipFamily0B,
+                           u8 *outFailed);
+u32 RomChipCheckKarmaHeld480(s32 karma, u8 chipAlign15);
+u8 RomEmotionCheckSynchroAura(u8 naviId23,
+                              u8 form24,
+                              u8 version04,
+                              u16 hp24,
+                              u8 emotion,
+                              u8 undershirtStat28,
+                              u32 auraObj60,
+                              u8 *outSynchroStat22,
+                              u32 *ioStatusBits);
+
 #ifdef __cplusplus
 }
 #endif

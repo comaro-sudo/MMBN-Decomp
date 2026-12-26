@@ -4,7 +4,7 @@ Tracks which modules in `decomp/src/modern/` are **ROM-traced** (directly transl
 
 Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`BKPT` HLE differential testing).
 
-## Verified ROM-Traced Modules (**73 / 127**)
+## Verified ROM-Traced Modules (**77 / 131**)
 
 | Module | ROM Scope (RS / BM) | Subsystem |
 |---|---|---|
@@ -32,6 +32,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_chip_limit_rom.c` | `0x08008592..0x080086FC` | Battle Mega/Giga limit validator (`0x02037BD8`) & queued-chip sanitizer (`0x0184` fallback) |
 | `core_custom_pick_rom.c` | `0x0801F9E0..0x0802033C` | Custom Screen chip compatibility (same-ID, same-code, `*` wildcard, `0x1B` DarkChip, kind-15 Soul), refill count, `BN4_PICK_GATE` |
 | `core_custom_unite_rom.c` | `0x0801EF4C..0x0801F030`, `0x0801FEE4..0x0802006C` | Custom Screen slot read/consume, deck shift, dark-pool compact, cursor scan, button state, `BN4_UNITE_CHECK` (RS/BM/VE), unite arrow anim (35 callers) |
+| `core_cutscene_vm_rom.c` | `0x0802BD10..0x0802D093` | 4-thread Cutscene VM (`BN4_START_CUTSCENE`, `dat_0802C140`, 32 traced opcodes, 8 pure leaves) |
 | `core_damage_rom.c` | `0x08012C94..0x080131E2` | 5×5 elemental weakness, Q4 emotion scale, Grass/Ice panel bonus, Barrier/Aura step & regen, HolyPanel halving, Lava step |
 | `core_drop_rom.c` | `0x0801881D`, `0x080F5924..0x080F5F50` | `BN4_BUSTING_TABLE`, `RewardPickBustingOffset` (HP ≤ 3/8), `BN4_REWARD_ROWS` decoder, `BN4_REWARD_ROW_OF` (DS Navi drop switch) |
 | `core_economy_rom.c` | `0x0802D59A..0x0802D6AA`, `0x0804BB34..0x0804BBF6` | Shadowed Zenny (cap 999,999) & BugFrag (cap 9,999) wallet ops, `ShopHasStock`, `ShopAddStockList` |
@@ -47,11 +48,13 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_karma_rom.c` | `0x0800F49C..0x0800F730` | `BN4_EMOTION`, `BN4_MOOD_SET`/clamps, karma-to-mood, post-battle karma update, DarkChip permanent HP drain (cap 499) |
 | `core_knockback_rom.c` | `0x0800B148..0x0800B22F` | `PanelCanPushTarget{,Strict,Air}`, `BattleResolveKnockback` (`dat_0800B218` RS == BM) |
 | `core_library_rom.c` | `0x080373A8..0x080374F0`, `0x08000D28` | `GetLibraryCount{Standard,Mega,Giga,Secret,PA}`, `GetCompletionStars` (exact star bitmask `0x80..0x02`) |
+| `core_map_script_vm_rom.c` | `0x0802A8D0..0x0802AFCE` | Map-Init / Continuous Script VM (`dat_0802A7D0`, 28 traced opcodes, 5 pure leaf readers, 3 dispatchers) |
 | `core_math_rom.c` | `0x08000A94`, `0x08000CD6`, `0x08000CFC`, `0x080017DE`, `0x080017F8` | BCD digit count, `0xFF`/`0xFFFF` array compaction, square/circle radius tests |
 | `core_mystery_data_rom.c` | `0x080ADD8C..0x080AE048` | Mystery Data 1024×2B save slots (`0x0D00..0x10FF`), GMD weighted roll, playthrough content offset (`0x44`), NG+ index advance |
 | `core_navi_pal_rom.c` | `0x0800BFD6..0x0800C078` | `KarmaToPaletteIndex`, `NaviGetBasePaletteIndex` (karma + color×5), `BattleChipQueueAddr`/`BN4_AI_OF_SIDE` (72 callers) |
 | `core_navi_stats_rom.c` | `0x0800D742..0x0800DB1C` | 2×64 B Navi battle stats (`0x0203BEC0`, 347 ROM callers), `BattleResetFormPassives`, FullSynchro/Undershirt step, Soul passive jump table |
 | `core_navicust_rom.c` | `0x08046F68..0x0804767A` | NaviCust 5×5 grid, 4-way shape rotation, and `NaviCustCompileBugs` (all 5 MMBN4 bug rules) |
+| `core_npc_vm_rom.c` | `0x080A857C..0x080A8E78` | NPC Script VM (`NpcRunScript`, `dat_080A85D0`, 44 traced opcodes, 8 pure leaves, primary + secondary dispatchers) |
 | `core_number_trader_rom.c` | `0x08024FFC..0x080251D6`, `0x0804DFC8..0x0804E040` | 7,936-bit Event Flag engine (single/range/log15C0), `BN4_NUMBER_TRADER_LUT` & `NumberTraderCheckCode` |
 | `core_oam_rom.c` | `0x080028C4..0x0800309C` | `SpriteObj` (`0x38` B) OAM/anim/flip/mosaic/sub-OAM APIs & 8-slot `SpriteCache` (`0x0200F720`) |
 | `core_obj_hud_rom.c` | `0x080143A8..0x08014478`, `0x0801472C`, `0x08016A20` | `BN4_RESERVE_PANEL` (145 callers), `Unreserve` (169), T1/T3 sprite step (227), `BN4_HP_LOW_STEP`, RS/BM `BN4_FACE_GET` (543 callers) |
@@ -72,6 +75,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_shop.c` | `code_02` shop stock | Shop price scaling & stock management |
 | `core_side_tick_rom.c` | `0x08022D8A..0x08022F76`, `0x08014CC0` | `BN4_SIDE_RECORD` (33 callers), `BN4_PLAYER_TICK`, Plus-chip element timers, `BN4_MARKING`, `BN4_HUD_PLUS_ICON` (42 callers) |
 | `core_soul_bonus_rom.c` | `0x0800C43C..0x0800C50E` | `BN4_FIND_PLAYER` (54 callers), Thunder/Metal/Aqua/Proto Soul chip bonus flags, auto-barrier & soul counter |
+| `core_soul_rules_rom.c` | `0x0801FFC6`, `0x0800E194..0x0800E28A`, `0x0800D554..0x0800D634`, `0x0800D98A` | `BN4_UNITE_CHECK` leaf, Number/Guts/Wind hand chip boosts, Emotion 2× boost, Light/Dark karma gates (`470`/`480`), Synchro aura gate |
 | `core_sound_rom.c` | `0x08000560..0x08000701` | `BN4_PLAY_SOUND` (872 callers), `BN4_PLAY_MUSIC`, `playmusic_again`, fade-in/out, volume, `StopAllAndClearBgm` (917 callers) |
 | `core_sram_save_rom.c` | `0x08048858..0x08048AC0` | `ComputeSaveChecksum`, `VerifySaveChecksum`, `WriteSaveMagic`, `VerifySaveMagic`, `SaveSystemBlock`, `LoadSystemBlock` |
 | `core_tilemap_rom.c` | `0x08001DE8..0x0800238C` | BG tilemap wrap writers, 4bpp 8×8 tile flip/copy, 18-slot `TileAnim` (`0x02009F50`) |
@@ -82,7 +86,7 @@ Only **ROM-traced** modules should be hooked into the live game in Phase C-1 (`B
 | `core_util_rom.c` | `0x080003B0`, `0x08000A38..0x08000CA0` | `Joypad_Poll`, `memory_bcdConvert`, `BN4_BCD_TIME`, `FramesToHoursMinutesSeconds`, `SortByteArrayAscending`, `Shuffle*`, `WeightedRandomIndex` |
 | `core_world.c` | `code_01`–`code_02` tournaments & MD | Tournament round lookup & Mystery Data slots |
 
-## Port Scaffolding / Untraced Drafts (**54 / 127**)
+## Port Scaffolding / Untraced Drafts (**54 / 131**)
 
 Not yet traced to ROM routines; do not count as decomp coverage or hook in Phase C-1 until each function cites its ROM address and verified constants:
 

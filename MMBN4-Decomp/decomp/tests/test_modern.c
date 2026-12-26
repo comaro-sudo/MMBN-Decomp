@@ -3714,6 +3714,118 @@ int main(void) {
     test_panel_hazards();
     test_rom_traced_engine();
     test_custom_unite_rom();
+
+    /* C4-B2 & C3-B4 C-prep: ROM-traced MapScript VM, NPC VM, Cutscene VM & Soul/Emotion rules */
+    {
+        /* 1. core_map_script_vm_rom.c */
+        struct RomMapScriptVmRam msVm;
+        struct RomMapScriptMemView mem;
+        struct RomEventFlags ef;
+        u8 romBuf[64];
+        u8 ewramBuf[256];
+        u8 gs[0x60];
+        u8 prog[0x40];
+        u8 unOp = 0u;
+
+        memset(&msVm, 0, sizeof(msVm));
+        memset(&mem, 0, sizeof(mem));
+        RomEventFlagsClearAll(&ef);
+        memset(romBuf, 0, sizeof(romBuf));
+        memset(ewramBuf, 0, sizeof(ewramBuf));
+        memset(gs, 0, sizeof(gs));
+        memset(prog, 0, sizeof(prog));
+
+        /* Script at 0x08000000:
+         *  0x00: 0x1C 0xFF 0x17 0x00  (SetFlag 0x0017)
+         *  0x04: 0x03 0xFF 0x17 0x00 0x10 0x00 0x00 0x08 (JumpIfFlagSet 0x17 -> 0x08000010)
+         *  0x10: 0x24 0x04 0x00 0x00 0x02 0xAB (WriteMemU8 0x02000004 = 0xAB)
+         *  0x16: 0x00 (End) */
+        romBuf[0] = 0x1Cu; romBuf[1] = 0xFFu; romBuf[2] = 0x17u; romBuf[3] = 0x00u;
+        romBuf[4] = 0x03u; romBuf[5] = 0xFFu; romBuf[6] = 0x17u; romBuf[7] = 0x00u;
+        romBuf[8] = 0x10u; romBuf[9] = 0x00u; romBuf[10] = 0x00u; romBuf[11] = 0x08u;
+        romBuf[0x10] = 0x24u; romBuf[0x11] = 0x04u; romBuf[0x12] = 0x00u; romBuf[0x13] = 0x00u;
+        romBuf[0x14] = 0x02u; romBuf[0x15] = 0xABu;
+        romBuf[0x16] = 0x00u;
+
+        mem.rom = romBuf; mem.romSize = sizeof(romBuf);
+        mem.ewram = ewramBuf; mem.eventFlags = &ef;
+        mem.gameState = gs; mem.progress = prog;
+        assert(RomMapScriptInitAndRun(&msVm, &mem, 0x08000000u, 0u, 16u, &unOp) == 4u);
+        assert(unOp == 0xFFu && RomEventFlagTest(&ef, 0x17u) == 1u && ewramBuf[4] == 0xABu);
+
+        /* 2. core_npc_vm_rom.c */
+        {
+            struct RomNpcObjRam npc;
+            struct RomNpcVmMemView nmem;
+            u8 npcRom[32];
+            memset(&npc, 0, sizeof(npc));
+            memset(&nmem, 0, sizeof(nmem));
+            memset(npcRom, 0, sizeof(npcRom));
+            /* 0x00: 0x16 0x03 (SetFacing 3), 0x02: 0x18 0x07 (SetTalk 7), 0x04: 0x06 0x20 0x00 (SetFlag 0x20), 0x07: 0x00 (Yield) */
+            npcRom[0] = 0x16u; npcRom[1] = 0x03u;
+            npcRom[2] = 0x18u; npcRom[3] = 0x07u;
+            npcRom[4] = 0x06u; npcRom[5] = 0x20u; npcRom[6] = 0x00u;
+            npcRom[7] = 0x00u;
+            nmem.rom = npcRom; nmem.romSize = sizeof(npcRom); nmem.eventFlags = &ef;
+            RomNpcInitScript(&npc, 0x08000000u);
+            assert(RomNpcRunPrimary(&npc, &nmem, 16u, &unOp) == 4u && unOp == 0xFFu);
+            assert(npc.raw[0x14] == 3u && npc.raw[0x1C] == 7u && npc.raw[0x19] == 1u && RomEventFlagTest(&ef, 0x20u) == 1u);
+            npc.raw[0x1F] = 1u; npc.raw[0x22] = 2u; npc.raw[0x23] = 0u;
+            RomNpcWaitTimerStep(&npc); assert(npc.raw[0x1F] == 1u && npc.raw[0x22] == 1u);
+            RomNpcWaitTimerStep(&npc); assert(npc.raw[0x1F] == 0u && npc.raw[0x22] == 0u);
+        }
+
+        /* 3. core_cutscene_vm_rom.c */
+        {
+            struct RomCutsceneVmRam csVm;
+            u8 csRom[32];
+            memset(csRom, 0, sizeof(csRom));
+            /* 0x00: 0x02 0xFF 0x01 (WaitFramesU8 = 1: waits 2 frames because signed >= 0), 0x03: 0x00 (End) */
+            csRom[0] = 0x02u; csRom[1] = 0xFFu; csRom[2] = 0x01u;
+            csRom[3] = 0x00u;
+            mem.rom = csRom; mem.romSize = sizeof(csRom);
+            RomCutsceneStart(&csVm, 0x08000000u, 0x42u);
+            assert(RomCutsceneIsActive(&csVm) == 0x08000000u);
+            RomCutsceneStepFrame(&csVm, &mem, 0u, 16u, &unOp); /* rem 1->0 (>=0: waits) */
+            assert(unOp == 0xFFu && RomCutsceneTestWaitBit(&csVm, 0u) == 1u && RomCutsceneIsActive(&csVm) == 0x08000000u);
+            RomCutsceneStepFrame(&csVm, &mem, 0u, 16u, &unOp); /* rem 0->-1 (<0: advances to 0x00 End) */
+            assert(unOp == 0xFFu && RomCutsceneIsActive(&csVm) == 1u);
+            RomCutsceneFinishIfEnded(&csVm);
+            assert(RomCutsceneIsActive(&csVm) == 0u);
+        }
+
+        /* 4. core_soul_rules_rom.c */
+        {
+            struct RomChipRecord44 ctab[4];
+            struct RomBattleHandQueueDmg hq;
+            const u8 rsFlags[12] = { 0x17u,0x18u,0x19u,0x1Au,0x1Bu,0x1Cu, 0xFFu,0xFFu,0xFFu,0xFFu,0xFFu,0xFFu };
+            u16 dmg = 100u;
+            u8 mood = 0xFFu, clrAng = 0u, fail = 0u, syn = 0u;
+            u32 sbits = 0u;
+
+            memset(ctab, 0, sizeof(ctab));
+            memset(&hq, 0, sizeof(hq));
+            ctab[1].flags09 = 0x02u; ctab[1].subKind = 0x0Cu; /* Null */
+            ctab[2].flags09 = 0x02u; ctab[2].subKind = 0x08u; /* Break */
+            ctab[3].flags09 = 0x02u; ctab[3].subKind = 0x0Au; /* Wind */
+            hq.chips[0] = 1u; hq.dmg[0] = 40u;
+            hq.chips[1] = 2u; hq.dmg[1] = 80u;
+            hq.chips[2] = 3u; hq.dmg[2] = 50u;
+            hq.chips[3] = 0xFFFFu;
+
+            assert(RomSoulUniteFindForKind(0x04u, &ef, rsFlags, 0u) == 1u); /* RollSoul (flag 0x17 already set) */
+            assert(RomSoulBoostHandNull10(&hq, ctab, 4u) == 1u && hq.dmg[0] == 50u);
+            assert(RomSoulBoostHandNullBreak30(&hq, ctab, 4u) == 2u && hq.dmg[0] == 80u && hq.dmg[1] == 110u);
+            assert(RomSoulBoostHandWind10(&hq, ctab, 4u) == 1u && hq.dmg[2] == 60u);
+
+            assert(RomEmotionApplyChip2xRule(0x02u, 2u, &dmg, &mood, &clrAng) == 2u && dmg == 0x8064u && mood == 0x99u);
+            assert(RomChipCheckKarmaUse470(469, 1u, 0x05u, &fail) == 0x20u && fail == 1u);
+            assert(RomChipCheckKarmaUse470(470, 1u, 0x05u, &fail) == 0x05u && fail == 0u);
+            assert(RomChipCheckKarmaHeld480(479, 1u) == 0u && RomChipCheckKarmaHeld480(480, 1u) == 1u);
+            assert(RomChipCheckKarmaHeld480(479, 2u) == 1u && RomChipCheckKarmaHeld480(480, 2u) == 0u);
+            assert(RomEmotionCheckSynchroAura(0u, 0u, 0u, 100u, 2u, 1u, 0u, &syn, &sbits) == 1u && syn == 1u && sbits == 1u);
+        }
+    }
     printf("modern-test: ALL PASSED\n");
     return 0;
 }
