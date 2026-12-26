@@ -1,10 +1,10 @@
-# Violet Eclipse: public release checklist (draft, 2026-11-27)
+# Violet Eclipse: public release checklist (draft, 2026-11-27; re-verified 2026-12-26)
 
 What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet Eclipse* goes out. Release model (owner, 2026-11-25, Option C): **two complete patches**, one for each US ROM. Items marked ⚠ need an owner decision.
 
 ## 1. Content and legal
 
-- [x] **No Capcom data in the release.** Build with `python patch/build.py --public`, which leaves out the Duo / Grand Prix Power art from `ref/chip-art/`. Check that the `.bps` contains no copied ROM data beyond what BPS needs to describe the changes. (2026-11-28: `python patch/tools/bps_audit.py build/release/*.bps`: each `.bps` stores about 4.2 KB of literal bytes and no 16-byte run of them occurs in either US ROM; everything else refers to the player's ROM by offset. Re-run it after any patch change.)
+- [x] **No Capcom data in the release.** Build with `python patch/build.py --public`, which leaves out the Duo / Grand Prix Power art from `ref/chip-art/`. Check that the `.bps` contains no copied ROM data beyond what BPS needs to describe the changes. (2026-11-28: `python patch/tools/bps_audit.py build/release/*.bps`: each `.bps` stores about 4.2 KB of literal bytes and no 16-byte run of them occurs in either US ROM; everything else refers to the player's ROM by offset. Re-run it after any patch change. 2026-12-26, after WP-D5: each `.bps` stores 7,511 literal bytes, 0 runs found in a US ROM.)
 - [x] **Duo and Grand Prix Power art for public builds:** owner chose original placeholder art (2026-11-28). `--public` now draws two emblems with `patch/tools/chipart_emblem.py` (no Capcom data).
 - [x] **Credits:** (2026-11-28: all five are in the player README's "Credits" section, with licences in `docs/credits.md`. Still open there, about use rather than credit: StraDaMa's chip tables and bn6f/exe4rs have no licence, `docs/credits.md` §5.)
   - Prof. 9 (the WoodMan scenario fix, WP-A1, byte-identical to his IPS);
@@ -17,13 +17,13 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 ## 2. Build and verification
 
 - [x] `python patch/build.py --public` and `--check` PASS for both versions. (2026-11-27: `python patch/tools/release.py` built `--public` for both and ran the identity tests; all PASS.)
-- [x] Record each output's SHA-1 in the release notes. (2026-11-28, refreshed after the placeholder chip art, in `build/release/RELEASE-SHA1.txt`; the release notes still have to copy them.)
-  - Red Sun: `.bps` `95fd128ed9b65f5fc9dfffce4722e040ed7dbe8e`, patched ROM `52184af84afc245480fa163c865513ed24ad423e`
-  - Blue Moon: `.bps` `5830b4cd1baeed3ae878040f57242cea342dcdd0`, patched ROM `bccea25c6a539c36ff939b18b040d8b02e420ad8`
+- [x] Record each output's SHA-1 in the release notes. (2026-12-26, rebuilt after WP-D5 with `release.py`, at `b82c03a`; the release notes have the same values. Re-check after any later patch change.)
+  - Red Sun: `.bps` `c08fea44c631c280857aea5c998a5df939fb86ed` (13,160 bytes), patched ROM `c46a51f5b0f33f5427a44ed40515b4312d852e59`
+  - Blue Moon: `.bps` `27de09648031913bd0199f98fea38b53014bc175` (13,133 bytes), patched ROM `a3070a265a537e20e8fcd8dcb3ce3920f00ace22`
 - [x] Input ROMs (`build.py` checks them; both verified 2026-11-27):
   - Red Sun (USA): `a97e96a7da03abd70f7953328e511b9fa29179f1`
   - Blue Moon (USA): `5e017c803ddc768efb8010314b46bc17e9757f71`
-- [x] The `.bps` round-trip (`build.py` does it) and one apply with Flips on a clean ROM for each version. (2026-11-27: `flips --apply` of each `.bps` on a clean copy of its US ROM gave Red Sun `8ccc929a...ed` and Blue Moon `a2c5295d...db`, both equal to `RELEASE-SHA1.txt`.)
+- [x] The `.bps` round-trip (`build.py` does it) and one apply with Flips on a clean ROM for each version. (2026-11-27: `flips --apply` of each `.bps` on a clean copy of its US ROM gave Red Sun `8ccc929a...ed` and Blue Moon `a2c5295d...db`, both equal to `RELEASE-SHA1.txt`. Repeated 2026-12-26 on the WP-D5 build: both outputs equal the SHA-1s above.)
 
 ## 3. Testing
 
@@ -47,7 +47,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 
 - [x] PC save manager (E-1, `2d856a0`), first-run ROM setup and Setup menu (E-2, `02f26fa`), cached ROM refresh on a new `.bps` and x64 build (`cd2c755`): tests in `docs/tests/pc-e1-save-manager.md`, `pc-e2-launcher-settings.md`, `pc-cache-refresh.md`, `pc-x64-build.md`.
 - [ ] Hand tests of the PC file dialog and gamepad capture (not automatable; listed open in `plan/10-pc-port.md` PC-6).
-- [ ] Patches in the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`).
+- [x] Patches in the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`). (2026-12-26: after `release.py --no-zip`, `package_pc.py` wrote `build/mmbn4-pc-arm64.zip` with `mmbn4/patches/` holding both `.bps` and `RELEASE-SHA1.txt`, plus `LICENSES/` and `NOTICE.txt`; no ROM in it. Rebuild both zips (arm64 and `--arch x64`) from the tagged release commit.)
 - [x] Rust host tools: identical output proven for `mmbn-regen`, `mmbn-emit`, `mmbn-build` and `mmbn-qa` (`docs/tests/rust-port-r1.md` to `r4.md`). Release builds still use Python `patch/build.py` and `release.py` (the Rust build is identical but not faster).
 - [x] Decomp: 95.0%, both ROMs byte-identical, `regen.sh` reproduces the tree (2026-12-25). Not part of the `.bps`.
 

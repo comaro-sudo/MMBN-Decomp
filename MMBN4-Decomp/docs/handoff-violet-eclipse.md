@@ -17,7 +17,7 @@ This section is newer than everything below it. Below it is the 2026-11-27 hando
 1. A full continuous human playthrough of RS and BM on the PC port, using the checklist above (the public build, not the private-art one).
 2. Release date, release commit and the final patched SHA-1s in the release notes; then tag `v1.0.0`.
 3. Hand tests that cannot be automated: the PC native file dialog and gamepad button capture (and the update link, Saves menu clicks, a restore across a real restart).
-4. Patches inside the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`).
+4. ~~Patches inside the packaged PC zip~~: verified 2026-12-26 (`docs/release-checklist.md` §4b); rebuild the zips from the release commit. The same day the release was rebuilt after WP-D5: SHA-1s in the checklist and release notes agree, `bps_audit.py` finds 0 copied runs, Flips apply matches.
 
 Still open from before: a real Wii U `bench.log`, devkitPro `3ds-dev` for the 3DS build, the first-run rebuild on a real x64 PC.
 
