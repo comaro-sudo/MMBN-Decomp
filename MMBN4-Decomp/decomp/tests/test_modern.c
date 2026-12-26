@@ -3936,6 +3936,50 @@ int main(void) {
         RomSpriteObjSetFlip(&sp, 0x05u); /* (5 << 4) = 0x50 unmasked */
         assert(sp.attr1Hi == 0x50u && sp.flags16 == 0x50u);
     }
+
+    /* cprep2 B1: core_ngplus_rom.c (15 NG+ Backup/Restore pairs) */
+    {
+        static u8 ngEwram[0x40000];
+        u32 sl = 0x02009000u;
+        u32 r7 = 0x0202A000u;
+        u32 r7End;
+        u32 efAddr = 0x02003000u;
+        u32 gsAddr = 0x02008000u;
+        u32 prAddr = 0x02008200u;
+
+        memset(ngEwram, 0, sizeof(ngEwram));
+        /* Populate Toolkit slots */
+        ngEwram[(sl + 0x40u) - 0x02000000u] = (u8)(gsAddr & 0xFFu); ngEwram[(sl + 0x41u) - 0x02000000u] = (u8)(gsAddr >> 8);
+        ngEwram[(sl + 0x42u) - 0x02000000u] = (u8)(gsAddr >> 16);   ngEwram[(sl + 0x43u) - 0x02000000u] = (u8)(gsAddr >> 24);
+        ngEwram[(sl + 0x44u) - 0x02000000u] = (u8)(prAddr & 0xFFu); ngEwram[(sl + 0x45u) - 0x02000000u] = (u8)(prAddr >> 8);
+        ngEwram[(sl + 0x46u) - 0x02000000u] = (u8)(prAddr >> 16);   ngEwram[(sl + 0x47u) - 0x02000000u] = (u8)(prAddr >> 24);
+        ngEwram[(sl + 0x48u) - 0x02000000u] = (u8)(efAddr & 0xFFu); ngEwram[(sl + 0x49u) - 0x02000000u] = (u8)(efAddr >> 8);
+        ngEwram[(sl + 0x4Au) - 0x02000000u] = (u8)(efAddr >> 16);   ngEwram[(sl + 0x4Bu) - 0x02000000u] = (u8)(efAddr >> 24);
+
+        /* Set RS SoulPool flag 0x18 (byte 3, bit 7 = 0x80) and tournament flag 0x15D0 + 0x2D */
+        ngEwram[(efAddr + (0x18u >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x18u & 7u));
+        ngEwram[(efAddr + (0x15D0u >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x15D0u & 7u));
+        ngEwram[(efAddr + (0x2Du >> 3)) - 0x02000000u] |= (u8)(0x80u >> (0x2Du & 7u));
+        ngEwram[0x020073A0u - 0x02000000u] = 0x5Au;
+        ngEwram[(prAddr + 0x0Du) - 0x02000000u] = 3u; /* playthrough */
+
+        r7End = RomNgPlusBackupTournamentFlags(ngEwram, sl, r7);
+        assert(r7End == r7 + 14u);
+        assert(RomNgPlusBackupSoulPool(ngEwram, sl, r7End, 0u) == r7End + 0x30u);
+        assert(RomNgPlusBackupSoulPool(ngEwram, sl, r7End, 1u) == r7End); /* BM flag 0x21 clear */
+        assert(RomNgPlusBackupCoreStats(ngEwram, sl, 0x0202B000u) == 0x0202B068u);
+
+        /* Wipe and restore */
+        ngEwram[0x020073A0u - 0x02000000u] = 0u;
+        ngEwram[(prAddr + 0x0Du) - 0x02000000u] = 0u;
+        assert(RomNgPlusRestoreTournamentFlags(ngEwram, sl, r7) == r7End);
+        assert((ngEwram[(efAddr + (0x75u >> 3)) - 0x02000000u] & (u8)(0x80u >> (0x75u & 7u))) != 0u);
+        assert((ngEwram[(efAddr + (0x81u >> 3)) - 0x02000000u] & (u8)(0x80u >> (0x81u & 7u))) != 0u);
+        assert(RomNgPlusRestoreSoulPool(ngEwram, sl, r7End, 0u) == r7End + 0x30u);
+        assert(ngEwram[0x020073A0u - 0x02000000u] == 0x5Au);
+        assert(RomNgPlusRestoreCoreStats(ngEwram, sl, 0x0202B000u) == 0x0202B068u);
+        assert(ngEwram[(prAddr + 0x0Du) - 0x02000000u] == 3u);
+    }
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

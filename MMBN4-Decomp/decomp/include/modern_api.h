@@ -2804,6 +2804,38 @@ u8 RomPanelStepCell(struct RomPanelStepCellState *cell,
                     u8 *outPlayBreakSfx);
 void RomSpriteObjSetPaletteBankRaw(struct RomSpriteObj *sp, u8 rawBits);
 
+/* --- core_ngplus_rom.c (ROM-traced: 0x08000EC0..0x0800175F; 15 NG+ Backup/Restore pairs, C2-B5 rest) --- */
+u32 RomNgPlusBackupEventFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreEventFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupTournamentFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreTournamentFlags(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupPaLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestorePaLibraryBits(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupNaviCustAndRecords(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreNaviCustAndRecords(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupLinkAndVsData(u8 *ewram, u32 r7);
+u32 RomNgPlusRestoreLinkAndVsData(u8 *ewram, u32 r7);
+u32 RomNgPlusBackupShopAndMailData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreShopAndMailData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupSoulIcons(u8 *ewram, u32 r7);
+u32 RomNgPlusRestoreSoulIcons(u8 *ewram, u32 r7);
+u32 RomNgPlusBackupSoulPool(u8 *ewram, u32 slAddr, u32 r7, u8 isBlueMoon);
+u32 RomNgPlusRestoreSoulPool(u8 *ewram, u32 slAddr, u32 r7, u8 isBlueMoon);
+u32 RomNgPlusBackupMysteryData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreMysteryData(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupFoldersAndPack(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreFoldersAndPack(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupItemsAndSubChips(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreItemsAndSubChips(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupKeyItems(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreKeyItems(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupExtraSaveSlots(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreExtraSaveSlots(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusBackupCoreStats(u8 *ewram, u32 slAddr, u32 r7);
+u32 RomNgPlusRestoreCoreStats(u8 *ewram, u32 slAddr, u32 r7);
+
 #ifdef __cplusplus
 }
 #endif
