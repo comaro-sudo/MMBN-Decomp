@@ -1,6 +1,6 @@
 # Violet Eclipse: Known Issues (2026-11-27, reviewed 2026-12-14)
 
-Player-visible issues, limits, and items waiting on an owner decision across the patch and ports. Resolved items (Frequency Tuner soft-lock, status screen page 3 with 9–12 Souls) are excluded.
+Player-visible issues, limits, and items waiting on an owner decision across the patch and ports. Resolved items (Frequency Tuner soft-lock, status screen page 3 with 9–12 Souls, the PET footer's PC keyboard hints on the console ports and the Folder tab's hard-coded chip count, both fixed in `006b534`) are excluded.
 
 ## Patch (`.bps`)
 
@@ -19,8 +19,6 @@ Player-visible issues, limits, and items waiting on an owner decision across the
 
 | Issue | Kind | Source |
 |---|---|---|
-| **PET Status tab footer shows PC keyboard hints on Wii U and New 3DS** (`Arrows move X=A Z=B...` in `ports/common/pet_ui.c`). | Bug (low) | `docs/ports-3ds-review.md` |
-| **PET Folder tab shows `--` for chip IDs >= 389** (`cid < 389` in `ports/common/pet_model.c`). | Bug (low) | `docs/ports-3ds-review.md` |
 | **PC port: the file dialog (first-run ROM setup) and gamepad capture (Setup > Controls) have not been hand-tested.** Both are covered by code and the automated checks only (`docs/tests/pc-e2-launcher-settings.md`). | Testing gap | `plan/10-pc-port.md` PC-6 |
 | **PC port cannot read Legacy Collection saves.** No public documentation of that format exists. | Limit | `docs/re/legacy-collection-saves.md` |
 | **New 3DS port is untested on real hardware.** Requires `sdmc:/3ds/dspfirm.cdc` for audio (runs silent without it), and closing from the HOME menu does not force an immediate SRAM flush. | Limit | `docs/ports-3ds-review.md` |

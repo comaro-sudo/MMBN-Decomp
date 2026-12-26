@@ -41,9 +41,9 @@ No missing includes, wrong types or wrong signatures were found in `ports/3ds/`.
 
 | Sev | Finding |
 |---|---|
-| Low | `pet_ui.c`, status tab footer: the help text ("Arrows move  X=A  Z=B  A/S=L/R", "Tab=fast  F5/F7=state  F1=PET") is the PC keyboard layout. On the 3DS and Wii U it is wrong. It needs a per-port string or a layout flag. |
+| Low | `pet_ui.c`, status tab footer: the help text ("Arrows move  X=A  Z=B  A/S=L/R", "Tab=fast  F5/F7=state  F1=PET") is the PC keyboard layout. On the 3DS and Wii U it is wrong. It needs a per-port string or a layout flag. **Fixed in `006b534`:** per-platform help text (`PET_HELP_1/2` for `__3DS__`, `__WIIU__`, PC). |
 | Low | `pet_model.c`: `emu_read32(game->ram_save_shift) & 0x1FEu`, while `game.h` documents `ram_save_shift` as a `u8`. If it really is a byte, bit 8 of the mask picks up bit 0 of the next byte. Worth confirming against the decomp (`docs/re/save-and-flags.md`). Same read in `pet_model_set_tuner()`. |
-| Low | `pet_model.c`: `cid < 389` hard-codes the chip count. It is right for vanilla BN4 only; the Violet Eclipse patch adds chips, which the folder tab then shows as `--`. |
+| Low | `pet_model.c`: `cid < 389` hard-codes the chip count. It is right for vanilla BN4 only; the Violet Eclipse patch adds chips, which the folder tab then shows as `--`. **Fixed in `006b534`:** the count is `GameInfo.rom_chip_count` (389). The patch adds no chip ids (Duo `0x137` and GP Power `0x138` reuse empty slots; WP-D5 only adds codes), so ids of 389 and up never occur and `--` is correct for them. |
 | Low | `emu_mgba.c`: `emu_open()` leaks `emu->fb` and `emu` on the `core->init` failure path. It does not matter in practice (the app exits). |
 | Info | `bench.c`: 16 KB stack buffer (see the stack note above). |
 | Info | No missing includes or type problems found in `emu_mgba.c`, `game.c`, `pet_model.c`, `pet_ui.c`, `bench.c`, `gba_mem.h`. `ui_draw.h` is plain C99 with no platform dependency. The hard-coded layout offsets used by `pet_ui_click()` (Tuner buttons, Custom grid) match what the draw functions compute. |
