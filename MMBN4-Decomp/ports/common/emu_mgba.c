@@ -18,7 +18,10 @@
 
 /* BKPT immediates 0..CPU_COMPONENT_MAX-1 belong to mGBA (debugger, cheats). */
 #define HLE_IMM_BASE 0x40
-#define HLE_MAX      (0x100 - HLE_IMM_BASE)
+#define HLE_IMMS     (0x100 - HLE_IMM_BASE)  /* 192 immediates */
+/* More hooks than immediates: hook id has immediate HLE_IMM_BASE + id % HLE_IMMS,
+ * and the BKPT handler tries id, id + HLE_IMMS, ... until the address matches. */
+#define HLE_MAX      1024
 
 typedef struct {
     uint32_t addr;
@@ -241,7 +244,8 @@ static void hle_bkpt16(struct ARMCore* cpu, int imm) {
     if (!emu) return;
     int id = imm - HLE_IMM_BASE;
     uint32_t pc = (uint32_t) cpu->gprs[ARM_PC] - 2 * WORD_SIZE_THUMB;  /* the BKPT's address */
-    if (id < 0 || id >= emu->n_hooks || emu->hooks[id].addr != pc || cpu->executionMode != MODE_THUMB) {
+    while (id >= 0 && id < emu->n_hooks && emu->hooks[id].addr != pc) id += HLE_IMMS;
+    if (id < 0 || id >= emu->n_hooks || cpu->executionMode != MODE_THUMB) {
         if (emu->orig_bkpt16) emu->orig_bkpt16(cpu, imm);
         return;
     }
@@ -314,7 +318,7 @@ int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user) {
     h->on = true;
     h->fn = fn;
     h->user = user;
-    emu->core->rawWrite16(emu->core, rom_addr, -1, (uint16_t) (0xBE00 | (HLE_IMM_BASE + id)));
+    emu->core->rawWrite16(emu->core, rom_addr, -1, (uint16_t) (0xBE00 | (HLE_IMM_BASE + id % HLE_IMMS)));
     return id;
 }
 

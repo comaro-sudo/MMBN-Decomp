@@ -3072,7 +3072,7 @@ const char* hle_required_list(void) {
 }
 
 const char* hle_list(void) {
-    static char buf[1024];
+    static char buf[8192];
     if (!buf[0]) {
         for (int i = 0; i < N_DEFS; ++i) {
             if (i) strncat(buf, ",", sizeof buf - strlen(buf) - 1);
@@ -3607,6 +3607,8 @@ static void fuzz_setup(Emu* emu, int i, EmuCpu* c) {
         }
         if (!strcmp(n, "SpriteCache_Lookup")) c->r[0] = k == 0 ? frand() : k == 1 ? frand() % 4 : keys[frand() % 8];
         if (!strcmp(n, "SpriteCache_ClearNextSlot")) c->r[5] = cache;
+        return;
+    }
     /* C-4 batch 1: inputs in the game's own structs (via sl) and 0x0203C000..0x0203CFFF */
     if (!strcmp(n, "CameraShake")) {
         uint32_t cam = 0x0203C000u;
@@ -3736,6 +3738,8 @@ static void fuzz_setup(Emu* emu, int i, EmuCpu* c) {
             if (frand() % 4 == 0)
                 for (uint32_t k = 0; k < 5; ++k) emu_write16(emu, ai + 0x2A + 2 * k, 0xFFFF);
         }
+        return;
+    }
     /* batch 5: save checksum and LZ77 (streams and output in FUZZ_SCRATCH + 0xC00 ..) */
     if (strstr(n, "SaveChecksum")) {
         uint32_t ps = emu_read32(emu, sl + 0x44);
