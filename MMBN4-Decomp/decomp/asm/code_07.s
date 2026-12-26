@@ -71,7 +71,8 @@ dat_080B0248:
     .4byte dat_080B0337
     .4byte dat_080B0337
     .4byte dat_080B0349
-    incrom 0xB0268, 0x4
+    @ b11-01 0x080B0268: unused literal-pool EWRAM pointer
+    .4byte 0x0200AA28
 
     .global sub_080B026C
     .thumb_func
@@ -29365,7 +29366,8 @@ _080BD854:
 dat_080BD858:
     .word 0x40404040
     .word 0x012A40FF
-    incrom 0xBD860, 0xA
+    @ b11-01 0x080BD860: u16 chip/anim ids (tail of dat_080BD858)
+    .hword 0x012B, 0x012C, 0x012D, 0x012E, 0x012A
 
     .global sub_080BD86A
     .thumb_func
@@ -35783,7 +35785,15 @@ _080C071C:
     .word dat_080C0720
     .global dat_080C0720
 dat_080C0720:
-    incrom 0xC0720, 0x20
+    @ b11-01 0x080C0720: 8x4 animation/offset byte rows
+    byte_row 0x00, 0x04, 0x08, 0x00
+    byte_row 0x00, 0x08, 0x10, 0x00
+    byte_row 0x00, 0x08, 0x18, 0x00
+    byte_row 0x10, 0x14, 0x18, 0x00
+    byte_row 0x04, 0x08, 0x0C, 0x00
+    byte_row 0x08, 0x0C, 0x10, 0x00
+    byte_row 0x10, 0x18, 0x1C, 0x00
+    byte_row 0x14, 0x18, 0x1C, 0x00
 
     .global sub_080C0740
     .thumb_func
@@ -45632,7 +45642,9 @@ _080C4E16:
     pop {r4, r6, r7, pc}
 _080C4E18:
     .word 0x00000010
-    incrom 0xC4E1C, 0x8
+    @ b11-01 0x080C4E1C: panel occupancy mask words
+    .4byte 0x0F800000
+    .4byte 0x07800000
 _080C4E24:
     .word 0x0F880000
 
@@ -65998,7 +66010,9 @@ _080CE26C:
 dat_080CE270:
     .word 0x04000001
     .word 0x000F0F09
-    incrom 0xCE278, 0x8
+    @ b11-01 0x080CE278: tail words of dat_080CE270
+    .4byte 0x00000000
+    .4byte 0x00002B00
 
     .global sub_080CE280
     .thumb_func

@@ -364,7 +364,13 @@ sub_08000540:   @ SoundMainWrapper
     push {lr}
     bl sub_0811283C   @ m4aSoundMain
     pop {pc}
-    incrom 0x548, 0x10
+    @ b11-01 0x08000548: unused literal pool & 8-byte data
+    .4byte 0x02007400
+    .4byte dat_08000550
+    .global dat_08000550
+dat_08000550:
+    .4byte 0x4425121C
+    .4byte 0x00000000
 
     .global sub_08000558
     .thumb_func
@@ -19013,7 +19019,8 @@ _08009458:
     .word dat_0800947A
     .global dat_0800945C
 dat_0800945C:
-    incrom 0x945C, 0x1E
+    @ b11-01 0x0800945C: empty panel 0 tile entries (5x3)
+    .fill 15, 2, 0
     .global dat_0800947A
 dat_0800947A:
     @ b8-01: ldrb [r6, r0]: 16 x offset ramp (signed -5..30..-5)
@@ -19118,7 +19125,8 @@ _08009538:
     .word dat_08009546
     .global dat_0800953C
 dat_0800953C:
-    incrom 0x953C, 0xA
+    @ b11-01 0x0800953C: trailing zero row of panel tile table
+    .fill 5, 2, 0
     .global dat_08009546
 dat_08009546:
     @ b8-01: ldrb [r6, r0]: 16 x offset ramp (same as 0x0800947A)
