@@ -144,7 +144,7 @@ PaCheckRow:                 ; replaces BN4_PA_CHECK_ROW at 0x0801F46A
 ## 4. Side effects to check (RE before building)
 
 - **Readers of the record codes `+0..+3` (V, RE step 1):** of the 142 `BN4_GET_CHIP` calls, only the **Free Tournament** prize picks (`0x080454E4`, `0x08045540`) change: the 26 secret chips that gain `*` would come as `*` in 25% of prizes. All other readers want `*` (validity, pack slot, pack lists) or stay the same (`sub_080F5DDC` stops at the first `*`). See D7.
-- **Library screen:** it will list `*` among each chip's codes. Library completion counts chips, not codes, so 100% stays the same (T).
+- **Library screen:** **V (2026-12-25, BM, PC port):** the Library shows no codes (each card has one empty code box), and a full save still reads Standard 150/150 with the patch. Library completion counts chips, not codes.
 - **Program Advances:** `*` copies make PAs easier to build, and §3.5 lets three `*` form one. That is the point of `*`, but it is a balance change.
 - **Other readers of the PA tables (V, RE step 1):** none. The 5 `code_02` references are the list's own pointer entries, and `BN4_PA_CHECK` is the only code that reads it.
 - **Folder rules** (copies per chip, MB, 5 Mega, 1 Giga) are unchanged. A `*` Giga or Mega is strong: see §6 D1.
