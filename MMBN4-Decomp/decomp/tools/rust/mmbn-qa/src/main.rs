@@ -698,8 +698,74 @@ fn check_wildcard_pa(s: &mut Smoke) -> R<String> {
     Ok("Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)".into())
 }
 
+// ---------- plan C-1: ROM-traced C in the live game ----------
+const HLE_FUNCS: [&str; 6] = ["SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap"];
+const HLE_RUNS: [(&str, u32); 2] = [("bm", 5500), ("rs", 4000)]; // net walk + random battle; forced battle
+
+/// Runs `mmbn4 --hle check` on the vanilla ROM; returns (exit code, [(function, calls, ok, bad)]).
+fn hle_run(s: &mut Smoke, ver: &str, frames: u32, mutate: Option<&str>) -> R<(i32, Vec<(String, u64, u64, u64)>)> {
+    let (walk, start, _, forced) = pa_setup(ver);
+    let sav = s.sv(ver, net_save(ver))?;
+    let mut rom = s.rom_path(ver, false)?;
+    if forced {
+        let dst = s.work.join(format!("forced_{}_hle.gba", ver));
+        rom = forced_battle_rom(&rom, &dst)?;
+    }
+    let mut parts: Vec<String> = vec![BOOT.to_string()];
+    parts.extend(walk);
+    for i in 0..41u32 {
+        parts.push(format!("{}=A,{}=", start + 60 * i, start + 6 + 60 * i));
+    }
+    let inp = parts.join(",");
+    let mut cmd = Command::new(&s.exe);
+    cmd.arg(&rom).arg("--save").arg(&sav).arg("--test").arg(frames.to_string()).arg("--input").arg(&inp).arg("--hle").arg("check");
+    if let Some(m) = mutate {
+        cmd.arg("--hle-mutate").arg(m);
+    }
+    let r = run_exe(&mut cmd).map_err(|e| E::Fail(format!("mmbn4.exe failed: {}", e)))?;
+    let mut res = Vec::new();
+    for line in r.stdout.lines() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() >= 3 && f[0] == "check" && f[2].starts_with("calls=") {
+            let get = |k: &str| -> u64 {
+                f[2..].iter().find_map(|x| x.strip_prefix(k).and_then(|v| v.strip_prefix('='))).and_then(|v| v.parse().ok()).unwrap_or(0)
+            };
+            res.push((f[1].to_string(), get("calls"), get("ok"), get("bad")));
+        }
+    }
+    if res.is_empty() {
+        return fail(format!("mmbn4.exe --hle check gave no report ({}): {}", r.code, tail(&r.stderr, 200)));
+    }
+    Ok((r.code, res))
+}
+
+fn check_hle(s: &mut Smoke) -> R<String> {
+    let mut total = 0u64;
+    let mut reached: Vec<String> = vec![];
+    for (ver, frames) in HLE_RUNS {
+        let (code, res) = hle_run(s, ver, frames, None)?;
+        let bad: Vec<String> = res.iter().filter(|v| v.3 != 0).map(|v| format!("'{}': ({}, {}, {})", v.0, v.1, v.2, v.3)).collect();
+        if code != 0 || !bad.is_empty() {
+            return fail(format!("{}: mismatches {{{}}} (exit {})", ver, bad.join(", "), code));
+        }
+        total += res.iter().map(|v| v.1).sum::<u64>();
+        reached.extend(res.iter().filter(|v| v.1 > 0).map(|v| v.0.clone()));
+    }
+    let missing: Vec<String> = HLE_FUNCS.iter().filter(|n| !reached.iter().any(|r| r == *n)).map(|n| format!("'{}'", n)).collect();
+    if !missing.is_empty() {
+        return fail(format!("not reached: [{}]", missing.join(", ")));
+    }
+    let (code, res) = hle_run(s, "bm", HLE_RUNS[0].1, Some("GetRNG"))?;
+    let g = res.iter().find(|v| v.0 == "GetRNG");
+    if code == 0 || g.map_or(true, |v| v.3 == 0) {
+        let shown = g.map_or("None".to_string(), |v| format!("({}, {}, {})", v.1, v.2, v.3));
+        return fail(format!("mutated GetRNG not caught (exit {}, {})", code, shown));
+    }
+    Ok(format!("{} calls of {} functions match the asm (RS, BM); a broken GetRNG is caught", total, HLE_FUNCS.len()))
+}
+
 type CheckFn = fn(&mut Smoke) -> R<String>;
-const CHECKS: [(&str, &str, CheckFn); 9] = [
+const CHECKS: [(&str, &str, CheckFn); 10] = [
     ("shop-table", "New-game shop stock: read the table straight from the vanilla and the patched ROM files.", check_shop_table),
     ("shop-migrate", "An existing save loaded in the patched ROM gets its shop prices synced (SaveLoad hook, WP-A3).", check_shop_migrate),
     ("status-pages", "The status screen shows the Souls in pages of 6: 2 pages with 9/11 Souls (R wraps), 3 pages with 13 Souls.", check_status_pages),
@@ -709,6 +775,7 @@ const CHECKS: [(&str, &str, CheckFn); 9] = [
     ("pet-place", "The PC port's PET area name (read from the ROM) for two saves.", check_pet_place),
     ("duo-signal", "Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM.", check_duo_signal),
     ("wildcard-pa", "WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips.", check_wildcard_pa),
+    ("hle", "Plan C-1: the six hooked C functions match the asm call for call (RS, BM), and a broken one is caught.", check_hle),
 ];
 
 fn find_root(arg: Option<PathBuf>) -> PathBuf {

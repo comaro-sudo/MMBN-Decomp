@@ -53,3 +53,11 @@ A ninth check, `wildcard-pa`, was added to both versions at once: `check_wildcar
 | Rust | 14.98, 14.73, 14.71, 14.25, 13.61, 13.72 | 14.48 s |
 
 The ranges overlap: within noise. Almost all the time is the five `mmbn4.exe` runs (timed inside both: 3.3 s and 1.9 s each, the same in both). An earlier hyperfine pass (`cmd /c` wrappers, not alternated) showed Rust 6-11% slower, but its spread came from the order of the runs; in-process timing found no Rust-side cost (save edit and ROM copy under 10 ms). **Decision: Rust stays the default** (same output, same speed), Python stays the reference.
+
+## Update 2026-12-25: the `hle` check (plan C-1)
+
+A tenth check, `hle`, was added to both versions at once (`check_hle` / `hle_run` in `smoke.py` and `mmbn-qa`). It runs `mmbn4 --hle check` on the Blue Moon battle and the Red Sun forced battle, then once with `GetRNG` mutated. Details and results: [hle-c1.md](hle-c1.md).
+
+**Identity:** `smoke --list` and `-k hle` print the same text in Python and Rust (CR stripped), PASS, 62,543 calls.
+
+**Timing** (3 alternating pairs, wall time): Python 63.78, 72.06, 70.29 s (median 70.29 s); Rust 72.18, 63.55, 68.55 s (median 68.55 s). Within noise; the time is the three `mmbn4.exe` runs. **Decision: Rust stays the default**, Python the reference.

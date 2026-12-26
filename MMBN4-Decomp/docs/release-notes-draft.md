@@ -100,7 +100,7 @@ Full list: `docs/known-issues.md`.
 
 - `python patch/build.py --public` and `--check`: PASS, both versions.
 - `bps_audit.py`: no ROM data stored verbatim in either `.bps` (7,511 bytes of new data each; re-run 2026-12-25 with WP-D5).
-- Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 9/9 (re-run 2026-12-25 on the `--public` builds; the ninth check, `wildcard-pa`, covers the WP-D5 `*` Program Advances in both versions).
+- Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 10/10 (re-run 2026-12-25 on the `--public` builds; the ninth check, `wildcard-pa`, covers the WP-D5 `*` Program Advances in both versions; the tenth, `hle`, is decomp work on the vanilla ROMs, not part of the release).
 - In-game checks on the PC port: Wildcard Order (both versions; buying, the 3/2/1 limits and sold-out rows in Red Sun), Cannon `*` `*` `*` → GigaCan1 (both versions) and Sword/WideSwrd/LongSwrd `*` → LifeSrd (Blue Moon, `patch/test/wildcard/pa_battle.py`), Frequency Tuner (both versions), Duo's signal route, the where-to-find table, the chip art (both versions).
 - Full playthrough: <Red Sun: who/when; Blue Moon: who/when>.
 - Emulators and hardware: standalone mGBA 0.10.5, both builds (`docs/tests/mgba.md`). Real hardware not tested.

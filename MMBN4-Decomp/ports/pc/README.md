@@ -58,18 +58,23 @@ Tests use a separate folder: set `MMBN4_DATA_DIR=<dir>` to point the app at it, 
 mmbn4.exe rom.gba --test 1500 --input "700=START,706=,900=A,906=" --shot out.bmp [--save f.sav]
 mmbn4.exe rom.gba --quit-after 420 --pet-shot pet.bmp [--pet-tab N]
 mmbn4.exe rom.gba --bench STATE.ss 600 [--save f.sav]
+mmbn4.exe rom.gba --test 5500 --hle check [--hle-mutate NAME] --input "..." --save f.sav
+mmbn4.exe rom.gba --diff 5500 --hle all [--diff-strict] [--diff-out PREFIX] --input "..." --save f.sav
 ```
 
 - `--dump FILE`, `--state-in FILE`, `--state-out FILE` (with `--test`): write EWRAM (`0x02000000`, 256 KB) raw at the end of the run; start from a save state; save the final state. These chain long scripted runs for reverse engineering ([docs/re/](../../docs/re/save-and-flags.md)).
 - `--test`: headless and unthrottled. It runs N frames with a scripted input (`frame=KEYS`, keys joined by `+`, empty releases all), saves the last frame as a BMP, and prints the game code, CRC32, audio sample count and RAM values.
 - `--bench STATE FRAMES`: headless benchmark (`ports/common/bench.c`); loads the save state, runs FRAMES unthrottled frames and prints `mean_ms / p90_ms / p99_ms / max_ms / fps`.
+- `--hle LIST` (plan C-1, [docs/tests/hle-c1.md](../../docs/tests/hle-c1.md)): ROM-traced C from `decomp/src/modern/` runs in place of six ROM functions (`all`, or names from `SeedRNG,GetRNG,TestEventFlag,SetEventFlag,WorldToScreen_Ortho,CylinderCol_TestOverlap`). A Thumb `BKPT` goes over each function's first instruction in the core's ROM copy (`ports/common/hle_hooks.c`). `--hle check` is the proof: per call, the C runs on a snapshot, is undone, then the asm runs, and registers, NZCV and all of EWRAM/IWRAM are compared at the asm's return (exit 1 on any mismatch). `--hle probe` measures each function's cycles. `--hle-mutate NAME` breaks one hook on purpose, to show it gets caught.
+- `--diff FRAMES` (with `--hle`): two cores side by side on the same input, A plain, B with the hooks. EWRAM, IWRAM, PRAM, VRAM and OAM are compared every frame. The stacks (`0x03007000..0x03007BA0`) are left out unless `--diff-strict`, because hook timing moves interrupts. Exit 0 = identical, 3 = converged (differences only while a boot loop crosses a frame end), 1 = diverged. `--diff-out PREFIX` writes the first divergent frame as MBD1 for `mmbn-diff stream`.
 - `--quit-after`: the normal windowed path that quits by itself. It logs window geometry and FPS, and optionally saves the PET window's own pixels.
 
 ## Layout
 
 | File | Role |
 |---|---|
-| `../common/emu_mgba.c`, `emu_backend.h` | mGBA core wrapper shared by all ports: load ROM + SRAM, run a frame, video, audio, keys, bus reads, save states |
+| `../common/emu_mgba.c`, `emu_backend.h` | mGBA core wrapper shared by all ports: load ROM + SRAM, run a frame, video, audio, keys, bus reads, save states, BKPT hooks (`emu_hle_add`) |
+| `../common/hle_hooks.c/.h` | Plan C-1: the hook table, the six wrappers around `decomp/src/modern/` C (`core_progress.c`, `core_projection_col.c`), and the probe and check modes |
 | `../common/game.c/.h` | Identifies the version by game code. RAM addresses for both Red Sun and Blue Moon (US), plus map names |
 | `../common/pet_model.c`, `pet_ui.c`, `ui_draw.h`, `bench.c` | PET data model (live RAM, ROM chip ATK/element), the 4-tab PET UI, the draw interface and the benchmark, shared with the Wii U and 3DS ports |
 | `src/ui_draw_sdl3.c` | SDL3 implementation of `ui_draw.h` |

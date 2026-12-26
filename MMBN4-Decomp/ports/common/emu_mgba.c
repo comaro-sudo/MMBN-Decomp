@@ -12,13 +12,36 @@
 #include <mgba/core/core.h>
 #include <mgba/core/log.h>
 #include <mgba-util/vfs.h>
+#include <mgba/internal/arm/arm.h>
+#include <mgba/internal/arm/isa-inlines.h>
+#include <mgba/internal/gba/gba.h>
+
+/* BKPT immediates 0..CPU_COMPONENT_MAX-1 belong to mGBA (debugger, cheats). */
+#define HLE_IMM_BASE 0x40
+#define HLE_MAX      (0x100 - HLE_IMM_BASE)
+
+typedef struct {
+    uint32_t addr;
+    uint16_t orig;  /* the Thumb instruction the BKPT replaced */
+    bool on;
+    EmuHleFn fn;
+    void* user;
+    uint64_t hits;
+} HleHook;
 
 struct Emu {
     struct mCore* core;
     uint32_t* fb;
     blip_t* left;
     blip_t* right;
+    HleHook* hooks;
+    int n_hooks;
+    void (*orig_bkpt16)(struct ARMCore*, int);
 };
+
+/* bkpt16 gets only the CPU; map it back to its Emu (a --diff run has two). */
+#define HLE_MAX_EMUS 4
+static Emu* g_hle_emus[HLE_MAX_EMUS];
 
 /* mGBA logs everything (every BIOS call) by default; keep warnings and up. */
 static void quiet_log(struct mLogger* logger, int category, enum mLogLevel level, const char* format,
@@ -86,6 +109,9 @@ Emu* emu_open(const char* rom_path, const char* save_path, int sample_rate) {
 
 void emu_close(Emu* emu) {
     if (!emu) return;
+    for (int i = 0; i < HLE_MAX_EMUS; ++i)
+        if (g_hle_emus[i] == emu) g_hle_emus[i] = NULL;
+    free(emu->hooks);
     if (emu->core) {
         emu->core->unloadROM(emu->core);  /* flushes SRAM */
         mCoreConfigDeinit(&emu->core->config);
@@ -126,8 +152,10 @@ void emu_write32(Emu* emu, uint32_t addr, uint32_t val) { emu->core->busWrite32(
 
 uint8_t* emu_mem_ptr(Emu* emu, EmuMemRegion region, size_t* out_size) {
     size_t sz = 0;
-    /* GBA memory region IDs in mGBA: 0x2 = EWRAM, 0x3 = IWRAM. */
-    size_t id = (region == EMU_MEM_IWRAM) ? 0x3u : 0x2u;
+    /* GBA memory region IDs in mGBA: 2 EWRAM, 3 IWRAM, 5 PRAM, 6 VRAM, 7 OAM. */
+    static const size_t ids[] = { 0x2u, 0x3u, 0x5u, 0x6u, 0x7u };
+    if ((unsigned) region >= sizeof ids / sizeof ids[0]) return NULL;
+    size_t id = ids[region];
     void* ptr = emu->core->getMemoryBlock(emu->core, id, &sz);
     if (out_size) *out_size = sz;
     return (uint8_t*) ptr;
@@ -171,3 +199,76 @@ uint32_t emu_crc32(const Emu* emu) {
 }
 
 uint32_t emu_frame(const Emu* emu) { return emu->core->frameCounter(emu->core); }
+
+/* ---- HLE hooks (emu_backend.h) ---- */
+
+static void hle_bkpt16(struct ARMCore* cpu, int imm) {
+    Emu* emu = NULL;
+    for (int i = 0; i < HLE_MAX_EMUS; ++i)
+        if (g_hle_emus[i] && g_hle_emus[i]->core->cpu == cpu) emu = g_hle_emus[i];
+    if (!emu) return;
+    int id = imm - HLE_IMM_BASE;
+    uint32_t pc = (uint32_t) cpu->gprs[ARM_PC] - 2 * WORD_SIZE_THUMB;  /* the BKPT's address */
+    if (id < 0 || id >= emu->n_hooks || emu->hooks[id].addr != pc || cpu->executionMode != MODE_THUMB) {
+        if (emu->orig_bkpt16) emu->orig_bkpt16(cpu, imm);
+        return;
+    }
+    HleHook* h = &emu->hooks[id];
+    if (h->on) {
+        EmuCpu c;
+        for (int i = 0; i < 16; ++i) c.r[i] = (uint32_t) cpu->gprs[i];
+        c.r[15] = pc;
+        c.cpsr = (uint32_t) cpu->cpsr.packed;
+        int cycles = h->fn(emu, &c, h->user);
+        if (cycles >= 0) {
+            for (int i = 0; i < 15; ++i) cpu->gprs[i] = (int32_t) c.r[i];
+            cpu->cpsr.packed = (int32_t) (((uint32_t) cpu->cpsr.packed & 0x0FFFFFFFu) | (c.cpsr & 0xF0000000u));
+            cpu->gprs[ARM_PC] = (int32_t) (c.r[15] & ~1u);
+            cpu->cycles += ThumbWritePC(cpu) + cycles;
+            ++h->hits;
+            return;
+        }
+    }
+    ARMRunFake(cpu, h->orig);  /* run the replaced instruction, then the asm continues */
+}
+
+int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user) {
+    if (!emu || !fn || (rom_addr & 1) || rom_addr < 0x08000000u || rom_addr >= 0x0A000000u) return -1;
+    if (emu->n_hooks >= HLE_MAX) return -1;
+    for (int i = 0; i < emu->n_hooks; ++i)
+        if (emu->hooks[i].addr == rom_addr) return -1;
+    if (!emu->hooks) {
+        int slot = -1;
+        for (int i = 0; i < HLE_MAX_EMUS; ++i)
+            if (!g_hle_emus[i]) { slot = i; break; }
+        if (slot < 0) return -1;
+        emu->hooks = calloc(HLE_MAX, sizeof(HleHook));
+        if (!emu->hooks) return -1;
+        g_hle_emus[slot] = emu;
+        struct ARMCore* cpu = emu->core->cpu;
+        emu->orig_bkpt16 = cpu->irqh.bkpt16;
+        cpu->irqh.bkpt16 = hle_bkpt16;
+    }
+    int id = emu->n_hooks++;
+    HleHook* h = &emu->hooks[id];
+    h->addr = rom_addr;
+    h->orig = (uint16_t) emu->core->rawRead16(emu->core, rom_addr, -1);
+    h->on = true;
+    h->fn = fn;
+    h->user = user;
+    emu->core->rawWrite16(emu->core, rom_addr, -1, (uint16_t) (0xBE00 | (HLE_IMM_BASE + id)));
+    return id;
+}
+
+void emu_hle_enable(Emu* emu, int id, bool on) {
+    if (emu && id >= 0 && id < emu->n_hooks) emu->hooks[id].on = on;
+}
+
+uint64_t emu_hle_hits(const Emu* emu, int id) {
+    return (emu && id >= 0 && id < emu->n_hooks) ? emu->hooks[id].hits : 0;
+}
+
+uint64_t emu_cycles(const Emu* emu) {
+    const struct GBA* gba = emu->core->board;
+    return mTimingGlobalTime(&gba->timing);
+}

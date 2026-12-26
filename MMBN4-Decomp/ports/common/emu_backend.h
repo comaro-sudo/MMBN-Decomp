@@ -37,6 +37,9 @@ enum {
 typedef enum {
     EMU_MEM_EWRAM = 0,  /* 0x02000000, 256 KB */
     EMU_MEM_IWRAM = 1,  /* 0x03000000,  32 KB */
+    EMU_MEM_PRAM  = 2,  /* 0x05000000,   1 KB */
+    EMU_MEM_VRAM  = 3,  /* 0x06000000,  96 KB */
+    EMU_MEM_OAM   = 4,  /* 0x07000000,   1 KB */
 } EmuMemRegion;
 
 typedef struct Emu Emu;
@@ -69,6 +72,36 @@ void emu_write32(Emu* emu, uint32_t addr, uint32_t val);
 /* Optional raw pointer to a GBA memory region (always little-endian bytes;
  * use gba_r16/gba_r32/gba_w16/gba_w32 to access). Returns NULL if unavailable. */
 uint8_t* emu_mem_ptr(Emu* emu, EmuMemRegion region, size_t* out_size);
+
+/* HLE hooks (plan C-1, decomp/notes/native-c-and-3ds-port-plan.md): a Thumb
+ * BKPT is patched over the first instruction of a ROM function; when the CPU
+ * reaches it, fn runs against the live registers and memory instead.
+ *   - On entry cpu->r[15] is the hooked address and cpu->r[14] the caller's lr.
+ *   - fn updates r0..r14 and the NZCV bits of cpu->cpsr as the asm would, sets
+ *     cpu->r[15] to the Thumb return address and returns the cycles to charge.
+ *   - A negative return declines: nothing is written back and the original
+ *     instruction runs, so the asm executes as if unhooked.
+ * Hooks are Thumb-only and must be added after emu_open(). */
+typedef struct {
+    uint32_t r[16];
+    uint32_t cpsr;
+} EmuCpu;
+typedef int (*EmuHleFn)(Emu* emu, EmuCpu* cpu, void* user);
+
+#define EMU_CPSR_N (1u << 31)
+#define EMU_CPSR_Z (1u << 30)
+#define EMU_CPSR_C (1u << 29)
+#define EMU_CPSR_V (1u << 28)
+
+/* Returns the hook's id (>= 0), or -1 if the address is not a ROM address,
+ * is already hooked, or the table is full. */
+int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user);
+/* Turns a hook on or off without unpatching (an off hook declines). */
+void emu_hle_enable(Emu* emu, int id, bool on);
+/* Number of times hook id ran (declines not counted). */
+uint64_t emu_hle_hits(const Emu* emu, int id);
+/* CPU cycles since power-on (16.78 MHz), valid inside a hook too. */
+uint64_t emu_cycles(const Emu* emu);
 
 bool emu_save_state(Emu* emu, const char* path);
 bool emu_load_state(Emu* emu, const char* path);

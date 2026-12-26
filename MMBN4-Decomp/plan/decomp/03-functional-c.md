@@ -2,6 +2,11 @@
 
 **Goal:** readable C for the subsystems the project needs, proven to behave exactly like the original. It runs in the real game from day one, because the PC port (embedded mGBA) calls the C function instead of the assembly.
 
+**Status (2026-12-25): the C1 hook mechanism and the C4 proof are built and working for six leaf functions** (plan step C-1 in `decomp/notes/native-c-and-3ds-port-plan.md`). Code: `ports/common/emu_mgba.c` (`emu_hle_add`), `ports/common/hle_hooks.c`, `mmbn4 --hle` / `--diff` in `ports/pc/src/main.c`. Results: [../../docs/tests/hle-c1.md](../../docs/tests/hle-c1.md). What changed against the text below:
+- **The proof is per call, not per frame.** `--hle check` runs the C on a snapshot, undoes it, runs the asm, and compares registers, NZCV and all of EWRAM/IWRAM at the asm's return. That cannot depend on timing. The per-frame A/B diff (C4) works too, but a hook never costs exactly the asm's cycles (mGBA times multiplies by operand size), so interrupts land elsewhere: the stacks differ every frame, and a boot loop that is still running when a frame ends gets further on one core. The diff leaves the stacks out and reports "converged" when only such frames differ.
+- **Side effects beyond r0..r7:** the wrappers also rebuild scratch registers (`CylinderCol_TestOverlap` clobbers r4-r6), the flags (`TestEventFlag` returns in Z) and the stale words a `push` leaves below sp. All three showed up as real differences.
+- **Blue Moon addresses differ** where `decomp/symbols/map_rs_bm.txt` says so (the event-flag routines are 4 bytes later); each hook checks the function's first word and its return instructions before patching.
+
 ## C1. How a C function replaces an assembly function ("strangler" model)
 
 ```
@@ -52,7 +57,7 @@ The equivalent of "matching" for functional C. Modelled on Cyberworld Endless's 
 4. A **corpus** of sessions per subsystem (battles of each Navi, menus, field walks, tournament brackets), grown over time. Must pass before a function's `enabled` default flips to true.
 5. **Mutation check** (also from CE): deliberately break a C function and confirm the corpus catches it. This shows the tests have teeth.
 
-RNG: both runs start from the same state, and the C uses the game's RNG (`BN4_RNG_PRIMARY`) the same way, so runs stay in lockstep.
+RNG: both runs start from the same state, and the C uses the game's RNG (`BN4_RNG_PRIMARY`) the same way, so runs stay in lockstep. (2026-12-25: they do, but only in game logic; see the status note at the top for timing.)
 
 ## C5. What to decompile, in order (driven by goals)
 

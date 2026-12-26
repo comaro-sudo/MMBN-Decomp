@@ -14,6 +14,9 @@ add_executable(mmbn4 WIN32
     ../common/bench.c
     ../common/emu_mgba.c
     ../common/game.c
+    ../common/hle_hooks.c
+    ../../decomp/src/modern/core_progress.c
+    ../../decomp/src/modern/core_projection_col.c
     ../common/pet_model.c
     ../common/pet_ui.c
     src/config.c
@@ -30,6 +33,7 @@ set_target_properties(mmbn4 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 target_include_directories(mmbn4 PRIVATE
     ../common
+    ../../decomp/include
     ${MGBA_DIR}/include
     ${MGBA_BUILD}/include
 )

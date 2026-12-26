@@ -16,6 +16,7 @@
 #include "config.h"
 #include "emu_backend.h"
 #include "game.h"
+#include "hle_hooks.h"
 #include "launcher.h"
 #include "pet.h"
 #include "pet_model.h"
@@ -134,12 +135,50 @@ static bool dump_ewram(Emu* emu, const char* path) {
     return SDL_CloseIO(io) && ok;
 }
 
-typedef struct { const char *dump, *state_in, *state_out; } TestExtras;
+typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; } TestExtras;
+
+/* Applies the input-script entries for frame f (see run_test). */
+static void script_step(const char** pp, int f, uint32_t* keys) {
+    const char* p = *pp;
+    while (p && *p) {
+        int at = SDL_atoi(p);
+        if (at != f) break;
+        const char* eq = SDL_strchr(p, '=');
+        const char* end = SDL_strchr(p, ',');
+        char k[64] = "";
+        if (eq) SDL_strlcpy(k, eq + 1, (size_t) ((end ? end : eq + 1 + SDL_strlen(eq + 1)) - eq));
+        *keys = parse_keys(k);
+        p = end ? end + 1 : NULL;
+    }
+    *pp = p;
+}
+
+static bool install_hle(Emu* emu, const TestExtras* x) {
+    if (x->hle && !strcmp(x->hle, "probe")) {
+        printf("hle: probes on %d functions\n", hle_probe_install(emu));
+        return true;
+    }
+    if (x->hle && !SDL_strncmp(x->hle, "check", 5)) {  /* check | check:NAME,NAME */
+        const char* list = x->hle[5] == ':' ? x->hle + 6 : "all";
+        int n = hle_check_install(emu, list, x->hle_mutate, NULL);
+        printf("hle: checking %d function(s)\n", n);
+        return n >= 0;
+    }
+    if (!x->hle) return true;
+    int n = hle_install(emu, x->hle, x->hle_mutate);
+    if (n < 0) return false;
+    printf("hle: %d hook(s) installed%s%s\n", n, x->hle_mutate ? ", mutated: " : "", x->hle_mutate ? x->hle_mutate : "");
+    return true;
+}
 
 static int run_test(const char* rom, int frames, const char* shot, const char* script, const char* save,
                     const TestExtras* x) {
     Emu* emu = emu_open(rom, save, SAMPLE_RATE);
     if (!emu) return 2;
+    if (!install_hle(emu, x)) {
+        emu_close(emu);
+        return 2;
+    }
     if (x->state_in && !emu_load_state(emu, x->state_in)) fprintf(stderr, "could not load state %s\n", x->state_in);
     char code[16];
     emu_game_code(emu, code);
@@ -149,16 +188,7 @@ static int run_test(const char* rom, int frames, const char* shot, const char* s
     uint32_t keys = 0;
     const char* p = script;
     for (int f = 0; f < frames; ++f) {
-        while (p && *p) {
-            int at = SDL_atoi(p);
-            if (at != f) break;
-            const char* eq = SDL_strchr(p, '=');
-            const char* end = SDL_strchr(p, ',');
-            char k[64] = "";
-            if (eq) SDL_strlcpy(k, eq + 1, (size_t) ((end ? end : eq + 1 + SDL_strlen(eq + 1)) - eq));
-            keys = parse_keys(k);
-            p = end ? end + 1 : NULL;
-        }
+        script_step(&p, f, &keys);
         emu_set_keys(emu, keys);
         emu_run_frame(emu);
         audio_frames += emu_read_audio(emu, samples, 4096);
@@ -178,11 +208,183 @@ static int run_test(const char* rom, int frames, const char* shot, const char* s
         if (pm.save_valid)
             printf("place=%02X,%02X %s\n", pm.map_group, pm.map_id, pm.map_name ? pm.map_name : "");
     }
+    int check_failed = 0;
+    if (x->hle && !strcmp(x->hle, "probe")) hle_probe_report(stdout);
+    else if (x->hle && !SDL_strncmp(x->hle, "check", 5)) check_failed = hle_check_report(stdout);
+    else if (x->hle) hle_report(emu, stdout);
     if (x->dump) printf("dump=%s %s\n", x->dump, dump_ewram(emu, x->dump) ? "ok" : "FAILED");
     if (x->state_out) printf("state=%s %s\n", x->state_out, emu_save_state(emu, x->state_out) ? "ok" : "FAILED");
     SDL_DestroySurface(s);
     emu_close(emu);
-    return 0;
+    return check_failed ? 1 : 0;
+}
+
+/* Differential runner (plan C-1):
+ *   mmbn4.exe rom.gba --diff FRAMES --hle all|NAME,NAME [--hle-mutate NAME]
+ *             [--input SCRIPT] [--save FILE] [--state-in FILE] [--diff-out PREFIX]
+ * Runs two cores side by side on the same input: A is the plain ROM, B has
+ * the C hooks. After every frame it compares EWRAM, IWRAM, PRAM, VRAM and
+ * OAM. Each core gets its own copy of the save. Prints the first divergent
+ * frame and its byte spans; with --diff-out, that frame is written as
+ * PREFIX_a.mbd1 / PREFIX_b.mbd1 for `mmbn-diff stream`. Exit 0 = identical
+ * every frame, 3 = diverged but the last frame is identical again
+ * ("converged": a boot loop that is still running when a frame ends gets
+ * further on the core whose hooks take fewer cycles), 1 = still diverged.
+ * The per-call proof that does not depend on timing is --hle check.
+ *
+ * The stacks (IWRAM 0x03007000..0x03007BA0: the main stack below 0x03007700,
+ * the IRQ stack below 0x03007BA0, from crt0) are left out unless
+ * --diff-strict: a hook takes a different number of cycles than the asm, so
+ * interrupts land on other instructions and the IRQ frames and dead stack
+ * words differ without any change in game state. Frames that differ only
+ * there are counted as "stack-only". */
+typedef struct { EmuMemRegion reg; const char* name; uint32_t base; } DiffRegion;
+static const DiffRegion DIFF_REGIONS[] = {
+    { EMU_MEM_EWRAM, "EWRAM", 0x02000000u }, { EMU_MEM_IWRAM, "IWRAM", 0x03000000u },
+    { EMU_MEM_PRAM, "PRAM", 0x05000000u },   { EMU_MEM_VRAM, "VRAM", 0x06000000u },
+    { EMU_MEM_OAM, "OAM", 0x07000000u },
+};
+#define N_DIFF_REGIONS ((int) SDL_arraysize(DIFF_REGIONS))
+
+#define STACK_LO 0x03007000u
+#define STACK_HI 0x03007BA0u
+
+/* Compares one region; the stacks are skipped unless strict. */
+static bool region_equal(const DiffRegion* r, const uint8_t* ma, const uint8_t* mb, size_t sz, bool strict) {
+    if (strict || r->reg != EMU_MEM_IWRAM) return memcmp(ma, mb, sz) == 0;
+    size_t lo = STACK_LO - r->base, hi = STACK_HI - r->base;
+    return memcmp(ma, mb, lo) == 0 && memcmp(ma + hi, mb + hi, sz - hi) == 0;
+}
+
+static bool in_stack(const DiffRegion* r, size_t off, bool strict) {
+    return !strict && r->reg == EMU_MEM_IWRAM && off >= STACK_LO - r->base && off < STACK_HI - r->base;
+}
+
+static bool copy_file(const char* src, const char* dst) {
+    size_t n = 0;
+    void* data = SDL_LoadFile(src, &n);
+    if (!data) return false;
+    bool ok = SDL_SaveFile(dst, data, n);
+    SDL_free(data);
+    return ok;
+}
+
+static bool write_mbd1(const char* path, Emu* emu, uint32_t frame) {
+    SDL_IOStream* io = SDL_IOFromFile(path, "wb");
+    if (!io) return false;
+    uint8_t hdr[5] = { (uint8_t) frame, (uint8_t) (frame >> 8), (uint8_t) (frame >> 16), (uint8_t) (frame >> 24), 0x1F };
+    bool ok = SDL_WriteIO(io, "MBD1", 4) == 4 && SDL_WriteIO(io, hdr, 5) == 5;
+    for (int r = 0; r < N_DIFF_REGIONS && ok; ++r) {
+        size_t sz = 0;
+        const uint8_t* m = emu_mem_ptr(emu, DIFF_REGIONS[r].reg, &sz);
+        ok = m && SDL_WriteIO(io, m, sz) == sz;
+    }
+    return SDL_CloseIO(io) && ok;
+}
+
+static int run_diff(const char* rom, int frames, const char* script, const char* save, const TestExtras* x) {
+    if (!x->hle) {
+        fprintf(stderr, "--diff needs --hle (all, or names from: %s)\n", hle_list());
+        return 2;
+    }
+    char save_a[512] = "", save_b[512] = "";
+    if (save && save[0]) {
+        SDL_snprintf(save_a, sizeof save_a, "%s.diff_a", save);
+        SDL_snprintf(save_b, sizeof save_b, "%s.diff_b", save);
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(save, &info) && (!copy_file(save, save_a) || !copy_file(save, save_b))) {
+            fprintf(stderr, "could not copy save %s\n", save);
+            return 2;
+        }
+    }
+    Emu* a = emu_open(rom, save_a, SAMPLE_RATE);
+    Emu* b = emu_open(rom, save_b, SAMPLE_RATE);
+    if (!a || !b || !install_hle(b, x)) {
+        emu_close(a);
+        emu_close(b);
+        return 2;
+    }
+    if (x->state_in && (!emu_load_state(a, x->state_in) || !emu_load_state(b, x->state_in))) {
+        fprintf(stderr, "could not load state %s\n", x->state_in);
+        emu_close(a);
+        emu_close(b);
+        return 2;
+    }
+    char code[16];
+    emu_game_code(a, code);
+    int16_t samples[4096 * 2];
+    uint32_t keys = 0;
+    const char* p = script;
+    int first = -1, last = -1, divergent = 0, stack_only = 0;
+    for (int f = 0; f < frames; ++f) {
+        script_step(&p, f, &keys);
+        emu_set_keys(a, keys);
+        emu_set_keys(b, keys);
+        emu_run_frame(a);
+        emu_run_frame(b);
+        while (emu_read_audio(a, samples, 4096) > 0) {}
+        while (emu_read_audio(b, samples, 4096) > 0) {}
+        bool same = true, stack_frame = false;
+        for (int r = 0; r < N_DIFF_REGIONS; ++r) {
+            size_t sa = 0, sb = 0;
+            const uint8_t* ma = emu_mem_ptr(a, DIFF_REGIONS[r].reg, &sa);
+            const uint8_t* mb = emu_mem_ptr(b, DIFF_REGIONS[r].reg, &sb);
+            if (!ma || !mb || sa != sb) {
+                fprintf(stderr, "diff: region %s unavailable\n", DIFF_REGIONS[r].name);
+                emu_close(a);
+                emu_close(b);
+                return 2;
+            }
+            if (region_equal(&DIFF_REGIONS[r], ma, mb, sa, x->diff_strict)) {
+                if (!x->diff_strict && r == 1 && memcmp(ma, mb, sa) != 0 && same) stack_frame = true;
+                continue;
+            }
+            same = false;
+            if (first >= 0) continue;
+            /* first divergent frame: list up to 8 spans per region */
+            int spans = 0;
+            for (size_t i = 0; i < sa && spans < 8; ++i) {
+                if (ma[i] == mb[i] || in_stack(&DIFF_REGIONS[r], i, x->diff_strict)) continue;
+                size_t j = i;
+                while (j < sa && ma[j] != mb[j] && !in_stack(&DIFF_REGIONS[r], j, x->diff_strict)) ++j;
+                printf("diff frame=%d %s %08X..%08X (%u B) a=", f, DIFF_REGIONS[r].name,
+                       (unsigned) (DIFF_REGIONS[r].base + i), (unsigned) (DIFF_REGIONS[r].base + j), (unsigned) (j - i));
+                for (size_t k = i; k < j && k < i + 8; ++k) printf("%02X", ma[k]);
+                printf(" b=");
+                for (size_t k = i; k < j && k < i + 8; ++k) printf("%02X", mb[k]);
+                printf("\n");
+                ++spans;
+                i = j;
+            }
+        }
+        if (same && stack_frame) ++stack_only;
+        if (!same) {
+            ++divergent;
+            last = f;
+            if (first < 0) {
+                first = f;
+                if (x->diff_out) {
+                    char pa[512], pb[512];
+                    SDL_snprintf(pa, sizeof pa, "%s_a.mbd1", x->diff_out);
+                    SDL_snprintf(pb, sizeof pb, "%s_b.mbd1", x->diff_out);
+                    printf("diff-out %s %s %s\n", pa, pb, write_mbd1(pa, a, (uint32_t) f) && write_mbd1(pb, b, (uint32_t) f) ? "ok" : "FAILED");
+                }
+            }
+        }
+    }
+    hle_report(b, stdout);
+    const char* scope = x->diff_strict ? "EWRAM IWRAM PRAM VRAM OAM" : "EWRAM IWRAM-without-stacks PRAM VRAM OAM";
+    if (first < 0)
+        printf("diff game=%s frames=%d: IDENTICAL (%s; stack-only frames: %d)\n", code, frames, scope, stack_only);
+    else if (last < frames - 1)
+        printf("diff game=%s frames=%d: CONVERGED (%d divergent frames, %d..%d; identical from frame %d on; %s)\n",
+               code, frames, divergent, first, last, last + 1, scope);
+    else
+        printf("diff game=%s frames=%d: DIVERGED at frame %d (%d divergent frames; %s)\n", code, frames, first,
+               divergent, scope);
+    emu_close(a);
+    emu_close(b);
+    return first < 0 ? 0 : last < frames - 1 ? 3 : 1;
 }
 
 static uint64_t sdl_now_ns(void) { return (uint64_t) SDL_GetTicksNS(); }
@@ -265,6 +467,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && !strcmp(argv[1], "--savemgr")) return savemgr_cli(argc, argv);
     /* E-2 test/CLI: mmbn4.exe --setup DIR ROM (identify, patch and cache a ROM in DIR) */
     if (argc > 2 && (!strcmp(argv[1], "--setup") || !strcmp(argv[1], "--refresh"))) return romsetup_cli(argc, argv);
+    int diff_frames = 0;
     int test_frames = 0, quit_after = 0, bench_frames = 0, pet_tab = 0, pet_menu = 0;
     const char *shot = NULL, *script = NULL, *test_save = "build/test.sav", *pet_shot = NULL, *bench_state = NULL;
     const char* rom_arg = (argc > 1 && argv[1][0] != '-') ? argv[1] : NULL;
@@ -274,6 +477,7 @@ int main(int argc, char** argv) {
     TestExtras extras = { 0 };
     for (int i = rom_arg ? 2 : 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--force-setup")) { force_setup = true; continue; }
+        if (!strcmp(argv[i], "--diff-strict")) { extras.diff_strict = true; continue; }
         if (i + 1 >= argc) break;
         if (!strcmp(argv[i], "--pick-rom")) lopts.pick_rom = argv[++i];
         else if (!strcmp(argv[i], "--launcher-shot")) lopts.shot = argv[++i];
@@ -294,6 +498,16 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--dump")) extras.dump = argv[++i];
         else if (!strcmp(argv[i], "--state-in")) extras.state_in = argv[++i];
         else if (!strcmp(argv[i], "--state-out")) extras.state_out = argv[++i];
+        else if (!strcmp(argv[i], "--hle")) extras.hle = argv[++i];
+        else if (!strcmp(argv[i], "--hle-mutate")) extras.hle_mutate = argv[++i];
+        else if (!strcmp(argv[i], "--diff")) diff_frames = SDL_atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--diff-out")) extras.diff_out = argv[++i];
+    }
+    if (diff_frames > 0) {
+        SDL_Init(0);
+        int rc = run_diff(rom_arg, diff_frames, script, test_save, &extras);
+        SDL_Quit();
+        return rc;
     }
     if (bench_frames > 0) {
         SDL_Init(0);

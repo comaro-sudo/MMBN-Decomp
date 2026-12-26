@@ -39,6 +39,11 @@ and screenshots never reach the repo. Checks:
   in Blue Moon (a scripted random battle) and Red Sun (its net save has no random battles, so a temporary ROM copy
   whose BN4_ENCOUNTER_CHECK returns a fixed record), vanilla keeps three Cannons; Sword *, WideSwrd *, LongSwrd *
   give LifeSrd (0x158, Blue Moon; no vanilla control, those chips have no `*` there).
+- hle: plan C-1, ROM-traced C proven in the live game. `mmbn4 --hle check` runs each of the six hooked
+  functions (ports/common/hle_hooks.c) as C on a snapshot and then as the original asm, and compares registers,
+  NZCV and all of EWRAM/IWRAM at the asm's return, on the vanilla ROMs: a Blue Moon net walk into a random battle
+  and the Red Sun forced battle. Every function must be reached and every call must match; then GetRNG is
+  deliberately broken (--hle-mutate) and must be caught.
 
 The inputs are frame-timed (`--input`), so a check can fail when the ROM boots at a different speed; the
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
@@ -478,6 +483,54 @@ def check_wildcard_pa(s):
     return "Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)"
 
 
+# ---------- plan C-1: ROM-traced C in the live game ----------
+HLE_FUNCS = ("SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap")
+HLE_RUNS = (("bm", 5500), ("rs", 4000))  # net walk + random battle; forced battle
+
+
+def hle_run(s, ver, frames, mutate=None):
+    """Runs `mmbn4 --hle check` on the vanilla ROM; returns (exit code, {function: (calls, ok, bad)})."""
+    walk, start, _, forced = PA_SETUPS[ver]
+    sav = s.save(ver, NET_SAVE[ver])
+    rom = s.rom(ver, False)
+    if forced:
+        rom = forced_battle_rom(rom, s.work / f"forced_{ver}_hle.gba")
+    fight = [f"{start + 60 * i}=A,{start + 6 + 60 * i}=" for i in range(41)]
+    inp = ",".join([BOOT] + walk + fight)
+    cmd = [str(s.exe), str(rom), "--save", str(sav), "--test", str(frames), "--input", inp, "--hle", "check"]
+    if mutate:
+        cmd += ["--hle-mutate", mutate]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    res = {}
+    for line in r.stdout.splitlines():
+        f = line.split()
+        if len(f) >= 3 and f[0] == "check" and f[2].startswith("calls="):
+            kv = dict(x.split("=", 1) for x in f[2:] if "=" in x)
+            res[f[1]] = (int(kv["calls"]), int(kv.get("ok", 0)), int(kv.get("bad", 0)))
+    if not res:
+        raise RuntimeError(f"mmbn4.exe --hle check gave no report ({r.returncode}): {r.stderr[-200:]}")
+    return r.returncode, res
+
+
+def check_hle(s):
+    """Plan C-1: the six hooked C functions match the asm call for call (RS, BM), and a broken one is caught."""
+    total, reached = 0, set()
+    for ver, frames in HLE_RUNS:
+        code, res = hle_run(s, ver, frames)
+        bad = {n: v for n, v in res.items() if v[2]}
+        if code != 0 or bad:
+            raise AssertionError(f"{ver}: mismatches {bad} (exit {code})")
+        total += sum(v[0] for v in res.values())
+        reached |= {n for n, v in res.items() if v[0]}
+    missing = [n for n in HLE_FUNCS if n not in reached]
+    if missing:
+        raise AssertionError(f"not reached: {missing}")
+    code, res = hle_run(s, "bm", HLE_RUNS[0][1], mutate="GetRNG")
+    if code == 0 or not res.get("GetRNG", (0, 0, 0))[2]:
+        raise AssertionError(f"mutated GetRNG not caught (exit {code}, {res.get('GetRNG')})")
+    return f"{total} calls of {len(HLE_FUNCS)} functions match the asm (RS, BM); a broken GetRNG is caught"
+
+
 CHECKS = [
     ("shop-table", check_shop_table),
     ("shop-migrate", check_shop_migrate),
@@ -488,6 +541,7 @@ CHECKS = [
     ("pet-place", check_pet_place),
     ("duo-signal", check_duo_signal),
     ("wildcard-pa", check_wildcard_pa),
+    ("hle", check_hle),
 ]
 
 

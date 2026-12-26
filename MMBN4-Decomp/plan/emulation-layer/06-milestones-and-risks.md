@@ -5,7 +5,7 @@
 | ID | Milestone | Depends on | Notes |
 |---|---|---|---|
 | **EL-0** | Refactor PC-1 into `ports/common` + `ports/pc`: backend interface, endian-safe access, `PetModel`/`pet_ui`/`ui_draw`, `--bench`, idle hook | PC-1 | PC behaviour unchanged (screenshot + PET read-back checks) |
-| **EL-1** | Hooks in the mGBA backend (= PC-2) | EL-0 | BKPT model |
+| **EL-1** | Hooks in the mGBA backend (= PC-2) | EL-0 | BKPT model. **Done 2026-12-25** (plan C-1): `emu_hle_add` in `ports/common/emu_mgba.c`, six proven hooks, [docs/tests/hle-c1.md](../../docs/tests/hle-c1.md) |
 | **EL-2** | **Wii U** WU-1..WU-3 (boot, I/O, hardware bench) | EL-0 | Toolchain and Cemu ready. Needs a Wii U for WU-3 |
 | **EL-3** | PET v1 on PC + GamePad (`PET_WIDE`), Off-TV | EL-1, EL-2, RAM map (RE / decomp DC-3) | First "real" second screen |
 | **EL-4** | **3DS** 3D-1..3D-3 (boot, bench, bottom-screen PET) | EL-0, devkitARM | Needs a New 3DS for 3D-2 |

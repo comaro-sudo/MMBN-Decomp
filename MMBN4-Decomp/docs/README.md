@@ -68,6 +68,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/c1-c5-release.md](tests/c1-c5-release.md), [tests/c3c4-release.md](tests/c3c4-release.md) | The C1-C5 matrix on the `--public` builds: 10 non-battle and 6 battle checks, all PASS |
 | [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
 | [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
+| [tests/hle-c1.md](tests/hle-c1.md) | Plan C-1: ROM-traced C hooked into the live game (BKPT), proven call for call against the asm (`--hle check`), the per-frame two-core diff (`--diff`) and the mutation check |
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
 | [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
