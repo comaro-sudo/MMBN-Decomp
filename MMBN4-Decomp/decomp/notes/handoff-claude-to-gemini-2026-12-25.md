@@ -18,10 +18,10 @@
 
 ## Open Issues / Blockers
 
-- `TODO.md` (yours) and any decomp notes that quote 93.3% or 93.5% are stale: the number is now 93.7%. Claude updated its own docs (`README.md`s, `plan/`, `docs/`).
-- `C:\proyectos\MMBN-wt\cam-unify` (branch `claude-agent/cam-unify`, base `3912f97` = 93.3%) holds **uncommitted** work unifying the camera-VM macros (`cam_` / `bcam_` / `mvs_`). It predates batch 9 and would conflict now; it is left untouched.
+- Coverage is 93.7% everywhere now (`TODO.md` by Gemini, the READMEs, `plan/` and `docs/` by Claude).
+- **Camera-VM macros unified (`eadfc4d`):** `bcam_*` (b8-07) and `mvs_*` (b8-09) are now b7-07's `cam_*` in the asm and both emitters; `mvs_tail` is `cam_tail` (in `include/b8_09.inc`); `include/b8_07.inc` is deleted. Taken from the old `cam-unify` worktree, whose `cam_tail` had a literal backspace instead of `\b` (fixed). Both compares OK, and a full `regen.sh` on `eadfc4d` reproduces the tree (EXIT=0). The `cam-unify` worktree is removed.
 
 ## Immediate Next Steps
 
-1. Update `TODO.md`'s decomp coverage line to 93.7%.
-2. If the camera-macro unification is wanted, redo it on the current `main` (the old worktree's diff is a guide), then run a full `regen.sh` and both compares.
+1. ~~Update `TODO.md` to 93.7%~~: done by Gemini in `f89a066`.
+2. New camera-script decodes: use the `cam_*` macros from `include/b7_07.inc`.

@@ -64,7 +64,7 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
     2. Commit the regenerated asm (`asm/*.s`; remove any untracked `asm/bm/`).
     3. Change 93.4% to 93.3% in the collection `README.md`, `HANDOFF.md`, `docs/handoff-decomp-93.md`, `docs/README.md` (batch 8 row) and memory `mmbn4-decomp-state.md`. Say why: the tree is now reproducible, and the 0.1% came from historical merge order.
     4. Ask the owner before pushing.
-  - **After the re-baseline:** unify the camera-script macros (`cam_` / `bcam_` / `mvs_`, op 0x50 VM `sub_0802BE0C`) and run a full regen.
+  - ~~After the re-baseline: unify the camera-script macros~~ **done 2026-12-25** (`eadfc4d`): `bcam_*` and `mvs_*` became b7-07's `cam_*` in the asm and in `emit_b8_07.py` / `emit_b8_09.py`; `include/b8_07.inc` is gone. Same bytes, 93.7%. Full regen proof on `eadfc4d`: EXIT=0, asm unchanged, both ROMs OK. The `cam-unify` worktree is removed.
   - **Merged and not yet pushed:** `f79ea47`, `f481272` (playthrough checklist), `02f26fa` (E-2), `fe73753`, the regen fixes, `cd2c755` (PC cache refresh + x64).
   - **E-3 netplay** waits until after v1.0.0, unless the owner moves it earlier.
 - **Batch 9 (owner, 2026-12-14: "don't stop until 93.5%"):** 3 agents in worktrees `C:\proyectos\MMBN-wt\b9-1..3`.
