@@ -356,6 +356,9 @@ bool emu_call(Emu* emu, EmuCpu* regs, uint32_t trap, uint32_t max_insns) {
 }
 
 uint64_t emu_cycles(const Emu* emu) {
+    /* Not mTimingGlobalTime: its globalCycles only advances with USE_DEBUGGERS,
+     * which build_pc.py turns off, so it gave the cycles since the last timing
+     * event and went backwards across events. The master clock runs on. */
     const struct GBA* gba = emu->core->board;
-    return mTimingGlobalTime(&gba->timing);
+    return (uint32_t) mTimingCurrentTime(&gba->timing);
 }

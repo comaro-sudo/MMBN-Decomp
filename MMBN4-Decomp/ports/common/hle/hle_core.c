@@ -212,7 +212,7 @@ static int probe_exit(Emu* emu, EmuCpu* c, void* user) {
     Probe* p = user;
     if (!p->pending) return -1;
     p->pending = false;
-    uint64_t d = emu_cycles(emu) - p->entered;
+    uint64_t d = (uint32_t) (emu_cycles(emu) - p->entered);  /* the clock is 32 bits */
     ++p->n;
     p->sum += d;
     if (p->n == 1 || d < p->min) p->min = d;

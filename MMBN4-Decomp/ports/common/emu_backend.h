@@ -100,7 +100,8 @@ int emu_hle_add(Emu* emu, uint32_t rom_addr, EmuHleFn fn, void* user);
 void emu_hle_enable(Emu* emu, int id, bool on);
 /* Number of times hook id ran (declines not counted). */
 uint64_t emu_hle_hits(const Emu* emu, int id);
-/* CPU cycles since power-on (16.78 MHz), valid inside a hook too. */
+/* CPU cycle clock (16.78 MHz), valid inside a hook too. 32 bits: it wraps
+ * every 2^32 cycles (about 256 s), so take differences as uint32_t. */
 uint64_t emu_cycles(const Emu* emu);
 /* Calls the Thumb function at regs->r[15] with regs->r[0..14] and the NZCV
  * bits of regs->cpsr, in system mode with IRQs masked, until the CPU reaches
