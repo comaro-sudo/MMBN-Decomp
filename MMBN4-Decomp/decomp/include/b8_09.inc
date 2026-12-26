@@ -1,30 +1,11 @@
 @ Macros for batch-8 task 9 (tools/emit_b8_09.py), code_06 0x080997EA..0x080A583A. Claude, 2026-12-13.
 
-@ Cutscene movement scripts. Set by cutscene op 0x50 (csc_b1_ptr 0x50, 0, <script>), which stores the pointer
-@ at [[sl+0x14]+0x14] (sub_08005664 / sub_0802BDE8); run one op per frame by the interpreter at 0x0802BE0C.
-@ Dispatch is table[op] with ops 0x00..0x40 in steps of 4 (table at 0x0802BE2C); only these ops are used here.
-@ 0x00 x y z  : set the object's position, three s16 shifted left by 12 (7 bytes).
-@ 0x04 t dx dy dz : for t frames, add the three s16 shifted left by 8 each frame (9 bytes).
-@ 0x08        : end of script (the interpreter stops).
-@ 0x0C t      : wait t frames (3 bytes).
-.macro mvs_pos x, y, z
-    .byte 0x00
-    .hword \x, \y, \z
-.endm
-.macro mvs_move t, dx, dy, dz
-    .byte 0x04
-    .hword \t, \dx, \dy, \dz
-.endm
-.macro mvs_end
-    .byte 0x08
-.endm
-.macro mvs_wait t
-    .byte 0x0C
-    .hword \t
-.endm
+@ Cutscene movement scripts use the camera-script VM macros cam_* (include/b7_07.inc): op 0x50 of the cutscene
+@ engine stores the script pointer at [[sl+0x14]+0x14] (sub_08005664 / sub_0802BDE8); the interpreter at
+@ 0x0802BE0C runs one op per frame (table at 0x0802BE2C, ops 0x00..0x40 in steps of 4).
 @ The first bytes of an op whose opcode (and maybe more) sit in the preceding cutscene decode
 @ (a csc_end or csc_op that is really the start of the script).
-.macro mvs_tail b:vararg
+.macro cam_tail b:vararg
     .byte \b
 .endm
 

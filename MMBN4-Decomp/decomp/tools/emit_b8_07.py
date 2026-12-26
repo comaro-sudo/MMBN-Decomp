@@ -7,17 +7,17 @@ Cutscene op 0x50 (handler sub_0802CDB8), with mode byte 0 and a u32 pointer, sto
 sub_0802BE0C through the handler table dat_0802BE2C. The opcode byte is the table index * 4. The generic
 cutscene decoder read these scripts as cutscene ops (or left them incrom after a csc_jump/csc_end).
 Ops (size in bytes; names tentative, sizes and operand widths verified from the handlers):
-  0x00 bcam_set x,y,z (7: s16 each, stored <<12 at [sl+0xC]+0x2C..0x34)   0x04 bcam_scroll frames,dx,dy,dz (9)
-  0x08 bcam_end (1, stops the script)   0x0C bcam_wait frames (3)   0x10 bcam_b2 (3)   0x14 bcam_chase (1: ease
-  to the player until it arrives)   0x18 bcam_text id,ptr (6: OpenCustomDialogue)   0x1C bcam_wait_text (1)
-  0x20 bcam_tile_anim ptr (5: TileAnim_Start)   0x24 bcam_tile_stop id (2)   0x28 bcam_b2 (3)   0x2C bcam_op (1)
-  0x30/0x34 bcam_h16 (3)   0x38 bcam_b2 (3: music fade-out)   0x3C bcam_music id (3)   0x40 bcam_var ptr (5: RAM).
+  0x00 cam_set x,y,z (7: s16 each, stored <<12 at [sl+0xC]+0x2C..0x34)   0x04 cam_pan frames,dx,dy,dz (9)
+  0x08 cam_end (1, stops the script)   0x0C cam_wait frames (3)   0x10 cam_c10 (3)   0x14 cam_follow (1: ease
+  to the player until it arrives)   0x18 cam_dialog id,ptr (6: OpenCustomDialogue)   0x1C cam_c1c (1: wait for text)
+  0x20 cam_tile_start ptr (5: TileAnim_Start)   0x24 cam_tile_stop id (2)   0x28 cam_c28 (3)   0x2C cam_c2c (1)
+  0x30/0x34 cam_c30/cam_c34 (3)   0x38 cam_music_fade (3: music fade-out)   0x3C cam_music id (3)   0x40 cam_c40 ptr (5: RAM).
 Cutscene op 0x48 (handler sub_0802CC9C) takes a pointer at +3 (flags without 0x40/0x80) to a 16-byte
 warp record ({group, map, flags, facing, x, y, z}, the `warp` macro, tentative: it is stored at
 [[sl+0x14]+0x14] like the table warps).
 A camera script is decoded only when an op 0x50 (mode 0) in code_05/code_06 points at it, it decodes
-cleanly to bcam_end, RS == BM (apart from pointers), and the spans it covers are plain incrom or the
-cutscene block the old decode made of it. Macros: include/b8_07.inc.
+cleanly to cam_end, RS == BM (apart from pointers), and the spans it covers are plain incrom or the
+cutscene block the old decode made of it. Macros: include/b7_07.inc.
 Claude, 2026-12-13. Run from decomp/: python3 tools/emit_b8_07.py
 """
 from pathlib import Path
@@ -78,33 +78,35 @@ def decode_cam(t):
         h = lambda k: struct.unpack_from("<H", raw_r, k)[0]
         try:
             if o == 0x00:
-                ln = f"    bcam_set {s16(h(1))}, {s16(h(3))}, {s16(h(5))}"
+                ln = f"    cam_set {s16(h(1))}, {s16(h(3))}, {s16(h(5))}"
             elif o == 0x04:
-                ln = f"    bcam_scroll {h(1)}, {s16(h(3))}, {s16(h(5))}, {s16(h(7))}"
+                ln = f"    cam_pan {h(1)}, {s16(h(3))}, {s16(h(5))}, {s16(h(7))}"
             elif o == 0x08:
-                ln = "    bcam_end"
+                ln = "    cam_end"
             elif o == 0x0C:
-                ln = f"    bcam_wait {h(1)}"
+                ln = f"    cam_wait {h(1)}"
             elif o == 0x14:
-                ln = "    bcam_chase"
+                ln = "    cam_follow"
             elif o == 0x18:
-                ln = f"    bcam_text 0x{raw_r[1]:02X}, {u32(a + 2)}"
+                ln = f"    cam_dialog 0x{raw_r[1]:02X}, {u32(a + 2)}"
             elif o == 0x1C:
-                ln = "    bcam_wait_text"
+                ln = "    cam_c1c"
             elif o == 0x20:
-                ln = f"    bcam_tile_anim {u32(a + 1)}"
+                ln = f"    cam_tile_start {u32(a + 1)}"
             elif o == 0x24:
-                ln = f"    bcam_tile_stop 0x{raw_r[1]:02X}"
+                ln = f"    cam_tile_stop 0x{raw_r[1]:02X}"
             elif o == 0x3C:
-                ln = f"    bcam_music 0x{h(1):04X}"
+                ln = f"    cam_music 0x{h(1):04X}"
             elif o == 0x40:
-                ln = f"    bcam_var {u32(a + 1)}"
+                ln = f"    cam_c40 {u32(a + 1)}"
             elif o in (0x30, 0x34):
-                ln = f"    bcam_h16 0x{o:02X}, 0x{h(1):04X}"
+                ln = f"    cam_c{o:02x} 0x{h(1):04X}"
             elif n == 1:
-                ln = f"    bcam_op 0x{o:02X}"
+                ln = f"    cam_c{o:02x}"
+            elif o == 0x38:
+                ln = f"    cam_music_fade 0x{raw_r[1]:02X}, 0x{raw_r[2]:02X}"
             else:
-                ln = f"    bcam_b2 0x{o:02X}, 0x{raw_r[1]:02X}, 0x{raw_r[2]:02X}"
+                ln = f"    cam_c{o:02x} 0x{raw_r[1]:02X}, 0x{raw_r[2]:02X}"
         except ValueError:
             return None
         out.append(ln)
@@ -121,7 +123,7 @@ def spans(lines):
         m = HDR.match(lines[i])
         if m:
             j = i + 1
-            while j < len(lines) and re.match(r"^    (csc_|bcam_|\.byte )", lines[j]):
+            while j < len(lines) and re.match(r"^    (csc_|cam_|\.byte )", lines[j]):
                 j += 1
             sp.append((int(m[2], 16), int(m[3], 16), i, j, m[1]))
             i = j

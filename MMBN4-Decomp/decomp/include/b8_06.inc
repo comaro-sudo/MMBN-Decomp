@@ -13,29 +13,3 @@
 .macro dma_desc_tail a, b
     .4byte \a, \b
 .endm
-
-@ Camera script (op 0x50 of the cutscene engine runs it, VM at sub_0802BE0C, dispatch by op byte = 4 * index).
-@ 0x00: set the camera position to (x, y, z) << 12.
-.macro bcam_pos x, y, z
-    .byte 0x00
-    .hword \x, \y, \z
-.endm
-@ 0x04: for `frames` frames add (dx, dy, dz) << 8 to the camera position.
-.macro bcam_move frames, dx, dy, dz
-    .byte 0x04
-    .hword \frames, \dx, \dy, \dz
-.endm
-@ 0x08: end of the script (the camera stays).
-.macro bcam_end
-    .byte 0x08
-.endm
-@ 0x0C: wait `frames` frames.
-.macro bcam_wait frames
-    .byte 0x0C
-    .hword \frames
-.endm
-@ 0x40: switch the camera to follow-mode with the target data at `ptr` (sub_08025FCA(1, ptr); 0x02006164 is in EWRAM).
-.macro bcam_follow ptr
-    .byte 0x40
-    .4byte \ptr
-.endm

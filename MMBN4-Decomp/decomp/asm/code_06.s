@@ -6613,17 +6613,17 @@ sub_08098688:
     csc_obj_pos 0x03, 0xFF1C0000, 0x00640000, 0x00000000
     .global dat_080998C8
 dat_080998C8:
-    mvs_pos -3392, 2720, 0
-    mvs_end
+    cam_set -3392, 2720, 0
+    cam_end
     @ cutscene script 0x080998D0..0x080998D3
     csc_b1 0x04, 0x0C
     csc_end
-    mvs_tail 0xC0, 0xFF, 0xC0, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0xC0, 0xFF, 0xC0, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .global dat_080998DA
 dat_080998DA:
-    mvs_pos -3264, 2752, 0
-    mvs_end
+    cam_set -3264, 2752, 0
+    cam_end
     @ cutscene script 0x080998E2..0x080998E5
     csc_b1 0x04, 0x40
     csc_end
@@ -6631,8 +6631,8 @@ dat_080998DA:
     @ cutscene script 0x080998EC..0x080998EF
     csc_b1 0x04, 0x40
     csc_end
-    mvs_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0xFF   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0xFF   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x080998F8..0x08099A58
@@ -6836,8 +6836,8 @@ dat_080998DA:
     csc_obj_pos 0x03, 0xFF1C0000, 0x00640000, 0x00000000
     .global dat_08099B50
 dat_08099B50:
-    mvs_pos -2880, 1696, 0
-    mvs_end
+    cam_set -2880, 1696, 0
+    cam_end
     @ cutscene script 0x08099B58..0x08099B5B
     csc_b1 0x04, 0x8A
     csc_end
@@ -6850,18 +6850,18 @@ dat_08099B50:
     csc_b1 0x04, 0x5A
     csc_end
     .fill 1, 1, 0   @ padding
-    mvs_pos -256, 0, 25604
-    mvs_pos 256, -256, 0
-    mvs_move 90, 0, -256, 0
-    mvs_end
+    cam_set -256, 0, 25604
+    cam_set 256, -256, 0
+    cam_pan 90, 0, -256, 0
+    cam_end
     @ cutscene script 0x08099B88..0x08099B8B
     csc_b1 0x04, 0x5A
     csc_end
     .fill 1, 1, 0   @ padding
-    mvs_pos 256, 0, 25604
-    mvs_pos -256, 256, 0
-    mvs_move 90, 0, 256, 0
-    mvs_end
+    cam_set 256, 0, 25604
+    cam_set -256, 256, 0
+    cam_pan 90, 0, 256, 0
+    cam_end
     @ cutscene script 0x08099BA4..0x08099C91
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -6949,8 +6949,8 @@ dat_08099B50:
     .fill 1, 1, 0   @ padding
     .global dat_08099C9C
 dat_08099C9C:
-    mvs_pos 1856, -64, 0
-    mvs_end
+    cam_set 1856, -64, 0
+    cam_end
     @ cutscene script 0x08099CA4..0x08099D3D
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -7012,8 +7012,8 @@ dat_08099D48:
     csc_obj_rec 0x0000, 0x00, 0x04, 0x00000000, 0x00000000, 0x00000000
     .global dat_08099D58
 dat_08099D58:
-    mvs_pos -2880, 384, 0
-    mvs_end
+    cam_set -2880, 384, 0
+    cam_end
     @ cutscene script 0x08099D60..0x08099E00
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -7073,8 +7073,8 @@ dat_08099D58:
     csc_jump dat_08099DC3
     .global dat_08099E08
 dat_08099E08:
-    mvs_pos -832, 320, 2496
-    mvs_end
+    cam_set -832, 320, 2496
+    cam_end
     @ cutscene script 0x08099E10..0x08099E16
     csc_b1 0x04, 0x00
     csc_b2 0x02, 0x00, 0x00
@@ -7083,22 +7083,22 @@ dat_08099E08:
     @ cutscene script 0x08099E1A..0x08099E1D
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 64, -256, 0, -128
-    mvs_move 24, -256, 0, 0
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 64, -256, 0, -128
+    cam_pan 24, -256, 0, 0
+    cam_end
     .global dat_08099E36
 dat_08099E36:
-    mvs_wait 153
-    mvs_move 16, 128, 0, 0
-    mvs_move 128, 128, 0, 64
-    mvs_move 128, 128, 0, 0
-    mvs_end
+    cam_wait 153
+    cam_pan 16, 128, 0, 0
+    cam_pan 128, 128, 0, 64
+    cam_pan 128, 128, 0, 0
+    cam_end
     @ cutscene script 0x08099E55..0x08099E58
     csc_b1 0x04, 0x38
     csc_end
-    mvs_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x08099E60..0x08099F63
     csc_b1 0x3B, 0x00
@@ -7185,15 +7185,15 @@ dat_08099E36:
     .fill 1, 1, 0   @ padding
     .global dat_08099F80
 dat_08099F80:
-    mvs_pos -832, 320, 448
-    mvs_end
-    mvs_wait 30
-    mvs_move 24, -128, 0, 0
-    mvs_end
-    mvs_move 24, 128, 0, 0
-    mvs_end
-    mvs_move 40, 0, 128, 0
-    mvs_end
+    cam_set -832, 320, 448
+    cam_end
+    cam_wait 30
+    cam_pan 24, -128, 0, 0
+    cam_end
+    cam_pan 24, 128, 0, 0
+    cam_end
+    cam_pan 40, 0, 128, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
@@ -7295,21 +7295,21 @@ dat_08099F80:
     .fill 1, 1, 0   @ padding
     .global dat_0809A0C4
 dat_0809A0C4:
-    mvs_pos 320, -1600, 1024
-    mvs_end
+    cam_set 320, -1600, 1024
+    cam_end
     @ cutscene script 0x0809A0CC..0x0809A0CF
     csc_b1 0x04, 0x80
     csc_end
     .fill 1, 1, 0   @ padding
-    mvs_pos 256, 0, 12292
-    mvs_pos -256, 256, 0
-    mvs_end
+    cam_set 256, 0, 12292
+    cam_set -256, 256, 0
+    cam_end
     .global dat_0809A0DF
 dat_0809A0DF:
-    mvs_wait 30
-    mvs_move 48, 256, -256, 0
-    mvs_move 128, 0, -256, 0
-    mvs_end
+    cam_wait 30
+    cam_pan 48, 256, -256, 0
+    cam_pan 128, 0, -256, 0
+    cam_end
     @ cutscene script 0x0809A0F5..0x0809A0F8
     csc_b1 0x04, 0x18
     csc_end
@@ -7317,8 +7317,8 @@ dat_0809A0DF:
     @ cutscene script 0x0809A0FF..0x0809A102
     csc_b1 0x04, 0x18
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
@@ -7414,13 +7414,13 @@ dat_0809A0DF:
     .fill 1, 1, 0   @ padding
     .global dat_0809A210
 dat_0809A210:
-    mvs_pos -672, -2656, 1024
-    mvs_end
+    cam_set -672, -2656, 1024
+    cam_end
     @ cutscene script 0x0809A218..0x0809A21B
     csc_b1 0x04, 0x20
     csc_end
-    mvs_tail 0x80, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809A224..0x0809A2CF
@@ -7487,8 +7487,8 @@ dat_0809A210:
     .fill 1, 1, 0   @ padding
     .global dat_0809A2D8
 dat_0809A2D8:
-    mvs_pos -1280, 1344, 512
-    mvs_end
+    cam_set -1280, 1344, 512
+    cam_end
     @ cutscene script 0x0809A2E0..0x0809A373
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -7544,8 +7544,8 @@ dat_0809A2D8:
     .fill 1, 1, 0   @ padding
     .global dat_0809A37C
 dat_0809A37C:
-    mvs_pos -2336, 2144, 0
-    mvs_end
+    cam_set -2336, 2144, 0
+    cam_end
     @ cutscene script 0x0809A384..0x0809A444
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -7612,8 +7612,8 @@ dat_0809A37C:
     csc_jump dat_0809A3F7
     .global dat_0809A44C
 dat_0809A44C:
-    mvs_pos -832, 320, 2496
-    mvs_end
+    cam_set -832, 320, 2496
+    cam_end
     @ cutscene script 0x0809A454..0x0809A45A
     csc_b1 0x04, 0x00
     csc_b2 0x02, 0x00, 0x00
@@ -7622,22 +7622,22 @@ dat_0809A44C:
     @ cutscene script 0x0809A45E..0x0809A461
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 64, -256, 0, -128
-    mvs_move 24, -256, 0, 0
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 64, -256, 0, -128
+    cam_pan 24, -256, 0, 0
+    cam_end
     .global dat_0809A47A
 dat_0809A47A:
-    mvs_wait 153
-    mvs_move 16, 128, 0, 0
-    mvs_move 128, 128, 0, 64
-    mvs_move 128, 128, 0, 0
-    mvs_end
+    cam_wait 153
+    cam_pan 16, 128, 0, 0
+    cam_pan 128, 128, 0, 64
+    cam_pan 128, 128, 0, 0
+    cam_end
     @ cutscene script 0x0809A499..0x0809A49C
     csc_b1 0x04, 0x38
     csc_end
-    mvs_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809A4A4..0x0809A59E
     csc_b1 0x3B, 0x00
@@ -7715,13 +7715,13 @@ dat_0809A47A:
     .fill 1, 1, 0   @ padding
     .global dat_0809A5A8
 dat_0809A5A8:
-    mvs_pos -832, 320, 448
-    mvs_end
+    cam_set -832, 320, 448
+    cam_end
     @ cutscene script 0x0809A5B0..0x0809A5B3
     csc_b1 0x04, 0x28
     csc_end
-    mvs_tail 0x80, 0xFF, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0xFF, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809A5BC..0x0809A6A5
@@ -7810,8 +7810,8 @@ dat_0809A5A8:
     .fill 1, 1, 0   @ padding
     .global dat_0809A6B0
 dat_0809A6B0:
-    mvs_pos 320, -1600, 1024
-    mvs_end
+    cam_set 320, -1600, 1024
+    cam_end
     @ cutscene script 0x0809A6B8..0x0809A71B
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -7857,10 +7857,10 @@ dat_0809A6B0:
     csc_op 0x0C
     csc_end_alt
     .fill 1, 1, 0   @ padding
-    mvs_move 240, 0, 128, 0
-    mvs_end
-    mvs_move 32, 0, 128, 0
-    mvs_end
+    cam_pan 240, 0, 128, 0
+    cam_end
+    cam_pan 32, 0, 128, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809A74C..0x0809A86A
     csc_b1 0x3B, 0x00
@@ -7967,20 +7967,20 @@ dat_0809A6B0:
     .fill 1, 1, 0   @ padding
     .global dat_0809A874
 dat_0809A874:
-    mvs_pos -2496, 2208, 0
-    mvs_end
+    cam_set -2496, 2208, 0
+    cam_end
     @ cutscene script 0x0809A87C..0x0809A87E
     csc_op 0x0C
     csc_end_alt
     .fill 1, 1, 0   @ padding
-    mvs_move 48, 0, -128, 0
-    mvs_end
+    cam_pan 48, 0, -128, 0
+    cam_end
     @ cutscene script 0x0809A889..0x0809A88B
     csc_op 0x0C
     csc_end_alt
     .fill 1, 1, 0   @ padding
-    mvs_move 48, 0, 128, 0
-    mvs_end
+    cam_pan 48, 0, 128, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809A898..0x0809A952
@@ -8124,8 +8124,8 @@ dat_0809A874:
     .fill 1, 1, 0   @ padding
     .global dat_0809AA3C
 dat_0809AA3C:
-    mvs_pos -3168, -4512, -64
-    mvs_end
+    cam_set -3168, -4512, -64
+    cam_end
     @ cutscene script 0x0809AA44..0x0809AA47
     csc_b1 0x04, 0x20
     csc_end
@@ -8134,15 +8134,15 @@ dat_0809AA3C:
     csc_b1 0x04, 0x80
     csc_end
     .fill 1, 1, 0   @ padding
-    mvs_pos 0, 256, 14340
-    mvs_pos 256, -256, 0
-    mvs_end
+    cam_set 0, 256, 14340
+    cam_set 256, -256, 0
+    cam_end
     @ cutscene script 0x0809AA61..0x0809AA64
     csc_b1 0x04, 0x38
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x01, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 128, 0, 0, -256
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x01, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 128, 0, 0, -256
+    cam_end
     @ cutscene script 0x0809AA74..0x0809AC60
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -8282,8 +8282,8 @@ dat_0809AC68:
     csc_obj_rec 0x0000, 0x00, 0x04, 0x00000000, 0x00000000, 0x00000000
     .global dat_0809AC78
 dat_0809AC78:
-    mvs_pos -832, 320, 2496
-    mvs_end
+    cam_set -832, 320, 2496
+    cam_end
     @ cutscene script 0x0809AC80..0x0809AC86
     csc_b1 0x04, 0x00
     csc_b2 0x02, 0x00, 0x00
@@ -8292,22 +8292,22 @@ dat_0809AC78:
     @ cutscene script 0x0809AC8A..0x0809AC8D
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 64, -256, 0, -128
-    mvs_move 24, -256, 0, 0
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 64, -256, 0, -128
+    cam_pan 24, -256, 0, 0
+    cam_end
     .global dat_0809ACA6
 dat_0809ACA6:
-    mvs_wait 153
-    mvs_move 16, 128, 0, 0
-    mvs_move 128, 128, 0, 64
-    mvs_move 128, 128, 0, 0
-    mvs_end
+    cam_wait 153
+    cam_pan 16, 128, 0, 0
+    cam_pan 128, 128, 0, 64
+    cam_pan 128, 128, 0, 0
+    cam_end
     @ cutscene script 0x0809ACC5..0x0809ACC8
     csc_b1 0x04, 0x38
     csc_end
-    mvs_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809ACD0..0x0809ADD6
     csc_b1 0x3B, 0x00
@@ -8396,13 +8396,13 @@ dat_0809ACA6:
     .fill 1, 1, 0   @ padding
     .global dat_0809ADF4
 dat_0809ADF4:
-    mvs_pos -832, 320, 448
-    mvs_end
+    cam_set -832, 320, 448
+    cam_end
     @ cutscene script 0x0809ADFC..0x0809ADFF
     csc_b1 0x04, 0x28
     csc_end
-    mvs_tail 0x80, 0xFF, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0xFF, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809AE08..0x0809AEFD
@@ -8494,8 +8494,8 @@ dat_0809ADF4:
     .fill 1, 1, 0   @ padding
     .global dat_0809AF08
 dat_0809AF08:
-    mvs_pos 320, -1600, 1024
-    mvs_end
+    cam_set 320, -1600, 1024
+    cam_end
     @ cutscene script 0x0809AF10..0x0809AF13
     csc_b1 0x04, 0x80
     csc_end
@@ -8579,9 +8579,9 @@ dat_0809AF08:
     @ cutscene script 0x0809AFFC..0x0809AFFF
     csc_b1 0x04, 0x18
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 40, -256, 256, 0
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 40, -256, 256, 0
+    cam_end
     @ cutscene script 0x0809B00F..0x0809B012
     csc_b1 0x04, 0x18
     csc_end
@@ -8589,8 +8589,8 @@ dat_0809AF08:
     @ cutscene script 0x0809B019..0x0809B01C
     csc_b1 0x04, 0x20
     csc_end
-    mvs_tail 0x80, 0xFF, 0x80, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0xFF, 0x80, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B024..0x0809B19A
     csc_b1 0x3B, 0x00
@@ -8721,14 +8721,14 @@ sub_0809B1A4:
     .fill 1, 1, 0   @ padding
     .global dat_0809B1B4
 dat_0809B1B4:
-    mvs_pos 6336, -1856, -128
-    mvs_end
+    cam_set 6336, -1856, -128
+    cam_end
     @ cutscene script 0x0809B1BC..0x0809B1BE
     csc_op 0x0C
     csc_end_alt
     .fill 1, 1, 0   @ padding
-    mvs_move 32, 0, 128, 0
-    mvs_end
+    cam_pan 32, 0, 128, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
@@ -8821,16 +8821,16 @@ dat_0809B2C0:
     csc_obj_rec 0x0494, 0x00, 0x01, 0xFE100000, 0x00100000, 0x00000000
     .global dat_0809B2D0
 dat_0809B2D0:
-    mvs_pos 128, 6464, 0
-    mvs_end
+    cam_set 128, 6464, 0
+    cam_end
     @ cutscene script 0x0809B2D8..0x0809B2DB
     csc_b1 0x04, 0x78
     csc_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
-    mvs_pos 255, 3072, 120
-    mvs_move 120, 0, 256, 0
-    mvs_end
+    cam_set 255, 3072, 120
+    cam_pan 120, 0, 256, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B2F0..0x0809B392
@@ -8895,13 +8895,13 @@ dat_0809B2D0:
     .fill 1, 1, 0   @ padding
     .global dat_0809B39C
 dat_0809B39C:
-    mvs_pos 6336, -1856, -128
-    mvs_end
+    cam_set 6336, -1856, -128
+    cam_end
     @ cutscene script 0x0809B3A4..0x0809B3A7
     csc_b1 0x04, 0x1C
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B3B0..0x0809B41C
@@ -8950,8 +8950,8 @@ dat_0809B39C:
     csc_obj_pos 0x03, 0xFFD40000, 0xFFB80000, 0x00000000
     .global dat_0809B434
 dat_0809B434:
-    mvs_pos -640, 704, 0
-    mvs_end
+    cam_set -640, 704, 0
+    cam_end
     @ cutscene script 0x0809B43C..0x0809B4AB
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -8999,8 +8999,8 @@ dat_0809B4B4:
     csc_obj_rec 0x0494, 0x00, 0x01, 0xFE100000, 0x00100000, 0x00000000
     .global dat_0809B4C4
 dat_0809B4C4:
-    mvs_pos 6336, -1632, -128
-    mvs_end
+    cam_set 6336, -1632, -128
+    cam_end
     @ cutscene script 0x0809B4CC..0x0809B53A
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9044,8 +9044,8 @@ dat_0809B4C4:
     .fill 1, 1, 0   @ padding
     .global dat_0809B544
 dat_0809B544:
-    mvs_pos 6336, -1632, -128
-    mvs_end
+    cam_set 6336, -1632, -128
+    cam_end
     @ cutscene script 0x0809B54C..0x0809B54F
     csc_b1 0x04, 0x18
     csc_end
@@ -9191,13 +9191,13 @@ dat_0809B544:
     csc_obj_pos 0x03, 0xFFD40000, 0xFFB80000, 0x00000000
     .global dat_0809B6FC
 dat_0809B6FC:
-    mvs_pos -640, 704, 0
-    mvs_end
+    cam_set -640, 704, 0
+    cam_end
     @ cutscene script 0x0809B704..0x0809B707
     csc_b1 0x04, 0x20
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B710..0x0809B7CD
@@ -9271,8 +9271,8 @@ dat_0809B6FC:
     .fill 1, 1, 0   @ padding
     .global dat_0809B7D8
 dat_0809B7D8:
-    mvs_pos -832, 320, 2496
-    mvs_end
+    cam_set -832, 320, 2496
+    cam_end
     @ cutscene script 0x0809B7E0..0x0809B7E6
     csc_b1 0x04, 0x00
     csc_b2 0x02, 0x00, 0x00
@@ -9281,22 +9281,22 @@ dat_0809B7D8:
     @ cutscene script 0x0809B7EA..0x0809B7ED
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_move 64, -256, 0, -128
-    mvs_move 24, -256, 0, 0
-    mvs_end
+    cam_tail 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_pan 64, -256, 0, -128
+    cam_pan 24, -256, 0, 0
+    cam_end
     .global dat_0809B806
 dat_0809B806:
-    mvs_wait 153
-    mvs_move 16, 128, 0, 0
-    mvs_move 128, 128, 0, 64
-    mvs_move 128, 128, 0, 0
-    mvs_end
+    cam_wait 153
+    cam_pan 16, 128, 0, 0
+    cam_pan 128, 128, 0, 64
+    cam_pan 128, 128, 0, 0
+    cam_end
     @ cutscene script 0x0809B825..0x0809B828
     csc_b1 0x04, 0x38
     csc_end
-    mvs_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x00, 0x00, 0x80, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B830..0x0809B90C
     csc_b1 0x3B, 0x00
@@ -9371,10 +9371,10 @@ dat_0809B806:
     .fill 1, 1, 0   @ padding
     .global dat_0809B928
 dat_0809B928:
-    mvs_pos -832, 320, 448
-    mvs_end
-    mvs_move 40, -128, -128, 0
-    mvs_end
+    cam_set -832, 320, 448
+    cam_end
+    cam_pan 40, -128, -128, 0
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809B93C..0x0809BA10
@@ -9452,8 +9452,8 @@ dat_0809B928:
     csc_jump dat_0809B9C1
     .global dat_0809BA18
 dat_0809BA18:
-    mvs_pos 320, -64, 0
-    mvs_end
+    cam_set 320, -64, 0
+    cam_end
     @ cutscene script 0x0809BA20..0x0809BAB9
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9521,8 +9521,8 @@ sub_0809BAC4:
     pop {r4, r5, r6, r7, pc}
     .global dat_0809BAD4
 dat_0809BAD4:
-    mvs_pos 96, 32, 0
-    mvs_end
+    cam_set 96, 32, 0
+    cam_end
     @ cutscene script 0x0809BADC..0x0809BB53
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9603,8 +9603,8 @@ dat_0809BAD4:
     .fill 1, 1, 0   @ padding
     .global dat_0809BBC8
 dat_0809BBC8:
-    mvs_pos 128, 64, 0
-    mvs_end
+    cam_set 128, 64, 0
+    cam_end
     @ cutscene script 0x0809BBD0..0x0809BC47
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9685,8 +9685,8 @@ dat_0809BBC8:
     .fill 1, 1, 0   @ padding
     .global dat_0809BCBC
 dat_0809BCBC:
-    mvs_pos 160, 96, 0
-    mvs_end
+    cam_set 160, 96, 0
+    cam_end
     @ cutscene script 0x0809BCC4..0x0809BD3B
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9767,8 +9767,8 @@ dat_0809BCBC:
     .fill 1, 1, 0   @ padding
     .global dat_0809BDB0
 dat_0809BDB0:
-    mvs_pos 96, 32, 0
-    mvs_end
+    cam_set 96, 32, 0
+    cam_end
     @ cutscene script 0x0809BDB8..0x0809BE40
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9854,8 +9854,8 @@ dat_0809BDB0:
     .fill 1, 1, 0   @ padding
     .global dat_0809BEB4
 dat_0809BEB4:
-    mvs_pos 96, -352, 0
-    mvs_end
+    cam_set 96, -352, 0
+    cam_end
     @ cutscene script 0x0809BEBC..0x0809BF44
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -10330,8 +10330,8 @@ sub_0809C1BC:
     .fill 1, 1, 0   @ padding
     .global dat_0809C47C
 dat_0809C47C:
-    mvs_pos -3200, 2624, 0
-    mvs_end
+    cam_set -3200, 2624, 0
+    cam_end
     @ cutscene script 0x0809C484..0x0809C4E0
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -10414,8 +10414,8 @@ dat_0809C4E8:
     csc_obj_pos 0x01, 0xFF380000, 0x00A40000, 0x00000000
     .global dat_0809C574
 dat_0809C574:
-    mvs_pos 5280, -2720, 1024
-    mvs_end
+    cam_set 5280, -2720, 1024
+    cam_end
     @ cutscene script 0x0809C57C..0x0809C69E
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -10546,13 +10546,13 @@ sub_0809C6B8:
     tanim_end
     .global dat_0809C710
 dat_0809C710:
-    mvs_pos 5280, -2720, 1024
-    mvs_end
+    cam_set 5280, -2720, 1024
+    cam_end
     @ cutscene script 0x0809C718..0x0809C71B
     csc_b1 0x04, 0x20
     csc_end
-    mvs_tail 0x80, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0xFF, 0x00, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809C724..0x0809C7BA
@@ -10627,13 +10627,13 @@ dat_0809C710:
     tanim_end
     .global dat_0809C81C
 dat_0809C81C:
-    mvs_pos 5984, -4704, 0
-    mvs_end
+    cam_set 5984, -4704, 0
+    cam_end
     @ cutscene script 0x0809C824..0x0809C827
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0x00, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809C830..0x0809C8E8
@@ -10701,13 +10701,13 @@ dat_0809C81C:
     csc_jump dat_0809C8BA
     .global dat_0809C8F0
 dat_0809C8F0:
-    mvs_pos 5984, -4320, 0
-    mvs_end
+    cam_set 5984, -4320, 0
+    cam_end
     @ cutscene script 0x0809C8F8..0x0809C8FB
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     @ cutscene script 0x0809C904..0x0809C9BA
@@ -10797,13 +10797,13 @@ _0809C9E8:
     .word 0x00000124
     .global dat_0809C9EC
 dat_0809C9EC:
-    mvs_pos 640, -7424, 0
-    mvs_end
+    cam_set 640, -7424, 0
+    cam_end
     .global dat_0809C9F4
 dat_0809C9F4:
-    mvs_wait 32
-    mvs_move 80, 64, 64, 0
-    mvs_end
+    cam_wait 32
+    cam_pan 80, 64, 64, 0
+    cam_end
     @ cutscene script 0x0809CA01..0x0809CA04
     csc_b1 0x04, 0x30
     csc_end
@@ -10831,17 +10831,17 @@ dat_0809C9F4:
     @ cutscene script 0x0809CA3D..0x0809CA40
     csc_b1 0x04, 0x30
     csc_end
-    mvs_tail 0x80, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x80, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .global dat_0809CA47
 dat_0809CA47:
-    mvs_pos 1504, -6880, -64
-    mvs_end
+    cam_set 1504, -6880, -64
+    cam_end
     @ cutscene script 0x0809CA4F..0x0809CA52
     csc_b1 0x04, 0x20
     csc_end
-    mvs_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of mvs_pos (opcode in the preceding csc decode)
-    mvs_end
+    cam_tail 0x00, 0x00, 0x80, 0xFF, 0x00, 0x00   @ rest of cam_set (opcode in the preceding csc decode)
+    cam_end
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
     .fill 1, 1, 0   @ padding
@@ -18234,7 +18234,7 @@ _080A1578:
     npc_call_ex 0x01, 0x1A, 0x0B, dat_080A157C
     @ script tail 0x080A1A13
     npc_jump dat_080A19F3
-    mvs_end
+    cam_end
     @ script tail 0x080A1A19
     npc_op 0x1F
     npc_op 0x13

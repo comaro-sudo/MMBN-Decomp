@@ -2,7 +2,7 @@
 """Batch 8 task 9: cutscene movement scripts in the code_06 fragments RS 0x080997EA..0x080A583A.
 
 Family: cutscene op 0x50 (csc_b1_ptr 0x50, 0, <ptr>) installs a movement script; the interpreter is at
-0x0802BE0C (table 0x0802BE2C, ops 0x00..0x40 step 4). Layout of the ops used (include/b8_09.inc):
+0x0802BE0C (table 0x0802BE2C, ops 0x00..0x40 step 4). Layout of the ops used (include/b8_09.inc / b7_07.inc):
   0x00 x y z (7 B), 0x04 t dx dy dz (9 B), 0x08 end (1 B), 0x0C t (3 B).
 The cutscene emitter left these scripts as incrom fragments between cutscenes (and sometimes ate their
 first byte(s) as a csc_end / csc_op, which is why a fragment may start in the middle of an op).
@@ -58,12 +58,12 @@ def mv_line(buf, i):
     op = buf[i]
     h = lambda k: s16(struct.unpack_from("<H", buf, i + k)[0])
     if op == 0x00:
-        return f"    mvs_pos {h(1)}, {h(3)}, {h(5)}"
+        return f"    cam_set {h(1)}, {h(3)}, {h(5)}"
     if op == 0x04:
-        return f"    mvs_move {struct.unpack_from('<H', buf, i + 1)[0]}, {h(3)}, {h(5)}, {h(7)}"
+        return f"    cam_pan {struct.unpack_from('<H', buf, i + 1)[0]}, {h(3)}, {h(5)}, {h(7)}"
     if op == 0x08:
-        return "    mvs_end"
-    return f"    mvs_wait {struct.unpack_from('<H', buf, i + 1)[0]}"
+        return "    cam_end"
+    return f"    cam_wait {struct.unpack_from('<H', buf, i + 1)[0]}"
 
 
 def parse_script(buf, i, n):
@@ -260,7 +260,7 @@ def render(a, buf, k, items, tg, rec):
                 sz = SIZE[buf[i]]
                 if first and i == 0:
                     tail = buf[k:sz]
-                    out.append("    mvs_tail " + ", ".join(f"0x{x:02X}" for x in tail)
+                    out.append("    cam_tail " + ", ".join(f"0x{x:02X}" for x in tail)
                                + f"   @ rest of {mv_line(buf, 0).split()[0]} (opcode in the preceding csc decode)")
                 else:
                     out.append(mv_line(buf, i))
