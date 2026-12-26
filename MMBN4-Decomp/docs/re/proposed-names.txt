@@ -17,3 +17,12 @@
 080A8C48 080A8C54 code CLAUDE NpcCmd_SwitchFacing NPC op 0x3F: 4 targets, picked by player facing [sl+0x44]+0xC
 08029230 08029234 data CLAUDE BN4_MAP_BG_PRESETS_RW per group, one bg preset number per map (sub_08001CB4)
 08029248 0802924C data CLAUDE BN4_MAP_BG_PRESETS_CW same for groups 0x80+
+# batch 10 (b10-4), 2026-12-25
+08089F10 08089F1C data CLAUDE gMapByteTable_89F10 u8 per map, read by sub_08089EF8 (meaning unknown)
+08086548 08086554 data CLAUDE gSpriteSteps 8 x {pose, flag, 0, 0, dx, dy}; cutscene op 0x40, sub_080A5FA8
+0809DE28 0809DE34 data CLAUDE gMapKeyValues_9DE28 4 x {u32 group<<8|map, u32 value}, sub_0809DE00
+080A24D0 080A24DC data CLAUDE gBarStepPatterns 4 x {pointer, weight}, sub_080A29AC
+080A24F0 080A24FC data CLAUDE gBarSteps {s8 speed, u8 frames} lists ending on frames 0, sub_080A29E4
+080A47EC 080A47F8 data CLAUDE gLevelRows 6 x {max, value, count, step}, sub_080A51E0
+080A5334 080A5340 data CLAUDE gEffectSteps 4 x {x, y, z, handler offset}, sub_080A536C
+080AF000 080AF00C data CLAUDE gPaletteByThreshold {u32 threshold, u32 value} pairs

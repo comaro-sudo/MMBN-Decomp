@@ -236,3 +236,4 @@
 .include "include/b10_03.inc"
 .include "include/b10_05.inc"
 .include "include/b10_06.inc"
+.include "include/b10_04.inc"
