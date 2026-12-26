@@ -57,13 +57,17 @@ Those three decoders (`emit_npc_scripts`, `emit_map_scripts`, `emit_cutscene_scr
 | Task | Scope | Estimate | Notes |
 |---|---|---|---|
 | **b10-1 Alignment padding** | The 672 zero spans of 1–3 B ending 4-aligned after a script | **+1.36 KB**. **Done 2026-12-25** (`f3053f4`, `tools/emit_b10_01.py`): 620 lines, **+1,266 B, 93.8%**; the other 52 are inside version blocks or not zero in both ROMs | One small emitter: `.fill n, 1, 0   @ align 4` (the convention the camera-script blocks use). Assert zero bytes, 4-aligned end, a script header right before |
-| **b10-2 NPC scripts past `npc_call`** | npc remnants (1.3 KB) plus the npc share of the tiny spans | +1–2 KB **T** | Confirm in `sub_` handlers that `npc_call` returns; then continue decoding. Python + Rust |
-| **b10-3 Map-script opcodes** | Ops `0x1C`, `0x1D`, `0x53`?, `0x05`, `0x04` (from the remnants); 2.0 KB | +1–2 KB **T** | Size each op from its handler; Python + Rust |
-| **b10-4 Cutscene/camera tails and bogus `anim_frame` decodes** | 3.4 KB after cutscene/camera scripts; the `code_06` anim_frame block | +1.5–3 KB **T** | Re-decode, as b8-07..09 did |
-| **b10-5 Pointer tables and table tails** | 0.9 KB "mostly pointers" + 1.6 KB after pointer tables + the 233 tiny tails | +1.5–2 KB **T** | Generic emitter rules first |
-| **b10-6 Referenced tables** | The non-graphics part of the 6 KB `dat_` group | +1–2 KB **T** | Family by family; drop tilemaps and OAM |
+| **b10-2 NPC scripts past `npc_call`** | npc remnants (1.3 KB) plus the npc share of the tiny spans | +1–2 KB **T** | **Done 2026-12-25** (`86fe80d`): **+1,333 B** RS (+410 B BM copies). `npc_call`/`npc_call_ex` return (address saved at obj+0x8C, `npc_ret` op 0x3A); swallowed call targets moved back out of the next ptr table. One-off tool, shared decoders unchanged; 137 B skipped (not NPC script) |
+| **b10-3 Map-script opcodes** | Ops `0x1C`, `0x1D`, `0x53`?, `0x05`, `0x04` (from the remnants); 2.0 KB | +1–2 KB **T** | **Done 2026-12-25** (`86fe80d`): **+2,267 B**. **Correction:** no ops were missing; the remnants were map-init heads nothing seeded (map op 0x3F, WriteChipKey, differs RS/BM), plus jack-in rows 0x90-0x94, map music bytes, story-data tables, tile-anim descriptors and lists, warps. 923 B of tile-composition lists left as tilemaps |
+| **b10-4 Cutscene/camera tails and bogus `anim_frame` decodes** | 3.4 KB after cutscene/camera scripts; the `code_06` anim_frame block | +1.5–3 KB **T** | **Done 2026-12-25** (`efa50a3`): **+3,871 B**, 130 regions. Much of the "cutscene" remnant was data: warp records, camera chains, pal/tile anims, 11 Thumb callbacks (op 0x47), small tables; NPC scripts with `npc_switch_facing`. Runs **last** in `regen.sh` (it hashes b10-1/b10-5 output). Tilemaps left |
+| **b10-5 Pointer tables and table tails** | 0.9 KB "mostly pointers" + 1.6 KB after pointer tables + the 233 tiny tails | +1.5–2 KB **T** | **Done 2026-12-25** (`c71b9a9`): **+3,635 B**, 345 spans. List ends, NPC scripts behind tables (new NPC op 0x3F `npc_switch_facing`), map BG preset bytes, rows behind ptr tables, roam sets. 332 B skipped (debug text, palettes, no reader) |
+| **b10-6 Referenced tables** | The non-graphics part of the 6 KB `dat_` group | +1–2 KB **T** | **Done 2026-12-25** (`8fff0a0`): **+3,923 B**, 250 of 369 spans. Panel offset lists, map-object flag records, number tables, menu sprite lists, Chip Trader data, unreached Thumb code. 119 spans left (graphics, text, no reader) |
 
 **Expected:** about +7–11 KB, so **94.3–94.6%**. A ceiling with every decodable byte done is about 95%.
+
+**Result (2026-12-25):** +16,295 B in six tasks, **95.0%** (1,120,955 of 1,179,456 B; 58,501 B `incrom`). The estimate was low because b10-4..6 found much of the "script remnant" and `dat_` groups to be small structured tables. Merge order in `regen.sh`: `... emit_b9_02 emit_b10_02 emit_b10_03 emit_b10_05 emit_b10_06 emit_b10_01 emit_b10_04`.
+
+Left for a later pass (from the agents' reports): bogus `anim_frame`/`anim_hdr` lines over tile-anim descriptors in `code_04d` (correctness, ~0 B); bogus "cutscene script" lines over tilemaps near `0x080770xx`, `0x0807F5xx`, `0x0808242C` (correctness; fixing lowers coverage); bogus `anim_frame` NPC script at `0x08058A34..0x08058A5C`; `0x0805E98C` swallowed call (32 B); `0x08080C10` (2 B); possible `dma_desc` tails at `0x08015AAC`, `0x080166A8`, `0x0802196C`; 3 u32 at `0x0808EC04`. The shared NPC decoders (Python + Rust) still treat `npc_call` as a terminator.
 
 ## 5. Rules to keep
 

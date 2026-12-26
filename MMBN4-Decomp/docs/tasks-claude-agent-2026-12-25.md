@@ -1,6 +1,6 @@
 # Tasks for parallel Claude agents, batch 10 (main Claude session, 2026-12-25)
 
-Goal: decode what is left of the decomp's `incrom` outside `code_10`, from 93.7% toward 94.3-94.6%. The survey behind this sheet is [`re/batch10-survey.md`](re/batch10-survey.md): read its sections 2-4 first. **b10-1** (alignment padding) is done by the main session; b10-2..b10-6 are yours.
+Goal: decode what is left of the decomp's `incrom` outside `code_10`, from 93.7% toward 94.3-94.6%. The survey behind this sheet is [`re/batch10-survey.md`](re/batch10-survey.md): read its sections 2-4 first. **b10-1** (alignment padding) is done by the main session; b10-2..b10-6 are yours. **Closed 2026-12-25:** all five merged, 95.0% (`efa50a3`); see the survey for results.
 
 Tasks are split **by family, not by address range**. Each task has an explicit span list, made from the survey: `C:\proyectos\MMBN-Decomp\MMBN4-Decomp\docs\re\batch10-spans\b10-N.txt` (one line per span: segment, RS start, size, asm line at survey time, class, the kind of line before it). Read the list from that path (it is in the main checkout, not your worktree). Work only on your list's spans, plus existing **bogus decodes** next to them when the task says so. A span may turn out to belong to another family: decode it only if it is on your list, else list it in your report.
 

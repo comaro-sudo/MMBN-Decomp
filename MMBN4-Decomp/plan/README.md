@@ -9,7 +9,7 @@ This folder turns the two source documents into an ordered, executable plan:
 
 M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-decisions-and-feasibility.md).
 
-**Status (2026-12-14):** Phase 1 (the ROM patch) is complete and passes its checks; v1.0.0 waits for a full playthrough and the release steps ([release checklist](../docs/release-checklist.md)). The PC port is done through PC-6 except two hand tests, with a save manager and first-run setup (E-1, E-2). The Wii U port is verified in Cemu. The decomp owns 93.7% of the code region, reproducible with `regen.sh` (re-baselined 2026-12-14). The host tools run on Rust by default. Current handoff: [../HANDOFF.md](../HANDOFF.md).
+**Status (2026-12-14):** Phase 1 (the ROM patch) is complete and passes its checks; v1.0.0 waits for a full playthrough and the release steps ([release checklist](../docs/release-checklist.md)). The PC port is done through PC-6 except two hand tests, with a save manager and first-run setup (E-1, E-2). The Wii U port is verified in Cemu. The decomp owns 95.0% of the code region, reproducible with `regen.sh` (re-baselined 2026-12-14). The host tools run on Rust by default. Current handoff: [../HANDOFF.md](../HANDOFF.md).
 
 > **Project goal:** *Violet Eclipse*, the definitive version, on every port: every Soul, every chip, every boss in one save. See [DEFINITIVE-EDITION.md](DEFINITIVE-EDITION.md).
 
