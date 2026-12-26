@@ -2788,6 +2788,22 @@ u8 RomEmotionCheckSynchroAura(u8 naviId23,
                               u8 *outSynchroStat22,
                               u32 *ioStatusBits);
 
+/* --- cprep2 A3/A6 additions (core_panel_rom.c & core_oam_rom.c) --- */
+struct RomPanelStepCellState {
+    u8 type00;         /* +0x00 */
+    u32 flags04;       /* +0x04 */
+    u32 flagsLast08;   /* +0x08 */
+    u16 brokenTimer0C; /* +0x0C */
+    u16 lavaTimer0E;   /* +0x0E */
+    u16 sandTimer12;   /* +0x12 (bit 15 = armed) */
+};
+
+u8 RomPanelStepCell(struct RomPanelStepCellState *cell,
+                    u8 *outDisplayType,
+                    u8 *outNeedsFlagRefresh,
+                    u8 *outPlayBreakSfx);
+void RomSpriteObjSetPaletteBankRaw(struct RomSpriteObj *sp, u8 rawBits);
+
 #ifdef __cplusplus
 }
 #endif

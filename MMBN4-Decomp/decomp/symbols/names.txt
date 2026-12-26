@@ -795,8 +795,8 @@
 08111884 08111898 code   BN6F         SWI_Div                          GBA BIOS SWI 0x06: signed integer division (r0 / r1)
 08111888 0811189C code   CE           BN4_REMAINDER                    swi 6; adds r0,r1,#0; bx lr: r0 mod r1 (BN6 has the three only inline, 0x08010C00)
 08111888 0811189C code   BN6F         SWI_DivRem                       GBA BIOS SWI 0x06: signed integer remainder (r0 % r1)
-08111890 081118A4 code   BN6F         SWI_LZ77UnCompWram               GBA BIOS SWI 0x12: LZ77 decompression to WRAM (8-bit)
-08111894 081118A8 code   BN6F         SWI_LZ77UnCompVram               GBA BIOS SWI 0x11: LZ77 decompression to VRAM (16-bit)
+08111890 081118A4 code   BN6F         SWI_LZ77UnCompVram               GBA BIOS SWI 0x12: LZ77 decompression to VRAM (16-bit)
+08111894 081118A8 code   BN6F         SWI_LZ77UnCompWram               GBA BIOS SWI 0x11: LZ77 decompression to WRAM (8-bit)
 08111898 081118AC code   BN6F         SWI_Sqrt                         GBA BIOS SWI 0x08: integer square root
 0811189C 081118B0 code   BN6F         MemCopyForward                   Standard forward byte-by-byte memory copy
 08111B14 08111B28 code   CE           BN4_M4A_SOUND_MAIN               SoundMain: BN6's MP2K (0x0814F754) built otherwise, its seven tables BN6's byte for byte

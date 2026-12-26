@@ -59,12 +59,21 @@ void RomSpriteObjSetAnimIndex(struct RomSpriteObj *sp, u8 animIdx) {
     }
 }
 
-/* 0x08002E1C / 0x08002E20 / 0x08002E34 / 0x08002E44 / 0x0800309C: OAM Attr2 palette bank */
+/* 0x08002E1C / 0x08002E20 / 0x08002E34 / 0x08002E44 / 0x0800309C: OAM Attr2 palette bank.
+ * Matches asm unmasked OR: SetPaletteBankIdx (0x0800309C) shifts r0 << 4 unmasked;
+ * SetPaletteBankRaw (0x08002E20) ORs raw r1 unmasked. */
 void RomSpriteObjSetPaletteBank(struct RomSpriteObj *sp, u8 bank0to15) {
     if (!sp) {
         return;
     }
-    sp->attr2Hi = (u8)((sp->attr2Hi & 0x0Fu) | ((bank0to15 & 0x0Fu) << 4));
+    sp->attr2Hi = (u8)((sp->attr2Hi & 0x0Fu) | (u8)(bank0to15 << 4));
+}
+
+void RomSpriteObjSetPaletteBankRaw(struct RomSpriteObj *sp, u8 rawBits) {
+    if (!sp) {
+        return;
+    }
+    sp->attr2Hi = (u8)((sp->attr2Hi & 0x0Fu) | rawBits);
 }
 
 u8 RomSpriteObjGetPaletteBank(const struct RomSpriteObj *sp) {
@@ -88,12 +97,12 @@ u8 RomSpriteObjGetAnimFrameStatus(const struct RomSpriteObj *sp) {
     return sp->animStatus;
 }
 
-/* 0x08002E80: SpriteObj_SetPriority (0..3 -> bits 2..3 of attr2Hi) */
+/* 0x08002E80: SpriteObj_SetPriority (matches asm unmasked OR of r0 << 2) */
 void RomSpriteObjSetPriority(struct RomSpriteObj *sp, u8 prio0to3) {
     if (!sp) {
         return;
     }
-    sp->attr2Hi = (u8)((sp->attr2Hi & (u8)(~0x0Cu)) | ((prio0to3 & 3u) << 2));
+    sp->attr2Hi = (u8)((sp->attr2Hi & (u8)(~0x0Cu)) | (u8)(prio0to3 << 2));
 }
 
 /* 0x08002E96 / 0x08002EAC: pause/resume animation */
@@ -159,14 +168,14 @@ u8 RomSpriteObjGetMosaic(const struct RomSpriteObj *sp, const u16 *mosaicReg, u8
     return mosaicReg ? (u8)(*mosaicReg >> 8) : 0u;
 }
 
-/* 0x08002FAE / 0x08002FD0: 2-bit H/V flip (bits 4..5 of attr1Hi & flags16) */
+/* 0x08002FAE / 0x08002FD0: 2-bit H/V flip (matches asm unmasked OR of r0 << 4) */
 void RomSpriteObjSetFlip(struct RomSpriteObj *sp, u8 flip2bit) {
     u8 bits;
 
     if (!sp) {
         return;
     }
-    bits = (u8)((flip2bit & 3u) << 4);
+    bits = (u8)(flip2bit << 4);
     sp->attr1Hi = (u8)((sp->attr1Hi & (u8)(~0x30u)) | bits);
     sp->flags16 = (u16)((sp->flags16 & (u16)(~0x30u)) | bits);
 }

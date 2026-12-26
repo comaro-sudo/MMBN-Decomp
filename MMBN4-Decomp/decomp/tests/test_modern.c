@@ -3894,6 +3894,48 @@ int main(void) {
         }
     }
     test_ewram_list_and_sprite_cache();
+
+    /* cprep2 A1-A6 fixes verification */
+    {
+        u8 alive[2] = { 0u, 1u };
+        u16 tmaps[4][1024];
+        u16 tileSrc[2] = { 0x1234u, 0x5678u };
+        struct RomPanelStepCellState pc;
+        u8 disp = 0u, ref = 0u, sfx = 0u;
+        struct RomSpriteObj sp;
+
+        /* A1: RomBattleSideCountDown wraps 0 -> 0xFF */
+        RomBattleSideCountDown(alive, 0u);
+        assert(alive[0] == 0xFFu);
+
+        /* A2: RomBattleScaleByPlaythrough caps at 0xFF */
+        assert(RomBattleScaleByPlaythrough(200u, 0u, 2u) == 0xFFu);
+        assert(RomBattleScaleByPlaythrough(200u, 0x80u, 2u) == 200u);
+
+        /* A3: RomPanelStepCell (type 8 lava +0xE & type 0xA sand +0x12) */
+        memset(&pc, 0, sizeof(pc));
+        pc.type00 = 8u; pc.lavaTimer0E = 1u;
+        assert(RomPanelStepCell(&pc, &disp, &ref, &sfx) == 2u && pc.type00 == 2u && ref == 1u && sfx == 0u);
+        memset(&pc, 0, sizeof(pc));
+        pc.type00 = 0x0Au; pc.sandTimer12 = 0x8001u; pc.flags04 = 0x00800000u; /* armed + occupant -> clears bit 15, dec 1->0 -> reverts */
+        assert(RomPanelStepCell(&pc, &disp, &ref, &sfx) == 2u && pc.type00 == 2u && ref == 1u);
+
+        /* A4: RomBgTilemapWriteRowWrap / ColWrap do-while writes 1 entry for count <= 0 */
+        memset(tmaps, 0, sizeof(tmaps));
+        RomBgTilemapWriteRowWrap(tmaps, 0u, 1u, 2u, tileSrc, 0);
+        assert(tmaps[0][(2u << 5) | 1u] == 0x1234u);
+        RomBgTilemapWriteColWrap(tmaps, 1u, 3u, 4u, tileSrc, -1);
+        assert(tmaps[1][(4u << 5) | 3u] == 0x1234u);
+
+        /* A6: Sprite setters unmasked OR */
+        memset(&sp, 0, sizeof(sp));
+        RomSpriteObjSetPriority(&sp, 0x05u); /* (5 << 2) = 0x14 unmasked */
+        assert(sp.attr2Hi == 0x14u);
+        RomSpriteObjSetPaletteBankRaw(&sp, 0x31u); /* clears 0xF0, ORs 0x31 unmasked */
+        assert(sp.attr2Hi == (0x04u | 0x31u));
+        RomSpriteObjSetFlip(&sp, 0x05u); /* (5 << 4) = 0x50 unmasked */
+        assert(sp.attr1Hi == 0x50u && sp.flags16 == 0x50u);
+    }
     printf("modern-test: ALL PASSED\n");
     return 0;
 }
