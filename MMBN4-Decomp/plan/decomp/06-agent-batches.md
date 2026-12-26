@@ -86,7 +86,7 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | C3-B1 | Field panels (`0x080091BC`, `0x08009740`, `0x0800A3A8`) and battle leaves | `core_panel_rom.c`, battle `*_rom.c` leaves | — | C2-B5 | merged 2026-12-26 (31 hooks) |
 | Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | done 2026-12-26 |
 | C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | merged 2026-12-26 (17 hooks) |
-| C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | open |
+| C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | met 2026-12-26 with all 141 hooks ([hle-c2-gate.md](../../docs/tests/hle-c2-gate.md)) |
 | C3-B2 | Custom Screen: chip selection and queue state machine | `core_custom_pick_rom.c`, `core_custom_unite_rom.c`, `core_battle_queue_rom.c`, `core_queues_rom.c` | Step 0 | C2-B6, C4-B1 | open |
 | C3-B3 | Damage, elements, status effects | `core_damage_rom.c`, `core_actor_status_rom.c` | C3-B1 merged (whatever B1 took from these files) | C4-B1 | open |
 | C3-B4 | Emotion / Full Synchro, Double Soul and Duo Soul rules | `core_soul_bonus_rom.c`, `core_navi_stats_rom.c`, `core_navi_pal_rom.c` | C3-B3 | C4-B2 | open |
