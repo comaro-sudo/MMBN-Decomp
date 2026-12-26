@@ -4059,6 +4059,38 @@ int main(void) {
             assert((RomStatusGetBits(ngEwram, act) & 0xE800u) == 0u);
             assert(ngEwram[(col + 0x10u) - 0x02000000u] == 0u);
         }
+
+        /* cprep2 B5: core_custom_screen_rom.c */
+        {
+            u32 idx = 0u;
+            memset(ngEwram + (0x02036170u - 0x02000000u), 0, 0x300u);
+            memset(ngEwram + (0x0203BE80u - 0x02000000u), 0, 0x120u);
+
+            RomCustomTilemapFillRect(ngEwram, 1u, 1u, 0x100u, 2u, 2u, 0u);
+            assert(ngEwram[(0x02036170u + 0x1Eu + 2u) - 0x02000000u] == 0x00u);
+            assert(ngEwram[(0x02036170u + 0x1Eu + 3u) - 0x02000000u] == 0x01u);
+
+            RomCustomMarkUsedSoulBit(ngEwram, 3u); /* bit (1<<3)>>1 = 4 */
+            assert(ngEwram[0x0203BF88u - 0x02000000u] == 4u);
+
+            assert(RomCustomCodeTileAddr(0x1B, 0x0870C3C0u, 0x08020EDCu) == 0x08020EDCu);
+            assert(RomCustomCodeTileAddr(2, 0x0870C3C0u, 0x08020EDCu) == 0x0870C440u);
+            assert(RomCustomChipNameBank(0x0105u, 0x087481D8u, 0x08748C14u, &idx) == 0x08748C14u);
+            assert(idx == 5u);
+
+            /* Deal 3 chips from deck 0x0203BE80 into hand 0x02036440 */
+            ngEwram[(0x02036440u + 0x11u) - 0x02000000u] = 3u;
+            ngEwram[(0x0203BE80u + 0u) - 0x02000000u] = 0x01u;
+            ngEwram[(0x0203BE80u + 2u) - 0x02000000u] = 0x02u;
+            ngEwram[(0x0203BE80u + 4u) - 0x02000000u] = 0x03u;
+            ngEwram[(0x0203BE80u + 6u) - 0x02000000u] = 0xFFu;
+            ngEwram[(0x0203BE80u + 7u) - 0x02000000u] = 0xFFu;
+            RomCustomDealHandFromDeck(ngEwram);
+            assert(ngEwram[(0x02036440u + 0x20u) - 0x02000000u] == 0u);
+            assert(ngEwram[(0x02036440u + 0x21u) - 0x02000000u] == 1u);
+            assert(ngEwram[(0x02036440u + 0x22u) - 0x02000000u] == 2u);
+            assert(ngEwram[(0x02036440u + 0x24u) - 0x02000000u] == 4u);
+        }
     }
     printf("modern-test: ALL PASSED\n");
     return 0;

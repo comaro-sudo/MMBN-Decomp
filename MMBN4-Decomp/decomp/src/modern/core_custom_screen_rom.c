@@ -1,0 +1,413 @@
+/*
+ * core_custom_screen_rom.c — ROM-traced Custom Screen hand dealing, tilemap
+ * fill, palette updates, deck shuffle/writeback, and RegChip/Soul-bit leaves.
+ *
+ * Complements core_custom_pick_rom.c (0x0801F9E0, 0x080202A4, 0x08020306) and
+ * core_custom_unite_rom.c (0x0801EF4C..0x0801EFE8, 0x0801FEE4..0x08020028) for
+ * C3-B2 hooking, replacing behavioural core_custom_screen.c.
+ *
+ * Directly translated from MMBN4 US (RS == BM) code_01.s:
+ *   0x0801ED30  RomCustomTilemapFillRect       (fill WxH rect in 0x02036170, row/col major)
+ *   0x0801F1FE  RomCustomMarkUsedSoulBit       (ORs (1 << soulId) >> 1 into [0x0203BF88])
+ *   0x0801F210  RomCustomConsumeRegChipFlag    (clears [[sl+0x18]+0x17] and sets [queue+0x3C]=1)
+ *   0x0801F5CC  RomCustomCodeTileAddr          (chip code -> tile address, clamps >0x1B)
+ *   0x0801F5EC  RomCustomDealHandFromDeck      (deals non-duplicate chips from 0x0203BE80 to 0x02036440)
+ *   0x0801F63C  RomCustomHandHasDeckOff        (tests if active hand slot references deckByteOff)
+ *   0x0801FAF8  RomCustomUpdateHandTilePalettes(updates 2x2 tile palettes at 0x020362F8 for 10 slots)
+ *   0x0801FD80  RomCustomChipNameBank          (splits 9-bit chipId into bank 0/1 + 8-bit index)
+ *   0x080200F4  RomCustomShuffleUnpickedDeck   (compacts locked chips, shuffles tail, restores)
+ *   0x0802019E  RomCustomPrepareShuffleScratch (copies unpicked hand+tail to 0x0203AC30 & shuffles)
+ *   0x08020232  RomCustomWriteBackShuffledDeck (writes shuffled 0x0203AC30 back into 0x0203BE80)
+ */
+
+#include "core_ewram_rom.h"
+
+#define CUSTOM_TILEMAP_ADDR 0x02036170u
+#define CUSTOM_HAND_PAL_MAP 0x020362F8u
+#define CUSTOM_STATE_ADDR   0x02036440u
+#define CUSTOM_SCRATCH_ADDR 0x0203AC30u
+#define CUSTOM_DECK_ADDR    0x0203BE80u
+#define CUSTOM_USED_SOULS   0x0203BF88u
+
+/* 0x0801FB68: hand tile palette bits (normal=0xB000, greyed=0xC000, selected=0x9000) */
+static const u16 s_handPalBits[3] = { 0xB000u, 0xC000u, 0x9000u };
+
+/* 0x08020294: shuffle-prefix offset table indexed by refillCount (0..8) */
+static const u8 s_shufflePrefix[12] = {
+    0u, 0u, 0u, 1u, 1u, 2u, 2u, 3u, 3u, 0u, 0u, 0u
+};
+
+/* 0x0801ED30: fill WxH rect in Custom Screen tilemap 0x02036170 (stride 0x1E bytes) */
+void RomCustomTilemapFillRect(u8 *ewram, u32 col, u32 row,
+                              u16 baseTile, u32 width, u32 height, u32 colMajor) {
+    u32 step = (colMajor == 1u) ? height : 1u;
+    u32 rowAddr = CUSTOM_TILEMAP_ADDR + row * 0x1Eu + (col << 1);
+    u32 curBase = (u32)baseTile;
+    u32 y, x;
+
+    if (!ewram || width == 0u || height == 0u) {
+        return;
+    }
+    for (y = height; y > 0u; --y) {
+        u32 p = rowAddr;
+        u32 tile = curBase;
+        for (x = width; x > 0u; --x) {
+            if (!ew_ok(p, 2u, 2u)) {
+                return;
+            }
+            ew_w16(ewram, p, (u16)tile);
+            p += 2u;
+            tile += step;
+        }
+        rowAddr += 0x1Eu;
+        if (step != 1u) {
+            curBase += 1u;
+        } else {
+            curBase = tile;
+        }
+    }
+}
+
+/* 0x0801F1FE: OR (1 << soulId) >> 1 into [0x0203BF88] */
+void RomCustomMarkUsedSoulBit(u8 *ewram, u32 soulId) {
+    u32 bit;
+    if (!ewram || !ew_ok(CUSTOM_USED_SOULS, 4u, 4u)) {
+        return;
+    }
+    bit = (1u << (soulId & 0xFFu)) >> 1;
+    ew_w32(ewram, CUSTOM_USED_SOULS, ew_r32(ewram, CUSTOM_USED_SOULS) | bit);
+}
+
+/* 0x0801F210: if [[sl+0x18]+0x17] != 0, clear it and set [queueAddr+0x3C] = 1 */
+void RomCustomConsumeRegChipFlag(u8 *ewram, u32 slAddr, u32 queueAddr) {
+    u32 stAddr;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u) || !ew_ok(queueAddr + 0x3Cu, 2u, 2u)) {
+        return;
+    }
+    stAddr = ew_r32(ewram, slAddr + 0x18u);
+    if (!ew_ok(stAddr + 0x17u, 1u, 1u)) {
+        return;
+    }
+    if (ew_r8(ewram, stAddr + 0x17u) != 0u) {
+        ew_w8(ewram, stAddr + 0x17u, 0u);
+        ew_w16(ewram, queueAddr + 0x3Cu, 1u);
+    }
+}
+
+/* 0x0801F5CC: chip code -> 64-byte tile address (0x1B -> darkTileAddr, >0x1B clamped to 0x1B) */
+u32 RomCustomCodeTileAddr(s32 code, u32 codeTableAddr, u32 darkTileAddr) {
+    if (code == 0x1B) {
+        return darkTileAddr;
+    }
+    if (code > 0x1B) {
+        code = 0x1B;
+    }
+    return codeTableAddr + ((u32)code << 6);
+}
+
+/* 0x0801F63C: returns 1 if any active hand slot (& 0x0200) already holds deckByteOff */
+u32 RomCustomHandHasDeckOff(const u8 *ewram, u32 deckByteOff) {
+    u32 count;
+    s32 off;
+
+    if (!ewram || !ew_ok(CUSTOM_STATE_ADDR, 0x38u, 4u)) {
+        return 0u;
+    }
+    count = (u32)ew_r8(ewram, CUSTOM_STATE_ADDR + 0x11u);
+    if (count == 0u) {
+        return 0u;
+    }
+    for (off = (s32)((count << 1) - 2u); off >= 0; off -= 2) {
+        u16 slot = ew_r16(ewram, CUSTOM_STATE_ADDR + 0x20u + (u32)off);
+        if ((slot & 0x0200u) != 0u && (u32)(slot & 0xFFu) == deckByteOff) {
+            return 1u;
+        }
+    }
+    return 0u;
+}
+
+/* 0x0801F5EC: deal non-duplicate chips from deck 0x0203BE80 into empty hand slots */
+void RomCustomDealHandFromDeck(u8 *ewram) {
+    u32 count;
+    u32 endOff;
+    u32 deckOff = 0u;
+    u32 slotOff = 0u;
+
+    if (!ewram || !ew_ok(CUSTOM_STATE_ADDR, 0x38u, 4u) || !ew_ok(CUSTOM_DECK_ADDR, 0x3Cu, 2u)) {
+        return;
+    }
+    count = (u32)ew_r8(ewram, CUSTOM_STATE_ADDR + 0x11u);
+    if (count == 0u) {
+        return;
+    }
+    endOff = count << 1;
+
+    while (deckOff < 0x3Cu) {
+        u32 advanceDeck = 0u;
+        u16 curSlot = ew_r16(ewram, CUSTOM_STATE_ADDR + 0x20u + slotOff);
+        if ((curSlot & 0x0200u) == 0u) {
+            u16 deckChip;
+            advanceDeck = 2u;
+            deckChip = ew_r16(ewram, CUSTOM_DECK_ADDR + deckOff);
+            if (deckChip == 0xFFFFu) {
+                break;
+            }
+            if (RomCustomHandHasDeckOff(ewram, deckOff) == 1u) {
+                deckOff += advanceDeck;
+                continue;
+            }
+            ew_w16(ewram, CUSTOM_STATE_ADDR + 0x20u + slotOff, (u16)(0x0100u + deckOff));
+        }
+        slotOff += 2u;
+        if (slotOff == endOff) {
+            break;
+        }
+        deckOff += advanceDeck;
+    }
+}
+
+/* 0x0801FAF8: update palette bits of 2x2 hand icon tile blocks at 0x020362F8 */
+void RomCustomUpdateHandTilePalettes(u8 *ewram, u32 customAddr) {
+    u32 mapPtr = CUSTOM_HAND_PAL_MAP;
+    u32 i;
+
+    if (!ewram || !ew_ok(customAddr, 0x38u, 4u) || !ew_ok(CUSTOM_HAND_PAL_MAP, 0xC0u, 2u)) {
+        return;
+    }
+    for (i = 0u; i < 10u; ++i) {
+        u8 fl = ew_r8(ewram, customAddr + 0x21u + (i << 1));
+        if ((fl & 1u) != 0u) {
+            u32 palIdx = 0u;
+            u16 pal;
+            if ((fl & 8u) != 0u) {
+                break;
+            }
+            if ((fl & 4u) != 0u) {
+                palIdx = 1u;
+            }
+            if ((fl & 2u) != 0u) {
+                palIdx = 2u;
+            }
+            pal = s_handPalBits[palIdx];
+            ew_w16(ewram, mapPtr + 0x00u, (u16)((ew_r16(ewram, mapPtr + 0x00u) & 0x03FFu) | pal));
+            ew_w16(ewram, mapPtr + 0x02u, (u16)((ew_r16(ewram, mapPtr + 0x02u) & 0x03FFu) | pal));
+            ew_w16(ewram, mapPtr + 0x1Eu, (u16)((ew_r16(ewram, mapPtr + 0x1Eu) & 0x03FFu) | pal));
+            ew_w16(ewram, mapPtr + 0x20u, (u16)((ew_r16(ewram, mapPtr + 0x20u) & 0x03FFu) | pal));
+        }
+        mapPtr += 4u;
+        if (i == 4u) {
+            mapPtr += 0x46u;
+        }
+    }
+}
+
+/* 0x0801FD80: split 9-bit chipId into name bank0/bank1 address and 8-bit index */
+u32 RomCustomChipNameBank(u32 packedChip, u32 bank0Addr, u32 bank1Addr, u32 *outIndex) {
+    u32 id = packedChip & 0x01FFu;
+    if (id <= 0xFFu) {
+        if (outIndex) {
+            *outIndex = id;
+        }
+        return bank0Addr;
+    }
+    if (outIndex) {
+        *outIndex = id & 0xFFu;
+    }
+    return bank1Addr;
+}
+
+/* Internal EWRAM helper matching 0x080202A4 (sets bit 0x8000 on [custom+0x20] if RegChip locked) */
+static u32 custom_refill_count_ewram(u8 *ewram, u32 customAddr, u32 slAddr) {
+    u32 handSize = (u32)ew_r8(ewram, customAddr + 0x11u);
+    u32 deckRem  = (u32)ew_r8(ewram, customAddr + 0x15u);
+    u32 avail    = (deckRem < handSize) ? deckRem : handSize;
+    u32 picked   = (u32)ew_r8(ewram, customAddr + 0x12u);
+    u32 count    = avail - picked;
+    u32 stAddr;
+
+    if (count == 0u) {
+        return 0u;
+    }
+    stAddr = ew_r32(ewram, slAddr + 0x18u);
+    if (ew_ok(stAddr + 0x17u, 1u, 1u) && ew_r8(ewram, stAddr + 0x17u) != 0u) {
+        u16 s0 = ew_r16(ewram, customAddr + 0x20u);
+        if ((s0 & 0x0200u) == 0u) {
+            ew_w16(ewram, customAddr + 0x20u, (u16)(s0 | 0x8000u));
+            count -= 1u;
+        }
+    }
+    return count;
+}
+
+/* 0x080200F4: shuffle unpicked deck entries while preserving picked/RegChip slots */
+void RomCustomShuffleUnpickedDeck(u8 *ewram, u32 customAddr, u32 slAddr,
+                                  RomShuffleU16Fn shuffleFn, void *ctx) {
+    u32 stAddr;
+    u32 regLocked = 0u;
+    u32 lockedCount;
+    u32 deckRem;
+
+    if (!ewram || !ew_ok(customAddr, 0x38u, 4u) || !ew_ok(slAddr + 0x18u, 4u, 4u) ||
+        !ew_ok(CUSTOM_DECK_ADDR, 0x3Cu, 2u)) {
+        return;
+    }
+    stAddr = ew_r32(ewram, slAddr + 0x18u);
+    if (ew_ok(stAddr + 0x17u, 1u, 1u)) {
+        regLocked = (u32)ew_r8(ewram, stAddr + 0x17u);
+    }
+    if (regLocked != 0u) {
+        u16 s0 = ew_r16(ewram, customAddr + 0x20u);
+        s0 = (u16)(s0 | 0x8000u);
+        ew_w16(ewram, customAddr + 0x20u, s0);
+        if ((s0 & 0x0200u) != 0u) {
+            regLocked = 0u;
+        }
+    }
+
+    lockedCount = regLocked + (u32)ew_r8(ewram, customAddr + 0x12u);
+    if (lockedCount != 0u) {
+        u32 slotOff = 0x20u;
+        u32 dstOff = 0u;
+        u32 rem = lockedCount;
+        while (rem != 0u && slotOff < 0x38u) {
+            u16 slot = ew_r16(ewram, customAddr + slotOff);
+            if ((slot & 0x8200u) != 0u) {
+                u32 srcOff = (u32)(slot & 0xFFu);
+                u16 a = ew_r16(ewram, CUSTOM_DECK_ADDR + srcOff);
+                u16 b = ew_r16(ewram, CUSTOM_DECK_ADDR + dstOff);
+                ew_w16(ewram, CUSTOM_DECK_ADDR + srcOff, b);
+                ew_w16(ewram, CUSTOM_DECK_ADDR + dstOff, a);
+                dstOff += 2u;
+                rem -= 1u;
+            }
+            slotOff += 2u;
+        }
+    }
+
+    deckRem = (u32)ew_r8(ewram, customAddr + 0x15u);
+    if (deckRem > lockedCount && shuffleFn) {
+        shuffleFn(CUSTOM_DECK_ADDR + (lockedCount << 1), deckRem - lockedCount, 0x1Eu, ctx);
+    }
+
+    if (lockedCount != 0u) {
+        s32 slotOff = 0x32;
+        u32 dstOff = (lockedCount - 1u) << 1;
+        u32 rem = lockedCount;
+        while (rem != 0u && slotOff >= 0x20) {
+            u16 slot = ew_r16(ewram, customAddr + (u32)slotOff);
+            if ((slot & 0x8200u) != 0u) {
+                u32 srcOff = (u32)(slot & 0xFFu);
+                u16 a = ew_r16(ewram, CUSTOM_DECK_ADDR + srcOff);
+                u16 b = ew_r16(ewram, CUSTOM_DECK_ADDR + dstOff);
+                ew_w16(ewram, CUSTOM_DECK_ADDR + srcOff, b);
+                ew_w16(ewram, CUSTOM_DECK_ADDR + dstOff, a);
+                dstOff -= 2u;
+                rem -= 1u;
+            }
+            slotOff -= 2;
+        }
+    }
+
+    ew_w16(ewram, customAddr + 0x20u,
+           (u16)(ew_r16(ewram, customAddr + 0x20u) & (u16)(~0x8000u)));
+}
+
+/* 0x0802019E: gather unpicked hand + remaining deck into scratch 0x0203AC30 and shuffle */
+void RomCustomPrepareShuffleScratch(u8 *ewram, u32 customAddr, u32 slAddr,
+                                    RomShuffleU16Fn shuffleFn, void *ctx) {
+    u32 i;
+    u32 refill;
+    u32 prefix;
+    u32 dst = CUSTOM_SCRATCH_ADDR;
+    u32 deckPtr = CUSTOM_DECK_ADDR;
+    u32 slotPtr;
+    u32 rem;
+    u32 handSize;
+    u32 deckRem;
+
+    if (!ewram || !ew_ok(customAddr, 0x38u, 4u) || !ew_ok(slAddr + 0x18u, 4u, 4u) ||
+        !ew_ok(CUSTOM_SCRATCH_ADDR, 0x3Cu, 4u) || !ew_ok(CUSTOM_DECK_ADDR, 0x3Cu, 2u)) {
+        return;
+    }
+    for (i = 0u; i < 0x3Cu; i += 4u) {
+        ew_w32(ewram, CUSTOM_SCRATCH_ADDR + i, 0u);
+    }
+    refill = custom_refill_count_ewram(ewram, customAddr, slAddr);
+    if (refill == 0u) {
+        return;
+    }
+    prefix = (refill < 12u) ? (u32)s_shufflePrefix[refill] : 0u;
+    slotPtr = customAddr + 0x20u;
+    rem = refill;
+    while (rem != 0u) {
+        if ((ew_r16(ewram, slotPtr) & 0x8200u) == 0u) {
+            ew_w16(ewram, dst, ew_r16(ewram, deckPtr));
+            dst += 2u;
+            rem -= 1u;
+        }
+        slotPtr += 2u;
+        deckPtr += 2u;
+    }
+
+    handSize = (u32)ew_r8(ewram, customAddr + 0x11u);
+    deckRem  = (u32)ew_r8(ewram, customAddr + 0x15u);
+    if (deckRem > handSize) {
+        u32 tailCount = deckRem - handSize;
+        for (i = 0u; i < tailCount; ++i) {
+            ew_w16(ewram, dst + (i << 1), ew_r16(ewram, CUSTOM_DECK_ADDR + ((handSize + i) << 1)));
+        }
+        if (shuffleFn) {
+            u32 tailShuffle = deckRem - (handSize - refill) - prefix;
+            shuffleFn(CUSTOM_SCRATCH_ADDR, refill, refill, ctx);
+            shuffleFn(CUSTOM_SCRATCH_ADDR + (prefix << 1), tailShuffle, tailShuffle, ctx);
+        }
+    }
+    if (shuffleFn) {
+        shuffleFn(CUSTOM_SCRATCH_ADDR, refill, refill, ctx);
+    }
+    ew_w16(ewram, customAddr + 0x20u,
+           (u16)(ew_r16(ewram, customAddr + 0x20u) & (u16)(~0x8000u)));
+}
+
+/* 0x08020232: write shuffled scratch 0x0203AC30 back into unpicked deck slots */
+void RomCustomWriteBackShuffledDeck(u8 *ewram, u32 customAddr, u32 slAddr) {
+    u32 refill;
+    u32 src = CUSTOM_SCRATCH_ADDR;
+    u32 deckPtr = CUSTOM_DECK_ADDR;
+    u32 slotPtr;
+    u32 rem;
+    u32 handSize;
+    u32 deckRem;
+    u32 i;
+
+    if (!ewram || !ew_ok(customAddr, 0x38u, 4u) || !ew_ok(slAddr + 0x18u, 4u, 4u) ||
+        !ew_ok(CUSTOM_SCRATCH_ADDR, 0x3Cu, 2u) || !ew_ok(CUSTOM_DECK_ADDR, 0x3Cu, 2u)) {
+        return;
+    }
+    refill = custom_refill_count_ewram(ewram, customAddr, slAddr);
+    if (refill == 0u) {
+        return;
+    }
+    slotPtr = customAddr + 0x20u;
+    rem = refill;
+    while (rem != 0u) {
+        if ((ew_r16(ewram, slotPtr) & 0x8200u) == 0u) {
+            ew_w16(ewram, deckPtr, ew_r16(ewram, src));
+            src += 2u;
+            rem -= 1u;
+        }
+        slotPtr += 2u;
+        deckPtr += 2u;
+    }
+
+    handSize = (u32)ew_r8(ewram, customAddr + 0x11u);
+    deckRem  = (u32)ew_r8(ewram, customAddr + 0x15u);
+    if (deckRem > handSize) {
+        u32 tailCount = deckRem - handSize;
+        for (i = 0u; i < tailCount; ++i) {
+            ew_w16(ewram, CUSTOM_DECK_ADDR + ((handSize + i) << 1), ew_r16(ewram, src + (i << 1)));
+        }
+    }
+    ew_w16(ewram, customAddr + 0x20u,
+           (u16)(ew_r16(ewram, customAddr + 0x20u) & (u16)(~0x8000u)));
+}

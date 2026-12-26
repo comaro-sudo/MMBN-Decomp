@@ -2899,6 +2899,24 @@ void RomStatusResetHitFrameState(u8 *ewram, u32 actorAddr);
 void RomStatusZeroHitDamageSlots(u8 *ewram, u32 actorAddr);
 void RomStatusStepAllTimed(u8 *ewram, u32 actorAddr, u8 *outSpawnFxMask);
 
+/* --- core_custom_screen_rom.c (ROM-traced: 0x0801ED30..0x08020232; cprep2 B5) --- */
+typedef void (*RomShuffleU16Fn)(u32 ewramAddr, u32 count, u32 swaps, void *ctx);
+
+void RomCustomTilemapFillRect(u8 *ewram, u32 col, u32 row,
+                              u16 baseTile, u32 width, u32 height, u32 colMajor);
+void RomCustomMarkUsedSoulBit(u8 *ewram, u32 soulId);
+void RomCustomConsumeRegChipFlag(u8 *ewram, u32 slAddr, u32 queueAddr);
+u32  RomCustomCodeTileAddr(s32 code, u32 codeTableAddr, u32 darkTileAddr);
+u32  RomCustomHandHasDeckOff(const u8 *ewram, u32 deckByteOff);
+void RomCustomDealHandFromDeck(u8 *ewram);
+void RomCustomUpdateHandTilePalettes(u8 *ewram, u32 customAddr);
+u32  RomCustomChipNameBank(u32 packedChip, u32 bank0Addr, u32 bank1Addr, u32 *outIndex);
+void RomCustomShuffleUnpickedDeck(u8 *ewram, u32 customAddr, u32 slAddr,
+                                  RomShuffleU16Fn shuffleFn, void *ctx);
+void RomCustomPrepareShuffleScratch(u8 *ewram, u32 customAddr, u32 slAddr,
+                                    RomShuffleU16Fn shuffleFn, void *ctx);
+void RomCustomWriteBackShuffledDeck(u8 *ewram, u32 customAddr, u32 slAddr);
+
 #ifdef __cplusplus
 }
 #endif
