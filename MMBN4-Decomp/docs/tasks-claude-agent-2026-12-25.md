@@ -1,0 +1,30 @@
+# Tasks for parallel Claude agents, batch 10 (main Claude session, 2026-12-25)
+
+Goal: decode what is left of the decomp's `incrom` outside `code_10`, from 93.7% toward 94.3-94.6%. The survey behind this sheet is [`re/batch10-survey.md`](re/batch10-survey.md): read its sections 2-4 first. **b10-1** (alignment padding) is done by the main session; b10-2..b10-6 are yours.
+
+Tasks are split **by family, not by address range**. Each task has an explicit span list, made from the survey: `C:\proyectos\MMBN-Decomp\MMBN4-Decomp\docs\re\batch10-spans\b10-N.txt` (one line per span: segment, RS start, size, asm line at survey time, class, the kind of line before it). Read the list from that path (it is in the main checkout, not your worktree). Work only on your list's spans, plus existing **bogus decodes** next to them when the task says so. A span may turn out to belong to another family: decode it only if it is on your list, else list it in your report.
+
+## Rules for you
+
+- **Your worktree:** `C:\proyectos\MMBN-wt\b10-N` on branch `claude-agent/b10-N`, based on `main` @ `ac297ab`. It has links to `ext/`, `tools/` and `ref/*`, and its own copy of the two US ROMs in `MMBN4-Decomp/roms/`. Commit there, staged by explicit path. **Don't push, merge, or touch `C:\proyectos\MMBN-Decomp`** (other than reading your span list).
+- **Read first:** `AGENTS.md`; `MMBN4-Decomp/decomp/notes/handoff-2026-11-28-claude-decomp.md` (emitter conventions); `MMBN4-Decomp/decomp/include/data_macros.inc`; the batch-8 sheet `docs/tasks-claude-agent-2026-12-12.md` ("How to get the most out of it") and the batch-7 sheet `docs/tasks-claude-agent-2026-11-29b.md` ("Rules for you"). Models: `tools/emit_b9_02.py` (camera scripts behind bogus decodes, clean tiling checks), `tools/emit_b8_09.py`, `tools/emit_script_gaps.py`.
+- **One tool, one include:** `MMBN4-Decomp/decomp/tools/emit_b10_0N.py` and, if you need macros, `MMBN4-Decomp/decomp/include/b10_0N.inc`. The tool must:
+  - assert the exact text it replaces (the `incrom` line, or the exact bogus lines; accept an optional `@ NAME` comment after labels);
+  - check RS == BM at the segment delta (`.set SEG_BM_DELTA`), with pointers as `dat_XXXXXXXX` (RS address);
+  - be a no-op on a second run.
+- **Don't change the shared decoders** (`emit_npc_scripts.py`, `emit_map_scripts.py`, `emit_cutscene_scripts.py`, `emit_script_gaps.py`, or anything in `tools/rust/`): they have Rust twins that must stay identical. Put new opcode knowledge in your own tool (you may import `format_instr` from the shared ones and extend it locally). New op macros go in your include; reuse existing macros where they fit (`cam_*` in `include/b7_07.inc` for camera scripts: `bcam_*`/`mvs_*` no longer exist).
+- **Decode only legitimately:** a span becomes script only when a pointer reaches it (label, op pointer, table entry), or it is a terminated tail right after a decoded script that decodes cleanly to its exact end. Size every new opcode from its handler (cite the handler address). Graphics (tiles, tilemaps, palettes, OAM), text and audio stay `incrom`. **Never** emit unstructured `.byte`/`.hword` dumps.
+- **Test in your worktree:** run your tool, then from PowerShell:
+  `wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/proyectos/MMBN-wt/b10-N/MMBN4-Decomp/decomp && make -B compare VERSION=rs && make -B compare VERSION=bm"`. Both must print `OK`. Then `~/.venvs/mmbn4-decomp/bin/python tools/coverage.py | grep TOTAL` (baseline 1,104,697 B). Five agents share the machine: build only when several decoders are ready, never two builds at once in your worktree.
+- **Commit only** your tool and your include. For testing add `.include "include/b10_0N.inc"` at the end of `include/data_macros.inc`, but don't commit that line, `asm/`, `names.txt` or `regen.sh`. Never commit ROM bytes, saves or build output.
+- **Final message:** the commit id; bytes gained (coverage before/after); per family: decoded (layout, meaning, verified or tentative, handler addresses) or skipped (reason); the `names.txt` lines to add (`RSADDR BMADDR kind CLAUDE NAME description`); your tool name for `regen.sh`; anything you found that belongs to another task.
+
+## The tasks
+
+| Task | Span list | Spans / bytes | Family and hints |
+|---|---|---|---|
+| **b10-2** | `b10-2.txt` | 107 / 1,472 B | **NPC scripts that continue past `npc_call`.** Remnants after `npc_call dat_080A8EE8` start with the same ops (`08 1F 27 18 ..`, `09 1F 27 18 ..`; e.g. `0x08078666`, `0x080780C4`, `0x08080BD9`). Confirm from the NPC interpreter that `npc_call` returns (so it is not a terminator), size the ops that follow, decode to the real terminator |
+| **b10-3** | `b10-3.txt` | 120 / 3,153 B | **Map-script opcodes the decoder lacks**, plus tails after map-init dispatch, jack-in rows, warp records and the tile-anim descriptor. Remnants start with `1C FF 53 11 ..`, `1D FF 53 11 ..`, `05 FF ..`, `04 xx` pairs (`0x080701F2`, `0x0806373E`, `0x0806F2F5`). Size each op from the map-script handler table |
+| **b10-4** | `b10-4.txt` | 173 / 4,130 B | **Cutscene and camera-script tails**, and the **bogus `anim_frame` decodes** in `code_06` near `0x0809E5F8`..`0x0809EA00` (e.g. `anim_frame 0x8A00C414, dat_080000FF`), which hide scripts. Blocks end mid-stream after `csc_jump`/`csc_end` (`0x0808AFC8` +236, `0x0808339C` +201). Coordinate nothing: b10-2's NPC scripts are not yours even if a cutscene points at them; list them |
+| **b10-5** | `b10-5.txt` | 356 / 3,934 B | **Pointer tables and their tails:** spans that are mostly pointers (aligned words to ROM/EWRAM/IWRAM), the spans right after `@ ptr table` headers, and the 233 tiny spans there. Find each table's reader and its true length |
+| **b10-6** | `b10-6.txt` | 369 / 10,661 B | **Tables the code reads directly** (`dat_` labels) and unclassified leftovers. **Most of this list is graphics or text and must be skipped:** tilemaps (u16 rows like `02 B0`, `1A B0`, `12 CC`), the zero-filled 20x15 maps at `0x08038B54`/`0x08038DAC`/`0x08039004`, OAM attribute rows (`0x081079E4`, `0x0810798C`), debug strings (`0x0804869C`). Look for real record tables (by reader) and decode those |
