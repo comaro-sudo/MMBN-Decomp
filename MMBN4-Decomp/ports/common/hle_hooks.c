@@ -2867,36 +2867,36 @@ static const HleDef DEFS[] = {
     { "SpriteObj_ClearSubOamBit", 0x08003026u, 0, 0x091B78ABu, hle_sprite_suboam_clear, { 0x0800303Au }, false, false },
     { "SpriteObj_SetPaletteBankIdx", 0x0800309Cu, 0, 0x091B78ABu, hle_sprite_bank_idx, { 0x080030B0u }, false, false },
     /* object list, spawns and sprite cache (C-2 batch 6) */
-    { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, false },
-    { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, false },
-    { "ObjectList_InsertTail", 0x080033A4u, 0, 0x1A282010u, hle_objlist_tail, { 0x080033B4u }, false, false },
+    { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
+    { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, true },
+    { "ObjectList_InsertTail", 0x080033A4u, 0, 0x1A282010u, hle_objlist_tail, { 0x080033B4u }, false, true },
     { "ObjectList_InsertHead", 0x080033BCu, 0, 0x1A282010u, hle_objlist_head, { 0x080033CCu }, false, false },
-    { "Object_Delete", 0x080033D4u, 0, 0x2100B520u, hle_object_delete, { 0x08003404u }, false, false },
-    { "ObjectSpawn_Common", 0x08003210u, 0, 0xB081B5D0u, hle_spawn_common, { 0x08003262u }, true, false },
-    { "ObjectSpawn_1", 0x080032B8u, 0, 0xB085B580u, hle_spawn_1, { 0x080032D2u }, true, false },
+    { "Object_Delete", 0x080033D4u, 0, 0x2100B520u, hle_object_delete, { 0x08003404u }, false, true },
+    { "ObjectSpawn_Common", 0x08003210u, 0, 0xB081B5D0u, hle_spawn_common, { 0x08003262u }, true, true },
+    { "ObjectSpawn_1", 0x080032B8u, 0, 0xB085B580u, hle_spawn_1, { 0x080032D2u }, true, true },
     { "ObjectSpawn_1_Last", 0x080032D4u, 0, 0xB085B580u, hle_spawn_1_last, { 0x080032EEu }, true, false },
     { "ObjectSpawn_3", 0x080032F0u, 0, 0xB085B580u, hle_spawn_3, { 0x0800330Au }, true, false },
     { "ObjectSpawn_3_Last", 0x0800330Cu, 0, 0xB085B580u, hle_spawn_3_last, { 0x08003326u }, true, false },
     { "ObjectSpawn_3_First", 0x08003328u, 0, 0xB085B580u, hle_spawn_3_first, { 0x08003342u }, true, false },
-    { "ObjectSpawn_4", 0x08003344u, 0, 0xB085B580u, hle_spawn_4, { 0x0800335Eu }, true, false },
+    { "ObjectSpawn_4", 0x08003344u, 0, 0xB085B580u, hle_spawn_4, { 0x0800335Eu }, true, true },
     { "ObjectSpawn_1_Last2", 0x08003360u, 0, 0xB085B580u, hle_spawn_1_last2, { 0x0800337Au }, true, false },
-    { "SpriteCache_Init", 0x08002A18u, 0, 0x4D97B520u, hle_cache_init, { 0x08002A48u }, true, false },
-    { "SpriteCache_Lookup", 0x08002ACAu, 0, 0x4D6AB520u, hle_cache_lookup, { 0x08002AE0u, 0x08002AEAu }, false, false },
+    { "SpriteCache_Init", 0x08002A18u, 0, 0x4D97B520u, hle_cache_init, { 0x08002A48u }, true, true },
+    { "SpriteCache_Lookup", 0x08002ACAu, 0, 0x4D6AB520u, hle_cache_lookup, { 0x08002AE0u, 0x08002AEAu }, false, true },
     { "SpriteCache_ClearNextSlot", 0x08002C54u, 0, 0x782BB5FFu, hle_cache_clear_next, { 0x08002C70u }, false, false },
     { "SpriteCache_Stub", 0x08002C72u, 0, 0xBD20B520u, hle_cache_stub, { 0x08002C74u }, false, false },
     /* camera shake, appear bits, BG tiles and scroll (C-4 batch 1) */
-    { "CameraShake", 0x08025FE0u, 4, 0x4650B500u, hle_camera_shake_step, { 0x0802604Au, 0x0802605Cu }, false, false },
+    { "CameraShake", 0x08025FE0u, 4, 0x4650B500u, hle_camera_shake_step, { 0x0802604Au, 0x0802605Cu }, false, true },
     { "CameraShakeSet", 0x0802608Cu, 4, 0x68D24652u, hle_camera_shake_set, { 0x08026094u }, false, false },
-    { "AppearBits_Set", 0x080019A8u, 0, 0x69894651u, hle_appear_set, { 0x080019B2u }, false, false },
+    { "AppearBits_Set", 0x080019A8u, 0, 0x69894651u, hle_appear_set, { 0x080019B2u }, false, true },
     { "AppearBits_Clear", 0x080019B4u, 0, 0x69894651u, hle_appear_clear, { 0x080019BEu }, false, false },
-    { "AppearBits_Get", 0x080019C0u, 0, 0x69804650u, hle_appear_get, { 0x080019C6u }, false, false },
-    { "AppearBits_Write", 0x080019C8u, 0, 0x69894651u, hle_appear_write, { 0x080019CEu }, false, false },
-    { "ClearBlendRegs", 0x08001D80u, 0, 0x4652B500u, hle_blend_regs_clear, { 0x08001D8Cu }, true, false },
-    { "SetBgTileEntry", 0x08001DE8u, 0, 0x01890040u, hle_set_bg_tile, { 0x08001DFAu }, false, false },
+    { "AppearBits_Get", 0x080019C0u, 0, 0x69804650u, hle_appear_get, { 0x080019C6u }, false, true },
+    { "AppearBits_Write", 0x080019C8u, 0, 0x69894651u, hle_appear_write, { 0x080019CEu }, false, true },
+    { "ClearBlendRegs", 0x08001D80u, 0, 0x4652B500u, hle_blend_regs_clear, { 0x08001D8Cu }, true, true },
+    { "SetBgTileEntry", 0x08001DE8u, 0, 0x01890040u, hle_set_bg_tile, { 0x08001DFAu }, false, true },
     { "WriteBgTileRowWrap", 0x08001E34u, 0, 0x4656B5C0u, hle_bg_tile_row, { 0x08001E56u }, false, false },
     { "WriteBgTileColWrap", 0x08001E58u, 0, 0x4656B5C0u, hle_bg_tile_col, { 0x08001E7Au }, false, false },
-    { "BgScroll_Bg1DiagLeftUp", 0x08001ED2u, 0, 0x680A4937u, hle_bg1_diag, { 0x08001EECu }, false, false },
-    { "BgScroll_Bg3DiagLeftUp", 0x08001EEEu, 0, 0x680A4930u, hle_bg3_diag, { 0x08001F08u }, false, false },
+    { "BgScroll_Bg1DiagLeftUp", 0x08001ED2u, 0, 0x680A4937u, hle_bg1_diag, { 0x08001EECu }, false, true },
+    { "BgScroll_Bg3DiagLeftUp", 0x08001EEEu, 0, 0x680A4930u, hle_bg3_diag, { 0x08001F08u }, false, true },
     { "BgScroll_Bg3Up", 0x08001F0Au, 0, 0x680B4929u, hle_bg3_up, { 0x08001F1Au }, false, false },
     { "BgScroll_Bg1Up", 0x08001F1Cu, 0, 0x680B4924u, hle_bg1_up, { 0x08001F2Cu }, false, false },
     { "BgScroll_Bg1Down", 0x08001F2Eu, 0, 0x680A4920u, hle_bg1_down, { 0x08001F3Eu }, false, false },
@@ -2906,42 +2906,42 @@ static const HleDef DEFS[] = {
     { "BgScroll_Bg3Left", 0x08001F76u, 0, 0x680A490Eu, hle_bg3_left, { 0x08001F86u }, false, false },
     { "BgScroll_Bg1AccelLeft", 0x08001F88u, 0, 0x680A4909u, hle_bg1_accel, { 0x08001FACu }, false, false },
     /* battle panels, state and actors (C-3 batch 1) */
-    { "BattleLoadFieldLayout", 0x080091BCu, 0, 0x1C07B5B0u, hle_load_field_layout, { 0x080091EAu }, false, false },
+    { "BattleLoadFieldLayout", 0x080091BCu, 0, 0x1C07B5B0u, hle_load_field_layout, { 0x080091EAu }, false, true },
     { "PanelSnapshotTypesOwners", 0x08009A38u, 0, 0x2400B520u, hle_panel_snapshot, { 0x08009A52u }, false, false },
     { "PanelGetFlags", 0x08009A86u, 0, 0xF000B500u, hle_panel_get_flags, { 0x08009A92u, 0x08009A96u }, false, false },
-    { "PanelGetPtrCall", 0x08009ABCu, 0, 0x4A02B500u, hle_panel_get_ptr_call, { 0x08009AC4u }, false, false },
+    { "PanelGetPtrCall", 0x08009ABCu, 0, 0x4A02B500u, hle_panel_get_ptr_call, { 0x08009AC4u }, false, true },
     { "PanelHighlight", 0x08009DA0u, 0, 0x1C02B500u, hle_panel_highlight, { 0x08009DBCu }, false, false },
     { "AreaArmColStealTimer", 0x08009E22u, 0, 0x49020080u, hle_area_arm_steal_timer, { 0x08009E2Cu }, false, false },
-    { "PanelInBounds", 0x08009E98u, 0, 0x28063801u, hle_panel_in_bounds, { 0x08009EA6u, 0x08009EAAu }, false, false },
+    { "PanelInBounds", 0x08009E98u, 0, 0x28063801u, hle_panel_in_bounds, { 0x08009EA6u, 0x08009EAAu }, false, true },
     { "PanelMatchesMasks", 0x08009EACu, 0, 0x1C14B530u, hle_panel_matches, { 0x08009EC6u, 0x08009ECAu }, false, false },
     { "PanelIsFloor", 0x08009ED8u, 0, 0xF7FFB500u, hle_panel_is_floor, { 0x08009EE2u }, false, false },
     { "PanelCountByTypeOwner", 0x08009F40u, 0, 0xB085B500u, hle_panel_count, { 0x08009F8Eu }, false, false },
     { "PanelCountNotTypeByOwner", 0x08009F90u, 0, 0x1C02B5D0u, hle_panel_count_not, { 0x08009FC0u }, false, false },
     { "PanelCollectMatching", 0x0800A000u, 0, 0x2600B550u, hle_panel_collect, { 0x0800A02Eu }, false, false },
     { "PanelFindFrontmostInRow", 0x0800A1AEu, 0, 0xB40FB530u, hle_panel_frontmost, { 0x0800A1E2u }, false, false },
-    { "PanelUpdateFlags", 0x0800A368u, 0, 0x1C04B5F0u, hle_panel_update_flags, { 0x0800A3A0u }, false, false },
-    { "PanelGetPtr", 0x0800A3D8u, 0, 0x2B061E43u, hle_panel_get_ptr, { 0x0800A3EEu, 0x0800A3F2u }, false, false },
+    { "PanelUpdateFlags", 0x0800A368u, 0, 0x1C04B5F0u, hle_panel_update_flags, { 0x0800A3A0u }, false, true },
+    { "PanelGetPtr", 0x0800A3D8u, 0, 0x2B061E43u, hle_panel_get_ptr, { 0x0800A3EEu, 0x0800A3F2u }, false, true },
     { "BattleFlagsSet", 0x08007A74u, 0, 0x69894651u, hle_battle_flags_set, { 0x08007A7Eu }, false, false },
     { "BattleFlagsClear", 0x08007A80u, 0, 0x69894651u, hle_battle_flags_clear, { 0x08007A8Au }, false, false },
-    { "BattleFlagsGet", 0x08007A8Cu, 0, 0x69894651u, hle_battle_flags_get, { 0x08007A92u }, false, false },
-    { "BattleIsTimeStop", 0x08007948u, 0, 0xF000B500u, hle_battle_is_time_stop, { 0x08007952u }, false, false },
-    { "BattleInputClear", 0x08007954u, 0, 0x21004809u, hle_battle_input_clear, { 0x08007962u }, false, false },
-    { "BattleInputUpdate", 0x08007964u, 0, 0x4B0500C0u, hle_battle_input_update, { 0x0800797Au }, false, false },
-    { "BattleIsNotFightingMode8", 0x08007C00u, 0, 0x2001B500u, hle_battle_not_fighting_mode8, { 0x08007C18u }, false, false },
-    { "BattleQueueIsHead", 0x08007F04u, 0, 0x69804650u, hle_battle_queue_is_head, { 0x08007F1Au }, false, false },
-    { "BattleQueueEnter", 0x08007F1Cu, 0, 0x4657B580u, hle_battle_queue_enter, { 0x08007F40u, 0x08007F44u }, false, false },
-    { "BattleQueueLeave", 0x08007F46u, 0, 0x4653B500u, hle_battle_queue_leave, { 0x08007F68u }, false, false },
+    { "BattleFlagsGet", 0x08007A8Cu, 0, 0x69894651u, hle_battle_flags_get, { 0x08007A92u }, false, true },
+    { "BattleIsTimeStop", 0x08007948u, 0, 0xF000B500u, hle_battle_is_time_stop, { 0x08007952u }, false, true },
+    { "BattleInputClear", 0x08007954u, 0, 0x21004809u, hle_battle_input_clear, { 0x08007962u }, false, true },
+    { "BattleInputUpdate", 0x08007964u, 0, 0x4B0500C0u, hle_battle_input_update, { 0x0800797Au }, false, true },
+    { "BattleIsNotFightingMode8", 0x08007C00u, 0, 0x2001B500u, hle_battle_not_fighting_mode8, { 0x08007C18u }, false, true },
+    { "BattleQueueIsHead", 0x08007F04u, 0, 0x69804650u, hle_battle_queue_is_head, { 0x08007F1Au }, false, true },
+    { "BattleQueueEnter", 0x08007F1Cu, 0, 0x4657B580u, hle_battle_queue_enter, { 0x08007F40u, 0x08007F44u }, false, true },
+    { "BattleQueueLeave", 0x08007F46u, 0, 0x4653B500u, hle_battle_queue_leave, { 0x08007F68u }, false, true },
     { "BattleWorldToPanel", 0x0800AB20u, 0, 0x1C0EB560u, hle_world_to_panel, { 0x0800AB3Cu }, true, false },
-    { "BattlePanelToWorld", 0x0800AB3Eu, 0, 0x06002228u, hle_panel_to_world, { 0x0800AB5Au }, false, false },
-    { "BattleSideFacingDir", 0x0800AB8Au, 0, 0x38010040u, hle_side_facing_dir, { 0x0800AB90u }, false, false },
-    { "BattleActorSubHP", 0x0800AB92u, 0, 0x1A098CA9u, hle_actor_sub_hp, { 0x0800AB9Cu }, false, false },
+    { "BattlePanelToWorld", 0x0800AB3Eu, 0, 0x06002228u, hle_panel_to_world, { 0x0800AB5Au }, false, true },
+    { "BattleSideFacingDir", 0x0800AB8Au, 0, 0x38010040u, hle_side_facing_dir, { 0x0800AB90u }, false, true },
+    { "BattleActorSubHP", 0x0800AB92u, 0, 0x1A098CA9u, hle_actor_sub_hp, { 0x0800AB9Cu }, false, true },
     { "BattleActorAddHP", 0x0800ABBAu, 0, 0x18098CA9u, hle_actor_add_hp, { 0x0800ABC8u }, false, false },
     { "BattleSumHitSlots", 0x0800AC20u, 0, 0x6D6BB510u, hle_sum_hit_slots, { 0x0800AC38u }, false, false },
     /* save checksum and LZ77 (C-2 batch 5) */
     { "ComputeSaveChecksum", 0x08048960u, 8, 0x6C7F4657u, hle_compute_checksum, { 0x0804897Au }, false, false },
-    { "VerifySaveChecksum", 0x0804898Eu, 8, 0x4657B5F0u, hle_verify_checksum, { 0x080489B0u, 0x080489B4u }, false, false },
-    { "LZ77UnCompVram", 0x08111890u, 0x14, 0x4770DF12u, hle_lz77_vram, { 0x08111892u }, true, false },
-    { "LZ77UnCompWram", 0x08111894u, 0x14, 0x4770DF11u, hle_lz77_wram, { 0x08111896u }, true, false },
+    { "VerifySaveChecksum", 0x0804898Eu, 8, 0x4657B5F0u, hle_verify_checksum, { 0x080489B0u, 0x080489B4u }, false, true },
+    { "LZ77UnCompVram", 0x08111890u, 0x14, 0x4770DF12u, hle_lz77_vram, { 0x08111892u }, true, true },
+    { "LZ77UnCompWram", 0x08111894u, 0x14, 0x4770DF11u, hle_lz77_wram, { 0x08111896u }, true, true },
 };
 #define N_DEFS ((int) (sizeof DEFS / sizeof DEFS[0]))
 
@@ -2998,6 +2998,16 @@ static bool in_list(const char* list, const char* name) {
     return false;
 }
 
+/* Hooks left out of the run-mode "all" list. --hle check all and the fuzz still
+ * prove them, and they can be run by name. Their cycle charge is a fit, not
+ * mGBA's per-access LZ77 cost (ext/mgba/src/gba/bios.c _unLz77, wait states per
+ * load and store), so --diff on the RS walk diverges for good with them on
+ * (docs/tests/hle-c2.md, "Merge of batches 5, 6, C-3 and C-4 batch 1"). */
+static bool run_selected(const char* list, const char* name) {
+    if (!strcmp(list, "all") && (!strcmp(name, "LZ77UnCompWram") || !strcmp(name, "LZ77UnCompVram"))) return false;
+    return in_list(list, name);
+}
+
 int hle_install(Emu* emu, const char* list, const char* mutate) {
     if (!list || !*list) return 0;
     /* every name in list must exist */
@@ -3032,10 +3042,10 @@ int hle_install(Emu* emu, const char* list, const char* mutate) {
     int count = 0;
     static int64_t deltas[N_DEFS];
     for (int i = 0; i < N_DEFS; ++i)  /* locate all before patching any, as in hle_check_install */
-        if (in_list(list, DEFS[i].name) && (deltas[i] = def_locate(emu, i)) < 0) return -1;
+        if (run_selected(list, DEFS[i].name) && (deltas[i] = def_locate(emu, i)) < 0) return -1;
     for (int i = 0; i < N_DEFS; ++i) {
         g_installed[slot].id[i] = -1;
-        if (!in_list(list, DEFS[i].name)) continue;
+        if (!run_selected(list, DEFS[i].name)) continue;
         void* user = (mutate && !strcmp(mutate, DEFS[i].name)) ? (void*) emu : NULL;
         int64_t delta = deltas[i];
         int id = emu_hle_add(emu, DEFS[i].addr + (uint32_t) delta, DEFS[i].fn, user);
