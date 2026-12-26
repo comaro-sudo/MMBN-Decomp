@@ -56,7 +56,7 @@ Until step 0 is done, the rules of the current briefs apply: one contiguous bloc
 2. **Size:** 15–30 functions per batch, or one subsystem if it is smaller.
 3. **Leaves first.** A function that calls unhooked game code can't be checked as one call. Its parents wait until its callees are hooked, or are split into a pure function and a caller.
 4. **The integrator surveys first.** Before an agent starts, it lists the functions, RS addresses, Blue Moon deltas, first words, exits, the C files, and which corpus run reaches what. The brief carries that list, so the agent doesn't spend half its time finding the scope.
-5. **At most 2–3 agents at once.** More gives more merge work than speed. Timing A/Bs wait for a moment with no agents running.
+5. **At most 4 agents at once** (owner, 2026-12-26). Timing A/Bs wait for a moment with no agents running.
 6. **Every agent starts from the current `main`**, after the last merge, so it has the newest harness.
 
 ## The batch queue
@@ -68,13 +68,13 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | C2-B5 | New Game+ backup/restore `0x08000EC0..0x080016F0`, save checksum `0x08048960`/`0x0804898E`, LZ77 wrappers | NG+ (to find), `core_sram_save_rom.c`, `core_save.c`, `core_lz77.c` | — | C3-B1 | agent running |
 | C3-B1 | Field panels (`0x080091BC`, `0x08009740`, `0x0800A3A8`) and battle leaves | `core_panel_rom.c`, battle `*_rom.c` leaves | — | C2-B5 | agent running |
 | Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | next |
-| C2-B6 | Object list `0x0800312C..0x080033D4` and sprite cache `0x08002A18..0x08002BA6` | GBA-address versions of `core_object_list.c` and the cache in `core_oam_rom.c` | Step 0; Gemini or owner OK for new C in `decomp/` | C3-B2 | open |
+| C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | agent running |
 | C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | open |
 | C3-B2 | Custom Screen: chip selection and queue state machine | `core_custom_pick_rom.c`, `core_custom_unite_rom.c`, `core_battle_queue_rom.c`, `core_queues_rom.c` | Step 0 | C2-B6, C4-B1 | open |
 | C3-B3 | Damage, elements, status effects | `core_damage_rom.c`, `core_actor_status_rom.c` | C3-B1 merged (whatever B1 took from these files) | C4-B1 | open |
 | C3-B4 | Emotion / Full Synchro, Double Soul and Duo Soul rules | `core_soul_bonus_rom.c`, `core_navi_stats_rom.c`, `core_navi_pal_rom.c` | C3-B3 | C4-B2 | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | C3-B2..B4 | any | open |
-| C4-B1 | Overworld camera and BG streaming | `core_camera_rom.c`, `core_bgscroll_rom.c` | Step 0 | C3-B2, C3-B3 | open |
+| C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | agent running |
 | C4-B2 | Map, NPC and cutscene script VMs | `core_map_script_vm.c`, `core_npc_vm.c`, `core_cutscene_vm.c` (check which are ROM-traced) | C4-B1 | C3-B4 | open |
 | C4-B3 | Boss and Navi AI | `core_boss_*.c`, `core_soul_navi_ai*.c`, `core_virus_ai.c` | C3-B3 (damage), C4-B2 | — | open |
 
@@ -101,7 +101,7 @@ Files without `_rom` in their name may be behavioural C rather than ROM-traced. 
    5. Commit and push, then delete the worktree.
 5. **If an agent fails** or runs out of budget, its branch still holds its partial work. The integrator reads the report and either finishes the batch itself or gives a new agent the same brief plus "continue from branch X".
 
-## Open questions for the owner
+## Owner decisions (2026-12-26)
 
-- Should agents write new GBA-address C in `decomp/src/modern/` (Gemini's area)? C2-B6 needs it. Or should Gemini write it from the handoff?
-- How many agents at once: 2 (the default here) or 3?
+- **Agents may write new C in `decomp/src/modern/`** where a batch needs it, e.g. the GBA-address object list and sprite cache for C2-B6. They do it in new files, keep `make modern-test` and `make -B compare` passing, and leave a handoff for Gemini.
+- **Up to 4 agents at once.**
