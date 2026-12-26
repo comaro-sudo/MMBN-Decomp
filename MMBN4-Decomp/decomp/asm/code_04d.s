@@ -721,7 +721,8 @@ dat_08067CF0:
     npc_b3 0x15, 0x07, 0x08, 0x03
     npc_set_facing 0x01
     npc_jump dat_08068227
-    incrom 0x68240, 0x5
+    @ npc script 0x08068240..0x08068245 (b10-02)
+    npc_call dat_080A8EE8
     @ npc script 0x08068245..0x080682C9
     npc_op 0x08
     npc_set_talk 0x00
@@ -1208,9 +1209,23 @@ dat_08067CF0:
     npc_set_facing 0x07
     npc_b2 0x3E, 0x08, 0x01
     npc_call dat_080A8EE8
-    incrom 0x68740, 0x24
-    @ ptr table 0x08068764..0x08068778 (5 entries)
-    .4byte dat_080A8EE8
+    @ npc script 0x08068740..0x08068768 (b10-02)
+    npc_op 0x08
+    npc_op 0x1F
+    npc_op 0x27
+    npc_set_talk 0x00
+    npc_set_sprite 0x22
+    npc_set_pos 0xFFDA, 0x005C, 0x0000
+    npc_set_facing 0x03
+    npc_b2 0x3E, 0x08, 0x03
+    npc_set_facing 0x07
+    npc_b2 0x3C, 0x08, 0x04
+    npc_b2 0x3E, 0x08, 0x05
+    npc_set_facing 0x03
+    npc_b2 0x3C, 0x08, 0x06
+    npc_b2 0x3E, 0x08, 0x07
+    npc_call dat_080A8EE8
+    @ ptr table 0x08068768..0x08068778 (4 entries)
     .4byte dat_0806877C
     .4byte dat_08068797
     .4byte dat_080687B2
@@ -1251,9 +1266,12 @@ dat_08067CF0:
     npc_set_sprite 0x14
     npc_jump_if_phase 0x29, 0x2A, dat_080687D8
     npc_hide
-    incrom 0x687D8, 0xC
-    @ ptr table 0x080687E4..0x08068800 (7 entries)
-    .4byte dat_080A8EE8
+    @ npc script 0x080687D8..0x080687E8 (b10-02)
+    npc_set_talk 0x03
+    npc_set_pos 0x0010, 0x008C, 0x0000
+    npc_set_facing 0x07
+    npc_call dat_080A8EE8
+    @ ptr table 0x080687E8..0x08068800 (6 entries)
     .4byte dat_08068804
     .4byte dat_08068843
     .4byte dat_0806888A
@@ -1744,9 +1762,20 @@ _08068AC8:
     npc_set_facing 0x0C
     npc_b2 0x3E, 0x08, 0x01
     npc_call dat_080A8EE8
-    incrom 0x68CB0, 0x1C
-    @ ptr table 0x08068CCC..0x08068CE0 (5 entries)
-    .4byte dat_080A8EE8
+    @ npc script 0x08068CB0..0x08068CD0 (b10-02)
+    npc_op 0x08
+    npc_op 0x1F
+    npc_op 0x27
+    npc_set_talk 0x00
+    npc_set_sprite 0x22
+    npc_set_pos 0x002C, 0xFFBE, 0x0038
+    npc_set_facing 0x07
+    npc_b2 0x3E, 0x08, 0x01
+    npc_set_facing 0x05
+    npc_b2 0x3C, 0x08, 0x02
+    npc_b2 0x3E, 0x08, 0x03
+    npc_call dat_080A8EE8
+    @ ptr table 0x08068CD0..0x08068CE0 (4 entries)
     .4byte dat_08068CE4
     .4byte dat_08068D14
     .4byte dat_08068D2C
@@ -2525,7 +2554,9 @@ dat_080695B0:
     jackin_row 0x00, 0x01, 0x05, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
     @ jack-in row 0x0806960C
     jackin_row 0x00, 0x01, 0x06, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    incrom 0x6961C, 0x4
+    @ map music 0x0806961C (2 maps; BN4_MAP_MUSIC list)
+    map_songs 0x0F, 0x0F
+    .fill 2, 1, 0   @ alignment padding
     @ map-init dispatch 0x08069620..0x0806962C
     cs_range 0x00, 0x0F, dat_0806962C
     cs_jump dat_08069643
@@ -2571,7 +2602,10 @@ dat_080695B0:
     cs_range 0x00, 0x0F, dat_080696F7
     cs_range 0x30, 0x32, dat_08069765
     cs_jump dat_080697D6
-    incrom 0x696F7, 0x12
+    @ b10-3 0x080696F7
+    @ map script 0x080696F7..0x08069709 (map-init head)
+    ms_set_ptr_pair dat_0809EC11, 0x00000000
+    ms_set_ptr_pair dat_0809EC59, 0x00000000
     @ map-init dispatch 0x08069709..0x08069715
     cs_range 0x06, 0x06, dat_08069715
     cs_jump dat_080697D6
@@ -2791,7 +2825,7 @@ dat_080695B0:
     .word dat_08069BE2
     .word dat_08069BED
     .word dat_08069BF8
-    incrom 0x69A18, 0x4
+    .4byte 0x000000FF   @ npc list end (b10-02)
     @ npc script 0x08069A1C..0x08069A2E
     npc_op 0x08
     npc_set_sprite 0x48
@@ -3805,26 +3839,27 @@ dat_0806A16C:
     anim_frame 0x0000000A, dat_0860A8E0
     anim_frame 0x0000000A, dat_0860A900
     anim_end 0xA, 1
-    incrom 0x6A6F8, 0x8
-    anim_frame 0x130C0404, dat_0806A800
-    anim_frame 0x000000C8, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_frame 0x00000006, dat_0806A800
-    anim_frame 0x00000006, dat_0806A818
-    anim_end 0x6, 1
+    @ tile-anim descriptor 0x0806A6F8
+    tanim_hdr dat_08610A58, 0x0600C040, 0x04, 4, 0x0C, 0x13
+    tanim_frame dat_0806A800, 200
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_frame dat_0806A800, 6
+    tanim_frame dat_0806A818, 6
+    tanim_restart
     anim_hdr 0x03002A50, 0x20
     anim_frame 0xFFFF0500, dat_08610A38
     anim_frame 0x00000078, dat_08610D5C
@@ -4133,7 +4168,12 @@ dat_0806AAB8:
     jackin_row 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x08, 0x09, 0x0A, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
     @ jack-in row 0x0806AB2C
     jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x08, 0x09, 0x0A, 0x0D, 0xFF, 0xFF, 0xFF, 0xFF
-    incrom 0x6AB3C, 0x1A
+    @ map music 0x0806AB3C (4 maps; BN4_MAP_MUSIC list)
+    map_songs 0x10, 0x10, 0x10, 0x20
+    @ map script 0x0806AB40..0x0806AB56 (map-init head)
+    ms_set_ptr_pair dat_0809F135, 0x00000000
+    ms_jump_if_flag2_set 0xFF, 0x0433, dat_0806AB56
+    ms_ptr 0x29, dat_0806A2AC
     @ map-init dispatch 0x0806AB56..0x0806AB62
     cs_range 0x10, 0x1F, dat_0806AB62
     cs_jump dat_0806AB99
@@ -4225,7 +4265,12 @@ dat_0806AAB8:
     ms_jump dat_0806AD48
     @ map script 0x0806AD48..0x0806AD49
     ms_end
-    incrom 0x6AD49, 0x19
+    @ b10-3 0x0806AD49
+    .fill 3, 1, 0   @ alignment padding
+    @ map script 0x0806AD4C..0x0806AD62 (map-init head)
+    ms_set_ptr_pair dat_0809F135, 0x00000000
+    ms_jump_if_flag2_set 0xFF, 0x0434, dat_0806AD62
+    ms_ptr 0x29, dat_0806A2AC
     @ map-init dispatch 0x0806AD62..0x0806AD6E
     cs_range 0x10, 0x1F, dat_0806AD6E
     cs_jump dat_0806ADA5
@@ -4322,7 +4367,12 @@ dat_0806AAB8:
     ms_jump dat_0806AF76
     @ map script 0x0806AF76..0x0806AF77
     ms_end
-    incrom 0x6AF77, 0x17
+    @ b10-3 0x0806AF77
+    .fill 1, 1, 0   @ alignment padding
+    @ map script 0x0806AF78..0x0806AF8E (map-init head)
+    ms_set_ptr_pair dat_0809F135, 0x00000000
+    ms_jump_if_flag2_set 0xFF, 0x0435, dat_0806AF8E
+    ms_ptr 0x29, dat_0806A2AC
     @ map-init dispatch 0x0806AF8E..0x0806AF9A
     cs_range 0x10, 0x1F, dat_0806AF9A
     cs_jump dat_0806AFD1
@@ -4433,7 +4483,11 @@ dat_0806AAB8:
     ms_jump dat_0806B1F4
     @ map script 0x0806B1F4..0x0806B1F5
     ms_end
-    incrom 0x6B1F5, 0x15
+    @ b10-3 0x0806B1F5
+    .fill 3, 1, 0   @ alignment padding
+    @ map script 0x0806B1F8..0x0806B20A (map-init head)
+    ms_set_ptr_pair dat_0809F135, 0x00000000
+    ms_set_ptr_pair dat_0809F0F5, 0x00000000
     @ map-init dispatch 0x0806B20A..0x0806B21D
     cs_range 0x10, 0x1F, dat_0806B21D
     cs_range 0x40, 0x4F, dat_0806B2D6
@@ -4909,7 +4963,8 @@ dat_0806AAB8:
     npc_set_pos 0x00CE, 0x00D8, 0x0000
     npc_set_facing 0x01
     npc_call dat_080A8EE8
-    incrom 0x6B9D7, 0x1
+    @ npc script 0x0806B9D7..0x0806B9D8 (b10-02)
+    npc_hide
     @ npc script 0x0806B9D8..0x0806BA09
     npc_op 0x08
     npc_op 0x1F
@@ -4939,7 +4994,9 @@ dat_0806AAB8:
     npc_set_pos 0x00DE, 0x00CE, 0xFFFE
     npc_set_facing 0x01
     npc_call dat_080A8EE8
-    incrom 0x6BA41, 0x3
+    @ npc script 0x0806BA41..0x0806BA44 (b10-02)
+    npc_hide
+    .fill 2, 1, 0   @ align 4
     @ ptr table 0x0806BA44..0x0806BA60 (7 entries)
     .4byte dat_0806BA64
     .4byte dat_0806B968
@@ -5278,7 +5335,8 @@ dat_0806BA64:
     npc_set_pos 0x0030, 0x0026, 0x0000
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x6BE17, 0x1
+    @ npc script 0x0806BE17..0x0806BE18 (b10-02)
+    npc_hide
     @ npc script 0x0806BE18..0x0806BE48
     npc_op 0x08
     npc_op 0x1F
@@ -5372,7 +5430,9 @@ dat_0806BA64:
     npc_set_pos 0x0038, 0x001A, 0xFFFE
     npc_set_facing 0x01
     npc_call dat_080A8EE8
-    incrom 0x6BF29, 0x3
+    @ npc script 0x0806BF29..0x0806BF2C (b10-02)
+    npc_hide
+    .fill 2, 1, 0   @ align 4
     @ ptr table 0x0806BF2C..0x0806BF3C (4 entries)
     .4byte dat_0806BF40
     .4byte dat_0806BAD4
@@ -5752,7 +5812,8 @@ dat_0806BF40:
     npc_set_pos 0x0112, 0x0050, 0x0000
     npc_set_facing 0x01
     npc_call dat_080A8EE8
-    incrom 0x6C377, 0x1
+    @ npc script 0x0806C377..0x0806C378 (b10-02)
+    npc_hide
     @ npc script 0x0806C378..0x0806C3A9
     npc_op 0x08
     npc_op 0x1F
@@ -5782,7 +5843,8 @@ dat_0806BF40:
     npc_set_pos 0x0126, 0x0046, 0xFFFE
     npc_set_facing 0x01
     npc_call dat_080A8EE8
-    incrom 0x6C3E1, 0x1
+    @ npc script 0x0806C3E1..0x0806C3E2 (b10-02)
+    npc_hide
     @ npc script 0x0806C3E2..0x0806C40D
     npc_op 0x08
     npc_op 0x1F
@@ -6432,7 +6494,7 @@ _0806C83A:
     .word dat_0806CCAF
     .word dat_0806CCEB
     .word dat_0806C8A4
-    incrom 0x6C994, 0x4
+    .4byte 0x000000FF   @ npc list end (b10-02)
     @ ptr table 0x0806C998..0x0806C9D4 (15 entries)
     .4byte dat_0806CEE1
     .4byte dat_0806CF1B
@@ -6787,7 +6849,8 @@ _0806C83A:
     npc_set_pos 0xFED4, 0x00E2, 0x0000
     npc_set_facing 0x07
     npc_call dat_080A8EE8
-    incrom 0x6CDAD, 0x1
+    @ npc script 0x0806CDAD..0x0806CDAE (b10-02)
+    npc_hide
     @ npc script 0x0806CDAE..0x0806CDE6
     npc_op 0x08
     npc_op 0x1F
@@ -7965,11 +8028,15 @@ dat_0806D9DC:
     jackin_row 0x00, 0x01, 0x02, 0x03, 0x04, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
     @ jack-in row 0x0806DA84
     jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    incrom 0x6DA94, 0x8
+    @ map music 0x0806DA94 (5 maps; BN4_MAP_MUSIC list)
+    map_songs 0x11, 0x11, 0x11, 0x11, 0x11
+    .fill 3, 1, 0   @ alignment padding
     @ map script 0x0806DA9C..0x0806DAA6
     ms_set_ptr_pair dat_080A275D, 0x00000000
     ms_end
-    incrom 0x6DAA6, 0x9
+    @ b10-3 0x0806DAA6
+    @ map script 0x0806DAA6..0x0806DAAF (map-init head)
+    ms_set_ptr_pair dat_080A27E1, 0x00000000
     @ map-init dispatch 0x0806DAAF..0x0806DABB
     cs_range 0x20, 0x2F, dat_0806DABB
     cs_jump dat_0806DAE1
@@ -7996,7 +8063,9 @@ dat_0806D9DC:
     @ map script 0x0806DB02..0x0806DB0C
     ms_set_ptr_pair dat_080A27E1, 0x00000000
     ms_end
-    incrom 0x6DB0C, 0x9
+    @ b10-3 0x0806DB0C
+    @ map script 0x0806DB0C..0x0806DB15 (map-init head)
+    ms_set_ptr_pair dat_080A275D, 0x00000000
     @ map-init dispatch 0x0806DB15..0x0806DB21
     cs_range 0x20, 0x2F, dat_0806DB21
     cs_jump dat_0806DB56
@@ -8013,7 +8082,9 @@ dat_0806D9DC:
     ms_jump dat_0806DB56
     @ map script 0x0806DB56..0x0806DB57
     ms_end
-    incrom 0x6DB57, 0x9
+    @ b10-3 0x0806DB57
+    @ map script 0x0806DB57..0x0806DB60 (map-init head)
+    ms_set_ptr_pair dat_080A27E1, 0x00000000
     @ map-init dispatch 0x0806DB60..0x0806DB6C
     cs_range 0x20, 0x2F, dat_0806DB6C
     cs_jump dat_0806DBCE
@@ -8037,7 +8108,10 @@ dat_0806D9DC:
     ms_jump dat_0806DBCE
     @ map script 0x0806DBCE..0x0806DBCF
     ms_end
-    incrom 0x6DBCF, 0xA
+    @ b10-3 0x0806DBCF
+    .fill 1, 1, 0   @ alignment padding
+    @ map script 0x0806DBD0..0x0806DBD9 (map-init head)
+    ms_set_ptr_pair dat_0806DCA9, 0x00000000
     @ map-init dispatch 0x0806DBD9..0x0806DBE5
     cs_range 0x20, 0x2F, dat_0806DBE5
     cs_jump dat_0806DC6D
@@ -10117,11 +10191,28 @@ dat_080700C8:
     jackin_row 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
     @ jack-in row 0x080701D0
     jackin_row 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    incrom 0x701E0, 0x8
+    @ map music 0x080701E0 (8 maps; BN4_MAP_MUSIC list)
+    map_songs 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12
     @ map script 0x080701E8..0x080701F2
     ms_set_ptr_pair dat_080A4BD9, 0x00000000
     ms_end
-    incrom 0x701F2, 0x50
+    @ b10-3 0x080701F2
+    @ map script 0x080701F2..0x08070242 (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01CF, dat_08070202
+    ms_set_flag 0xFF, 0x1153
+    ms_clear_flag 0xFF, 0x1154
+    ms_jump_if_flag2_set 0xFF, 0x01D0, dat_08070212
+    ms_set_flag 0xFF, 0x1154
+    ms_clear_flag 0xFF, 0x1155
+    ms_jump_if_flag2_set 0xFF, 0x01D1, dat_08070222
+    ms_set_flag 0xFF, 0x1155
+    ms_clear_flag 0xFF, 0x1157
+    ms_jump_if_flag2_set 0xFF, 0x01D3, dat_08070232
+    ms_set_flag 0xFF, 0x1157
+    ms_clear_flag 0xFF, 0x1158
+    ms_jump_if_flag2_set 0xFF, 0x01D4, dat_08070242
+    ms_set_flag 0xFF, 0x1158
     @ map-init dispatch 0x08070242..0x0807024E
     cs_range 0x50, 0x5F, dat_0807024E
     cs_jump dat_0807030A
@@ -10160,7 +10251,11 @@ dat_080700C8:
     @ map script 0x0807030C..0x08070316
     ms_set_ptr_pair dat_080A4BD9, 0x00000000
     ms_end
-    incrom 0x70316, 0x10
+    @ b10-3 0x08070316
+    @ map script 0x08070316..0x08070326 (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01CF, dat_08070326
+    ms_set_flag 0xFF, 0x1153
     @ map-init dispatch 0x08070326..0x08070332
     cs_range 0x50, 0x5F, dat_08070332
     cs_jump dat_08070368
@@ -10179,7 +10274,11 @@ dat_080700C8:
     .fill 3, 1, 0x00   @ alignment padding
     @ map script 0x0807036C..0x0807036D
     ms_end
-    incrom 0x7036D, 0x10
+    @ b10-3 0x0807036D
+    @ map script 0x0807036D..0x0807037D (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01D0, dat_0807037D
+    ms_set_flag 0xFF, 0x1153
     @ map-init dispatch 0x0807037D..0x08070389
     cs_range 0x50, 0x5F, dat_08070389
     cs_jump dat_080703BF
@@ -10197,7 +10296,11 @@ dat_080700C8:
     ms_end
     @ map script 0x080703C0..0x080703C1
     ms_end
-    incrom 0x703C1, 0x10
+    @ b10-3 0x080703C1
+    @ map script 0x080703C1..0x080703D1 (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01D1, dat_080703D1
+    ms_set_flag 0xFF, 0x1153
     @ map-init dispatch 0x080703D1..0x080703DD
     cs_range 0x50, 0x5F, dat_080703DD
     cs_jump dat_08070413
@@ -10234,7 +10337,11 @@ dat_080700C8:
     @ map script 0x08070454..0x0807045E
     ms_set_ptr_pair dat_080A4BD9, 0x00000000
     ms_end
-    incrom 0x7045E, 0x10
+    @ b10-3 0x0807045E
+    @ map script 0x0807045E..0x0807046E (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01D3, dat_0807046E
+    ms_set_flag 0xFF, 0x1153
     @ map-init dispatch 0x0807046E..0x0807047A
     cs_range 0x50, 0x5F, dat_0807047A
     cs_jump dat_080704E2
@@ -10260,7 +10367,11 @@ dat_080700C8:
     .fill 1, 1, 0x00   @ alignment padding
     @ map script 0x080704E4..0x080704E5
     ms_end
-    incrom 0x704E5, 0x10
+    @ b10-3 0x080704E5
+    @ map script 0x080704E5..0x080704F5 (map-init head)
+    ms_clear_flag 0xFF, 0x1153
+    ms_jump_if_flag2_set 0xFF, 0x01D4, dat_080704F5
+    ms_set_flag 0xFF, 0x1153
     @ map-init dispatch 0x080704F5..0x08070501
     cs_range 0x50, 0x5F, dat_08070501
     cs_jump dat_08070537

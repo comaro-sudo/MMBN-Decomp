@@ -1,3 +1,15 @@
 # Names proposed by Claude's RE lane, for Gemini to merge into decomp/symbols/names.txt.
 # Same columns as names.txt: addr_rs   addr_bm   kind   source   symbol_name   description
 # source CLAUDE = static reading of decomp/asm (see docs/re/save-and-flags.md). Delete lines once merged.
+# batch 10 (b10-2, b10-3), 2026-12-25
+080A8B30 080A8B3C code CLAUDE NpcCmd_Call NPC op 0x36: save return at obj+0x8C, jump
+080A8B82 080A8B8E code CLAUDE NpcCmd_CallEx NPC op 0x38: 3 args to obj+0x81..0x83, save return, jump
+080A8BD4 080A8BE0 code CLAUDE NpcCmd_Return NPC op 0x3A: resume at the address saved by a call
+0804FB98 0804FBA4 data CLAUDE gStoryDataCmdBias u32 per text command 0..8, subtracted from the value
+0804FCD8 0804FCE4 data CLAUDE gStoryDataIndexRows 4x4 byte rows read by ScriptCmd_printStoryData
+0804FEA8 0804FEB4 data CLAUDE gStoryDataRowStarts u32 row starts for the printStoryDataOption handlers
+0804FEC0 0804FECC data CLAUDE gStoryDataOptionRows 4x4 byte rows for the printStoryDataOption handlers
+08073468 08073474 data CLAUDE gRandomPointsXY 8 (x, y) 16.16 points, one picked at random (name tentative)
+080898E4 080898F0 data CLAUDE gCameraTargetPositions (x, y, z) 16.16 positions; the first is read by sub_08089A00 (tentative)
+08089E88 08089E94 data CLAUDE gMapFlagByteLists per-map pointers to byte lists (sub_08089E18, sub_08089E40)
+080920F0 080920FC data CLAUDE gWeightedPickValues u32 values picked with WeightedRandomIndex (sub_080920AC)

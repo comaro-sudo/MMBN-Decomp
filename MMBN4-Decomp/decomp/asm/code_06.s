@@ -16487,7 +16487,8 @@ _080A08D0:
     npc_set_facing 0x01
     npc_op 0x20
     npc_jump dat_080A091A
-    incrom 0xA0940, 0x5
+    @ npc script 0x080A0940..0x080A0945 (b10-02)
+    npc_call dat_080A8EE8
     @ npc script 0x080A0945..0x080A0964
     npc_op 0x08
     npc_op 0x13
@@ -17325,7 +17326,9 @@ dat_080A0E88:
     .4byte dat_080A0F3C
     .4byte 0x08080738
     .4byte dat_080A0F48
-    incrom 0xA10E8, 0xD
+    @ npc script 0x080A10E8..0x080A10F5 (b10-02)
+    npc_call_ex 0x05, 0x08, 0x05, dat_080A0F30
+    npc_jump dat_080A10D0
     @ npc script 0x080A10F5..0x080A1109
     npc_op 0x08
     npc_set_sprite 0x46
@@ -17495,7 +17498,8 @@ dat_080A0E88:
     anim_frame 0x0F080538, dat_080A0F30
     anim_frame 0x0F080138, dat_080A0F24
     anim_frame 0x12080738, dat_080A0F48
-    incrom 0xA12F0, 0x5
+    @ npc script 0x080A12F0..0x080A12F5 (b10-02)
+    npc_jump dat_080A12D0
     @ npc script 0x080A12F5..0x080A1309
     npc_op 0x08
     npc_set_sprite 0x46
@@ -18020,7 +18024,8 @@ _080A1578:
     anim_frame 0x0B1A0138, dat_080A157C
     anim_frame 0x0C1A0338, dat_080A157C
     anim_frame 0x0B1A0538, dat_080A157C
-    incrom 0xA17B0, 0x5
+    @ npc script 0x080A17B0..0x080A17B5 (b10-02)
+    npc_jump dat_080A1790
     @ npc script 0x080A17B5..0x080A17CC
     npc_op 0x08
     npc_op 0x1F
@@ -18036,7 +18041,8 @@ _080A1578:
     .4byte dat_080A157C
     .4byte 0x08180138
     .4byte dat_080A157C
-    incrom 0xA17E4, 0x5
+    @ npc script 0x080A17E4..0x080A17E9 (b10-02)
+    npc_jump dat_080A17C4
     @ npc script 0x080A17E9..0x080A1801
     npc_op 0x08
     npc_op 0x41
@@ -18280,11 +18286,12 @@ _080A1578:
     npc_call_ex 0x05, 0x1A, 0x0B, dat_080A157C
     .4byte 0x081A0738
     .4byte dat_080A157C
-    incrom 0xA1AA0, 0x4
-    .4byte dat_080A157C
+    @ npc script 0x080A1AA0..0x080A1AA8 (b10-02)
+    npc_call_ex 0x01, 0x1A, 0x0B, dat_080A157C
     .4byte 0x081A0338
     .4byte dat_080A157C
-    incrom 0xA1AB0, 0x5
+    @ npc script 0x080A1AB0..0x080A1AB5 (b10-02)
+    npc_jump dat_080A1A90
     @ npc script 0x080A1AB5..0x080A1AD4
     npc_jump_if_flag_clear 0x0887, dat_080A1AD4
     npc_jump_if_flag_set 0x0888, dat_080A1AD4
@@ -30761,7 +30768,28 @@ dat_080A9000:
     npc_set_facing 0x0A
     npc_b1 0x39, 0x00
     npc_ret
-    incrom 0xA900D, 0x2B
+    @ npc script 0x080A900D..0x080A9038 (b10-02)
+    .fill 3, 1, 0   @ align 4
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x00
+    npc_ret
+    .fill 3, 1, 0   @ align 4
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x00
+    npc_ret
+    .fill 3, 1, 0   @ align 4
+    npc_set_facing 0x08
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x0A
+    npc_b1 0x39, 0x04
+    npc_ret
+    .fill 3, 1, 0   @ align 4
+    npc_set_facing 0x0B
+    npc_b1 0x39, 0x00
+    npc_set_facing 0x09
+    npc_b1 0x39, 0x04
+    npc_ret
+    .fill 3, 1, 0   @ align 4
 
     .global sub_080A9038
     .thumb_func
