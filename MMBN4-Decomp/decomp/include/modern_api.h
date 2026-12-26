@@ -2954,6 +2954,17 @@ void RomMettaurDecideState(u8 *ewram, u32 actorAddr, u32 isQueueHead,
                            u32 statusBits, u8 targetRow);
 void RomMettaurConfusedWaitStep(u8 *ewram, u32 actorAddr, u32 rngVal);
 u8   RomMettaurNextChaseRow(u8 selfRow, u8 targetRow);
+u8   RomNaviGetPaletteNumber(u8 naviId);
+u8   RomNaviGetSpecialPalette(u8 naviId);
+
+/* --- cprep3 B1/B2 additions (core_custom_screen_rom.c: 0x0801FACC, 0x0801FAB8) --- */
+u32  RomCustomChipIsSoulKind(const struct RomChipRecord44 *rec);
+u16  RomCustomReadHandOrSpecialChip(const u8 *customRam,
+                                    u8 fieldOff,
+                                    const u16 *deck,
+                                    const u16 *darkPool,
+                                    const u16 *extraPool,
+                                    u8 *outFromDarkPool);
 
 #ifdef __cplusplus
 }

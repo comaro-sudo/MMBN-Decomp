@@ -168,7 +168,9 @@ u8 RomSpriteObjGetMosaic(const struct RomSpriteObj *sp, const u16 *mosaicReg, u8
     return mosaicReg ? (u8)(*mosaicReg >> 8) : 0u;
 }
 
-/* 0x08002FAE / 0x08002FD0: 2-bit H/V flip (matches asm unmasked OR of r0 << 4) */
+/* 0x08002FAE / 0x08002FD0: 2-bit H/V flip (bits 4..5 of attr1Hi & flags16).
+ * Matches asm (code_00.s:6472-6480): attr1Hi gets unmasked (flip << 4), then
+ * r2 &= 0x30 before ORing into flags16 (+0x16). */
 void RomSpriteObjSetFlip(struct RomSpriteObj *sp, u8 flip2bit) {
     u8 bits;
 
@@ -177,7 +179,7 @@ void RomSpriteObjSetFlip(struct RomSpriteObj *sp, u8 flip2bit) {
     }
     bits = (u8)(flip2bit << 4);
     sp->attr1Hi = (u8)((sp->attr1Hi & (u8)(~0x30u)) | bits);
-    sp->flags16 = (u16)((sp->flags16 & (u16)(~0x30u)) | bits);
+    sp->flags16 = (u16)((sp->flags16 & (u16)(~0x30u)) | (u16)(bits & 0x30u));
 }
 
 u8 RomSpriteObjGetFlip(const struct RomSpriteObj *sp) {

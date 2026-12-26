@@ -3940,8 +3940,8 @@ int main(void) {
         assert(sp.attr2Hi == 0x14u);
         RomSpriteObjSetPaletteBankRaw(&sp, 0x31u); /* clears 0xF0, ORs 0x31 unmasked */
         assert(sp.attr2Hi == (0x04u | 0x31u));
-        RomSpriteObjSetFlip(&sp, 0x05u); /* (5 << 4) = 0x50 unmasked */
-        assert(sp.attr1Hi == 0x50u && sp.flags16 == 0x50u);
+        RomSpriteObjSetFlip(&sp, 0x05u); /* attr1Hi gets 0x50 unmasked; flags16 gets 0x50 & 0x30 = 0x10 */
+        assert(sp.attr1Hi == 0x50u && sp.flags16 == 0x10u);
     }
 
     /* cprep2 B1: core_ngplus_rom.c (15 NG+ Backup/Restore pairs) */
@@ -4133,6 +4133,34 @@ int main(void) {
             assert(ngEwram[(act + 9u) - 0x02000000u] == 9u);
             assert(RomMettaurNextChaseRow(2u, 1u) == 1u);
             assert(RomMettaurNextChaseRow(2u, 3u) == 3u);
+
+            /* cprep3 A8 (SetFlip mask on flags16) & B1-B3 */
+            {
+                struct RomSpriteObj sp;
+                struct RomChipRecord44 rec;
+                u8 csRam[128];
+                u16 deck[4] = { 0x0011u, 0x0022u, 0xFFFFu, 0xFFFFu };
+                memset(&sp, 0, sizeof(sp));
+                RomSpriteObjSetFlip(&sp, 0x0Fu); /* attr1Hi gets 0xF0 unmasked; flags16 gets 0x30 masked */
+                assert(sp.attr1Hi == 0xF0u && sp.flags16 == 0x30u);
+
+                memset(&rec, 0, sizeof(rec));
+                assert(RomCustomChipIsSoulKind(&rec) == 0u);
+                rec.subKind = 0x0Fu;
+                assert(RomCustomChipIsSoulKind(&rec) == 1u);
+
+                memset(csRam, 0, sizeof(csRam));
+                csRam[0x48] = 0x05u; /* < 0x20 -> 0x165 */
+                assert(RomCustomReadHandOrSpecialChip(csRam, 0x48u, deck, NULL, NULL, NULL) == 0x165u);
+                csRam[0x49] = 0x20u; /* >= 0x20 -> slot 0x20 -> deck[0] */
+                csRam[0x20] = 0x02u; /* byteOff 2 -> deck[1] */
+                assert(RomCustomReadHandOrSpecialChip(csRam, 0x49u, deck, NULL, NULL, NULL) == 0x0022u);
+
+                assert(RomNaviGetSpecialPalette(0u) == 2u);
+                assert(RomNaviGetSpecialPalette(1u) == 2u);
+                assert(RomNaviGetSpecialPalette(2u) == 1u);
+                assert(RomNaviGetPaletteNumber(0u) == 1u);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

@@ -170,7 +170,9 @@ void RomAiTakeSideData(u8 *ewram, u32 actorAddr) {
     ew_w32(ewram, actorAddr + 0x58u, RomAiOfSideAddr(side));
 }
 
-/* 0x080B36E8 (RS; BM 0x080B36F4): Mettaur AI decision state */
+/* 0x080B36E8 (RS; BM 0x080B36F4): Mettaur AI decision state.
+ * Call-site invariant (verified in code_07.s:7235-7236): only reached via
+ * dat_080B36DC inside sub_080B36B4, which sets r6 = r5 + 0x80. */
 void RomMettaurDecideState(u8 *ewram, u32 actorAddr, u32 isQueueHead,
                            u32 statusBits, u8 targetRow) {
     u32 aiExt = actorAddr + 0x80u;
@@ -208,7 +210,9 @@ void RomMettaurDecideState(u8 *ewram, u32 actorAddr, u32 isQueueHead,
     ew_w16(ewram, actorAddr + 0x0Au, 0u);
 }
 
-/* 0x080B37C0 (RS; BM 0x080B37CC): Mettaur confused wait / random shockwave step */
+/* 0x080B37C0 (RS; BM 0x080B37CC): Mettaur confused wait / random shockwave step.
+ * Call-site invariant (verified in code_07.s:7375): only reached via
+ * dat_080B3798 inside sub_080B3786 <- sub_080B36B4, where r6 = r5 + 0x80. */
 void RomMettaurConfusedWaitStep(u8 *ewram, u32 actorAddr, u32 rngVal) {
     u32 aiExt = actorAddr + 0x80u;
     u16 t;
@@ -237,4 +241,22 @@ void RomMettaurConfusedWaitStep(u8 *ewram, u32 actorAddr, u32 rngVal) {
 /* 0x080B37F8 (RS; BM 0x080B3804): Mettaur row-step toward targetRow */
 u8 RomMettaurNextChaseRow(u8 selfRow, u8 targetRow) {
     return (targetRow < selfRow) ? (u8)(selfRow - 1u) : (u8)(selfRow + 1u);
+}
+
+/* 0x0800B9B1 (BN4_NAVI_PALETTE_NUMBERS, 15 entries, RS == BM) */
+static const u8 s_naviPaletteNumbers[15] = {
+    1u, 2u, 1u, 2u, 2u, 1u, 2u, 2u, 1u, 2u, 2u, 1u, 2u, 1u, 1u
+};
+
+/* 0x0800B990 (cprep3 B3 helper): BN4_NAVI_PALETTE_NUMBERS[naviId] */
+u8 RomNaviGetPaletteNumber(u8 naviId) {
+    return (naviId < 15u) ? s_naviPaletteNumbers[naviId] : 0u;
+}
+
+/* 0x0800C078 (cprep3 B3): special palette index (2 if naviId == 0, else sub_0800B990) */
+u8 RomNaviGetSpecialPalette(u8 naviId) {
+    if (naviId == 0u) {
+        return 2u;
+    }
+    return RomNaviGetPaletteNumber(naviId);
 }

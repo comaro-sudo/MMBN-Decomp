@@ -53,21 +53,21 @@ All edits are strictly inside `MMBN4-Decomp/decomp/` on branch `gemini/cprep2`:
 
 | RS/BM Addr | C Function | Leaf? | Notes |
 |---|---|---|---|
-| `0x08000EC0` / `0x08000EE0` | `RomNgPlusBackupEventFlags` / `RestoreEventFlags` | Yes | 15 pairs, GBA EWRAM (`slAddr`, `r7`) |
-| `0x08000F1C` / `0x08000F48` | `RomNgPlusBackupTournamentFlags` / `RestoreTournamentFlags` | Yes | |
-| `0x08000F7C` / `0x08000FCC` | `RomNgPlusBackupLibraryBits` / `RestoreLibraryBits` | Yes | |
-| `0x08001028` / `0x08001050` | `RomNgPlusBackupPaLibraryBits` / `RestorePaLibraryBits` | Yes | |
-| `0x08001084` / `0x080010BC` | `RomNgPlusBackupNaviCustAndRecords` / `RestoreNaviCustAndRecords` | Yes | |
-| `0x08001100` / `0x08001148` | `RomNgPlusBackupLinkAndVsData` / `RestoreLinkAndVsData` | Yes | |
-| `0x0800119C` / `0x080011D8` | `RomNgPlusBackupShopAndMailData` / `RestoreShopAndMailData` | Yes | |
-| `0x08001220` / `0x08001244` | `RomNgPlusBackupSoulIcons` / `RestoreSoulIcons` | Yes | |
-| `0x08001274` / `0x080012CC` | `RomNgPlusBackupSoulPool` / `RestoreSoulPool` | Yes | Takes `isBlueMoon` |
-| `0x08001334` / `0x08001390` | `RomNgPlusBackupMysteryData` / `RestoreMysteryData` | Yes | |
-| `0x080013FC` / `0x08001458` | `RomNgPlusBackupFoldersAndPack` / `RestoreFoldersAndPack` | Yes | |
-| `0x080014C0` / `0x08001500` | `RomNgPlusBackupItemsAndSubChips` / `RestoreItemsAndSubChips` | Yes | |
-| `0x08001548` / `0x080015A8` | `RomNgPlusBackupKeyItems` / `RestoreKeyItems` | Yes | |
-| `0x08001614` / `0x08001660` | `RomNgPlusBackupExtraSaveSlots` / `RestoreExtraSaveSlots` | Yes | |
-| `0x080016B8` / `0x080016F0` | `RomNgPlusBackupCoreStats` / `RestoreCoreStats` | Yes | |
+| `0x08000EC0` / `0x08000F0C` | `RomNgPlusBackupEventFlags` / `RestoreEventFlags` | Yes | 15 pairs, GBA EWRAM (`slAddr`, `r7`); matches `core_ngplus_rom.c` header |
+| `0x08000F68` / `0x08000FB0` | `RomNgPlusBackupTournamentFlags` / `RestoreTournamentFlags` | Yes | |
+| `0x08000FEE` / `0x08001028` | `RomNgPlusBackupLibraryBits` / `RestoreLibraryBits` | Yes | |
+| `0x0800107C` / `0x08001092` | `RomNgPlusBackupPaLibraryBits` / `RestorePaLibraryBits` | Yes | |
+| `0x080010B0` / `0x0800111A` | `RomNgPlusBackupNaviCustAndRecords` / `RestoreNaviCustAndRecords` | Yes | |
+| `0x080011BC` / `0x080011E4` | `RomNgPlusBackupLinkAndVsData` / `RestoreLinkAndVsData` | Yes | |
+| `0x08001224` / `0x08001288` | `RomNgPlusBackupShopAndMailData` / `RestoreShopAndMailData` | Yes | |
+| `0x08001308` / `0x08001324` | `RomNgPlusBackupSoulIcons` / `RestoreSoulIcons` | Yes | |
+| `0x08001350` / `0x0800136A` | `RomNgPlusBackupSoulPool` / `RestoreSoulPool` | Yes | Takes `isBlueMoon` |
+| `0x0800138C` / `0x0800139E` | `RomNgPlusBackupMysteryData` / `RestoreMysteryData` | Yes | |
+| `0x080013B4` / `0x080013EC` | `RomNgPlusBackupFoldersAndPack` / `RestoreFoldersAndPack` | Yes | |
+| `0x0800143C` / `0x08001460` | `RomNgPlusBackupItemsAndSubChips` / `RestoreItemsAndSubChips` | Yes | |
+| `0x08001490` / `0x080014A6` | `RomNgPlusBackupKeyItems` / `RestoreKeyItems` | Yes | |
+| `0x080014C4` / `0x0800158C` | `RomNgPlusBackupExtraSaveSlots` / `RestoreExtraSaveSlots` | Yes | |
+| `0x08001680` / `0x080016F0` | `RomNgPlusBackupCoreStats` / `RestoreCoreStats` | Yes | |
 
 ### B2: `core_sprite_loader_rom.c` (RS == BM)
 
