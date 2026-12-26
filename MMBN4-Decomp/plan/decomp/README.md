@@ -10,6 +10,7 @@ Plans the decompilation of Mega Man Battle Network 4 (US Red Sun first, Blue Moo
 | [04-tooling-and-workflow.md](04-tooling-and-workflow.md) | Toolchain (WSL), tools to write, naming workflow, verification, repo rules |
 | [05-milestones-and-risks.md](05-milestones-and-risks.md) | Milestones DC-0 to DC-7, gates, effort, risks, first actions |
 | [06-agent-batches.md](06-agent-batches.md) | How Stage C hook batches are split across parallel agents: collisions, roles, assignment rules, the batch queue, per-batch protocol |
+| [07-batch-survey.md](07-batch-survey.md) | Scope lists for the next hook batches: addresses, first words, returns, C functions, corpus reach, batches, fuzz scratch |
 
 ## The plan in five lines
 
