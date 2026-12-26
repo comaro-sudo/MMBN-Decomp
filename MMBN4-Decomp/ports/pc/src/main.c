@@ -482,6 +482,10 @@ int main(int argc, char** argv) {
     for (int i = rom_arg ? 2 : 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--force-setup")) { force_setup = true; continue; }
         if (!strcmp(argv[i], "--diff-strict")) { extras.diff_strict = true; continue; }
+        if (!strcmp(argv[i], "--hle-required")) {  /* the smoke test's list of game-reached hooks */
+            puts(hle_required_list());
+            return 0;
+        }
         if (i + 1 >= argc) break;
         if (!strcmp(argv[i], "--pick-rom")) lopts.pick_rom = argv[++i];
         else if (!strcmp(argv[i], "--launcher-shot")) lopts.shot = argv[++i];

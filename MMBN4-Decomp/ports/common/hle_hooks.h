@@ -39,4 +39,8 @@ int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out);
 /* The hook names, joined with ','. */
 const char* hle_list(void);
 
+/* The hooks the smoke test's game runs must reach (HleDef.required), joined
+ * with ','. mmbn4 --hle-required prints it for smoke.py and mmbn-qa. */
+const char* hle_required_list(void);
+
 #endif

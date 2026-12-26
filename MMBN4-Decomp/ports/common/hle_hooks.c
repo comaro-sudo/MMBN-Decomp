@@ -1464,80 +1464,85 @@ typedef struct {
     EmuHleFn fn;
     uint32_t exits[4];  /* Red Sun addresses of the return instructions (pop {..pc} / mov pc, lr) */
     bool bios;          /* calls BIOS Div/Sqrt/ArcTan2: see BIOS_SCRATCH in check mode */
+    bool required;      /* the smoke test's game runs must reach it (hle_required_list) */
 } HleDef;
 
 static const HleDef DEFS[] = {
-    { "SeedRNG", 0x08001AF8u, 0, 0x4920481Fu, hle_seed_rng, { 0x08001AFEu }, false },
-    { "GetRNG", 0x08001B00u, 0, 0x4F1FB580u, hle_get_rng, { 0x08001B14u }, false },
-    { "TestEventFlag", 0x080250A0u, 4, 0x6C9B4653u, hle_test_event_flag, { 0x080250B4u }, false },
-    { "SetEventFlag", 0x0802504Cu, 4, 0x6C9B4653u, hle_set_event_flag, { 0x08025062u }, false },
-    { "WorldToScreen_Ortho", 0x08003578u, 0, 0x4653B5F0u, hle_world_to_screen_ortho, { 0x080035D2u, 0x080035DAu }, false },
-    { "CylinderCol_TestOverlap", 0x08003728u, 0, 0x2600B500u, hle_cylinder_test_overlap,
-      { 0x08003754u, 0x0800376Au, 0x08003776u, 0x0800377Au }, false },
-    /* C-2 (2026-12-25); return addresses scanned from the ROM up to the next function */
-    { "SpriteObj_InitFromData", 0x080028C4u, 0, 0x61A83004u, hle_sprite_init, { 0x080028F0u }, false },
-    { "SpriteObj_SetPaletteIndex", 0x08002DECu, 0, 0x091B78ABu, hle_sprite_set_palette, { 0x08002DF6u }, false },
-    { "SpriteObj_GetPaletteIndex", 0x08002DF8u, 0, 0x091B7883u, hle_sprite_get_palette, { 0x08002E02u }, false },
-    { "SpriteObj_SetAnimIndex", 0x08002E04u, 0, 0x091B78ABu, hle_sprite_set_anim, { 0x08002E0Eu }, false },
-    { "SpriteObj_SetAnimIndex_Alt", 0x08002E10u, 0, 0x091B78ABu, hle_sprite_set_anim, { 0x08002E1Au }, false },
-    { "SpriteObj_SetPaletteBankMax", 0x08002E1Cu, 0, 0xE7FF21F0u, hle_sprite_bank_max, { 0x08002E32u }, false },
-    { "SpriteObj_SetPaletteBank", 0x08002E20u, 0, 0x091B78ABu, hle_sprite_bank, { 0x08002E32u }, false },
-    { "SpriteObj_GetPaletteBank", 0x08002E34u, 0, 0x091B7883u, hle_sprite_get_bank, { 0x08002E42u }, false },
-    { "SpriteObj_ClearPaletteBank", 0x08002E44u, 0, 0x091B78ABu, hle_sprite_clear_bank, { 0x08002E54u }, false },
-    { "SpriteObj_GetAnimFrameStatus", 0x08002E56u, 0, 0x091B78ABu, hle_sprite_frame_status, { 0x08002E6Eu }, false },
-    { "SpriteObj_SetPriority", 0x08002E80u, 0, 0x091B78ABu, hle_sprite_priority, { 0x08002E94u }, false },
-    { "SpriteObj_PauseAnim", 0x08002E96u, 0, 0x091B78ABu, hle_sprite_pause, { 0x08002EAAu }, false },
-    { "SpriteObj_ResumeAnim", 0x08002EACu, 0, 0x091B78ABu, hle_sprite_resume, { 0x08002EC0u }, false },
-    { "SpriteObj_SetFlashColor", 0x08002F22u, 0, 0x091B78ABu, hle_sprite_set_flash, { 0x08002F2Cu }, false },
-    { "SpriteObj_GetFlashColor", 0x08002F2Eu, 0, 0x091B7883u, hle_sprite_get_flash, { 0x08002F38u }, false },
-    { "SpriteObj_ClearFlashColor", 0x08002F3Au, 0, 0x091B78ABu, hle_sprite_clear_flash, { 0x08002F46u }, false },
-    { "SpriteObj_SetMosaicHV", 0x08002F48u, 0, 0x43080109u, hle_sprite_mosaic_hv, { 0x08002F7Cu, 0x08002F8Eu }, false },
-    { "SpriteObj_EnableMosaic", 0x08002F54u, 0, 0xD0124212u, hle_sprite_mosaic_on, { 0x08002F7Cu, 0x08002F8Eu }, false },
-    { "SpriteObj_DisableMosaic", 0x08002F7Eu, 0, 0x091B78ABu, hle_sprite_mosaic_off, { 0x08002F8Eu }, false },
-    { "SpriteObj_GetMosaic", 0x08002F90u, 0, 0x091B7883u, hle_sprite_get_mosaic, { 0x08002FAAu }, false },
-    { "SpriteObj_SetFlip", 0x08002FAEu, 0, 0x091B78ABu, hle_sprite_set_flip, { 0x08002FCEu }, false },
-    { "SpriteObj_GetFlip", 0x08002FD0u, 0, 0x091B7883u, hle_sprite_get_flip, { 0x08002FE0u }, false },
-    { "SpriteObj_SetSubOamBit", 0x08003010u, 0, 0x091B78ABu, hle_sprite_suboam_set, { 0x08003024u }, false },
-    { "SpriteObj_ClearSubOamBit", 0x08003026u, 0, 0x091B78ABu, hle_sprite_suboam_clear, { 0x0800303Au }, false },
-    { "SpriteObj_SetPaletteBankIdx", 0x0800309Cu, 0, 0x091B78ABu, hle_sprite_bank_idx, { 0x080030B0u }, false },
-    { "ZeroFillByWord", 0x08000938u, 0, 0x4A06B50Fu, hle_zero_fill_by_word, { 0x08000950u }, true },
-    { "CopyBytes", 0x08000978u, 0, 0x5C833A01u, hle_copy_bytes, { 0x08000980u }, false },
-    { "CopyWords", 0x08000994u, 0, 0x4B03B50Fu, hle_copy_words, { 0x080009A0u }, true },
-    { "BcdConvert", 0x08000A38u, 0, 0x4914B590u, hle_bcd_convert, { 0x08000A64u }, false },
-    { "ShuffleByteList_PrimaryRNG", 0x08000AAAu, 0, 0xB405B570u, hle_shuffle_bytes_1, { 0x08000ADCu }, true },
-    { "ShuffleByteList_SecondaryRNG", 0x08000ADEu, 0, 0xB405B570u, hle_shuffle_bytes_2, { 0x08000B10u }, true },
-    { "ShuffleHalfwordList_PrimaryRNG", 0x08000B12u, 0, 0xB405B570u, hle_shuffle_halves_1, { 0x08000B48u }, true },
-    { "ShuffleHalfwordList_SecondaryRNG", 0x08000B4Au, 0, 0xB405B570u, hle_shuffle_halves_2, { 0x08000B80u }, true },
-    { "PickRandomByte_PrimaryRNG", 0x08000B82u, 0, 0x1C07B580u, hle_pick_random_byte, { 0x08000B94u }, true },
-    { "SortByteArrayAscending", 0x08000B96u, 0, 0x2902B550u, hle_sort_bytes, { 0x08000BBAu }, false },
-    { "BcdTime", 0x08000BBCu, 0, 0x4918B590u, hle_bcd_time, { 0x08000BC6u, 0x08000BF8u }, false },
-    { "FramesToHoursMinutesSeconds", 0x08000C6Au, 0, 0xB082B510u, hle_frames_to_hms, { 0x08000C92u }, true },
-    { "WeightedRandomIndex", 0x08000CA0u, 0, 0xB403B5F0u, hle_weighted_random_index, { 0x08000CD4u }, true },
-    { "CountBcdDigits", 0x08000A94u, 0, 0x42002101u, hle_count_bcd_digits, { 0x08000AA8u }, false },
-    { "CapIncrementGameTimeFrames", 0x08000C2Cu, 0, 0x6C5B4653u, hle_cap_increment_game_time, { 0x08000C3Eu }, false },
-    { "GetPlaythrough", 0x08000C44u, 0, 0x6C5B4653u, hle_get_playthrough, { 0x08000C4Au }, false },
-    { "GetPlaythroughTier", 0x08000C4Cu, 0, 0x6C5B4653u, hle_get_playthrough_tier, { 0x08000C58u }, false },
-    { "IncPlaythrough", 0x08000C5Au, 0, 0x6C5B4653u, hle_inc_playthrough, { 0x08000C68u }, false },
-    { "CompactByteArrayFF", 0x08000CD6u, 0, 0x1845B560u, hle_compact_bytes, { 0x08000CFAu }, false },
-    { "CompactHalfwordArrayFFFF", 0x08000CFCu, 0, 0x184AB5E0u, hle_compact_halfwords, { 0x08000D22u }, false },
-    { "IsPointInSquareRadius", 0x080017DEu, 0, 0x19001A80u, hle_point_in_square, { 0x080017F2u, 0x080017F6u }, false },
-    { "IsPointInCircleRadius", 0x080017F8u, 0, 0x1AC91A80u, hle_point_in_circle, { 0x08001810u, 0x08001814u }, false },
-    { "GetPositiveSignedRNG", 0x08001B16u, 0, 0x4F1BB580u, hle_get_pos_rng, { 0x08001B2Eu }, false },
-    { "GetSecondaryRNG", 0x08001B30u, 0, 0x4F16B580u, hle_get_rng2, { 0x08001B44u }, false },
-    { "GetPositiveSignedSecondaryRNG", 0x08001B46u, 0, 0x4F11B580u, hle_get_pos_rng2, { 0x08001B5Eu }, false },
-    { "GetTertiaryRNG", 0x08001B60u, 0, 0x4F0CB580u, hle_get_rng3, { 0x08001B74u }, false },
-    { "WorldToScreen_Iso", 0x080035E0u, 0, 0x4644B5F0u, hle_world_to_screen_iso, { 0x0800363Cu, 0x08003648u }, false },
-    { "CylinderCol_Push", 0x0800366Cu, 0, 0x2780B500u, hle_cylinder_push, { 0x08003690u, 0x080036ACu }, false },
-    { "Atan2_8Bit", 0x08001760u, 0, 0x1402B500u, hle_atan2_8bit, { 0x0800176Cu }, true },
-    { "VecToCardinalDir4", 0x0800176Eu, 0, 0x1C02B500u, hle_vec_to_dir4, { 0x08001782u }, true },
-    { "PolarToCartesian", 0x080017A8u, 0, 0x4A050040u, hle_polar_to_cartesian, { 0x080017BCu }, false },
-    { "CardinalDirToVec", 0x080017C8u, 0, 0x4200B500u, hle_cardinal_to_vec, { 0x080017D6u, 0x080017DCu }, false },
-    { "CalcParabolaVzAndFrames", 0x08001834u, 0, 0x4224B520u, hle_parabola_vz_frames, { 0x08001844u, 0x08001860u, 0x080018ACu }, true },
-    { "CalcParabolaVelFromVz", 0x080018AEu, 0, 0x6807B500u, hle_parabola_vel_from_vz, { 0x080018EAu }, true },
-    { "CalcArcVelocityByApex", 0x080018ECu, 0, 0x4647B500u, hle_arc_by_apex, { 0x08001954u }, true },
-    { "CalcArcVelocityByFrames", 0x08001956u, 0, 0xB458B570u, hle_arc_by_frames, { 0x080019A6u }, true },
-    { "ClearEventFlag", 0x08025068u, 4, 0x6C9B4653u, hle_clear_event_flag, { 0x0802507Eu }, false },
-    { "ToggleEventFlag", 0x08025084u, 4, 0x6C9B4653u, hle_toggle_event_flag, { 0x0802509Au }, false },
+    /* RNG and event flags (C-1, C-2 batch 1) */
+    { "SeedRNG", 0x08001AF8u, 0, 0x4920481Fu, hle_seed_rng, { 0x08001AFEu }, false, true },
+    { "GetRNG", 0x08001B00u, 0, 0x4F1FB580u, hle_get_rng, { 0x08001B14u }, false, true },
+    { "GetPositiveSignedRNG", 0x08001B16u, 0, 0x4F1BB580u, hle_get_pos_rng, { 0x08001B2Eu }, false, true },
+    { "GetSecondaryRNG", 0x08001B30u, 0, 0x4F16B580u, hle_get_rng2, { 0x08001B44u }, false, true },
+    { "GetPositiveSignedSecondaryRNG", 0x08001B46u, 0, 0x4F11B580u, hle_get_pos_rng2, { 0x08001B5Eu }, false, true },
+    { "GetTertiaryRNG", 0x08001B60u, 0, 0x4F0CB580u, hle_get_rng3, { 0x08001B74u }, false, false },
+    { "TestEventFlag", 0x080250A0u, 4, 0x6C9B4653u, hle_test_event_flag, { 0x080250B4u }, false, true },
+    { "SetEventFlag", 0x0802504Cu, 4, 0x6C9B4653u, hle_set_event_flag, { 0x08025062u }, false, true },
+    { "ClearEventFlag", 0x08025068u, 4, 0x6C9B4653u, hle_clear_event_flag, { 0x0802507Eu }, false, true },
+    { "ToggleEventFlag", 0x08025084u, 4, 0x6C9B4653u, hle_toggle_event_flag, { 0x0802509Au }, false, false },
+    /* camera projection and cylinder collision (C-1, C-2 batch 1) */
+    { "WorldToScreen_Ortho", 0x08003578u, 0, 0x4653B5F0u, hle_world_to_screen_ortho, { 0x080035D2u, 0x080035DAu }, false, true },
+    { "WorldToScreen_Iso", 0x080035E0u, 0, 0x4644B5F0u, hle_world_to_screen_iso, { 0x0800363Cu, 0x08003648u }, false, false },
+    { "CylinderCol_TestOverlap", 0x08003728u, 0, 0x2600B500u, hle_cylinder_test_overlap, { 0x08003754u, 0x0800376Au, 0x08003776u, 0x0800377Au }, false, true },
+    { "CylinderCol_Push", 0x0800366Cu, 0, 0x2780B500u, hle_cylinder_push, { 0x08003690u, 0x080036ACu }, false, true },
+    /* BCD digits, playthrough and game time, arrays, point tests (C-2 batch 1) */
+    { "CountBcdDigits", 0x08000A94u, 0, 0x42002101u, hle_count_bcd_digits, { 0x08000AA8u }, false, true },
+    { "CapIncrementGameTimeFrames", 0x08000C2Cu, 0, 0x6C5B4653u, hle_cap_increment_game_time, { 0x08000C3Eu }, false, true },
+    { "GetPlaythrough", 0x08000C44u, 0, 0x6C5B4653u, hle_get_playthrough, { 0x08000C4Au }, false, true },
+    { "GetPlaythroughTier", 0x08000C4Cu, 0, 0x6C5B4653u, hle_get_playthrough_tier, { 0x08000C58u }, false, false },
+    { "IncPlaythrough", 0x08000C5Au, 0, 0x6C5B4653u, hle_inc_playthrough, { 0x08000C68u }, false, false },
+    { "CompactByteArrayFF", 0x08000CD6u, 0, 0x1845B560u, hle_compact_bytes, { 0x08000CFAu }, false, false },
+    { "CompactHalfwordArrayFFFF", 0x08000CFCu, 0, 0x184AB5E0u, hle_compact_halfwords, { 0x08000D22u }, false, false },
+    { "IsPointInSquareRadius", 0x080017DEu, 0, 0x19001A80u, hle_point_in_square, { 0x080017F2u, 0x080017F6u }, false, false },
+    { "IsPointInCircleRadius", 0x080017F8u, 0, 0x1AC91A80u, hle_point_in_circle, { 0x08001810u, 0x08001814u }, false, false },
+    /* trig and trajectories (C-2 batch 2) */
+    { "Atan2_8Bit", 0x08001760u, 0, 0x1402B500u, hle_atan2_8bit, { 0x0800176Cu }, true, false },
+    { "VecToCardinalDir4", 0x0800176Eu, 0, 0x1C02B500u, hle_vec_to_dir4, { 0x08001782u }, true, false },
+    { "PolarToCartesian", 0x080017A8u, 0, 0x4A050040u, hle_polar_to_cartesian, { 0x080017BCu }, false, false },
+    { "CardinalDirToVec", 0x080017C8u, 0, 0x4200B500u, hle_cardinal_to_vec, { 0x080017D6u, 0x080017DCu }, false, false },
+    { "CalcParabolaVzAndFrames", 0x08001834u, 0, 0x4224B520u, hle_parabola_vz_frames, { 0x08001844u, 0x08001860u, 0x080018ACu }, true, false },
+    { "CalcParabolaVelFromVz", 0x080018AEu, 0, 0x6807B500u, hle_parabola_vel_from_vz, { 0x080018EAu }, true, false },
+    { "CalcArcVelocityByApex", 0x080018ECu, 0, 0x4647B500u, hle_arc_by_apex, { 0x08001954u }, true, false },
+    { "CalcArcVelocityByFrames", 0x08001956u, 0, 0xB458B570u, hle_arc_by_frames, { 0x080019A6u }, true, false },
+    /* memory, BCD, lists and time (C-2 batch 3) */
+    { "ZeroFillByWord", 0x08000938u, 0, 0x4A06B50Fu, hle_zero_fill_by_word, { 0x08000950u }, true, true },
+    { "CopyBytes", 0x08000978u, 0, 0x5C833A01u, hle_copy_bytes, { 0x08000980u }, false, true },
+    { "CopyWords", 0x08000994u, 0, 0x4B03B50Fu, hle_copy_words, { 0x080009A0u }, true, true },
+    { "BcdConvert", 0x08000A38u, 0, 0x4914B590u, hle_bcd_convert, { 0x08000A64u }, false, false },
+    { "ShuffleByteList_PrimaryRNG", 0x08000AAAu, 0, 0xB405B570u, hle_shuffle_bytes_1, { 0x08000ADCu }, true, false },
+    { "ShuffleByteList_SecondaryRNG", 0x08000ADEu, 0, 0xB405B570u, hle_shuffle_bytes_2, { 0x08000B10u }, true, false },
+    { "ShuffleHalfwordList_PrimaryRNG", 0x08000B12u, 0, 0xB405B570u, hle_shuffle_halves_1, { 0x08000B48u }, true, true },
+    { "ShuffleHalfwordList_SecondaryRNG", 0x08000B4Au, 0, 0xB405B570u, hle_shuffle_halves_2, { 0x08000B80u }, true, true },
+    { "PickRandomByte_PrimaryRNG", 0x08000B82u, 0, 0x1C07B580u, hle_pick_random_byte, { 0x08000B94u }, true, false },
+    { "SortByteArrayAscending", 0x08000B96u, 0, 0x2902B550u, hle_sort_bytes, { 0x08000BBAu }, false, false },
+    { "BcdTime", 0x08000BBCu, 0, 0x4918B590u, hle_bcd_time, { 0x08000BC6u, 0x08000BF8u }, false, false },
+    { "FramesToHoursMinutesSeconds", 0x08000C6Au, 0, 0xB082B510u, hle_frames_to_hms, { 0x08000C92u }, true, false },
+    { "WeightedRandomIndex", 0x08000CA0u, 0, 0xB403B5F0u, hle_weighted_random_index, { 0x08000CD4u }, true, true },
+    /* sprite setters (C-2 batch 4) */
+    { "SpriteObj_InitFromData", 0x080028C4u, 0, 0x61A83004u, hle_sprite_init, { 0x080028F0u }, false, true },
+    { "SpriteObj_SetPaletteIndex", 0x08002DECu, 0, 0x091B78ABu, hle_sprite_set_palette, { 0x08002DF6u }, false, true },
+    { "SpriteObj_GetPaletteIndex", 0x08002DF8u, 0, 0x091B7883u, hle_sprite_get_palette, { 0x08002E02u }, false, false },
+    { "SpriteObj_SetAnimIndex", 0x08002E04u, 0, 0x091B78ABu, hle_sprite_set_anim, { 0x08002E0Eu }, false, false },
+    { "SpriteObj_SetAnimIndex_Alt", 0x08002E10u, 0, 0x091B78ABu, hle_sprite_set_anim, { 0x08002E1Au }, false, true },
+    { "SpriteObj_SetPaletteBankMax", 0x08002E1Cu, 0, 0xE7FF21F0u, hle_sprite_bank_max, { 0x08002E32u }, false, false },
+    { "SpriteObj_SetPaletteBank", 0x08002E20u, 0, 0x091B78ABu, hle_sprite_bank, { 0x08002E32u }, false, false },
+    { "SpriteObj_GetPaletteBank", 0x08002E34u, 0, 0x091B7883u, hle_sprite_get_bank, { 0x08002E42u }, false, false },
+    { "SpriteObj_ClearPaletteBank", 0x08002E44u, 0, 0x091B78ABu, hle_sprite_clear_bank, { 0x08002E54u }, false, false },
+    { "SpriteObj_GetAnimFrameStatus", 0x08002E56u, 0, 0x091B78ABu, hle_sprite_frame_status, { 0x08002E6Eu }, false, false },
+    { "SpriteObj_SetPriority", 0x08002E80u, 0, 0x091B78ABu, hle_sprite_priority, { 0x08002E94u }, false, true },
+    { "SpriteObj_PauseAnim", 0x08002E96u, 0, 0x091B78ABu, hle_sprite_pause, { 0x08002EAAu }, false, true },
+    { "SpriteObj_ResumeAnim", 0x08002EACu, 0, 0x091B78ABu, hle_sprite_resume, { 0x08002EC0u }, false, false },
+    { "SpriteObj_SetFlashColor", 0x08002F22u, 0, 0x091B78ABu, hle_sprite_set_flash, { 0x08002F2Cu }, false, false },
+    { "SpriteObj_GetFlashColor", 0x08002F2Eu, 0, 0x091B7883u, hle_sprite_get_flash, { 0x08002F38u }, false, false },
+    { "SpriteObj_ClearFlashColor", 0x08002F3Au, 0, 0x091B78ABu, hle_sprite_clear_flash, { 0x08002F46u }, false, true },
+    { "SpriteObj_SetMosaicHV", 0x08002F48u, 0, 0x43080109u, hle_sprite_mosaic_hv, { 0x08002F7Cu, 0x08002F8Eu }, false, true },
+    { "SpriteObj_EnableMosaic", 0x08002F54u, 0, 0xD0124212u, hle_sprite_mosaic_on, { 0x08002F7Cu, 0x08002F8Eu }, false, false },
+    { "SpriteObj_DisableMosaic", 0x08002F7Eu, 0, 0x091B78ABu, hle_sprite_mosaic_off, { 0x08002F8Eu }, false, false },
+    { "SpriteObj_GetMosaic", 0x08002F90u, 0, 0x091B7883u, hle_sprite_get_mosaic, { 0x08002FAAu }, false, false },
+    { "SpriteObj_SetFlip", 0x08002FAEu, 0, 0x091B78ABu, hle_sprite_set_flip, { 0x08002FCEu }, false, true },
+    { "SpriteObj_GetFlip", 0x08002FD0u, 0, 0x091B7883u, hle_sprite_get_flip, { 0x08002FE0u }, false, false },
+    { "SpriteObj_SetSubOamBit", 0x08003010u, 0, 0x091B78ABu, hle_sprite_suboam_set, { 0x08003024u }, false, false },
+    { "SpriteObj_ClearSubOamBit", 0x08003026u, 0, 0x091B78ABu, hle_sprite_suboam_clear, { 0x0800303Au }, false, false },
+    { "SpriteObj_SetPaletteBankIdx", 0x0800309Cu, 0, 0x091B78ABu, hle_sprite_bank_idx, { 0x080030B0u }, false, false },
 };
 #define N_DEFS ((int) (sizeof DEFS / sizeof DEFS[0]))
 
@@ -1654,6 +1659,17 @@ void hle_report(const Emu* emu, FILE* out) {
                         (unsigned) (DEFS[i].addr + (uint32_t) rom_delta(emu, &DEFS[i])),
                         (unsigned long long) emu_hle_hits(emu, g_installed[s].id[i]));
     }
+}
+
+const char* hle_required_list(void) {
+    static char buf[4096];
+    if (!buf[0])
+        for (int i = 0; i < N_DEFS; ++i)
+            if (DEFS[i].required) {
+                if (buf[0]) strcat(buf, ",");
+                strcat(buf, DEFS[i].name);
+            }
+    return buf;
 }
 
 const char* hle_list(void) {
@@ -2228,12 +2244,16 @@ int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out) {
         fprintf(out, "fuzz: no real call seen, so no valid sp/sl: skipped\n");
         return -1;
     }
-    g_fuzz_rng = seed ? seed : 0x9E3779B9u;
     g_fuzzing = true;
     int stuck = 0;
     for (int i = 0; i < N_DEFS; ++i) {
         const Check* k = &g_checks[i];
         if (k->def < 0) continue;
+        /* each function draws from its own stream (the seed mixed with its name),
+         * so adding or moving a table row changes no other function's inputs */
+        uint32_t h = seed ? seed : 0x9E3779B9u;
+        for (const char* s = DEFS[i].name; *s; ++s) h = (h ^ (uint8_t) *s) * 0x01000193u;
+        g_fuzz_rng = h ? h : 1u;
         for (int j = 0; j < n; ++j) {
             EmuCpu c = g_ctx;
             fuzz_setup(emu, i, &c);

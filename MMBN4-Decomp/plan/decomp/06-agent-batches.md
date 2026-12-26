@@ -44,7 +44,12 @@ Make a batch a set of new files instead of edits to shared ones:
    - a check at startup that no two batches overlap in addresses, exits or scratch RAM.
 3. **CMake** collects `ports/common/hle/*.c` by glob, so a new batch needs no CMake edit. The decomp C files a batch needs are listed in the registry entry's comment and added by the integrator.
 4. **Results files:** one per batch in `docs/tests/hle/<batch>.md`. The phase pages (`hle-c2.md`, `hle-c3.md`) become short indexes, and the integrator folds the headline numbers into them.
-5. **Smoke lists move to data.** Each registry entry marks the functions the game must reach (`required`). Python and Rust both read the list from `mmbn4 --list-required` instead of hard-coding it, so a batch no longer edits two languages.
+5. **Smoke lists move to data.** Each table row marks whether the game must reach it (`HleDef.required`). Python and Rust both read the list from `mmbn4 --hle-required` instead of hard-coding it, so a batch no longer edits two languages.
+
+**Progress (2026-12-26).** Done in two stages on branch `claude/step0`:
+- **Stage 1** (done): the `required` flag and `--hle-required`; `smoke.py` and `mmbn-qa` read it; the table is grouped by area; the fuzz seeds each function from its name, so adding or moving a row changes no other function's inputs (that is what lets stage 2 prove the split byte-identical).
+- **Then** C2-B6, C3-B1, C4-B1 and C2-B5 are merged into the single file (they were written against it), and the full gate is rerun.
+- **Stage 2:** the split itself, proved by an identical `--hle check` output (fuzz and the three corpus runs) before and after.
 
 Until step 0 is done, the rules of the current briefs apply: one contiguous block per batch in `hle_hooks.c`, at fixed anchors, plus a separate results file.
 
@@ -65,16 +70,16 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 
 | ID | Scope | C files (`decomp/src/modern/`) | Needs | Parallel with | Status |
 |---|---|---|---|---|---|
-| C2-B5 | New Game+ backup/restore `0x08000EC0..0x080016F0`, save checksum `0x08048960`/`0x0804898E`, LZ77 wrappers | NG+ (to find), `core_sram_save_rom.c`, `core_save.c`, `core_lz77.c` | — | C3-B1 | agent running |
-| C3-B1 | Field panels (`0x080091BC`, `0x08009740`, `0x0800A3A8`) and battle leaves | `core_panel_rom.c`, battle `*_rom.c` leaves | — | C2-B5 | agent running |
-| Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | next |
-| C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | agent running |
+| C2-B5 | New Game+ backup/restore `0x08000EC0..0x080016F0`, save checksum `0x08048960`/`0x0804898E`, LZ77 wrappers | NG+ (to find), `core_sram_save_rom.c`, `core_save.c`, `core_lz77.c` | — | C3-B1 | done (`000ae34`, 4 hooks; NG+ has no C yet), merging |
+| C3-B1 | Field panels (`0x080091BC`, `0x08009740`, `0x0800A3A8`) and battle leaves | `core_panel_rom.c`, battle `*_rom.c` leaves | — | C2-B5 | done (`00de45b`, 31 hooks), merging |
+| Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | stage 1 done, then the merges, then the split |
+| C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | done (`97d76e4`, 17 hooks), merging |
 | C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | open |
 | C3-B2 | Custom Screen: chip selection and queue state machine | `core_custom_pick_rom.c`, `core_custom_unite_rom.c`, `core_battle_queue_rom.c`, `core_queues_rom.c` | Step 0 | C2-B6, C4-B1 | open |
 | C3-B3 | Damage, elements, status effects | `core_damage_rom.c`, `core_actor_status_rom.c` | C3-B1 merged (whatever B1 took from these files) | C4-B1 | open |
 | C3-B4 | Emotion / Full Synchro, Double Soul and Duo Soul rules | `core_soul_bonus_rom.c`, `core_navi_stats_rom.c`, `core_navi_pal_rom.c` | C3-B3 | C4-B2 | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | C3-B2..B4 | any | open |
-| C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | agent running |
+| C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | done (`be142dc`, 20 hooks), merging |
 | C4-B2 | Map, NPC and cutscene script VMs | `core_map_script_vm.c`, `core_npc_vm.c`, `core_cutscene_vm.c` (check which are ROM-traced) | C4-B1 | C3-B4 | open |
 | C4-B3 | Boss and Navi AI | `core_boss_*.c`, `core_soul_navi_ai*.c`, `core_virus_ai.c` | C3-B3 (damage), C4-B2 | — | open |
 

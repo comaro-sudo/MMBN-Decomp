@@ -487,13 +487,16 @@ def check_wildcard_pa(s):
 # ---------- plans C-1/C-2: ROM-traced C in the live game ----------
 # Functions the game itself must reach in the runs; the others (IncPlaythrough at game clear, the iso
 # camera, ...) only get the synthetic calls.
-HLE_FUNCS = ("SeedRNG", "GetRNG", "TestEventFlag", "SetEventFlag", "WorldToScreen_Ortho", "CylinderCol_TestOverlap",
-             "CountBcdDigits", "CapIncrementGameTimeFrames", "GetPlaythrough", "GetPositiveSignedRNG",
-             "GetSecondaryRNG", "GetPositiveSignedSecondaryRNG", "CylinderCol_Push", "ClearEventFlag",
-             "ZeroFillByWord", "CopyBytes", "CopyWords", "WeightedRandomIndex",
-             "ShuffleHalfwordList_PrimaryRNG", "ShuffleHalfwordList_SecondaryRNG",
-             "SpriteObj_InitFromData", "SpriteObj_SetPaletteIndex", "SpriteObj_SetAnimIndex_Alt", "SpriteObj_SetPriority",
-             "SpriteObj_PauseAnim", "SpriteObj_ClearFlashColor", "SpriteObj_SetMosaicHV", "SpriteObj_SetFlip")
+def hle_required(s):
+    """The hooks the game itself must reach in the runs (`mmbn4 --hle-required`, the table's `required` flags);
+    the others (IncPlaythrough at game clear, the iso camera, ...) only get the synthetic calls."""
+    r = subprocess.run([str(s.exe), "--hle-required"], capture_output=True, text=True, timeout=60)
+    names = [n for n in r.stdout.strip().split(",") if n]
+    if r.returncode != 0 or not names:
+        raise AssertionError(f"mmbn4 --hle-required failed (exit {r.returncode})")
+    return names
+
+
 HLE_RUNS = (("bm", 5500), ("rs", 4000))  # net walk + random battle; forced battle
 HLE_FUZZ = 200  # synthetic calls per function after each run
 
@@ -538,13 +541,14 @@ def check_hle(s):
         total += sum(v[0] for v in res.values())
         reached |= {n for n, v in res.items() if v[0] > HLE_FUZZ}
         funcs |= set(res)
-    missing = [n for n in HLE_FUNCS if n not in reached]
+    required = hle_required(s)
+    missing = [n for n in required if n not in reached]
     if missing:
         raise AssertionError(f"not reached by the game: {missing}")
     code, res = hle_run(s, "bm", HLE_RUNS[0][1], mutate="GetRNG")
     if code == 0 or not res.get("GetRNG", (0, 0, 0))[2]:
         raise AssertionError(f"mutated GetRNG not caught (exit {code}, {res.get('GetRNG')})")
-    return (f"{total} calls of {len(funcs)} functions match the asm (RS, BM; the {len(HLE_FUNCS)} required reached by the game, "
+    return (f"{total} calls of {len(funcs)} functions match the asm (RS, BM; the {len(required)} required reached by the game, "
             f"{HLE_FUZZ} random calls each per run); a broken GetRNG is caught")
 
 

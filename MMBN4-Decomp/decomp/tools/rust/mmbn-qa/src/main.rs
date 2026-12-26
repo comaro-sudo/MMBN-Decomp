@@ -699,38 +699,16 @@ fn check_wildcard_pa(s: &mut Smoke) -> R<String> {
 }
 
 // ---------- plans C-1/C-2: ROM-traced C in the live game ----------
-/// Functions the game itself must reach in the runs; the others (IncPlaythrough at game clear, the iso
-/// camera, ...) only get the synthetic calls.
-const HLE_FUNCS: [&str; 28] = [
-    "SeedRNG",
-    "GetRNG",
-    "TestEventFlag",
-    "SetEventFlag",
-    "WorldToScreen_Ortho",
-    "CylinderCol_TestOverlap",
-    "CountBcdDigits",
-    "CapIncrementGameTimeFrames",
-    "GetPlaythrough",
-    "GetPositiveSignedRNG",
-    "GetSecondaryRNG",
-    "GetPositiveSignedSecondaryRNG",
-    "CylinderCol_Push",
-    "ClearEventFlag",
-    "ZeroFillByWord",
-    "CopyBytes",
-    "CopyWords",
-    "WeightedRandomIndex",
-    "ShuffleHalfwordList_PrimaryRNG",
-    "ShuffleHalfwordList_SecondaryRNG",
-    "SpriteObj_InitFromData",
-    "SpriteObj_SetPaletteIndex",
-    "SpriteObj_SetAnimIndex_Alt",
-    "SpriteObj_SetPriority",
-    "SpriteObj_PauseAnim",
-    "SpriteObj_ClearFlashColor",
-    "SpriteObj_SetMosaicHV",
-    "SpriteObj_SetFlip",
-];
+/// The hooks the game itself must reach in the runs (`mmbn4 --hle-required`, the table's `required` flags);
+/// the others (IncPlaythrough at game clear, the iso camera, ...) only get the synthetic calls.
+fn hle_required(s: &Smoke) -> R<Vec<String>> {
+    let r = run_exe(Command::new(&s.exe).arg("--hle-required")).map_err(|e| E::Fail(format!("mmbn4.exe failed: {}", e)))?;
+    let names: Vec<String> = r.stdout.trim().split(',').filter(|n| !n.is_empty()).map(String::from).collect();
+    if r.code != 0 || names.is_empty() {
+        return fail(format!("mmbn4 --hle-required failed (exit {})", r.code));
+    }
+    Ok(names)
+}
 const HLE_RUNS: [(&str, u32); 2] = [("bm", 5500), ("rs", 4000)]; // net walk + random battle; forced battle
 const HLE_FUZZ: u64 = 200; // synthetic calls per function after each run
 
@@ -798,7 +776,8 @@ fn check_hle(s: &mut Smoke) -> R<String> {
             }
         }
     }
-    let missing: Vec<String> = HLE_FUNCS.iter().filter(|n| !reached.iter().any(|r| r == *n)).map(|n| format!("'{}'", n)).collect();
+    let required = hle_required(s)?;
+    let missing: Vec<String> = required.iter().filter(|n| !reached.iter().any(|r| r == *n)).map(|n| format!("'{}'", n)).collect();
     if !missing.is_empty() {
         return fail(format!("not reached by the game: [{}]", missing.join(", ")));
     }
@@ -812,7 +791,7 @@ fn check_hle(s: &mut Smoke) -> R<String> {
         "{} calls of {} functions match the asm (RS, BM; the {} required reached by the game, {} random calls each per run); a broken GetRNG is caught",
         total,
         funcs.len(),
-        HLE_FUNCS.len(),
+        required.len(),
         HLE_FUZZ
     ))
 }
