@@ -411,3 +411,33 @@ void RomCustomWriteBackShuffledDeck(u8 *ewram, u32 customAddr, u32 slAddr) {
     ew_w16(ewram, customAddr + 0x20u,
            (u16)(ew_r16(ewram, customAddr + 0x20u) & (u16)(~0x8000u)));
 }
+
+/* 0x0801FACC (cprep3 B1): returns 1 if chip record subKind (+0x07) == 0x0F (Soul pseudo-chip), else 0 */
+u32 RomCustomChipIsSoulKind(const struct RomChipRecord44 *rec) {
+    return (rec && rec->subKind == 0x0Fu) ? 1u : 0u;
+}
+
+/* 0x0801FAB8 (cprep3 B2): read slotOff = customRam[fieldOff]; if < 0x20 return slotOff + 0x160
+ * (asm: adds #0x61; adds #0xFF), else delegate to RomCustomSlotReadChip (0x0801EF4C). */
+u16 RomCustomReadHandOrSpecialChip(const u8 *customRam,
+                                   u8 fieldOff,
+                                   const u16 *deck,
+                                   const u16 *darkPool,
+                                   const u16 *extraPool,
+                                   u8 *outFromDarkPool) {
+    u8 slotOff;
+    if (!customRam) {
+        if (outFromDarkPool) {
+            *outFromDarkPool = 0u;
+        }
+        return 0u;
+    }
+    slotOff = customRam[fieldOff];
+    if (slotOff < 0x20u) {
+        if (outFromDarkPool) {
+            *outFromDarkPool = 0u;
+        }
+        return (u16)((u32)slotOff + 0x160u);
+    }
+    return RomCustomSlotReadChip(customRam, slotOff, deck, darkPool, extraPool, outFromDarkPool);
+}
