@@ -65,7 +65,7 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 
 Las partidas guardadas existentes de la misma versión funcionan. Los precios de la tienda se actualizan al cargar una, y el Wildcard Order está abierto desde el principio, sin nada comprado todavía. Haz antes una copia de seguridad de tu partida.
 
-No lleves a la ROM original una partida que tenga copias `*` compradas en el Wildcard Order: allí la mayoría de esos chips no tienen código `*`, así que aparecen en blanco y no se pueden usar en combate.
+No lleves a la ROM original una partida que tenga copias `*` compradas en el Wildcard Order: allí la mayoría de esos chips no tienen código `*`, así que aparecen en blanco en tu carpeta, no se ven en el pack y no se pueden usar en combate. Aun así se conservan en tu partida: al volver a Violet Eclipse siguen ahí. No los muevas en el Folder Edit del juego original.
 
 ## Problemas conocidos
 
