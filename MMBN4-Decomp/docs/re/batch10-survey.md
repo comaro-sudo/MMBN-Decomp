@@ -56,7 +56,7 @@ Those three decoders (`emit_npc_scripts`, `emit_map_scripts`, `emit_cutscene_scr
 
 | Task | Scope | Estimate | Notes |
 |---|---|---|---|
-| **b10-1 Alignment padding** | The 672 zero spans of 1–3 B ending 4-aligned after a script | **+1.36 KB** | One small emitter: `.fill n, 1, 0   @ align 4` (the convention the camera-script blocks use). Assert zero bytes, 4-aligned end, a script header right before |
+| **b10-1 Alignment padding** | The 672 zero spans of 1–3 B ending 4-aligned after a script | **+1.36 KB**. **Done 2026-12-25** (`f3053f4`, `tools/emit_b10_01.py`): 620 lines, **+1,266 B, 93.8%**; the other 52 are inside version blocks or not zero in both ROMs | One small emitter: `.fill n, 1, 0   @ align 4` (the convention the camera-script blocks use). Assert zero bytes, 4-aligned end, a script header right before |
 | **b10-2 NPC scripts past `npc_call`** | npc remnants (1.3 KB) plus the npc share of the tiny spans | +1–2 KB **T** | Confirm in `sub_` handlers that `npc_call` returns; then continue decoding. Python + Rust |
 | **b10-3 Map-script opcodes** | Ops `0x1C`, `0x1D`, `0x53`?, `0x05`, `0x04` (from the remnants); 2.0 KB | +1–2 KB **T** | Size each op from its handler; Python + Rust |
 | **b10-4 Cutscene/camera tails and bogus `anim_frame` decodes** | 3.4 KB after cutscene/camera scripts; the `code_06` anim_frame block | +1.5–3 KB **T** | Re-decode, as b8-07..09 did |
