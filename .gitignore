@@ -145,6 +145,6 @@ desktop.ini
 .DS_Store
 
 # --- Local notes / secrets ---
-.claude/settings.local.json
+.claude/
 .env
 *.local.md
