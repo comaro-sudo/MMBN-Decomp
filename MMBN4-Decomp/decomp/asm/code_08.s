@@ -5088,7 +5088,11 @@ _080D2764:
     .word 0xFFFF6000
     .global dat_080D2768
 dat_080D2768:   @ puck_kinds_table
-    incrom 0xD2768, 0x20
+    @ b11-01 0x080D2768: puck_kinds_table (4x8 bytes)
+    byte_row 0x00, 0x00, 0x17, 0x00, 0x00, 0x13, 0x00, 0x00
+    byte_row 0x0F, 0x00, 0x00, 0x0B, 0x00, 0x00, 0x06, 0x00
+    byte_row 0x00, 0x06, 0x06, 0x01, 0x06, 0x0A, 0x01, 0x06
+    byte_row 0x0E, 0x01, 0x06, 0x12, 0x01, 0x06, 0x00, 0x00
 
     .global sub_080D2788
     .thumb_func
@@ -14260,7 +14264,11 @@ _080D6C74:
     pop {r7, pc}
     .4byte dat_080D6C98
     .4byte dat_080D6C9A
-    incrom 0xD6C98, 0x8
+    @ b11-01 0x080D6C98: u16 pairs (dat_080D6C98 / dat_080D6C9A)
+    .hword 0x0000
+    .global dat_080D6C9A
+dat_080D6C9A:
+    .hword 0x230C, 0x230C, 0x0000
 
     .global sub_080D6CA0
     .thumb_func
@@ -17087,7 +17095,8 @@ dat_080D8180:
     .4byte sub_080D8190
     .4byte sub_080D81C0
     .4byte sub_080D81E2
-    incrom 0xD818C, 0x4
+    @ b11-01 0x080D818C: panel mask word
+    .4byte 0x0C800000
 
     .global sub_080D8190
     .thumb_func
@@ -36127,7 +36136,25 @@ _080E105C:
     str r0, [r5, #8]
 _080E10AA:
     pop {r7, pc}
-    incrom 0xE10AC, 0x22
+    @ b11-01 0x080E10AC: pointer to dat_080E10B0 + 15 {u8, u8} pairs
+    .4byte dat_080E10B0
+    .global dat_080E10B0
+dat_080E10B0:
+    byte_row 0x00, 0x00
+    byte_row 0x08, 0x01
+    byte_row 0x08, 0x02
+    byte_row 0x08, 0x03
+    byte_row 0x08, 0x04
+    byte_row 0x08, 0x05
+    byte_row 0x08, 0x06
+    byte_row 0x08, 0x07
+    byte_row 0x08, 0x08
+    byte_row 0x08, 0x09
+    byte_row 0x08, 0x0A
+    byte_row 0x08, 0x0B
+    byte_row 0x08, 0x0C
+    byte_row 0x08, 0x11
+    byte_row 0x08, 0x14
 
     .global sub_080E10CE
     .thumb_func
@@ -37504,7 +37531,13 @@ dat_080E1BD8:
     dma_desc 0x06015040, 0x00000020, dat_08707500
     dma_desc 0x06015060, 0x00000020, dat_087074C0
     dma_desc 0x03002A50, 0x00000020, dat_080E1C30
-    incrom 0xE1C24, 0x2C
+    @ b11-01 0x080E1C24: dma_desc tail (3 words); flash palette at 0x080E1C30 stays incrom
+    .4byte 0x03002780
+    .4byte 0x00000020
+    .4byte 0x00000000
+    .global dat_080E1C30
+dat_080E1C30:
+    incrom 0xE1C30, 0x20
 _080E1C50:
     .word 0x00A200A2
 _080E1C54:
@@ -37530,7 +37563,8 @@ dat_080E1C74:
     .4byte 0x03001BC0
     .4byte 0x03001C80
     .4byte 0x03001CC0
-    incrom 0xE1C88, 0x4
+    @ b11-01 0x080E1C88: null pointer-table terminator
+    .4byte 0x00000000
 _080E1C8C:
     .word 0x02010C40
 
@@ -37655,7 +37689,8 @@ _080E1D66:
     .4byte 0x03001A5E
     .4byte 0x03001A68
     .4byte 0x03001A72
-    incrom 0xE1D80, 0x4
+    @ b11-01 0x080E1D80: null pointer-table terminator
+    .4byte 0x00000000
 _080E1D84:
     .word dat_080E1D98
 _080E1D88:
@@ -37674,7 +37709,11 @@ dat_080E1D98:
     byte4 0x19, 0x0, 0x2, 0x6   @ 3
     .4byte dat_0802000F
     .4byte 0x08030005
-    incrom 0xE1DB0, 0x10
+    @ b11-01 0x080E1DB0: 4x4 byte rows (tail of dat_080E1D98)
+    byte_row 0x14, 0x00, 0x03, 0x0A
+    byte_row 0x0A, 0x00, 0x03, 0x0C
+    byte_row 0x19, 0x00, 0x03, 0x0E
+    byte_row 0x0F, 0x00, 0x03, 0x10
 
     .global sub_080E1DC0
     .thumb_func
@@ -38710,7 +38749,9 @@ dat_080E2572:
     tbl_u8 0x00, 0x00
     .4byte dat_08000800
     .4byte dat_08000000
-    incrom 0xE2584, 0x8
+    @ b11-01 0x080E2584: 2x4 byte rows
+    byte_row 0x00, 0x0C, 0x03, 0x00
+    byte_row 0x00, 0x00, 0x00, 0x0A
 
     .global sub_080E258C
     .thumb_func
@@ -59822,7 +59863,8 @@ _080EB9B0:
 dat_080EB9B4:
     .word 0x30020100
     .word 0x01020100
-    incrom 0xEB9BC, 0x8
+    @ b11-01 0x080EB9BC: u8 row (tail of dat_080EB9B4)
+    byte_row 0x01, 0x01, 0x01, 0x0C, 0x0C, 0x0C, 0x00, 0x00
 
     .global sub_080EB9C4
     .thumb_func

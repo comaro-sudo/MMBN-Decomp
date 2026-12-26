@@ -393,7 +393,8 @@ _080102E8:
     lsls r0, r0, #0xc
     bl sub_08012F8C
     pop {r6, r7, pc}
-    incrom 0x102F2, 0xA
+    @ b11-02 0x080102F2: unused literal/padding halfwords
+    .hword 0x0000, 0x0000, 0x000A, 0x0000, 0x0008
 
     .global sub_080102FC
     .thumb_func
@@ -4905,7 +4906,10 @@ dat_08012660:   @ BN4_COLL_MASKS
     coll_region 0x8000400A, 0x4000400A   @ region 60
     .global dat_08012848
 dat_08012848:
-    incrom 0x12848, 0x18
+    @ b11-02 0x08012848: 3x8 byte index rows
+    byte_row 0x00, 0x01, 0x02, 0x01, 0x03, 0x02, 0x03, 0x04
+    byte_row 0x06, 0x05, 0x04, 0x05, 0x04, 0x03, 0x02, 0x09
+    byte_row 0x08, 0x06, 0x03, 0x03, 0x04, 0x02, 0x02, 0x00
 
     .global sub_08012860
     .thumb_func
@@ -10070,7 +10074,8 @@ _08014FC4:
     .word dat_08014FC8
     .global dat_08014FC8
 dat_08014FC8:
-    incrom 0x14FC8, 0x20
+    @ b11-02 0x08014FC8: 32-byte zero table
+    .fill 8, 4, 0
 _08014FE8:
     .word 0x80004000
 _08014FEC:
@@ -11427,7 +11432,10 @@ dat_08015A0C:
     dma_desc 0x03002780, 0x00000020, dat_0870C380
     dma_desc 0x03002C10, 0x00000020, dat_08747F78
     dma_desc 0x06016B80, 0x00000080, dat_08750C80
-    incrom 0x15AAC, 0xC
+    @ b11-02 0x08015AAC: dma_desc list terminator (3 words)
+    .4byte 0x06008E00
+    .4byte 0x000001C0
+    .4byte 0x00000000
 _08015AB8:
     .word 0x00001F08
 
@@ -13100,7 +13108,10 @@ dat_08016680:
     dma_desc 0x06017000, 0x00000020, dat_0868EFBC
     dma_desc 0x06017040, 0x00000020, dat_0868E01C
     dma_desc 0x06017020, 0x00000020, dat_0868E03C
-    incrom 0x166A8, 0xC
+    @ b11-02 0x080166A8: dma_desc list terminator (3 words)
+    .4byte 0x06017060
+    .4byte 0x00000020
+    .4byte 0x00000000
 _080166B4:
     .word 0x00008000
 _080166B8:
@@ -14670,7 +14681,8 @@ dat_08017A54:
     .4byte dat_08708160
     .4byte dat_08017A84
     .4byte dat_087081E0
-    incrom 0x17A84, 0x40
+    @ b11-02 0x08017A84: 64-byte zero table
+    .fill 16, 4, 0
 
     .global sub_08017AC4
     .thumb_func
@@ -16374,7 +16386,8 @@ _080197B4:
     .global dat_080197B8
 dat_080197B8:
     .word 0x7E7E0002
-    incrom 0x197BC, 0x8
+    @ b11-02 0x080197BC: tail of dat_080197B8
+    byte_row 0x7E, 0x7E, 0xE5, 0x00, 0x00, 0x00, 0x00, 0x00
 _080197C4:
     .word 0x000003E9
 _080197C8:
@@ -19222,7 +19235,8 @@ dat_0801E100:
     .4byte sub_0801E110
     .4byte sub_0801E210
     .4byte sub_0801E180
-    incrom 0x1E10C, 0x4
+    @ b11-02 0x0801E10C: u32 constant
+    .4byte 0x00000100
 
     .global sub_0801E110
     .thumb_func
@@ -19560,7 +19574,8 @@ _0801E394:
     .word dat_0801E398
     .global dat_0801E398
 dat_0801E398:
-    incrom 0x1E398, 0x3C
+    @ b11-02 0x0801E398: 60-byte zero table
+    .fill 15, 4, 0
 _0801E3D4:
     .word 0x00018000
 
@@ -20659,7 +20674,15 @@ _0801ED80:
     .word dat_0801ED84
     .global dat_0801ED84
 dat_0801ED84:
-    incrom 0x1ED84, 0x20
+    @ b11-02 0x0801ED84: Custom Screen cursor OAM offsets (2 frames x 4 words)
+    .4byte 0x00000000
+    .4byte 0x100E0000
+    .4byte 0x300E000E
+    .4byte 0x2000000E
+    .4byte 0x00010001
+    .4byte 0x100C0001
+    .4byte 0x300C000C
+    .4byte 0x2001000C
 
     .global sub_0801EDA4
     .thumb_func
@@ -20673,7 +20696,15 @@ _0801EDB0:
     .word dat_0801EDB4
     .global dat_0801EDB4
 dat_0801EDB4:
-    incrom 0x1EDB4, 0x20
+    @ b11-02 0x0801EDB4: Custom Screen cursor OAM offsets (2 frames x 4 words)
+    .4byte 0x00020002
+    .4byte 0x10160002
+    .4byte 0x30160014
+    .4byte 0x20020014
+    .4byte 0x00040004
+    .4byte 0x10140004
+    .4byte 0x30140012
+    .4byte 0x20040012
 
     .global sub_0801EDD4
     .thumb_func
@@ -20689,7 +20720,15 @@ _0801EDE4:
     .word dat_0801EDE8
     .global dat_0801EDE8
 dat_0801EDE8:
-    incrom 0x1EDE8, 0x20
+    @ b11-02 0x0801EDE8: Custom Screen cursor OAM offsets (2 frames x 4 words)
+    .4byte 0x00020002
+    .4byte 0x101C0002
+    .4byte 0x301C0014
+    .4byte 0x20020014
+    .4byte 0x00040004
+    .4byte 0x101A0004
+    .4byte 0x301A0012
+    .4byte 0x20040012
 
     .global sub_0801EE08
     .thumb_func
@@ -20703,7 +20742,15 @@ _0801EE14:
     .word dat_0801EE18
     .global dat_0801EE18
 dat_0801EE18:
-    incrom 0x1EE18, 0x20
+    @ b11-02 0x0801EE18: Custom Screen cursor OAM offsets (2 frames x 4 words)
+    .4byte 0x00020003
+    .4byte 0x10160003
+    .4byte 0x3016000E
+    .4byte 0x2002000E
+    .4byte 0x00040004
+    .4byte 0x10140004
+    .4byte 0x3014000D
+    .4byte 0x2004000D
 
     .global sub_0801EE38
     .thumb_func
@@ -22647,7 +22694,11 @@ _0801FBD8:
     .word dat_0801FBDC
     .global dat_0801FBDC
 dat_0801FBDC:
-    incrom 0x1FBDC, 0x10
+    @ b11-02 0x0801FBDC: Custom Screen 4x {u16 mapOff, u16 tileBase} pairs
+    .hword 0x0000, 0x9000
+    .hword 0x001E, 0x9001
+    .hword 0x0006, 0x9400
+    .hword 0x0024, 0x9401
 _0801FBEC:
     .word 0x020361CA
 _0801FBF0:

@@ -1034,7 +1034,8 @@ _08035954:
     .word dat_08035958
     .global dat_08035958
 dat_08035958:
-    incrom 0x35958, 0x8
+    @ b11-03 0x08035958: u8 row
+    byte_row 0x7A, 0x7B, 0x7C, 0x7D, 0x0C, 0x0E, 0x0B, 0x0D
 _08035960:
     .word dat_08035964
     .global dat_08035964
@@ -1246,7 +1247,12 @@ sub_08035ADC:
     pop {pc}
 _08035AE8:
     .word 0x0000017C
-    incrom 0x35AEC, 0x14
+    @ b11-03 0x08035AEC: 5 u32 offsets
+    .4byte 0x000000EC
+    .4byte 0x00000148
+    .4byte 0x0000014C
+    .4byte 0x00000164
+    .4byte 0x000000E4
 
     .global sub_08035B00
     .thumb_func
@@ -3684,7 +3690,9 @@ dat_08036F1C:   @ BN4_MENU_SPRITES_4
     menu_sprite4_end
     .global dat_08036F5C
 dat_08036F5C:
-    incrom 0x36F5C, 0x20
+    @ b11-03 0x08036F5C: 32-byte u8 table
+    byte_row 0x01, 0x04, 0x03, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
+    byte_row 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x04, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00
 
     .global sub_08036F7C
     .thumb_func
@@ -7184,13 +7192,70 @@ _08038B50:
     .word 0x00000100
     .global dat_08038B54
 dat_08038B54:
-    incrom 0x38B54, 0x258
+    @ b11-03 0x08038B54: Mega Chip Library number map (300 x u16, 1..60)
+    .if VERSION_RS
+    .fill 201, 2, 0
+    .hword 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    .hword 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+    .hword 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+    .hword 31, 32, 33, 34, 35, 36
+    .fill 18, 2, 0
+    .hword 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
+    .hword 47, 48, 49, 50, 51, 52, 53, 54, 55, 56
+    .hword 57, 58, 59, 60
+    .fill 21, 2, 0
+    .else
+    .fill 201, 2, 0
+    .hword 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    .hword 11, 12, 13, 14, 15, 16, 17, 18
+    .fill 18, 2, 0
+    .hword 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+    .hword 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
+    .hword 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
+    .hword 49, 50, 51, 52, 53, 54, 55, 56, 57, 58
+    .hword 59, 60
+    .fill 21, 2, 0
+    .endif
     .global dat_08038DAC
 dat_08038DAC:
-    incrom 0x38DAC, 0x258
+    @ b11-03 0x08038DAC: Giga Chip Library number map (300 x u16, 1..5)
+    .if VERSION_RS
+    .fill 281, 2, 0
+    .hword 1, 2, 3, 4, 5
+    .fill 14, 2, 0
+    .else
+    .fill 286, 2, 0
+    .hword 1, 2, 3, 4, 5
+    .fill 9, 2, 0
+    .endif
     .global dat_08039004
 dat_08039004:
-    incrom 0x39004, 0x258
+    @ b11-03 0x08039004: Secret Chip Library number map (300 x u16, 1..56)
+    .if VERSION_RS
+    .fill 151, 2, 0
+    .hword 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    .hword 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+    .hword 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+    .hword 31, 32, 33, 34, 35, 36
+    .fill 50, 2, 0
+    .hword 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
+    .hword 49, 50, 51, 52, 53, 54, 55, 56
+    .fill 24, 2, 0
+    .hword 37, 38
+    .fill 19, 2, 0
+    .else
+    .fill 151, 2, 0
+    .hword 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    .hword 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+    .hword 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+    .hword 31, 32, 33, 34, 35, 36
+    .fill 32, 2, 0
+    .hword 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
+    .hword 49, 50, 51, 52, 53, 54, 55, 56
+    .fill 42, 2, 0
+    .hword 37, 38
+    .fill 19, 2, 0
+    .endif
     .global dat_0803925C
 dat_0803925C:
     menu_sprite8 46, 0, 0xFFFF, 0xFFFF00FF
@@ -11168,7 +11233,15 @@ _0803B26C:
     .word dat_0803B270
     .global dat_0803B270
 dat_0803B270:
-    incrom 0x3B270, 0x20
+    @ b11-03 0x0803B270: 8 u32 bitmasks
+    .4byte 0x00000000
+    .4byte 0x00000001
+    .4byte 0x00000010
+    .4byte 0x00000011
+    .4byte 0x00000021
+    .4byte 0x00000040
+    .4byte 0x00000041
+    .4byte 0x00000042
 
     .global sub_0803B290
     .thumb_func
@@ -12187,7 +12260,8 @@ _0803B9DC:
     .word dat_0803B9E0
     .global dat_0803B9E0
 dat_0803B9E0:
-    incrom 0x3B9E0, 0x10
+    @ b11-03 0x0803B9E0: 8 u16 offsets
+    .hword 0x0010, 0x0050, 0x0130, 0x015C, 0x0160, 0x0164, 0x0190, 0x0000
 
     .global sub_0803B9F0
     .thumb_func
@@ -23743,7 +23817,9 @@ _08041444:
     .word 0x00000127
     .global dat_08041448
 dat_08041448:
-    incrom 0x41448, 0x1C
+    @ b11-03 0x08041448: 14 u16 ids
+    .hword 0x0127, 0x0128, 0x0129, 0x012A, 0x012B, 0x012C, 0x012D
+    .hword 0x012E, 0x012F, 0x0130, 0x0131, 0x0132, 0x0133, 0x0000
 
     .global sub_08041464
     .thumb_func
@@ -27777,7 +27853,11 @@ dat_0804304C:
     .word dat_08043094
     .global dat_08043070
 dat_08043070:
-    incrom 0x43070, 0x28
+    @ b11-03 0x08043070: 40-byte map/warp id list
+    byte_row 0x0D, 0x0E, 0x0F, 0x1B, 0x15, 0x08, 0x18, 0x0A, 0x19, 0x20
+    byte_row 0x10, 0xFF, 0x00, 0x0A, 0x06, 0x03, 0x00, 0x06, 0x04, 0x03
+    byte_row 0x00, 0x03, 0x04, 0x00, 0x01, 0x00, 0x04, 0x08, 0x0A, 0x00
+    byte_row 0xFF, 0x00, 0x1F, 0x20, 0x21, 0x00, 0x01, 0x00, 0x00, 0x00
 
     .global sub_08043098
     .thumb_func
@@ -29242,7 +29322,9 @@ _08043CB0:
     .word dat_08043CB4
     .global dat_08043CB4
 dat_08043CB4:
-    incrom 0x43CB4, 0x20
+    @ b11-03 0x08043CB4: 32-byte tournament round tier table
+    byte_row 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x02, 0x02, 0x03, 0x03, 0x03, 0x03, 0x04, 0x04, 0x05, 0x05
+    byte_row 0x05, 0x05, 0x04, 0x04, 0x03, 0x03, 0x03, 0x03, 0x02, 0x02, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
 
     .global sub_08043CD4
     .thumb_func
@@ -30547,7 +30629,8 @@ _080445D0:
     .word dat_080445D6
 _080445D4:
     .word 0x0100FFFF
-    incrom 0x445D8, 0xC
+    @ b11-03 0x080445D8: 12-byte tournament index table
+    byte_row 0x00, 0x01, 0x02, 0x03, 0x04, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00
 
     .global sub_080445E4
     .thumb_func
@@ -34614,7 +34697,9 @@ _08047764:
     .word dat_08047768
     .global dat_08047768
 dat_08047768:
-    incrom 0x47768, 0x20
+    @ b11-03 0x08047768: 32-byte NaviCust permutation table
+    byte_row 0x11, 0x04, 0x18, 0x12, 0x09, 0x1B, 0x0F, 0x00, 0x15, 0x10, 0x08, 0x0B, 0x13, 0x16, 0x01, 0x19
+    byte_row 0x1A, 0x0C, 0x03, 0x0A, 0x0D, 0x02, 0x06, 0x1C, 0x17, 0x14, 0x0E, 0x05, 0x07, 0x1D, 0x00, 0x00
 
     .global sub_08047788
     .thumb_func
@@ -35889,7 +35974,9 @@ _080480D4:
     .word dat_080480D8
     .global dat_080480D8
 dat_080480D8:
-    incrom 0x480D8, 0x20
+    @ b11-03 0x080480D8: 16 u16 constants
+    .hword 0x0034, 0x0034, 0x0034, 0x0034, 0x0034, 0x0034, 0x0034, 0x0034
+    .hword 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030
 
     .global sub_080480F8
     .thumb_func

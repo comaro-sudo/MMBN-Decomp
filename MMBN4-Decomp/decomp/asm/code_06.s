@@ -403,7 +403,14 @@ dat_08094AA4:
     .4byte dat_08094AB0
     .4byte dat_08094AC0
     .4byte dat_08094AD0
-    incrom 0x94AB0, 0x30
+    @ b11-02 0x08094AB0: 3x16-byte coordinate/event structs
+    .4byte 0xFFDC0000, 0x01BE0000, 0x00000000, 0x00000007
+    .global dat_08094AC0
+dat_08094AC0:
+    .4byte 0xFFBE0000, 0x01900000, 0x00400000, 0x00000007
+    .global dat_08094AD0
+dat_08094AD0:
+    .4byte 0xFEBE0000, 0x00720000, 0x00000000, 0x00000007
     @ cutscene script 0x08094AE0..0x08094AEB
     csc_b9 0x3D, 0x08, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00
     csc_thread_end
@@ -2461,7 +2468,8 @@ _08096374:
     bge _08096374
     movs r0, #0
     pop {pc}
-    incrom 0x96382, 0xF
+    @ b11-02 0x08096382: 15-byte pre-camera-script padding/header
+    byte_row 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
     .fill 3, 1, 0   @ alignment padding before the camera script
     @ camera script 0x08096394..0x0809639C (cutscene op 0x50 target)
     cam_set -2240, -576, 2560
@@ -3713,7 +3721,19 @@ _08097300:
     .word dat_08097304
     .global dat_08097304
 dat_08097304:
-    incrom 0x97304, 0x30
+    @ b11-02 0x08097304: 3x16-byte spawn/prop structs
+    .4byte 0x07000190
+    .4byte 0x004E0000
+    .4byte 0x01800000
+    .4byte 0x00000000
+    .4byte 0x07000191
+    .4byte 0xFF860000
+    .4byte 0x01880000
+    .4byte 0x00000000
+    .4byte 0x07000292
+    .4byte 0xFEBE0000
+    .4byte 0x00700000
+    .4byte 0x00000000
     .global dat_08097334
 dat_08097334:
     @ cutscene script 0x08097334..0x0809734C
@@ -4816,7 +4836,10 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08098084..0x0809808C (cutscene op 0x50 target)
     cam_set -832, 320, 448
     cam_end
-    incrom 0x9808C, 0x24
+    @ b11-02 0x0809808C: camera/path script records (36 B)
+    byte_row 0x0C, 0x1E, 0x00, 0x04, 0x18, 0x00, 0x80, 0xFF, 0x00, 0x00, 0x00, 0x00
+    byte_row 0x08, 0x04, 0x18, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x04
+    byte_row 0x28, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00
     @ cutscene script 0x080980B0..0x080981A8
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -11966,7 +11989,15 @@ dat_0809DAD0:
     @ cutscene script 0x0809DAD0..0x0809DAD6
     csc_ptr 0x40, 0xFF0000FF
     csc_end
-    incrom 0x9DAD6, 0x3A
+    @ b11-02 0x0809DAD6: 7x {u16 id, s16 x, s16 y, u16 flags} + 0x0000 end
+    .hword 0x0001, 0xFFA0, 0xFFA0, 0x00FF
+    .hword 0x0002, 0x0000, 0xFF40, 0x00FF
+    .hword 0x0003, 0x00C0, 0xFF40, 0x00FF
+    .hword 0x0004, 0x00C0, 0x0000, 0x00FF
+    .hword 0x0005, 0x0060, 0x0060, 0x00FF
+    .hword 0x0006, 0x0000, 0x00C0, 0x00FF
+    .hword 0x0007, 0xFF40, 0x00C0, 0x00FF
+    .hword 0x0000
 
     .global sub_0809DB10
     .thumb_func
@@ -19306,7 +19337,8 @@ dat_080A215C:
     anim_frame 0x00000190, dat_080A2178
     anim_frame 0x00000191, dat_080A2230
     anim_frame 0x00000292, dat_080A2310
-    incrom 0xA2174, 0x4
+    @ b11-02 0x080A2174: null anim_frame list terminator
+    .4byte 0x00000000
     .global dat_080A2178
 dat_080A2178:
     obj_spawn 0x05, 0x17, 0x0000, (92 << 16), (286 << 16), (0 << 16), 0x0
@@ -19476,7 +19508,8 @@ dat_080A2538:
     anim_frame 0x00000182, dat_080A25DC
     anim_frame 0x00000282, dat_080A265C
     anim_frame 0x00000382, dat_080A26DC
-    incrom 0xA2558, 0x4
+    @ b11-02 0x080A2558: null anim_frame list terminator
+    .4byte 0x00000000
     .global dat_080A255C
 dat_080A255C:   @ BN4_SPAWN_SPOTS: map (82,00)
     spawn_spot 72, 378; spawn_spot 14, 360; spawn_spot 52, 314; spawn_spot 38, 208
@@ -21411,7 +21444,8 @@ _080A35F8:
     .global dat_080A35FC
 dat_080A35FC:
     .word 0x32CACAC9
-    incrom 0xA3600, 0x8
+    @ b11-02 0x080A3600: u8 threshold row (tail of dat_080A35FC)
+    byte_row 0x64, 0x64, 0x64, 0x96, 0x96, 0x00, 0x00, 0x00
 
     .global sub_080A3608
     .thumb_func
@@ -23358,7 +23392,8 @@ dat_080A47CC:
     tbl_u16 0x0400, 0x0400, 0x0400, 0x0400, 0x0600, 0x0600, 0x0600, 0x0600
     .4byte dat_08000800
     .4byte dat_08000800
-    incrom 0xA47E4, 0x8
+    @ b11-02 0x080A47E4: 4x u16 table
+    .hword 0x0A00, 0x0A00, 0x0A00, 0x0A00
     @ b10-04 0x080A47EC..0x080A481C
     .global dat_080A47EC
 dat_080A47EC:
@@ -25186,7 +25221,8 @@ _080A5844:
     .word dat_080A5848
     .global dat_080A5848
 dat_080A5848:
-    incrom 0xA5848, 0x20
+    @ b11-02 0x080A5848: 32-byte zero table before BN4_MOVE_STEPS_8DIR
+    .fill 8, 4, 0
 _080A5868:
     .word 0x06010000
 
@@ -26900,7 +26936,8 @@ dat_080A67FE:
 dat_080A680E:
     @ b10-06 0x080A680E: d-pad direction table, and 10 bytes left incrom
     byte_row 0x00, 0x07, 0x03, 0xFF, 0x05, 0x06, 0x04, 0xFF, 0x01, 0x08, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    incrom 0xA681E, 0xA
+    @ b11-02 0x080A681E: 5x u16 after d-pad direction table
+    .hword 0x0000, 0x0200, 0x0000, 0x0100, 0x0000
 _080A6828:
     .word dat_080A67FE
 _080A682C:
@@ -27069,7 +27106,13 @@ _080A693C:
     .word dat_080A6940
     .global dat_080A6940
 dat_080A6940:
-    incrom 0xA6940, 0x18
+    @ b11-02 0x080A6940: 6-word descriptor
+    .4byte 0x00000000
+    .4byte 0x00000000
+    .4byte 0x00000000
+    .4byte 0x00002004
+    .4byte 0x00000001
+    .4byte 0xFFFF0000
     .global dat_080A6958
 dat_080A6958:
     @ ptr table 0x080A6958..0x080A6978 (8 entries)
