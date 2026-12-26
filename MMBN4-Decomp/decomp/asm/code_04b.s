@@ -705,7 +705,7 @@ dat_0805D81C:
     ms_jump dat_0805DD84
     @ map script 0x0805DD84..0x0805DD85
     ms_end
-    incrom 0x5DD85, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x0805DD88..0x0805DD89
     npc_hide
     incrom 0x5DD89, 0x14
@@ -1103,7 +1103,7 @@ dat_0805D81C:
     ms_jump dat_0805E565
     @ map script 0x0805E565..0x0805E566
     ms_end
-    incrom 0x5E566, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .4byte dat_0805D0B4
     .4byte dat_0805D2CC
     incrom 0x5E570, 0x4
@@ -1124,7 +1124,7 @@ dat_0805D81C:
     @ map script 0x0805E5AD..0x0805E5B7
     ms_set_ptr_pair dat_0809F5D9, 0x00000000
     ms_end
-    incrom 0x5E5B7, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ ptr table 0x0805E5B8..0x0805E5E0 (10 entries)
     .4byte dat_0805E5E4
     .4byte dat_0805E663
@@ -1394,7 +1394,7 @@ dat_0805D81C:
     npc_set_pos 0x00A0, 0xFF44, 0x0000
     npc_set_facing 0x03
     npc_call dat_080A8EE8
-    incrom 0x5E956, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ npc script 0x0805E958..0x0805E964
     .4byte dat_0805E964
     .4byte dat_0805E98C
@@ -1498,7 +1498,7 @@ dat_0805D81C:
     npc_set_facing 0x05
     npc_b2 0x3C, 0x09, 0x04
     npc_call dat_080A8EE8
-    incrom 0x5EA95, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0805EA98
     .thumb_func
@@ -2551,7 +2551,7 @@ _0805EAE0:
     npc_set_pos 0xFFEC, 0x0082, 0x0000
     npc_set_facing 0x07
     npc_call dat_080A8EE8
-    incrom 0x5F6CE, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ ptr table 0x0805F6D0..0x0805F6F0 (8 entries)
     .4byte dat_0805F6F4
     .4byte dat_0805F711
@@ -2665,7 +2665,7 @@ _0805EAE0:
     npc_set_facing 0x03
     npc_b2 0x3E, 0x08, 0x01
     npc_call dat_080A8EE8
-    incrom 0x5F7F2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ npc script 0x0805F7F4..0x0805F804
     .4byte dat_0805F804
     .4byte dat_0805F82A
@@ -2705,7 +2705,7 @@ _0805EAE0:
     npc_set_pos 0x004E, 0x0004, 0x0000
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x5F855, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x0805F858..0x0805F868 (4 entries)
     .4byte dat_0805F86C
     .4byte dat_0805F891
@@ -2981,7 +2981,7 @@ _0805EAE0:
     npc_set_pos 0x004E, 0x0004, 0x0000
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x5FB5D, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x0805FB60..0x0805FB74 (5 entries)
     .4byte dat_0805FB78
     .4byte dat_0805FB90
@@ -3041,7 +3041,7 @@ _0805EAE0:
     npc_set_pos 0x004E, 0x0004, 0x0000
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x5FBF9, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x0805FBFC..0x0805FC10 (5 entries)
     .4byte dat_0805FC14
     .4byte dat_0805FC6B
@@ -3150,7 +3150,7 @@ _0805EAE0:
     npc_set_pos 0x004E, 0x0004, 0x0000
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x5FCF1, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x0805FCF4..0x0805FD0C (6 entries)
     .4byte dat_0805FD10
     .4byte dat_0805FD47
@@ -3255,7 +3255,7 @@ _0805EAE0:
     npc_set_pos 0xFF6C, 0x0034, 0x0000
     npc_set_facing 0x03
     npc_call dat_080A8EE8
-    incrom 0x5FE0B, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ ptr table 0x0805FE0C..0x0805FE20 (5 entries)
     .4byte dat_0805FE24
     .4byte dat_0805FE3F
@@ -3325,7 +3325,7 @@ _0805EAE0:
     npc_set_pos 0xFFD0, 0xFFFC, 0x0000
     npc_set_facing 0x03
     npc_call dat_080A8EE8
-    incrom 0x5FED5, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x0805FED8..0x0805FEE0
     .4byte dat_0805FEE0
     .4byte 0x000000FF   @ npc list end
@@ -3358,7 +3358,7 @@ _0805EAE0:
     npc_b2 0x3C, 0x08, 0x06
     npc_b2 0x3E, 0x08, 0x07
     npc_call dat_080A8EE8
-    incrom 0x5FF29, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x0805FF2C..0x0805FF38
     .4byte dat_0805FF38
     .4byte dat_0805FF5E
@@ -3460,7 +3460,7 @@ _0805EAE0:
     npc_b1 0x2A, 0xC0
     npc_set_facing 0x1B
     npc_call dat_080A8EE8
-    incrom 0x6001A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ npc script 0x0806001C..0x08060028
     .4byte dat_08060028
     .4byte dat_0806007F
@@ -3618,7 +3618,7 @@ _0805EAE0:
     npc_b1 0x2A, 0xC0
     npc_set_facing 0x05
     npc_call dat_080A8EE8
-    incrom 0x60183, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ npc script 0x08060184..0x08060190
     .4byte dat_08060190
     .4byte dat_080601EE

@@ -32240,7 +32240,7 @@ sub_08106F20:
     pop {r0}
     mov r8, r0
     pop {r5, r7, pc}
-    incrom 0x106F46, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .4byte dat_0874CBE0
     .4byte dat_0874F03C
     incrom 0x106F50, 0xC

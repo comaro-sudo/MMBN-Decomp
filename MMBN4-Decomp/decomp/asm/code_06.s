@@ -284,7 +284,7 @@ _08094894:
     csc_b3 0x26, 0xFF, 0x84, 0x01
     csc_b3 0x27, 0xFF, 0x75, 0x11
     csc_end
-    incrom 0x949B6, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_080949B8
     .thumb_func
@@ -364,7 +364,7 @@ sub_08094A18:
     csc_b3 0x24, 0xFF, 0x08, 0x08
     csc_op 0x07
     csc_end
-    incrom 0x94A67, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_08094A68
     .thumb_func
@@ -405,7 +405,7 @@ dat_08094AA4:
     @ cutscene script 0x08094AE0..0x08094AEB
     csc_b9 0x3D, 0x08, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00
     csc_thread_end
-    incrom 0x94AEB, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ camera script 0x08094AEC..0x08094AF2 (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -442,7 +442,7 @@ dat_08094AA4:
     csc_b3 0x27, 0xFF, 0x75, 0x11
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x94B61, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_08094B64
     .thumb_func
@@ -524,7 +524,7 @@ _08094BC4:
     csc_b3 0x24, 0xFF, 0x08, 0x08
     csc_op 0x07
     csc_end
-    incrom 0x94C1A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_08094C1C
     .thumb_func
@@ -681,7 +681,7 @@ dat_08094C64:
     cam_wait 1
     cam_pan 32, -256, 0, 0
     cam_end
-    incrom 0x94DF3, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08094DF4..0x08094FC3
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -841,7 +841,7 @@ dat_08094C64:
     @ cutscene script 0x08094FC3..0x08094FCB
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08094F8B
-    incrom 0x94FCB, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_08094FCC
     .thumb_func
@@ -850,7 +850,7 @@ sub_08094FCC:
     bl sub_080A6F2E
     movs r0, #0
     pop {pc}
-    incrom 0x94FD6, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08094FD8..0x080950A9
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -916,7 +916,7 @@ sub_08094FCC:
     @ cutscene script 0x080950A9..0x080950B1
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08095070
-    incrom 0x950B1, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x080950B4..0x080950B9
     csc_b3 0x03, 0x03, 0x00, 0x05
     csc_end
@@ -988,7 +988,7 @@ sub_080950C4:
     @ camera script 0x08095190..0x0809519A (cutscene op 0x50 target)
     cam_pan 16, 0, 0, 128
     cam_end
-    incrom 0x9519A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809519C..0x080952A0
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1198,7 +1198,7 @@ sub_080950C4:
     @ camera script 0x0809542B..0x08095435 (cutscene op 0x50 target)
     cam_pan 24, 0, 128, 0
     cam_end
-    incrom 0x95435, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095438..0x0809553A
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1300,7 +1300,7 @@ sub_080950C4:
     cam_wait 0x15
     cam_pan 0x10, 128, 0, 0
     cam_end
-    incrom 0x95563, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095564..0x08095622
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1451,7 +1451,7 @@ sub_080950C4:
     @ cutscene script 0x08095733..0x0809573B
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_080956FD
-    incrom 0x9573B, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_0809573C
     .thumb_func
@@ -1513,7 +1513,7 @@ sub_0809573C:
     @ camera script 0x080957E0..0x080957EA (cutscene op 0x50 target)
     cam_pan 28, 128, 0, 0
     cam_end
-    incrom 0x957EA, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x080957EC..0x08095860
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1632,7 +1632,7 @@ sub_0809573C:
     @ camera script 0x0809593C..0x08095946 (cutscene op 0x50 target)
     cam_pan 48, 128, 0, 0
     cam_end
-    incrom 0x95946, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095948..0x08095A12
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1709,7 +1709,7 @@ sub_0809573C:
     cam_wait 1
     cam_pan 64, 128, 0, 0
     cam_end
-    incrom 0x95A41, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095A44..0x08095AC1
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1755,7 +1755,7 @@ sub_0809573C:
     @ cutscene script 0x08095AC1..0x08095AC9
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08095A9F
-    incrom 0x95AC9, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095ACC..0x08095AD1
     csc_b3 0x03, 0x02, 0x00, 0x01
     csc_end
@@ -1781,7 +1781,7 @@ sub_0809573C:
     @ camera script 0x08095B29..0x08095B33 (cutscene op 0x50 target)
     cam_pan 16, 0, 0, 128
     cam_end
-    incrom 0x95B33, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095B34..0x08095C36
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -1938,7 +1938,7 @@ sub_0809573C:
     @ camera script 0x08095D31..0x08095D3B (cutscene op 0x50 target)
     cam_pan 32, 128, -128, 0
     cam_end
-    incrom 0x95D3B, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08095D3C..0x08095E6D
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -2046,7 +2046,7 @@ sub_0809573C:
     @ cutscene script 0x08095E6D..0x08095E75
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08095E4F
-    incrom 0x95E75, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ camera script 0x08095E78..0x08095E7E (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -2237,7 +2237,7 @@ sub_0809573C:
     @ cutscene script 0x080960B9..0x080960C1
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08096085
-    incrom 0x960C1, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_080960C4
     .thumb_func
@@ -2255,7 +2255,7 @@ _080960D2:
 _080960DA:
     movs r0, #0
     pop {r4, pc}
-    incrom 0x960DE, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .global dat_080960E0
 dat_080960E0:   @ pal 0x080960E0
     pal_anim 4, 0x03002C50, 0x0C, 7, 0x0D, 0xFF
@@ -2414,7 +2414,7 @@ dat_08096138:   @ pal 0x08096138
     @ cutscene script 0x08096356..0x0809635E
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08096326
-    incrom 0x9635E, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_08096360
     .thumb_func
@@ -2462,7 +2462,7 @@ _08096374:
     @ camera script 0x080963E1..0x080963EB (cutscene op 0x50 target)
     cam_pan 16, 0, 0, 128
     cam_end
-    incrom 0x963EB, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x080963EC..0x080964C0
     csc_b2 0x4A, 0x09, 0x00
     csc_b1 0x3B, 0x00
@@ -2657,7 +2657,7 @@ dat_0809653E:   @ cam 0x0809653E
     @ cutscene script 0x08096661..0x08096669
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809661F
-    incrom 0x96669, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ camera script 0x0809666C..0x08096672 (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -2719,7 +2719,7 @@ dat_0809653E:   @ cam 0x0809653E
     @ cutscene script 0x08096713..0x0809671B
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_080966F5
-    incrom 0x9671B, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809671C..0x0809671F
     csc_b1 0x04, 0x00
     csc_end
@@ -2877,7 +2877,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ cutscene script 0x0809692A..0x08096932
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08096905
-    incrom 0x96932, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ camera script 0x08096934..0x0809693A (cutscene op 0x50 target)
     cam_c40 0x02006164
     cam_end
@@ -2926,14 +2926,14 @@ dat_080967B1:   @ cam 0x080967B1
     @ cutscene script 0x080969B7..0x080969BF
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08096992
-    incrom 0x969BF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ camera script 0x080969C0..0x080969CA (cutscene op 0x50 target)
     cam_pan 80, 0, 128, 0
     cam_end
     @ camera script 0x080969CA..0x080969D2 (cutscene op 0x50 target)
     cam_set -8256, 1696, 1024
     cam_end
-    incrom 0x969D2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x080969D4..0x08096A5E
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -2986,7 +2986,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ camera script 0x08096A72..0x08096A7A (cutscene op 0x50 target)
     cam_set -7872, 2112, 1024
     cam_end
-    incrom 0x96A7A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08096A7C..0x08096AE6
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -3076,7 +3076,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ camera script 0x08096B7C..0x08096B86 (cutscene op 0x50 target)
     cam_pan 128, 0, 0, -128
     cam_end
-    incrom 0x96B86, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08096B88..0x08096C27
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -3145,7 +3145,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ camera script 0x08096C5C..0x08096C66 (cutscene op 0x50 target)
     cam_pan 32, 0, 0, -128
     cam_end
-    incrom 0x96C66, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08096C68..0x08096E7E
     csc_b3_ptr 0x18, 0xFF, 0xDA, 0x09, dat_08096E98
     csc_b1 0x3B, 0x00
@@ -3319,7 +3319,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ cutscene script 0x08096E7E..0x08096E86
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08096E42
-    incrom 0x96E86, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08096E88..0x08096E8D
     csc_b3 0x03, 0x01, 0x00, 0x07
     csc_end
@@ -3400,7 +3400,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ camera script 0x08096FA5..0x08096FAF (cutscene op 0x50 target)
     cam_pan 16, 0, 0, 128
     cam_end
-    incrom 0x96FAF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08096FB0..0x080970AA
     csc_b2 0x4A, 0x09, 0x00
     csc_b1 0x3B, 0x00
@@ -3544,7 +3544,7 @@ dat_080967B1:   @ cam 0x080967B1
     @ cutscene script 0x08097179..0x08097181
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08097139
-    incrom 0x97181, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097184..0x080971DD
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -3696,7 +3696,7 @@ dat_08097334:
     csc_b3 0x43, 0x01, 0xFF, 0x00
     csc_ptr 0x47, dat_080973D5
     csc_thread_end
-    incrom 0x9735E, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_08097360
     .thumb_func
@@ -3862,7 +3862,7 @@ sub_080973D4:
     @ camera script 0x080974E8..0x080974F2 (cutscene op 0x50 target)
     cam_pan 24, 0, -128, 0
     cam_end
-    incrom 0x974F2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x080974F4..0x0809757B
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4047,7 +4047,7 @@ sub_080973D4:
     cam_wait 1
     cam_pan 16, -128, 0, 0
     cam_end
-    incrom 0x9772D, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097730..0x0809782E
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4283,7 +4283,7 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08097A7F..0x08097A89 (cutscene op 0x50 target)
     cam_pan 40, 0, 128, 0
     cam_end
-    incrom 0x97A89, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097A8C..0x08097BED
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4488,7 +4488,7 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08097CDC..0x08097CE6 (cutscene op 0x50 target)
     cam_pan 32, -128, 0, 0
     cam_end
-    incrom 0x97CE6, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097CE8..0x08097D80
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4551,7 +4551,7 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08097DA0..0x08097DAA (cutscene op 0x50 target)
     cam_pan 32, -128, 0, 0
     cam_end
-    incrom 0x97DAA, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097DAC..0x08097E3B
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4611,7 +4611,7 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08097E5C..0x08097E66 (cutscene op 0x50 target)
     cam_pan 32, -128, 0, 0
     cam_end
-    incrom 0x97E66, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097E68..0x08097EF3
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -4683,7 +4683,7 @@ dat_08097935:   @ cam 0x08097935
     @ camera script 0x08097F59..0x08097F63 (cutscene op 0x50 target)
     cam_pan 56, 0, 0, 128
     cam_end
-    incrom 0x97F63, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08097F64..0x08098067
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -5213,7 +5213,7 @@ sub_08098688:
     @ camera script 0x080986E5..0x080986EF (cutscene op 0x50 target)
     cam_pan 56, 0, 0, 128
     cam_end
-    incrom 0x986EF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x080986F0..0x080987EC
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -5302,7 +5302,7 @@ sub_08098688:
     @ camera script 0x08098810..0x0809881A (cutscene op 0x50 target)
     cam_pan 56, 0, 0, -128
     cam_end
-    incrom 0x9881A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809881C..0x08098923
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -5636,7 +5636,7 @@ sub_08098688:
     @ camera script 0x08098C3D..0x08098C47 (cutscene op 0x50 target)
     cam_pan 64, 128, 0, 0
     cam_end
-    incrom 0x98C47, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08098C48..0x08098D36
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -5725,7 +5725,7 @@ sub_08098688:
     @ cutscene script 0x08098D49..0x08098D51
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_08098D15
-    incrom 0x98D51, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08098D54..0x08098D57
     csc_b1 0x04, 0x03
     csc_end
@@ -5754,7 +5754,7 @@ sub_08098688:
     @ camera script 0x08098DB7..0x08098DC1 (cutscene op 0x50 target)
     cam_pan 80, 128, -128, 0
     cam_end
-    incrom 0x98DC1, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ cutscene script 0x08098DC4..0x08098F48
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -5981,7 +5981,7 @@ sub_08098688:
     @ camera script 0x080990BA..0x080990C2 (cutscene op 0x50 target)
     cam_set 2464, -1536, 512
     cam_end
-    incrom 0x990C2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x080990C4..0x080991F2
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -6105,7 +6105,7 @@ sub_08098688:
     @ camera script 0x08099249..0x08099253 (cutscene op 0x50 target)
     cam_pan 56, 0, 0, 128
     cam_end
-    incrom 0x99253, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x08099254..0x08099374
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -6204,7 +6204,7 @@ sub_08098688:
     @ camera script 0x08099398..0x080993A2 (cutscene op 0x50 target)
     cam_pan 48, 0, 128, 0
     cam_end
-    incrom 0x993A2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x080993A4..0x0809944F
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -6264,7 +6264,7 @@ sub_08098688:
     @ cutscene script 0x0809944F..0x08099457
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809940F
-    incrom 0x99457, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ camera script 0x08099458..0x08099460 (cutscene op 0x50 target)
     cam_set 800, 3648, 0
     cam_end
@@ -8048,7 +8048,7 @@ dat_0809A874:
     @ cutscene script 0x0809A952..0x0809A95A
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809A917
-    incrom 0x9A95A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809A95C..0x0809AA01
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -8706,7 +8706,7 @@ dat_0809AF08:
     @ cutscene script 0x0809B19A..0x0809B1A2
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809B161
-    incrom 0x9B1A2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809B1A4
     .thumb_func
@@ -8797,7 +8797,7 @@ dat_0809B1B4:
     @ cutscene script 0x0809B282..0x0809B28A
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809B25E
-    incrom 0x9B28A, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809B28C..0x0809B2A7
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9184,7 +9184,7 @@ dat_0809B544:
     @ cutscene script 0x0809B6E3..0x0809B6EB
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809B6C4
-    incrom 0x9B6EB, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809B6EC..0x0809B6EF
     csc_b1 0x04, 0x02
     csc_end
@@ -9563,7 +9563,7 @@ dat_0809BAD4:
     @ cutscene script 0x0809BB53..0x0809BB5B
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809BB31
-    incrom 0x9BB5B, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809BB5C..0x0809BBBF
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9645,7 +9645,7 @@ dat_0809BBC8:
     @ cutscene script 0x0809BC47..0x0809BC4F
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809BC25
-    incrom 0x9BC4F, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809BC50..0x0809BCB3
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9727,7 +9727,7 @@ dat_0809BCBC:
     @ cutscene script 0x0809BD3B..0x0809BD43
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809BD19
-    incrom 0x9BD43, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809BD44..0x0809BDA7
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -9938,7 +9938,7 @@ dat_0809BEB4:
     @ cutscene script 0x0809BFAF..0x0809BFB7
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809BF7F
-    incrom 0x9BFB7, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     .global dat_0809BFB8
 dat_0809BFB8:   @ pal 0x0809BFB8
     pal_anim 4, 0x03002C50, 0x0C, 13, 0x07, 0xFF
@@ -10517,7 +10517,7 @@ dat_0809C574:
     @ cutscene script 0x0809C6AD..0x0809C6B5
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809C676
-    incrom 0x9C6B5, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0809C6B8
     .thumb_func
@@ -10607,7 +10607,7 @@ dat_0809C710:
     @ cutscene script 0x0809C7BA..0x0809C7C2
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809C785
-    incrom 0x9C7C2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809C7C4..0x0809C7C7
     csc_b1 0x04, 0x00
     csc_end
@@ -10772,7 +10772,7 @@ dat_0809C8F0:
     @ cutscene script 0x0809C9BA..0x0809C9C2
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809C97A
-    incrom 0x9C9C2, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809C9C4
     .thumb_func
@@ -11055,7 +11055,7 @@ dat_0809CA47:
     @ cutscene script 0x0809CCD5..0x0809CCDD
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0809CC75
-    incrom 0x9CCDD, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0809CCE0
     .thumb_func
@@ -11105,7 +11105,7 @@ dat_0809CD84:
     csc_b1 0x04, 0x80
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9CD91, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0809CD94
     .thumb_func
@@ -11343,7 +11343,7 @@ dat_0809D358:
     csc_b4 0x3E, 0xFF, 0x14, 0x10, 0x00
     csc_b3 0x43, 0x01, 0xFF, 0x00
     csc_thread_end
-    incrom 0x9D386, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ camera script 0x0809D388..0x0809D38A (cutscene op 0x50 target)
     cam_follow
     cam_end
@@ -11443,7 +11443,7 @@ dat_0809D438:
     csc_b1 0x48, 0x40
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D451, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0809D454
     .thumb_func
@@ -11483,7 +11483,7 @@ dat_0809D480:
     csc_b1 0x04, 0x80
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D49E, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809D4A0
     .thumb_func
@@ -11575,7 +11575,7 @@ dat_0809D578:
     @ cutscene script 0x0809D5CB..0x0809D5CE
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D5CE, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809D5D0
     .thumb_func
@@ -11632,7 +11632,7 @@ dat_0809D618:
     csc_ptr 0x47, dat_0809D649
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D636, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ cutscene script 0x0809D638..0x0809D648
     csc_b1 0x3B, 0x00
     csc_op 0x06
@@ -11695,7 +11695,7 @@ dat_0809D694:
     csc_b3 0x43, 0x00, 0xFF, 0x04
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D6AD, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_0809D6B0
     .thumb_func
@@ -11768,7 +11768,7 @@ dat_0809D6DC:   @ BN4_ACTOR_PLACEMENTS
     csc_op 0x07
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9D9FA, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809D9FC
     .thumb_func
@@ -11833,7 +11833,7 @@ dat_0809DA60:
     csc_b1 0x04, 0x80
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9DA6F, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     .global dat_0809DA70
 dat_0809DA70:
     @ cutscene script 0x0809DA70..0x0809DA92
@@ -11849,7 +11849,7 @@ dat_0809DA70:
     csc_b3 0x27, 0xFF, 0x6A, 0x11
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9DA92, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809DA94
     .thumb_func
@@ -11952,7 +11952,7 @@ dat_0809DB5C:
     csc_op 0x37
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9DBDF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_0809DBE0
     .thumb_func
@@ -12356,7 +12356,7 @@ dat_0809DED4:
     csc_ptr 0x47, dat_0809DFC5
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9DF07, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_0809DF08
     .thumb_func
@@ -12509,7 +12509,7 @@ dat_0809DFDC:
     csc_ptr 0x47, dat_0809E289
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9E04F, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_0809E050
     .thumb_func
@@ -12854,7 +12854,7 @@ _0809E2AC:
     csc_ptr 0x47, dat_0809E2D1
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9E2CF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_0809E2D0
     .thumb_func
@@ -12890,7 +12890,7 @@ dat_0809E2DC:
     csc_ptr 0x47, dat_0809E3E1
     csc_b1 0x3B, 0x04
     csc_end
-    incrom 0x9E326, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
 
     .global sub_0809E328
     .thumb_func
@@ -16434,7 +16434,7 @@ _080A0804:
     npc_set_pos 0xFF46, 0xFF30, 0x0000
     npc_set_facing 0x03
     npc_call dat_080A8EE8
-    incrom 0xA08B7, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_080A08B8
     .thumb_func
@@ -16612,7 +16612,7 @@ _080A08D0:
     @ npc script 0x080A0AAE..0x080A0AB5
     npc_set_facing 0x05
     npc_jump dat_080A0A4D
-    incrom 0xA0AB5, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_080A0AB8
     .thumb_func
@@ -17087,7 +17087,7 @@ dat_080A0E88:
     npc_set_facing 0x01
     npc_b1 0x10, 0x78
     npc_ret
-    incrom 0xA0E9D, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0EA0..0x080A0EA9
     npc_set_facing 0x01
     npc_b1 0x10, 0x78
@@ -17125,7 +17125,7 @@ dat_080A0E88:
     npc_set_facing 0x05
     npc_b1 0x10, 0x78
     npc_jump dat_080A0EC4
-    incrom 0xA0ED9, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0EDC..0x080A0EF1
     npc_set_facing 0x09
     npc_b1 0x39, 0x00
@@ -17162,35 +17162,35 @@ dat_080A0E88:
     npc_set_facing 0x01
     npc_b1 0x10, 0x78
     npc_jump dat_080A0F0C
-    incrom 0xA0F21, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0F24..0x080A0F2D
     npc_set_facing 0x08
     npc_b1 0x39, 0x00
     npc_set_facing 0x01
     npc_b1 0x10, 0x78
     npc_ret
-    incrom 0xA0F2D, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0F30..0x080A0F39
     npc_set_facing 0x0A
     npc_b1 0x39, 0x00
     npc_set_facing 0x05
     npc_b1 0x10, 0x78
     npc_ret
-    incrom 0xA0F39, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0F3C..0x080A0F45
     npc_set_facing 0x09
     npc_b1 0x39, 0x00
     npc_set_facing 0x03
     npc_b1 0x10, 0x78
     npc_ret
-    incrom 0xA0F45, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A0F48..0x080A0F51
     npc_set_facing 0x0B
     npc_b1 0x39, 0x00
     npc_set_facing 0x07
     npc_b1 0x10, 0x78
     npc_ret
-    incrom 0xA0F51, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x080A0F54..0x080A0F80 (11 entries)
     .4byte dat_080A0F84
     .4byte dat_080A0F98
@@ -17302,7 +17302,7 @@ dat_080A0E88:
     npc_b2 0x29, 0x83, 0x0D
     npc_b2 0x45, 0x83, 0x0D
     npc_hide
-    incrom 0xA1096, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ ptr table 0x080A1098..0x080A10C0 (10 entries)
     .4byte dat_080A10C4
     .4byte dat_080A10F5
@@ -17414,7 +17414,7 @@ dat_080A0E88:
     npc_b2 0x29, 0x8B, 0x0D
     npc_b2 0x45, 0x8B, 0x0D
     npc_hide
-    incrom 0xA11F1, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ ptr table 0x080A11F4..0x080A1230 (15 entries)
     .4byte dat_080A1234
     .4byte dat_080A1253
@@ -17582,7 +17582,7 @@ dat_080A0E88:
     npc_b2 0x29, 0x94, 0x0D
     npc_b2 0x45, 0x94, 0x0D
     npc_hide
-    incrom 0xA13C5, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
 
     .global sub_080A13C8
     .thumb_func
@@ -17828,7 +17828,7 @@ _080A1578:
     npc_b1 0x39, 0x00
     npc_set_facing 0x00
     npc_ret
-    incrom 0xA1583, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ ptr table 0x080A1584..0x080A15AC (10 entries)
     .4byte dat_080A15B0
     .4byte dat_080A15E4
@@ -17977,7 +17977,7 @@ _080A1578:
     npc_b2 0x29, 0x83, 0x0D
     npc_b2 0x45, 0x83, 0x0D
     npc_hide
-    incrom 0xA171F, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ ptr table 0x080A1720..0x080A1748 (10 entries)
     .4byte dat_080A174C
     .4byte dat_080A1780
@@ -18132,7 +18132,7 @@ _080A1578:
     npc_b2 0x29, 0x8B, 0x0D
     npc_b2 0x45, 0x8B, 0x0D
     npc_hide
-    incrom 0xA18D6, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ ptr table 0x080A18D8..0x080A1910 (14 entries)
     .4byte dat_080A1914
     .4byte dat_080A1948
@@ -18356,7 +18356,7 @@ _080A1578:
     npc_b2 0x29, 0x94, 0x0D
     npc_b2 0x45, 0x94, 0x0D
     npc_hide
-    incrom 0xA1B57, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
 
     .global sub_080A1B58
     .thumb_func
@@ -30581,11 +30581,11 @@ _080A8ED0:
     npc_op 0x21
     npc_b1 0x10, 0x78
     npc_jump dat_080A8ED4
-    incrom 0xA8EE7, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ npc script 0x080A8EE8..0x080A8EEF
     npc_b1 0x10, 0x01
     npc_jump dat_080A8EE8
-    incrom 0xA8EEF, 0x1
+    .fill 1, 1, 0x00   @ alignment padding
     @ npc script 0x080A8EF0..0x080A8F05
     npc_set_facing 0x08
     npc_b1 0x39, 0x00
@@ -30596,7 +30596,7 @@ _080A8ED0:
     npc_set_facing 0x05
     npc_b1 0x10, 0x3C
     npc_jump dat_080A8EF0
-    incrom 0xA8F05, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A8F08..0x080A8F1D
     npc_set_facing 0x09
     npc_b1 0x39, 0x00
@@ -30607,7 +30607,7 @@ _080A8ED0:
     npc_set_facing 0x07
     npc_b1 0x10, 0x3C
     npc_jump dat_080A8F08
-    incrom 0xA8F1D, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A8F20..0x080A8F35
     npc_set_facing 0x0B
     npc_b1 0x39, 0x00
@@ -30618,7 +30618,7 @@ _080A8ED0:
     npc_set_facing 0x03
     npc_b1 0x10, 0x3C
     npc_jump dat_080A8F20
-    incrom 0xA8F35, 0x3
+    .fill 3, 1, 0x00   @ alignment padding
     @ npc script 0x080A8F38..0x080A8F4D
     npc_set_facing 0x0A
     npc_b1 0x39, 0x00

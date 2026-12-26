@@ -36487,7 +36487,7 @@ _08048660:
     add sp, #0x10
     movs r0, #0
     pop {pc}
-    incrom 0x48666, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     @ ptr table 0x08048668..0x0804869C (13 entries)
     .4byte dat_0804869C
     .4byte dat_080486A5

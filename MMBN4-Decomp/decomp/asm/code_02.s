@@ -139,7 +139,7 @@ sub_08020E24:
     bl sub_0801EECC
 _08020E40:
     pop {r6, pc}
-    incrom 0x20E42, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .4byte 0x02036440
     .4byte 0x02036170
     .4byte 0x0203BE80
@@ -4060,7 +4060,7 @@ sub_08022EAE:
     bl sub_08016810
 _08022EC8:
     pop {r4, pc}
-    incrom 0x22ECA, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .4byte dat_08022ED8
     .4byte dat_08022EDF
     .4byte dat_08022EFA
@@ -26890,7 +26890,7 @@ _0802F334:
     pop {r5}
     bl sub_0802F9B4
     pop {r6, r7, pc}
-    incrom 0x2F3DE, 0x2
+    .fill 2, 1, 0x00   @ alignment padding
     .4byte dat_087481D8
     .4byte dat_08748C14
 _0802F3E8:
