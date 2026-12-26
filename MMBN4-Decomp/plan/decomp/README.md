@@ -9,6 +9,7 @@ Plans the decompilation of Mega Man Battle Network 4 (US Red Sun first, Blue Moo
 | [03-functional-c.md](03-functional-c.md) | Stage C: C reimplementation verified by differential testing, run *inside* the PC port one function at a time |
 | [04-tooling-and-workflow.md](04-tooling-and-workflow.md) | Toolchain (WSL), tools to write, naming workflow, verification, repo rules |
 | [05-milestones-and-risks.md](05-milestones-and-risks.md) | Milestones DC-0 to DC-7, gates, effort, risks, first actions |
+| [06-agent-batches.md](06-agent-batches.md) | How Stage C hook batches are split across parallel agents: collisions, roles, assignment rules, the batch queue, per-batch protocol |
 
 ## The plan in five lines
 
