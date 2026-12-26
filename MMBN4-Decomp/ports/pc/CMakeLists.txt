@@ -10,11 +10,15 @@ set(MGBA_BUILD "" CACHE PATH "libmgba build dir")
 
 find_package(SDL3 REQUIRED CONFIG)
 
+# The HLE hook harness and its areas (one file per area or batch, step 0 of
+# plan/decomp/06-agent-batches.md): a new area file needs no edit here.
+file(GLOB HLE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../common/hle/*.c)
+
 add_executable(mmbn4 WIN32
     ../common/bench.c
     ../common/emu_mgba.c
     ../common/game.c
-    ../common/hle_hooks.c
+    ${HLE_SOURCES}
     ../../decomp/src/modern/core_actor_status_rom.c
     ../../decomp/src/modern/core_battle_coord_rom.c
     ../../decomp/src/modern/core_battle_grid.c

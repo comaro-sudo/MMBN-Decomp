@@ -1,0 +1,353 @@
+/* HLE hooks: object list, spawns and sprite cache (C-2 batch 6). One area of the hook table, joined in registry.c;
+ * the shared helpers and the HleDef row format are in hle_util.h. */
+#include "hle_util.h"
+
+/* ---- C-2 batch 6: object list and sprite cache ---- */
+/* core_object_list_rom.c and core_sprite_cache_rom.c work on GBA addresses in
+ * an EWRAM image. Each helper below declines (false) before it writes anything.
+ * The cycle charges are --hle probe times or instruction-count estimates. */
+
+static uint8_t* ewram_base(Emu* emu) {
+    size_t size = 0;
+    uint8_t* p = emu_mem_ptr(emu, EMU_MEM_EWRAM, &size);
+    return size >= 0x40000u ? p : NULL;
+}
+
+/* 0x0800312C ObjectList_Init: r0 = head, r1 = tail, r2 = &current, r3 = 0 */
+static int hle_objlist_init(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    if (!ew) return -1;
+    RomGbaObjListInit(ew);
+    c->r[0] = ROM_OBJLIST_HEAD_ADDR, c->r[1] = ROM_OBJLIST_TAIL_ADDR, c->r[2] = ROM_OBJLIST_CURRENT_ADDR, c->r[3] = 0;
+    if (MUTATE(user)) c->r[3] ^= 1;
+    c->cpsr = nz(c->cpsr, 0);
+    c->r[15] = c->r[14];
+    return 40;
+}
+
+/* InsertTail / InsertHead: r0 = node = r5 - 0x10 (flags of the subs), r1 = the sentinel, r2 = the neighbour */
+static bool insert_end(Emu* emu, EmuCpu* c, void* user, bool head) {
+    uint8_t* ew = ewram_base(emu);
+    u32 node = c->r[5] - 0x10u, other = 0;
+    if (!ew || !(head ? RomGbaObjListInsertHead(ew, node, &other) : RomGbaObjListInsertTail(ew, node, &other))) return false;
+    c->cpsr = flags_cmp(c->cpsr, c->r[5], 0x10);
+    c->r[0] = node;
+    c->r[1] = head ? ROM_OBJLIST_HEAD_ADDR : ROM_OBJLIST_TAIL_ADDR;
+    c->r[2] = MUTATE(user) ? other ^ 4u : other;
+    return true;
+}
+
+static int hle_objlist_tail(Emu* emu, EmuCpu* c, void* user) {
+    if (!insert_end(emu, c, user, false)) return -1;
+    c->r[15] = c->r[14];
+    return 35;
+}
+
+static int hle_objlist_head(Emu* emu, EmuCpu* c, void* user) {
+    if (!insert_end(emu, c, user, true)) return -1;
+    c->r[15] = c->r[14];
+    return 35;
+}
+
+/* 0x0800337C: push {lr}; after the current object, else bl InsertTail (lr = 0x0800339F) */
+static bool insert_after(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    u32 node = c->r[5] - 0x10u, cur = 0, other = 0, sp = c->r[13], lr = c->r[14];
+    if (!ew) return false;
+    int path = RomGbaObjListInsertAfterCurrent(ew, node, &cur, &other);
+    if (!path) return false;
+    push_words(emu, sp, &lr, 1);
+    if (path == ROM_OBJLIST_AFTER) {
+        c->cpsr = nz(flags_cmp(c->cpsr, node, cur), cur);
+        c->r[1] = cur;
+        c->r[2] = other;
+    } else {
+        c->cpsr = flags_cmp(c->cpsr, c->r[5], 0x10);
+        c->r[1] = ROM_OBJLIST_TAIL_ADDR;
+        c->r[2] = other;
+        c->r[14] = 0x0800339Fu;
+    }
+    c->r[0] = MUTATE(user) ? node ^ 4u : node;
+    return true;
+}
+
+static int hle_objlist_after(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t lr = c->r[14];
+    if (!insert_after(emu, c, user)) return -1;
+    c->r[15] = lr;
+    return 86;
+}
+
+/* 0x080033D4 Object_Delete(r5 = object): push {r5, lr}; bl SpriteObj_FreeAffine
+ * (push {r5, lr}), which calls 0x08025CC6 only if the sprite has a slot. */
+static int hle_object_delete(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    uint32_t obj = c->r[5], sp = c->r[13];
+    uint8_t* o = ram_ptr(emu, obj, 3);
+    if (!ew || !o || (o[2] & 0x0F) > 5) return -1;  /* six pools */
+    uint32_t mask = emu_read32(emu, 0x080030FCu + 4u * (o[2] & 0x0Fu));
+    struct RomGbaObjDelete d = { 0 };
+    if (!RomGbaObjDelete(ew, obj, mask, &d)) return -1;
+    const uint32_t w[4] = { obj, 0x08003405u, obj, c->r[14] };
+    push_words(emu, sp, w, 4);
+    c->cpsr = flags_add(c->cpsr, obj, d.spriteOff);  /* C and V of adds r5, r5, r3 */
+    if (d.freedAffine) {
+        c->r[0] = d.affineSlot, c->r[1] = d.affineMask, c->r[2] = d.affineBit, c->r[3] = ROM_AFFINE_ALLOC_ADDR;
+        c->cpsr = nz(set_cv(c->cpsr, 0, !!(c->cpsr & EMU_CPSR_V)), d.affineMask);
+        c->r[14] = 0x08002DEBu;
+    } else {
+        c->r[0] = d.spriteMode, c->r[1] = 3, c->r[2] = d.next, c->r[3] = d.spriteOff;
+        c->cpsr = nz(c->cpsr, 0);
+        c->r[14] = 0x08003405u;
+    }
+    if (MUTATE(user)) c->r[0] ^= 1;
+    c->r[15] = w[3];
+    return 125;
+}
+
+/* The pool record of an object kind (ROM 0x08003268 + 16 * kind). There are
+ * five records; those of kinds 1, 3 and 4 point to RAM, 0 and 2 are zero. */
+static bool pool_of(Emu* emu, uint32_t kind, struct RomGbaObjPool* p) {
+    uint32_t a = 0x08003268u + 16u * kind;
+    p->maskAddr = emu_read32(emu, a);
+    p->first = emu_read32(emu, a + 4);
+    p->end = emu_read32(emu, a + 8);
+    p->stride = (u8) emu_read8(emu, a + 12);
+    p->clearSize = (u8) emu_read8(emu, a + 13);
+    p->flags = (u8) emu_read8(emu, a + 14);
+    return kind < 5 && p->maskAddr >= 0x02000000u && p->maskAddr < 0x02040000u && p->stride != 0;
+}
+
+/* 0x08003210 BN4_SPAWN_COMMON(r0 = kind, r1 = five words): push {r4, r6, r7, lr},
+ * the params pointer, and for a free element bl ZeroFillByWord (its stack and
+ * BIOS fill; it leaves lr = 0x0800094F and Z). r5 = the object, or 0. */
+static bool spawn_common(Emu* emu, EmuCpu* c, const u32 params[5], const struct RomGbaObjPool* pool) {
+    uint8_t* ew = ewram_base(emu);
+    uint32_t sp = c->r[13], kind = c->r[0] & 0xF;
+    struct RomGbaObjSpawn s;
+    if (!ew || !RomGbaObjSpawnCommon(ew, pool, params, &s)) return false;
+    const uint32_t w[5] = { c->r[1], c->r[4], c->r[6], c->r[7], c->r[14] };
+    push_words(emu, sp, w, 5);
+    if (s.obj) {
+        const uint32_t z[6] = { 0, s.obj + 4, pool->clearSize, s.bit, pool->end, 0x0800324Fu };
+        push_words(emu, sp - 20, z, 6);
+        for (int r = 0; r < 4; ++r) c->r[r] = params[r];
+        c->r[14] = 0x0800094Fu;
+        c->cpsr = set_cv(nz(c->cpsr, 0), 0, 0);
+    } else {
+        c->r[0] = kind << 4, c->r[1] = pool->maskAddr, c->r[2] = s.bit, c->r[3] = pool->end;
+        c->cpsr = nz(flags_cmp(c->cpsr, s.scanEnd, pool->end), 0);
+    }
+    c->r[5] = s.obj;
+    return true;
+}
+
+static int hle_spawn_common(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t p = c->r[1], sp = c->r[13], lr = c->r[14];
+    struct RomGbaObjPool pool;
+    u32 params[5];
+    if ((p & 3) || !ram_ptr(emu, p, 20) || (p < sp && p + 20 > sp - 0x30) || !pool_of(emu, c->r[0] & 0xF, &pool)) return -1;
+    for (int k = 0; k < 5; ++k) params[k] = emu_read32(emu, p + 4u * (uint32_t) k);
+    if (!spawn_common(emu, c, params, &pool)) return -1;
+    if (MUTATE(user)) c->r[5] ^= 4;
+    c->r[15] = lr;
+    return c->r[5] ? 220 + 10 * (pool.clearSize >> 2) : 130;
+}
+
+/* 0x080032B8..0x08003378, BN4_SPAWN_*: push {r7, lr}; r0-r4 on the stack;
+ * bl SPAWN_COMMON; if it gave an object, bl one of the three inserts. */
+enum { INSERT_AFTER, INSERT_TAIL, INSERT_HEAD };
+
+static int spawn(Emu* emu, EmuCpu* c, void* user, uint32_t start, uint32_t kind, int insert) {
+    uint8_t* ew = ewram_base(emu);
+    uint32_t sp = c->r[13], lr = c->r[14], r7 = c->r[7];
+    struct RomGbaObjPool pool;
+    if (!ew || !pool_of(emu, kind, &pool) || !RomGbaObjListValid(ew, pool.first)) return -1;
+    u32 params[5];
+    for (int k = 0; k < 5; ++k) params[k] = c->r[k];
+    EmuCpu in = *c;
+    in.r[0] = kind, in.r[1] = sp - 28, in.r[7] = sp - 8, in.r[13] = sp - 28, in.r[14] = start + 0x11;
+    if (!spawn_common(emu, &in, params, &pool)) return -1;
+    const uint32_t outer[2] = { r7, lr };
+    push_words(emu, sp, outer, 2);
+    for (int k = 0; k < 5; ++k) emu_write32(emu, sp - 28 + 4u * (uint32_t) k, params[k]);
+    if (in.r[5]) {
+        in.r[14] = start + 0x19;
+        if (!(insert == INSERT_AFTER ? insert_after(emu, &in, NULL) : insert_end(emu, &in, NULL, insert == INSERT_HEAD)))
+            return -1;  /* unreachable: the list was checked above */
+    }
+    in.r[7] = r7, in.r[13] = sp, in.r[15] = lr;
+    if (MUTATE(user)) in.r[5] ^= 4;
+    *c = in;
+    return in.r[5] ? 340 + 10 * (pool.clearSize >> 2) : 170;
+}
+
+static int hle_spawn_1(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x080032B8u, 1, INSERT_AFTER); }
+static int hle_spawn_1_last(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x080032D4u, 1, INSERT_TAIL); }
+static int hle_spawn_3(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x080032F0u, 3, INSERT_AFTER); }
+static int hle_spawn_3_last(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x0800330Cu, 3, INSERT_TAIL); }
+static int hle_spawn_3_first(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x08003328u, 3, INSERT_HEAD); }
+static int hle_spawn_4(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x08003344u, 4, INSERT_AFTER); }
+static int hle_spawn_1_last2(Emu* e, EmuCpu* c, void* u) { return spawn(e, c, u, 0x08003360u, 1, INSERT_TAIL); }
+
+/* 0x08002A18 SpriteCache_Init(r0 = data address): push {r5, lr}, push {r0};
+ * ZeroFillByWord, HalfwordFill 0x080009C4 (BIOS CpuSet, 16-bit fill from a
+ * stack word) and ByteFill 0x080009BC, whose last subs leaves Z and C. */
+static int hle_cache_init(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    uint32_t sp = c->r[13], cache = ROM_SPRITE_CACHE_ADDR;
+    if (!ew || !RomGbaSpriteCacheInit(ew, cache, c->r[0])) return -1;
+    /* The first word is ZeroFillByWord's zero, which the BIOS overwrites during
+     * HalfwordFill's SWI: mGBA's HLE BIOS stall pushes {r2, lr} on the caller's
+     * stack, lr = 0x080009DB (after the bl to the SWI). */
+    const uint32_t w[9] = { 0x080009DBu, 0x7FFFu, cache + 4, 0x10, 0x7FFFu, c->r[3], 0x08002A3Du, c->r[5], c->r[14] };
+    push_words(emu, sp, w, 9);
+    c->r[0] = cache + 0x14, c->r[1] = 0, c->r[2] = 0xFF;
+    c->r[14] = 0x08002A49u;
+    c->cpsr = set_cv(nz(c->cpsr, 0), 1, 0);
+    if (MUTATE(user)) c->r[2] ^= 1;
+    c->r[15] = w[8];
+    return 750;
+}
+
+/* 0x08002ACA BN4_SPRITE_CACHED(r0 = key): push {r5, lr} */
+static int hle_cache_lookup(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    u32 data = 0, last = 0;
+    if (!ew) return -1;
+    int slot = RomGbaSpriteCacheLookup(ew, ROM_SPRITE_CACHE_ADDR, c->r[0], &data, &last);
+    if (slot < 0) return -1;
+    const uint32_t w[2] = { c->r[5], c->r[14] };
+    push_words(emu, c->r[13], w, 2);
+    c->r[0] = data;
+    c->r[1] = slot < 8 ? 4u * (uint32_t) slot + 0x14u : last;
+    c->r[2] = (uint32_t) slot;
+    /* found: NZCV of the last adds (all clear); not found: cmp r2, #8 then movs r0, #0 */
+    c->cpsr = slot < 8 ? set_cv(nz(c->cpsr, 1), 0, 0) : set_cv(nz(c->cpsr, 0), 1, 0);
+    if (MUTATE(user)) c->r[0] ^= 1;
+    c->r[15] = w[1];
+    return 31 + 20 * (slot < 8 ? slot : 8);
+}
+
+/* 0x08002C54 SpriteCache_ClearNextSlot(r5 = cache): push {r0-r7, lr} ... pop:
+ * only NZCV changes (N from mvns; C, V of adds r7, #0x14). */
+static int hle_cache_clear_next(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    uint32_t cache = c->r[5];
+    if (!ew || !RomGbaSpriteCacheClearNextSlot(ew, cache)) return -1;
+    uint32_t w[9];
+    for (int r = 0; r < 8; ++r) w[r] = c->r[r];
+    w[8] = c->r[14];
+    push_words(emu, c->r[13], w, 9);
+    c->cpsr = set_cv(nz(c->cpsr, 0x80000000u), 0, 0);
+    if (MUTATE(user)) emu_write8(emu, cache + 4, emu_read8(emu, cache + 4) ^ 1);
+    c->r[15] = w[8];
+    return 80;
+}
+
+/* 0x08002C72: push {r5, lr}; pop {r5, pc} */
+static int hle_cache_stub(Emu* emu, EmuCpu* c, void* user) {
+    const uint32_t w[2] = { c->r[5], c->r[14] };
+    push_words(emu, c->r[13], w, 2);
+    if (MUTATE(user)) c->r[0] ^= 1;
+    c->r[15] = w[1];
+    return 14;
+}
+
+const HleDef hle_defs_objects[] = {
+    { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
+    { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, true },
+    { "ObjectList_InsertTail", 0x080033A4u, 0, 0x1A282010u, hle_objlist_tail, { 0x080033B4u }, false, true },
+    { "ObjectList_InsertHead", 0x080033BCu, 0, 0x1A282010u, hle_objlist_head, { 0x080033CCu }, false, false },
+    { "Object_Delete", 0x080033D4u, 0, 0x2100B520u, hle_object_delete, { 0x08003404u }, false, true },
+    { "ObjectSpawn_Common", 0x08003210u, 0, 0xB081B5D0u, hle_spawn_common, { 0x08003262u }, true, true },
+    { "ObjectSpawn_1", 0x080032B8u, 0, 0xB085B580u, hle_spawn_1, { 0x080032D2u }, true, true },
+    { "ObjectSpawn_1_Last", 0x080032D4u, 0, 0xB085B580u, hle_spawn_1_last, { 0x080032EEu }, true, false },
+    { "ObjectSpawn_3", 0x080032F0u, 0, 0xB085B580u, hle_spawn_3, { 0x0800330Au }, true, false },
+    { "ObjectSpawn_3_Last", 0x0800330Cu, 0, 0xB085B580u, hle_spawn_3_last, { 0x08003326u }, true, false },
+    { "ObjectSpawn_3_First", 0x08003328u, 0, 0xB085B580u, hle_spawn_3_first, { 0x08003342u }, true, false },
+    { "ObjectSpawn_4", 0x08003344u, 0, 0xB085B580u, hle_spawn_4, { 0x0800335Eu }, true, true },
+    { "ObjectSpawn_1_Last2", 0x08003360u, 0, 0xB085B580u, hle_spawn_1_last2, { 0x0800337Au }, true, false },
+    { "SpriteCache_Init", 0x08002A18u, 0, 0x4D97B520u, hle_cache_init, { 0x08002A48u }, true, true },
+    { "SpriteCache_Lookup", 0x08002ACAu, 0, 0x4D6AB520u, hle_cache_lookup, { 0x08002AE0u, 0x08002AEAu }, false, true },
+    { "SpriteCache_ClearNextSlot", 0x08002C54u, 0, 0x782BB5FFu, hle_cache_clear_next, { 0x08002C70u }, false, false },
+    { "SpriteCache_Stub", 0x08002C72u, 0, 0xBD20B520u, hle_cache_stub, { 0x08002C74u }, false, false },
+};
+const int hle_n_objects = (int) (sizeof hle_defs_objects / sizeof hle_defs_objects[0]);
+
+/* C-2 batch 6: a valid list head -> nodes 0..m-1 -> tail at 0x0203DC00 (0x40
+ * apart), a current object, and the inputs of one list or spawn function. */
+#define FUZZ_OBJ_NODES 0x0203DC00u
+#define FUZZ_OBJ_PARAMS 0x0203DF00u
+static void fuzz_objlist(Emu* emu, const char* n, EmuCpu* c) {
+    uint32_t m = frand() % 5;
+    uint32_t prev = ROM_OBJLIST_HEAD_ADDR;
+    for (uint32_t k = 0; k < 0x300; k += 4) emu_write32(emu, FUZZ_OBJ_NODES + k, frand());
+    emu_write32(emu, ROM_OBJLIST_HEAD_ADDR, 0);
+    for (uint32_t i = 0; i < m; ++i) {
+        uint32_t node = FUZZ_OBJ_NODES + 0x40 * i;
+        emu_write32(emu, prev + 4, node);
+        emu_write32(emu, node, prev);
+        prev = node;
+    }
+    emu_write32(emu, prev + 4, ROM_OBJLIST_TAIL_ADDR);
+    emu_write32(emu, ROM_OBJLIST_TAIL_ADDR, prev);
+    emu_write32(emu, ROM_OBJLIST_TAIL_ADDR + 4, 0);
+    uint32_t added = FUZZ_OBJ_NODES + 0x40 * 6, k = frand() % 6;
+    uint32_t cur = k == 0 || !m ? 0 : k == 1 && !strncmp(n, "ObjectList_", 11) ? added : FUZZ_OBJ_NODES + 0x40 * (frand() % m);
+    emu_write32(emu, ROM_OBJLIST_CURRENT_ADDR, cur);
+    if (!strncmp(n, "ObjectList_", 11)) {
+        c->r[5] = added + 0x10;
+        return;
+    }
+    if (!strcmp(n, "Object_Delete")) {
+        /* a listed node; its sprite (obj + 0..0xF0) may overlap the other nodes */
+        uint32_t obj = FUZZ_OBJ_NODES + 0x40 * (m ? frand() % m : 6) + 0x10;
+        if (!m) {  /* an unlisted node needs links */
+            emu_write32(emu, obj - 0x10, ROM_OBJLIST_HEAD_ADDR);
+            emu_write32(emu, obj - 0x0C, ROM_OBJLIST_TAIL_ADDR);
+        }
+        uint32_t off = frand() % 4 ? 0x50 + 0x10 * (frand() % 11) : 0;
+        emu_write8(emu, obj + 2, (uint8_t) (off | frand() % 6));
+        emu_write8(emu, obj + 3, (uint8_t) (frand() % 4 ? frand() % 32 : frand()));
+        if (off) emu_write8(emu, obj + off + 0x11, (uint8_t) (frand() & 1 ? frand() & 0xFC : frand()));
+        c->r[5] = obj;
+        return;
+    }
+    /* spawns: the pool mask empty, partly or fully taken */
+    static const uint32_t KINDS[3] = { 1, 3, 4 };
+    uint32_t kind = !strncmp(n, "ObjectSpawn_1", 13) ? 1 : !strncmp(n, "ObjectSpawn_3", 13) ? 3
+                  : !strncmp(n, "ObjectSpawn_4", 13) ? 4 : KINDS[frand() % 3];
+    uint32_t mask = emu_read32(emu, 0x08003268u + 16 * kind), f = frand() % 5;
+    emu_write32(emu, mask, f == 0 ? 0xFFFFFFFFu : f == 1 ? 0 : f == 2 ? 0xFFFFFFFFu << (frand() % 32) : frand());
+    if (!strcmp(n, "ObjectSpawn_Common")) {
+        for (uint32_t i = 0; i < 5; ++i) emu_write32(emu, FUZZ_OBJ_PARAMS + 4 * i, frand());
+        c->r[0] = (frand() & 0xFFFFFFF0u) | kind;
+        c->r[1] = FUZZ_OBJ_PARAMS;
+    }
+}
+
+/* --hle-fuzz inputs for this area's functions: n = the name, c = the registers
+ * (r0-r7 random already), sl = the toolkit pointer of the last real call. */
+void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
+    (void) emu, (void) n, (void) c, (void) sl;
+    /* C-2 batch 6: nodes and spawn params at 0x0203DC00..0x0203DFFF (above the
+     * kind-3 pool, which ends at 0x0203DB70); the real list, pools and cache */
+    if (!strncmp(n, "ObjectList_", 11) || !strncmp(n, "Object_", 7) || !strncmp(n, "ObjectSpawn_", 12)) {
+        fuzz_objlist(emu, n, c);
+        return;
+    }
+    if (!strncmp(n, "SpriteCache_", 12)) {
+        uint32_t cache = ROM_SPRITE_CACHE_ADDR, k = frand() % 4;
+        uint16_t keys[8];
+        emu_write8(emu, cache, (uint8_t) (k ? frand() % 9 : frand()));
+        for (uint32_t i = 0; i < 8; ++i) {
+            keys[i] = (uint16_t) (frand() % 3 ? frand() : frand() % 4);
+            emu_write16(emu, cache + 4 + 2 * i, keys[i]);
+            emu_write32(emu, cache + 0x14 + 4 * i, frand());
+        }
+        if (!strcmp(n, "SpriteCache_Lookup")) c->r[0] = k == 0 ? frand() : k == 1 ? frand() % 4 : keys[frand() % 8];
+        if (!strcmp(n, "SpriteCache_ClearNextSlot")) c->r[5] = cache;
+        return;
+    }
+}

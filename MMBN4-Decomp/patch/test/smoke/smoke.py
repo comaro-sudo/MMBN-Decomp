@@ -39,8 +39,8 @@ and screenshots never reach the repo. Checks:
   in Blue Moon (a scripted random battle) and Red Sun (its net save has no random battles, so a temporary ROM copy
   whose BN4_ENCOUNTER_CHECK returns a fixed record), vanilla keeps three Cannons; Sword *, WideSwrd *, LongSwrd *
   give LifeSrd (0x158, Blue Moon; no vanilla control, those chips have no `*` there).
-- hle: plans C-1/C-2, ROM-traced C proven in the live game. `mmbn4 --hle check` runs each of the 69 hooked
-  functions (ports/common/hle_hooks.c) as C on a snapshot and then as the original asm, and compares registers,
+- hle: plans C-1/C-2, ROM-traced C proven in the live game. `mmbn4 --hle check` runs each hooked
+  functions (ports/common/hle/) as C on a snapshot and then as the original asm, and compares registers,
   NZCV and all of EWRAM/IWRAM at the asm's return, on the vanilla ROMs: a Blue Moon net walk into a random battle
   and the Red Sun forced battle, each followed by 200 synthetic calls per function with random inputs
   (--hle-fuzz). Every call must match, the 14 functions the game calls there must be reached by the game itself,
@@ -528,7 +528,7 @@ def hle_run(s, ver, frames, mutate=None, fuzz=0):
 
 
 def check_hle(s):
-    """Plans C-1/C-2: the 69 hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught."""
+    """Plans C-1 to C-4: the hooked C functions match the asm call for call (RS, BM, game and random inputs), and a broken one is caught."""
     total, reached, funcs = 0, set(), set()
     for ver, frames in HLE_RUNS:
         code, res = hle_run(s, ver, frames, fuzz=HLE_FUZZ)

@@ -1,0 +1,234 @@
+/* ROM-traced C hooked into the live game: shared helpers and the table row
+ * format, for the hook areas (the files in ports/common/hle/) and the harness (hle_core.c).
+ *
+ * Each wrapper takes its result from the decomp/src/modern/ function and
+ * rebuilds what the asm leaves behind for the caller: scratch registers,
+ * NZCV (callers branch on them: TestEventFlag returns in Z), and the stale
+ * words a push writes below sp. If the C disagrees with the asm, r0 or RAM
+ * differs and `mmbn4 --diff` reports the frame.
+ *
+ * Addresses are Red Sun's; Blue Moon's code_02 is 4 bytes later (the event
+ * flag routines), code_00 is not shifted (decomp/symbols/map_rs_bm.txt).
+ * Each hook checks the function's first word and its return instructions
+ * before it patches anything. */
+#ifndef MMBN4_HLE_UTIL_H
+#define MMBN4_HLE_UTIL_H
+
+#include "hle_hooks.h"
+
+#include <math.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "modern_api.h"
+
+/* ---- flag helpers (ARMv4T semantics) ---- */
+
+static inline uint32_t nz(uint32_t cpsr, uint32_t r) {
+    cpsr &= ~(EMU_CPSR_N | EMU_CPSR_Z);
+    if (r & 0x80000000u) cpsr |= EMU_CPSR_N;
+    if (r == 0) cpsr |= EMU_CPSR_Z;
+    return cpsr;
+}
+
+static inline uint32_t set_cv(uint32_t cpsr, int c, int v) {
+    cpsr &= ~(EMU_CPSR_C | EMU_CPSR_V);
+    if (c) cpsr |= EMU_CPSR_C;
+    if (v) cpsr |= EMU_CPSR_V;
+    return cpsr;
+}
+
+/* adds a + b: all four flags */
+static inline uint32_t flags_add(uint32_t cpsr, uint32_t a, uint32_t b) {
+    uint32_t r = a + b;
+    return nz(set_cv(cpsr, r < a, (int) ((~(a ^ b) & (a ^ r)) >> 31)), r);
+}
+
+/* cmp a, b: all four flags */
+static inline uint32_t flags_cmp(uint32_t cpsr, uint32_t a, uint32_t b) {
+    uint32_t r = a - b;
+    return nz(set_cv(cpsr, a >= b, (int) (((a ^ b) & (a ^ r)) >> 31)), r);
+}
+
+static inline bool cond_lt(uint32_t cpsr) { return !!(cpsr & EMU_CPSR_N) != !!(cpsr & EMU_CPSR_V); }
+static inline bool cond_le(uint32_t cpsr) { return (cpsr & EMU_CPSR_Z) || cond_lt(cpsr); }
+
+/* push {regs..., lr}: the words land below sp; sp itself is restored by the pop. */
+static inline void push_words(Emu* emu, uint32_t sp, const uint32_t* vals, int n) {
+    for (int i = 0; i < n; ++i) emu_write32(emu, sp - 4u * (uint32_t) (n - i), vals[i]);
+}
+
+/* Host pointer to GBA RAM (EWRAM or IWRAM), or NULL. */
+static inline uint8_t* ram_ptr(Emu* emu, uint32_t addr, uint32_t len) {
+    EmuMemRegion reg;
+    uint32_t base;
+    if (addr >= 0x02000000u && addr < 0x02040000u) reg = EMU_MEM_EWRAM, base = 0x02000000u;
+    else if (addr >= 0x03000000u && addr < 0x03008000u) reg = EMU_MEM_IWRAM, base = 0x03000000u;
+    else return NULL;
+    size_t size = 0;
+    uint8_t* p = emu_mem_ptr(emu, reg, &size);
+    if (!p || addr - base + len > size) return NULL;
+    return p + (addr - base);
+}
+
+#define MUTATE(user) ((user) != NULL)
+
+/* Cycles charged per call, on top of the return's pipeline refill: the mode
+ * of the asm's entry-to-return time measured with --hle probe (US Red Sun,
+ * 1,800 boot frames, 2026-12-25). Ortho had no calls there: estimated from
+ * its 37 instructions. Timing differences only move interrupts; see the
+ * --diff notes in ports/pc/src/main.c. */
+#define HLE_CYCLES_SEED_RNG         8
+#define HLE_CYCLES_GET_RNG          38
+#define HLE_CYCLES_TEST_EVENT_FLAG  21
+#define HLE_CYCLES_SET_EVENT_FLAG   23
+#define HLE_CYCLES_ORTHO            60
+#define HLE_CYCLES_OVERLAP          74
+#define HLE_CYCLES_CHECKSUM         425000
+#define HLE_CYCLES_LZ77_BASE        100
+#define HLE_CYCLES_LZ77_LITERAL     38
+#define HLE_CYCLES_LZ77_MATCH       56
+#define HLE_CYCLES_LZ77_BYTE_X2     17
+
+/* the three RNG states (primary as SeedRNG writes it) */
+#define RNG_ADDR 0x02001790u
+/* ---- the RNG family, 0x08001B00..0x08001B60 ----
+ * push {r7,lr}; r7 = state; v = rotl1(state) + 1 ^ mask; store; [positive:
+ * lsls r0,#1; lsrs r0,#1]; pop {r7,pc}. Three states: primary 0x02001790,
+ * secondary 0x020015D4, tertiary 0x02001E98. */
+#define RNG2_ADDR 0x020015D4u
+#define RNG3_ADDR 0x02001E98u
+
+static inline int rng_step(Emu* emu, EmuCpu* c, void* user, uint32_t addr, bool positive) {
+    uint32_t sp = c->r[13];
+    const uint32_t pushed[2] = { c->r[7], c->r[14] };
+    push_words(emu, sp, pushed, 2);
+    u32 state = emu_read32(emu, addr);
+    uint32_t old = state;
+    u32 v = positive ? (u32) StepPositiveSignedRNG(&state) : StepRNG(&state);
+    if (MUTATE(user)) v ^= 1, state ^= 1;
+    emu_write32(emu, addr, state);
+    uint32_t r2 = old << 1, r3 = old >> 31, t = r2 + r3;
+    uint32_t cpsr = flags_add(c->cpsr, t, 1);  /* adds r0, #1 gives C and V */
+    cpsr = nz(cpsr, state);                      /* eors r0, r1 gives N and Z */
+    if (positive) {
+        /* lsls r0, #1 (C = bit 31); lsrs r0, #1 (C = 0, N = 0) */
+        cpsr = nz(set_cv(cpsr, 0, !!(cpsr & EMU_CPSR_V)), state & 0x7FFFFFFFu);
+    }
+    c->cpsr = cpsr;
+    c->r[0] = v;
+    c->r[1] = RNG_XOR_MASK;
+    c->r[2] = r2;
+    c->r[3] = r3;
+    c->r[15] = c->r[14];
+    return HLE_CYCLES_GET_RNG + (positive ? 2 : 0);
+}
+
+/* ---- BIOS calls, as mGBA's HLE BIOS runs them (the port loads no BIOS file) ----
+ * Div (svc 6): r0 = quotient, r1 = remainder, r3 = |quotient|. Sqrt (svc 8):
+ * r0 only. ArcTan2 (svc 0xA): r0 = u16 angle, r1 = the polynomial's a (or y
+ * on an axis), r3 = 0x170. Flags are untouched. A zero divisor hangs real
+ * hardware, so the wrappers decline those calls. */
+static inline int32_t atan_poly(int32_t i, int32_t* a_out) {
+    int32_t a = -((i * i) >> 14);
+    int32_t b = ((0xA9 * a) >> 14) + 0x390;
+    b = ((b * a) >> 14) + 0x91C;
+    b = ((b * a) >> 14) + 0xFB6;
+    b = ((b * a) >> 14) + 0x16AA;
+    b = ((b * a) >> 14) + 0x2081;
+    b = ((b * a) >> 14) + 0x3651;
+    b = ((b * a) >> 14) + 0xA2F9;
+    *a_out = a;
+    return (int16_t) ((i * b) >> 16);
+}
+
+static inline uint32_t swi_atan2(int32_t x, int32_t y, uint32_t* r1) {
+    int32_t a = 0, res;
+    *r1 = (uint32_t) y;
+    if (!y) return x >= 0 ? 0 : 0x8000;
+    if (!x) return y >= 0 ? 0x4000 : 0xC000;
+    if (y >= 0) {
+        if (x >= 0 && x >= y) res = atan_poly((y << 14) / x, &a);
+        else if (x < 0 && -x >= y) res = atan_poly((y << 14) / x, &a) + 0x8000;
+        else res = 0x4000 - atan_poly((x << 14) / y, &a);
+    } else {
+        if (x <= 0 && -x > -y) res = atan_poly((y << 14) / x, &a) + 0x8000;
+        else if (x > 0 && x >= -y) res = atan_poly((y << 14) / x, &a) + 0x10000;
+        else res = 0xC000 - atan_poly((x << 14) / y, &a);
+    }
+    *r1 = (uint32_t) a;
+    return (uint16_t) res;
+}
+
+static inline uint32_t swi_sqrt(uint32_t v) {
+    uint32_t s = (uint32_t) sqrt((double) v);
+    while ((uint64_t) s * s > v) --s;
+    while ((uint64_t) (s + 1) * (s + 1) <= v) ++s;
+    return s;
+}
+
+/* false on a zero divisor */
+static inline bool swi_div(uint32_t num, uint32_t den, uint32_t* q, uint32_t* rem, uint32_t* absq) {
+    int32_t n = (int32_t) num, d = (int32_t) den;
+    if (!d) return false;
+    if (d == -1 && n == INT32_MIN) {
+        *q = 0x80000000u, *rem = 0, *absq = 0x80000000u;
+        return true;
+    }
+    int32_t qq = n / d;
+    *q = (uint32_t) qq, *rem = (uint32_t) (n % d), *absq = qq < 0 ? 0u - (uint32_t) qq : (uint32_t) qq;
+    return true;
+}
+
+static inline uint32_t abs32(uint32_t v) { return (int32_t) v < 0 ? 0u - v : v; }
+
+/* Host pointer for len bytes of EWRAM or IWRAM, or NULL (also for len 0). */
+static inline uint8_t* ram_span(Emu* emu, uint32_t addr, uint32_t len) { return len ? ram_ptr(emu, addr, len) : NULL; }
+
+/* Reads len bytes from RAM or ROM into buf (len <= cap); false if neither. */
+static inline bool read_src(Emu* emu, uint32_t addr, uint32_t len, uint8_t* buf, uint32_t cap) {
+    if (len > cap) return false;
+    bool rom = addr >= 0x08000000u && addr + len <= 0x0A000000u && addr + len >= addr;
+    if (!rom && !ram_span(emu, addr, len)) return false;
+    for (uint32_t i = 0; i < len; ++i) buf[i] = (uint8_t) emu_read8(emu, addr + i);
+    return true;
+}
+
+typedef struct {
+    const char* name;
+    uint32_t addr;      /* Red Sun */
+    uint32_t bm_delta;  /* Blue Moon = Red Sun + this */
+    uint32_t first;     /* the function's first word (same in both ROMs) */
+    EmuHleFn fn;
+    uint32_t exits[4];  /* Red Sun addresses of the return instructions (pop {..pc} / mov pc, lr) */
+    bool bios;          /* calls BIOS Div/Sqrt/ArcTan2: see BIOS_SCRATCH in check mode */
+    bool required;      /* the smoke test's game runs must reach it (hle_required_list) */
+} HleDef;
+
+/* One area of the table: its rows and its --hle-fuzz input setup (registry.c). */
+typedef void (*HleFuzzFn)(Emu* emu, const char* name, EmuCpu* c, uint32_t sl);
+typedef struct {
+    const char* file;
+    const HleDef* defs;
+    const int* n;
+    HleFuzzFn fuzz;
+} HleArea;
+extern const HleArea hle_areas[];
+extern const int hle_n_areas;
+#define HLE_MAX_DEFS 512  /* rows in all areas together */
+
+/* ---- --hle-fuzz random inputs (the state is set per function by hle_check_fuzz) ---- */
+#define FUZZ_SCRATCH 0x0203F000u
+extern uint32_t hle_fuzz_rng;
+static inline uint32_t frand(void) {
+    uint32_t x = hle_fuzz_rng;
+    x ^= x << 13, x ^= x >> 17, x ^= x << 5;
+    return hle_fuzz_rng = x;
+}
+/* small signed value in [-span, span] */
+static inline uint32_t fsmall(uint32_t span) { return (uint32_t) ((int32_t) (frand() % (2 * span + 1)) - (int32_t) span); }
+
+#endif
