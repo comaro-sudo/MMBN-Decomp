@@ -10,8 +10,8 @@ Builds: public (`--public`), so the Duo and Grand Prix Power chips use original 
 
 | File | For | SHA-1 |
 |---|---|---|
-| `bn4_rs_overhaul.bps` | Red Sun (USA) | `95fd128ed9b65f5fc9dfffce4722e040ed7dbe8e` |
-| `bn4_bm_overhaul.bps` | Blue Moon (USA) | `5830b4cd1baeed3ae878040f57242cea342dcdd0` |
+| `bn4_rs_overhaul.bps` | Red Sun (USA) | `c08fea44c631c280857aea5c998a5df939fb86ed` |
+| `bn4_bm_overhaul.bps` | Blue Moon (USA) | `27de09648031913bd0199f98fea38b53014bc175` |
 
 ## Input ROMs (the patch refuses anything else)
 
@@ -24,8 +24,8 @@ Expected SHA-1 of the patched result, so players can check their output:
 
 | Version | Patched ROM SHA-1 |
 |---|---|
-| Red Sun | `52184af84afc245480fa163c865513ed24ad423e` |
-| Blue Moon | `bccea25c6a539c36ff939b18b040d8b02e420ad8` |
+| Red Sun | `c46a51f5b0f33f5427a44ed40515b4312d852e59` |
+| Blue Moon | `a3070a265a537e20e8fcd8dcb3ce3920f00ace22` |
 
 (This is a hash only; no ROM data is shipped.)
 
@@ -99,8 +99,8 @@ Full list: `docs/known-issues.md`.
 ## Verification
 
 - `python patch/build.py --public` and `--check`: PASS, both versions.
-- `bps_audit.py`: no ROM data stored verbatim in either `.bps` (about 4.2 KB of new bytes each).
-- Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 8/8, both versions.
+- `bps_audit.py`: no ROM data stored verbatim in either `.bps` (7,511 bytes of new data each; re-run 2026-12-25 with WP-D5).
+- Automated matrix: C1–C5 16/16 PASS on the `--public` builds (`docs/tests/c1-c5-release.md`, `docs/tests/c3c4-release.md`). Smoke test 8/8, both versions (re-run 2026-12-25 on the `--public` builds with WP-D5), and the WP-D5 battle check `patch/test/wildcard/pa_battle.py` 5/5.
 - In-game checks on the PC port: Wildcard Order (both versions; buying, the 3/2/1 limits and sold-out rows in Red Sun), Cannon `*` `*` `*` → GigaCan1 (both versions) and Sword/WideSwrd/LongSwrd `*` → LifeSrd (Blue Moon, `patch/test/wildcard/pa_battle.py`), Frequency Tuner (both versions), Duo's signal route, the where-to-find table, the chip art (both versions).
 - Full playthrough: <Red Sun: who/when; Blue Moon: who/when>.
 - Emulators and hardware: standalone mGBA 0.10.5, both builds (`docs/tests/mgba.md`). Real hardware not tested.
