@@ -224,14 +224,15 @@ static int hle_set_bg_tile(Emu* emu, EmuCpu* c, void* user) {
 
 /* 0x08001E34 / 0x08001E58 WriteBgTile{Row,Col}Wrap(r0 = x, r1 = y, r2 = bg,
  * r3 = source, r4 = count): push {r6, r7, lr}; a do-while, so count <= 0 writes
- * one entry (declined: the C writes none). */
+ * one entry. INT32_MIN is declined: subs wraps it and the asm loops on. */
 static int bg_tile_wrap(Emu* emu, EmuCpu* c, void* user, bool col) {
     uint32_t x = c->r[0], y = c->r[1], bg = c->r[2], src = c->r[3], base, sp = c->r[13];
     int32_t n = (int32_t) c->r[4];
     Tilemaps maps = tilemaps_ptr(emu, c, &base);
     static uint8_t buf[0x1000];
-    if (!maps || x > 31 || y > 31 || bg > 3 || n <= 0 || n > (int32_t) (sizeof buf / 2) || (src & 1)) return -1;
-    uint32_t len = 2u * (uint32_t) n;
+    if (!maps || x > 31 || y > 31 || bg > 3 || n == INT32_MIN || n > (int32_t) (sizeof buf / 2) || (src & 1)) return -1;
+    uint32_t done = n > 0 ? (uint32_t) n : 1u;  /* entries written */
+    uint32_t len = 2u * done;
     uint8_t* s = ram_span(emu, src, len);
     if (!s) {
         if (!read_src(emu, src, len, buf, sizeof buf)) return -1;
@@ -242,14 +243,14 @@ static int bg_tile_wrap(Emu* emu, EmuCpu* c, void* user, bool col) {
     if (col) RomBgTilemapWriteColWrap(maps, bg, x, y, (const u16*) (const void*) s, n);
     else RomBgTilemapWriteRowWrap(maps, bg, x, y, (const u16*) (const void*) s, n);
     if (MUTATE(user)) maps[bg][(y << 5) | x] ^= 1;
-    if (col) c->r[0] = 0x1F, c->r[1] = (y + (uint32_t) n) & 31u;
-    else c->r[0] = (x + (uint32_t) n) & 31u, c->r[1] = 0x1F;
+    if (col) c->r[0] = 0x1F, c->r[1] = (y + done) & 31u;
+    else c->r[0] = (x + done) & 31u, c->r[1] = 0x1F;
     c->r[2] = bg << 11;
     c->r[3] = src + len;
-    c->r[4] = 0;
-    c->cpsr = set_cv(nz(c->cpsr, 0), 1, 0);  /* cmp r4, #0 */
+    c->r[4] = (uint32_t) n - done;  /* 0, or count - 1 when count <= 0 */
+    c->cpsr = set_cv(nz(c->cpsr, c->r[4]), 1, 0);  /* cmp r4, #0 */
     c->r[15] = pushed[2];
-    return 30 + 30 * n;
+    return 30 + 30 * (int) done;
 }
 static int hle_bg_tile_row(Emu* e, EmuCpu* c, void* u) { return bg_tile_wrap(e, c, u, false); }
 static int hle_bg_tile_col(Emu* e, EmuCpu* c, void* u) { return bg_tile_wrap(e, c, u, true); }
