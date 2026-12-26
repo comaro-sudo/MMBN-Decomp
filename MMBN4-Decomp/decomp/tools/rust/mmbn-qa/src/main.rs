@@ -609,8 +609,97 @@ fn check_duo_signal(s: &mut Smoke) -> R<String> {
     Ok("RS and BM: signal NPC only with flag 0x0500 on the patched ROM (not without it, not on vanilla)".into())
 }
 
+// ---------- WP-D5: Program Advances with `*` chips ----------
+const STAR: u16 = 0x1A;
+const NO_CHIP: u16 = 0xFFFF;
+const ENCOUNTER_CHECK: usize = 0x080F5370; // RS; [[[TABLES]+4]] = net 0x80, map 0, record 0
+const ENCOUNTER_TABLES: usize = 0x080F54B4;
+const PICK3: [&str; 7] = ["A", "RIGHT", "A", "RIGHT", "A", "START", "A"];
+const PICK_SWORDS: [&str; 10] = ["A", "RIGHT", "RIGHT", "RIGHT", "A", "LEFT", "LEFT", "A", "START", "A"];
+
+struct PaCase {
+    name: &'static str,
+    ver: &'static str,
+    chips: &'static [u16],
+    keys: &'static [&'static str],
+    want_patched: [u16; 3],
+    want_vanilla: Option<[u16; 3]>,
+}
+
+const PA_CASES: [PaCase; 3] = [
+    PaCase { name: "GigaCan1 from Cannon * * *", ver: "bm", chips: &[0x01], keys: &PICK3,
+             want_patched: [0x143, NO_CHIP, NO_CHIP], want_vanilla: Some([0x01, 0x01, 0x01]) },
+    PaCase { name: "LifeSrd from Sword * WideSwrd * LongSwrd *", ver: "bm", chips: &[0x30, 0x31, 0x32], keys: &PICK_SWORDS,
+             want_patched: [0x158, NO_CHIP, NO_CHIP], want_vanilla: None },
+    PaCase { name: "Red Sun: GigaCan1 from Cannon * * *", ver: "rs", chips: &[0x01], keys: &PICK3,
+             want_patched: [0x143, NO_CHIP, NO_CHIP], want_vanilla: Some([0x01, 0x01, 0x01]) },
+];
+
+/// (walk, first key frame, frames, forced battle) per version.
+fn pa_setup(ver: &str) -> (Vec<String>, u32, u32, bool) {
+    if ver == "bm" {
+        let mut w: Vec<String> = (0..6).map(|i| format!("{}={}", 1300 + 200 * i, if i % 2 == 0 { "RIGHT" } else { "LEFT" })).collect();
+        w.push("2500=".into());
+        (w, 3000, 3600, false)
+    } else {
+        (vec![], 1500, 2000, true)
+    }
+}
+
+/// Copy of a Red Sun ROM whose encounter check always returns one battle record (test only).
+fn forced_battle_rom(src: &Path, dst: &Path) -> R<PathBuf> {
+    let mut rom = fs::read(src).map_err(|e| E::Fail(e.to_string()))?;
+    let at = |r: &[u8], a: usize| u32le(r, a - 0x08000000) as usize;
+    let record = at(&rom, at(&rom, at(&rom, at(&rom, ENCOUNTER_TABLES) + 4)));
+    let o = ENCOUNTER_CHECK - 0x08000000;
+    rom[o..o + 2].copy_from_slice(&0x4800u16.to_le_bytes()); // ldr r0, [pc]
+    rom[o + 2..o + 4].copy_from_slice(&0x4770u16.to_le_bytes()); // bx lr
+    rom[o + 4..o + 8].copy_from_slice(&(record as u32).to_le_bytes());
+    fs::write(dst, rom).map_err(|e| E::Fail(e.to_string()))?;
+    Ok(dst.to_path_buf())
+}
+
+fn check_wildcard_pa(s: &mut Smoke) -> R<String> {
+    for c in PA_CASES.iter() {
+        let (walk, start, frames, forced) = pa_setup(c.ver);
+        let mut state: State = vec![];
+        for k in 0..90 {
+            let v = c.chips[k % c.chips.len()] | STAR << 9;
+            state.push((0x4FC + 2 * k, (v & 0xFF) as u8));
+            state.push((0x4FC + 2 * k + 1, (v >> 8) as u8));
+        }
+        let sav = s.save(c.ver, net_save(c.ver), &[], &state, &[])?;
+        let mut parts = walk.clone();
+        for (i, k) in c.keys.iter().enumerate() {
+            let i = i as u32;
+            parts.push(format!("{}={}", start + 30 * i, k));
+            parts.push(format!("{}=", start + 6 + 30 * i));
+        }
+        let inp = format!("{},{}", BOOT, parts.join(","));
+        for (patched, want) in [(true, Some(c.want_patched)), (false, c.want_vanilla)] {
+            let want = match want { Some(w) => w, None => continue };
+            let label = if patched { "patched" } else { "vanilla" };
+            let mut rom = s.rom_path(c.ver, patched)?;
+            if forced {
+                let dst = s.work.join(format!("forced_{}_{}.gba", c.ver, label));
+                rom = forced_battle_rom(&rom, &dst)?;
+            }
+            let (ram, _) = s.run(&rom, &sav, frames, &inp, false)?;
+            let ids = [u16le(&ram, 0x33000), u16le(&ram, 0x33002), u16le(&ram, 0x33004)];
+            let codes = [u16le(&ram, 0x33030), u16le(&ram, 0x33032), u16le(&ram, 0x33034)];
+            let phase = ram[0x35811];
+            let ok = phase == 0x0C && ids == want && ids.iter().zip(codes.iter()).all(|(&i, &cd)| i == NO_CHIP || cd == STAR);
+            if !ok {
+                let h: Vec<String> = ids.iter().map(|i| format!("'{:#x}'", i)).collect();
+                return fail(format!("{}, {}: phase {:#x}, hand [{}]", c.name, label, phase, h.join(", ")));
+            }
+        }
+    }
+    Ok("Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)".into())
+}
+
 type CheckFn = fn(&mut Smoke) -> R<String>;
-const CHECKS: [(&str, &str, CheckFn); 8] = [
+const CHECKS: [(&str, &str, CheckFn); 9] = [
     ("shop-table", "New-game shop stock: read the table straight from the vanilla and the patched ROM files.", check_shop_table),
     ("shop-migrate", "An existing save loaded in the patched ROM gets its shop prices synced (SaveLoad hook, WP-A3).", check_shop_migrate),
     ("status-pages", "The status screen shows the Souls in pages of 6: 2 pages with 9/11 Souls (R wraps), 3 pages with 13 Souls.", check_status_pages),
@@ -619,6 +708,7 @@ const CHECKS: [(&str, &str, CheckFn); 8] = [
     ("chip-art", "Duo / GP Power art pointers lead to non-blank art in the WP-D2 block (vanilla: EWRAM pointers).", check_chip_art),
     ("pet-place", "The PC port's PET area name (read from the ROM) for two saves.", check_pet_place),
     ("duo-signal", "Duo's signal NPC in Meteor Comp 1 (200,150): only with Game Clear flag 0x0500 and only on the patched ROM.", check_duo_signal),
+    ("wildcard-pa", "WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips.", check_wildcard_pa),
 ];
 
 fn find_root(arg: Option<PathBuf>) -> PathBuf {

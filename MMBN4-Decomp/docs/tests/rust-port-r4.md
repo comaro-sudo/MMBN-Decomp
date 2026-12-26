@@ -38,3 +38,18 @@ Rust was faster or equal in every pair. The full-run gain is within load noise (
 Identical and not slower, so Rust is the default: `python patch/test/smoke/smoke.py ...` hands over to `decomp/tools/rust/target/release/mmbn-qa` when that binary exists, unless `MMBN_PY_TOOLS=1` is set (then the Python code runs, as the reference). With no binary built it falls back to Python. Build it with `cargo build --release -p mmbn-qa` in `decomp/tools/rust`. The direct command is `mmbn-qa smoke` (from `MMBN4-Decomp/`, or `--root`).
 
 Notes: the inputs are frame-timed, so both versions share the same flakiness risk on a loaded machine; none seen in 6 full runs.
+
+## Update 2026-12-25: the `wildcard-pa` check (WP-D5)
+
+A ninth check, `wildcard-pa`, was added to both versions at once: `check_wildcard_pa` in `smoke.py` (with `wildcard_cases`, which `patch/test/wildcard/pa_battle.py` now wraps for its per-case lines) and `check_wildcard_pa` in `mmbn-qa`. It fills the folders with `*` copies, starts a battle (Blue Moon: the scripted random battle after a walk; Red Sun: a temporary ROM copy whose `BN4_ENCOUNTER_CHECK` returns a fixed record), picks three chips and reads the hand: Cannon `*` `*` `*` → GigaCan1 in both versions (vanilla keeps three Cannons), Sword/WideSwrd/LongSwrd `*` → LifeSrd in Blue Moon.
+
+**Identity:** `smoke --list` and the full 9-check run print the same text in Python (`MMBN_PY_TOOLS=1`) and Rust (diff with CR stripped), all PASS, exit 0.
+
+**Timing** (2026-12-25, Windows 11 ARM64, release build, `-k wildcard`, one warm-up each, then 6 pairs alternating the order, wall time around the whole process):
+
+| | Runs (s) | Median |
+|---|---|---|
+| Python | 14.67, 14.78, 14.78, 13.78, 13.77, 14.01 | 14.34 s |
+| Rust | 14.98, 14.73, 14.71, 14.25, 13.61, 13.72 | 14.48 s |
+
+The ranges overlap: within noise. Almost all the time is the five `mmbn4.exe` runs (timed inside both: 3.3 s and 1.9 s each, the same in both). An earlier hyperfine pass (`cmd /c` wrappers, not alternated) showed Rust 6-11% slower, but its spread came from the order of the runs; in-process timing found no Rust-side cost (save edit and ROM copy under 10 ms). **Decision: Rust stays the default** (same output, same speed), Python stays the reference.

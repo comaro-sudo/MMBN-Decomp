@@ -34,6 +34,11 @@ and screenshots never reach the repo. Checks:
 - duo-signal: Red Sun save 4440 (Meteor Comp 1) and the Blue Moon "souls" save moved there with MegaMan at (200,150), with and without flag 0x0500: the
   "Duo's signal" NPC (an active slot in the NPC pool at 0x02006140 whose script pointer is the idle-talk loop)
   exists only with the flag and only on the patched ROM (Red Sun only; Blue Moon uses the same code);
+- wildcard-pa: WP-D5 Program Advances made of `*` chips. Folders full of `*` copies, a battle, fixed Custom-screen
+  picks (START jumps to OK), then the hand at 0x02033000 in battle phase 0x0C: Cannon * * * gives GigaCan1 (0x143)
+  in Blue Moon (a scripted random battle) and Red Sun (its net save has no random battles, so a temporary ROM copy
+  whose BN4_ENCOUNTER_CHECK returns a fixed record), vanilla keeps three Cannons; Sword *, WideSwrd *, LongSwrd *
+  give LifeSrd (0x158, Blue Moon; no vanilla control, those chips have no `*` there).
 
 The inputs are frame-timed (`--input`), so a check can fail when the ROM boots at a different speed; the
 timings have margin. Exit code 0 = all run checks passed (skips are listed), 1 = a check failed.
@@ -416,6 +421,63 @@ def check_duo_signal(s):
     return "RS and BM: signal NPC only with flag 0x0500 on the patched ROM (not without it, not on vanilla)"
 
 
+# ---------- WP-D5: Program Advances with `*` chips ----------
+STAR, NO_CHIP = 0x1A, 0xFFFF
+ENCOUNTER_CHECK, ENCOUNTER_TABLES = 0x080F5370, 0x080F54B4   # RS; [ [ [TABLES]+4 ] ] = net 0x80, map 0, record 0
+PA_WALK = [f"{1300 + 200 * i}={'RIGHT' if i % 2 == 0 else 'LEFT'}" for i in range(6)] + ["2500="]
+PA_SETUPS = {"bm": (PA_WALK, 3000, 3600, False), "rs": ([], 1500, 2000, True)}  # walk, first key, frames, forced
+PICK3 = ["A", "RIGHT", "A", "RIGHT", "A", "START", "A"]
+PA_CASES = [  # name, version, folder chip ids (cycled over 90 slots), keys, hand (patched), hand (vanilla or None)
+    ("GigaCan1 from Cannon * * *", "bm", [0x01], PICK3, (0x143, NO_CHIP, NO_CHIP), (0x01, 0x01, 0x01)),
+    ("LifeSrd from Sword * WideSwrd * LongSwrd *", "bm", [0x30, 0x31, 0x32],
+     ["A", "RIGHT", "RIGHT", "RIGHT", "A", "LEFT", "LEFT", "A", "START", "A"], (0x158, NO_CHIP, NO_CHIP), None),
+    ("Red Sun: GigaCan1 from Cannon * * *", "rs", [0x01], PICK3, (0x143, NO_CHIP, NO_CHIP), (0x01, 0x01, 0x01)),
+]
+
+
+def forced_battle_rom(src, dst):
+    """Copy of a Red Sun ROM whose encounter check always returns one battle record (test only)."""
+    rom = bytearray(src.read_bytes())
+    u32 = lambda a: struct.unpack_from("<I", rom, a - 0x08000000)[0]  # noqa: E731
+    record = u32(u32(u32(u32(ENCOUNTER_TABLES) + 4)))
+    o = ENCOUNTER_CHECK - 0x08000000
+    rom[o:o + 8] = struct.pack("<HHI", 0x4800, 0x4770, record)        # ldr r0, [pc]; bx lr; .word record
+    dst.write_bytes(rom)
+    return dst
+
+
+def wildcard_cases(s, shot_dir=None):
+    """Runs PA_CASES; yields (name, label, phase, hand ids, ok)."""
+    for n, (name, ver, chips, keys, want_p, want_v) in enumerate(PA_CASES):
+        walk, start, frames, forced = PA_SETUPS[ver]
+        folder = [chips[k % len(chips)] | STAR << 9 for k in range(90)]
+        sav = s.save(ver, NET_SAVE[ver], state=tuple((0x4FC + 2 * k + b, (folder[k] >> 8 * b) & 0xFF)
+                                                     for k in range(90) for b in (0, 1)))
+        inp = ",".join(walk + [f"{start + 30 * i}={k},{start + 6 + 30 * i}=" for i, k in enumerate(keys)])
+        for patched, want in ((True, want_p), (False, want_v)):
+            if want is None:
+                continue
+            label = "patched" if patched else "vanilla"
+            rom = s.rom(ver, patched)
+            if forced:
+                rom = forced_battle_rom(rom, s.work / f"forced_{ver}_{label}.gba")
+            ram, bmp = s.run(rom, sav, frames, BOOT + "," + inp, shot=shot_dir is not None)
+            if shot_dir is not None:
+                shutil.copy(bmp, Path(shot_dir) / f"pa{n}_{label}.bmp")
+            ids = struct.unpack_from("<3H", ram, 0x33000)
+            codes = struct.unpack_from("<3H", ram, 0x33030)
+            ok = ram[0x35811] == 0x0C and ids == want and all(c == STAR for c, i in zip(codes, ids) if i != NO_CHIP)
+            yield name, label, ram[0x35811], ids, ok
+
+
+def check_wildcard_pa(s):
+    """WP-D5: three `*` chips form a PA in battle (GigaCan1 in RS and BM, LifeSrd in BM); vanilla keeps the chips."""
+    for name, label, phase, ids, ok in wildcard_cases(s):
+        if not ok:
+            raise AssertionError(f"{name}, {label}: phase {phase:#x}, hand {[hex(i) for i in ids]}")
+    return "Cannon * * * -> GigaCan1 (RS, BM; vanilla keeps 3 Cannons), Sword/WideSwrd/LongSwrd * -> LifeSrd (BM)"
+
+
 CHECKS = [
     ("shop-table", check_shop_table),
     ("shop-migrate", check_shop_migrate),
@@ -425,6 +487,7 @@ CHECKS = [
     ("chip-art", check_chip_art),
     ("pet-place", check_pet_place),
     ("duo-signal", check_duo_signal),
+    ("wildcard-pa", check_wildcard_pa),
 ]
 
 
