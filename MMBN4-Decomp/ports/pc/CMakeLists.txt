@@ -15,6 +15,8 @@ add_executable(mmbn4 WIN32
     ../common/emu_mgba.c
     ../common/game.c
     ../common/hle_hooks.c
+    ../../decomp/src/modern/core_bgscroll_rom.c
+    ../../decomp/src/modern/core_camera_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_math_rom.c
     ../../decomp/src/modern/core_oam_rom.c
@@ -23,6 +25,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_progress.c
     ../../decomp/src/modern/core_projection_col.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
+    ../../decomp/src/modern/core_tilemap_rom.c
     ../../decomp/src/modern/core_util_rom.c
     ../common/pet_model.c
     ../common/pet_ui.c
