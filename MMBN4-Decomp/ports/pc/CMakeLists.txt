@@ -22,6 +22,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_actor_status_rom.c
     ../../decomp/src/modern/core_battle_coord_rom.c
     ../../decomp/src/modern/core_battle_coll_rom.c
+    ../../decomp/src/modern/core_busting_rom.c
     ../../decomp/src/modern/core_battle_grid.c
     ../../decomp/src/modern/core_battle_hp_rom.c
     ../../decomp/src/modern/core_battle_queue_rom.c
