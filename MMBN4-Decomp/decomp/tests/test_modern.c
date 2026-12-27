@@ -7358,7 +7358,7 @@ int main(void) {
                     RomGbaShrimpyAttackRecover(ngEwram, v31);
                     assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
 
-                    /* cprep31b: Billy 080B960A, Spikey (#4), Lark (#5) & ROM table byte checks */
+                    /* cprep31b: Billy 080B960A, Spikey (#4), Boomer (#5) & ROM table byte checks */
                     {
                         FILE *rf31b;
                         memset(ngEwram, 0, sizeof(ngEwram));
@@ -7383,30 +7383,30 @@ int main(void) {
                         RomGbaSpikeyAttackFire(ngEwram, v31, NULL, test_cprep29_spawn_atk_cb, NULL, &atk31);
                         assert(atk31.lastDmg == 200u);
 
-                        /* Lark (#5): Type, Update, SlideStart (fast mode), AttackFire (ROM quirk cd) */
-                        assert(RomGbaLarkTypeRoutine(ngEwram, v31, NULL, NULL) == 0x080BA88Eu);
+                        /* Boomer (#5): Type, Update, SlideStart (fast mode), AttackFire (ROM quirk cd) */
+                        assert(RomGbaBoomerTypeRoutine(ngEwram, v31, NULL, NULL) == 0x080BA88Eu);
                         ngEwram[(v31 + 9u) - 0x02000000u] = 8u;
-                        assert(RomGbaLarkUpdateDispatch(ngEwram, v31, NULL, NULL) == 0x080BAB1Cu);
+                        assert(RomGbaBoomerUpdateDispatch(ngEwram, v31, NULL, NULL) == 0x080BAB1Cu);
                         ngEwram[(v31 + 4u) - 0x02000000u] = 0u; /* V1 */
                         ngEwram[(v31 + 0x81u) - 0x02000000u] = 4u; /* fast mode */
                         ngEwram[(v31 + 0x13u) - 0x02000000u] = 1u;
                         ngEwram[(v31 + 0x85u) - 0x02000000u] = 2u;
-                        RomGbaLarkSlideStart(ngEwram, v31, 1u, NULL, NULL, NULL);
+                        RomGbaBoomerSlideStart(ngEwram, v31, 1u, NULL, NULL, NULL);
                         assert(ngEwram[(v31 + 0x20u) - 0x02000000u] == 0x17u); /* 0x18 - 1 */
                         ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
-                        RomGbaLarkAttackFire(ngEwram, v31, NULL, test_cprep29_spawn_atk_cb, NULL, &atk31);
+                        RomGbaBoomerAttackFire(ngEwram, v31, NULL, test_cprep29_spawn_atk_cb, NULL, &atk31);
                         assert(atk31.lastDmg == 15u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 0x46u);
 
                         /* ROM-byte verification against ../roms/bn4_rs_us.gba */
                         rf31b = fopen("../roms/bn4_rs_us.gba", "rb");
                         if (rf31b != NULL) {
                             static const u8 kExpSpikeyDmg[6] = { 0x1E, 0x3C, 0x5A, 0x78, 0x96, 0xC8 };
-                            static const u8 kExpLarkDmg[6]   = { 0x0F, 0x1E, 0x3C, 0x64, 0x96, 0xC8 };
-                            static const u8 kExpLarkDur[12]  = { 0x3C,0x30,0x28,0x22,0x1E,0x18, 0x18,0x18,0x11,0x0D,0x0B,0x09 };
+                            static const u8 kExpBoomerDmg[6]   = { 0x0F, 0x1E, 0x3C, 0x64, 0x96, 0xC8 };
+                            static const u8 kExpBoomerDur[12]  = { 0x3C,0x30,0x28,0x22,0x1E,0x18, 0x18,0x18,0x11,0x0D,0x0B,0x09 };
                             u8 rbuf[12];
                             assert(fseek(rf31b, 0x0BA7ECL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31b) == 6 && memcmp(rbuf, kExpSpikeyDmg, 6) == 0);
-                            assert(fseek(rf31b, 0x0BACD0L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31b) == 6 && memcmp(rbuf, kExpLarkDmg, 6) == 0);
-                            assert(fseek(rf31b, 0x0BABCCL, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf31b) == 12 && memcmp(rbuf, kExpLarkDur, 12) == 0);
+                            assert(fseek(rf31b, 0x0BACD0L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31b) == 6 && memcmp(rbuf, kExpBoomerDmg, 6) == 0);
+                            assert(fseek(rf31b, 0x0BABCCL, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf31b) == 12 && memcmp(rbuf, kExpBoomerDur, 12) == 0);
                             fclose(rf31b);
                         }
                     }
@@ -8457,6 +8457,85 @@ int main(void) {
                             fclose(rf33b);
                         }
                     } /* cprep33b */
+
+                    {
+                        /* cprep31d: real Lark (0x080BE34C..0x080BE884) & Walla (0x080BE888..0x080BEB66) */
+                        struct RomGbaVirusC31dCbs v31d;
+                        u32 larkAct = 0x02006900u;
+                        u32 wallaAct = 0x02006A00u;
+                        u32 objList = 0x02006B00u;
+                        FILE *rf31d;
+
+                        memset(&v31d, 0, sizeof(v31d));
+                        memset(ngEwram + 0x6900u, 0, 0x300u);
+
+                        /* 1) Lark: type routine increments [actor+0x89] toward [actor+0x88] */
+                        ngEwram[(larkAct + 8u) - 0x02000000u] = 4u;
+                        ngEwram[(larkAct + 0x88u) - 0x02000000u] = 240u;
+                        ngEwram[(larkAct + 0x89u) - 0x02000000u] = 239u;
+                        assert(RomGbaLarkTypeRoutine(ngEwram, larkAct, &v31d) == 0x080BE3FEu);
+                        assert(ngEwram[(larkAct + 0x89u) - 0x02000000u] == 240u);
+                        RomGbaLarkUpdate(ngEwram, larkAct, &v31d);
+
+                        /* Lark decision enters state 8 when cooldown met, row!=2, no sibling attacking */
+                        ngEwram[(larkAct + 0x12u) - 0x02000000u] = 5u;
+                        ngEwram[(larkAct + 0x13u) - 0x02000000u] = 1u;
+                        ngEwram[(larkAct + 0x2Au) - 0x02000000u] = 0xFFu;
+                        ngEwram[(larkAct + 0x2Bu) - 0x02000000u] = 0xFFu;
+                        RomGbaLarkDecision(ngEwram, larkAct, objList, &v31d);
+                        assert(ngEwram[(larkAct + 9u) - 0x02000000u] == 8u &&
+                               ngEwram[(larkAct + 0x0Au) - 0x02000000u] == 4u &&
+                               ngEwram[(larkAct + 0x60u) - 0x02000000u] == 1u);
+
+                        /* Lark State 7 slide step */
+                        ngEwram[(larkAct + 0x0Au) - 0x02000000u] = 4u;
+                        ngEwram[(larkAct + 0x20u) - 0x02000000u] = 1u;
+                        ngEwram[(larkAct + 0x14u) - 0x02000000u] = 4u;
+                        ngEwram[(larkAct + 0x15u) - 0x02000000u] = 1u;
+                        RomGbaLarkState7Slide(ngEwram, larkAct, &v31d);
+                        assert(ngEwram[(larkAct + 0x12u) - 0x02000000u] == 4u &&
+                               ngEwram[(larkAct + 9u) - 0x02000000u] == 6u);
+
+                        RomGbaLarkResetHeldChip(ngEwram, larkAct);
+                        assert(ngEwram[(larkAct + 0x2Au) - 0x02000000u] == 0xFFu);
+
+                        /* 2) Walla: type routine + Recovery held chip (0x6E) + State 7 signed timer wrap */
+                        ngEwram[(wallaAct + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaWallaTypeRoutine(ngEwram, wallaAct, &v31d) == 0x080BE8FEu);
+                        RomGbaWallaUpdate(ngEwram, wallaAct, &v31d);
+                        ngEwram[(wallaAct + 0x2Au) - 0x02000000u] = 0x6Eu;
+                        ngEwram[(wallaAct + 0x24u) - 0x02000000u] = 50u;
+                        ngEwram[(wallaAct + 0x26u) - 0x02000000u] = 100u;
+                        ngEwram[(wallaAct + 0x22u) - 0x02000000u] = 59u;
+                        assert(RomGbaWallaCheckHeldChip(ngEwram, wallaAct, &v31d) == 1u);
+                        assert(ngEwram[(wallaAct + 0x2Au) - 0x02000000u] == 0xFFu);
+                        RomGbaWallaResetHeldChip(ngEwram, wallaAct);
+
+                        /* Walla State 7 sub 4: timer 0 -> -1 exits to state 6 */
+                        ngEwram[(wallaAct + 9u) - 0x02000000u] = 7u;
+                        ngEwram[(wallaAct + 0x0Au) - 0x02000000u] = 4u;
+                        ngEwram[(wallaAct + 0x20u) - 0x02000000u] = 0u;
+                        RomGbaWallaState7Attack(ngEwram, wallaAct, &v31d);
+                        assert(ngEwram[(wallaAct + 9u) - 0x02000000u] == 6u &&
+                               ngEwram[(wallaAct + 0x20u) - 0x02000000u] == 0xFFu);
+
+                        /* 3) ROM-byte verification of Lark & Walla copied tables */
+                        rf31d = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf31d != NULL) {
+                            static const u8 kLarkCd[6]    = { 0xF0, 0xDC, 0xC8, 0xB4, 0xA0, 0xA0 };
+                            static const u8 kLarkDur[12]  = { 0x50, 0x43, 0x39, 0x32, 0x2C, 0x28, 0x30, 0x28, 0x22, 0x1E, 0x1A, 0x18 };
+                            static const u8 kLarkDmg[6]   = { 0x14, 0x32, 0x50, 0x78, 0xA0, 0xC8 };
+                            static const u8 kLarkParam[6] = { 0x00, 0x00, 0x01, 0x01, 0x02, 0x02 };
+                            static const u8 kWallaDmg[6]  = { 0x14, 0x32, 0x50, 0x78, 0xA0, 0xC8 };
+                            u8 rbuf[12];
+                            assert(fseek(rf31d, 0x0BE3F8L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31d) == 6 && memcmp(rbuf, kLarkCd, 6) == 0);
+                            assert(fseek(rf31d, 0x0BE77CL, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf31d) == 12 && memcmp(rbuf, kLarkDur, 12) == 0);
+                            assert(fseek(rf31d, 0x0BE86CL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31d) == 6 && memcmp(rbuf, kLarkDmg, 6) == 0);
+                            assert(fseek(rf31d, 0x0BE860L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31d) == 6 && memcmp(rbuf, kLarkParam, 6) == 0);
+                            assert(fseek(rf31d, 0x0BEB40L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31d) == 6 && memcmp(rbuf, kWallaDmg, 6) == 0);
+                            fclose(rf31d);
+                        }
+                    } /* cprep31d */
 
                 }
             }
