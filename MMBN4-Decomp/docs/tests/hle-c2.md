@@ -341,6 +341,23 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: 2,111,925 calls of 345 functions match the asm, the 117 required reached, a broken `GetRNG` caught |
 | PET menu check and `--diff`, RS and BM | check 0 bad in both; `--diff` converged: RS 29 frames 6..5064 (was 6..4942), BM 38 frames 6..5852 |
 
+## Merge of N7 and gemini/cprep9-11 (2026-12-26)
+
+- **What:** batch N7 (sprite loaders, camera scroll writers, the DMA and sound queues, 19 hooks, [hle-c2-b8.md](hle-c2-b8.md)), cherry-picked onto `f40010a`, then Gemini's cprep11 (`d79775a`, which brings cprep9 `c8c76ac` and cprep10 `8d40f1a`) merged. 364 rows.
+- **Conflicts:** `hle_util.h` (main's `HLE_MAX_EXITS` line next to N7's LZ77 helpers, moved there from `save_lz77.c`), the `HLE_AREAS` list and the CMake source list; each kept both sides. A dry run had shown the same, and GCC was clean on it.
+- **Harness change (`d038fa0`):** the sprite cache loaders (`SpriteCache_LoadList`, `LoadEnemyTemp`, `Preload`) get the LZ77 write-log size (0x40000) in check mode, so a real in-game load is checked instead of counted as declined. N7 had shown 0 bad and 0 declined loader calls with that size.
+- **cprep9-11:** no existing signature changed. They add the camera sub-VM, `BN4_CHIP_POWER`, the IWRAM trampolines (EWRAM only), the Mettaur move state machine and more Custom Screen, cutscene and NPC C. No wrapper calls those yet: batches N12-N14 and the relax batch do.
+- **Gate:**
+
+| Check | Result |
+|---|---|
+| Fuzz RS and BM, 300 calls per function; corpus RS walk, BM battle, RS forced | 364 rows, 0 bad in all five runs |
+| `--diff --hle all` | converged: RS walk 6..2185, **BM battle 6..1727** (was 6..848: `SpriteCache_Preload` moves load timing; N7 saw the same), RS forced 6..802. These are the new reference ranges |
+| GCC `-Wall -Wextra` | clean |
+| `modern-check`, `modern-test`, `compare` RS and BM | modern-check OK (140 files), modern-test passed, both ROMs OK |
+| Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: PASS, 2,178,530 calls of 364 functions, 127 required, broken `GetRNG` caught |
+| PET menu check and `--diff`, RS and BM | check exit 0 in both; `--diff` converged: **RS 34 frames 6..5853** (was 29 frames 6..5064; same cause as the BM battle), BM 36 frames 6..5852. `emu_mgba.c` unchanged, so no Wii U build |
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
@@ -356,7 +373,7 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 |---|---|---|
 | 8 return instructions per hooked function (`HLE_MAX_EXITS`; 4 before 2026-12-26) | `HleDef.exits[HLE_MAX_EXITS]` (`ports/common/hle/hle_util.h`) and its loops in `hle_core.c` | A function with more returns can't be hooked. `BN4_DIRECTION` (`0x0800AF90`) has 5, so batch N11 can hook it now. |
 | 1,024 written bytes logged per checked call | `CHECK_MAX_WRITES` (`hle_core.c`) | A call that writes more counts as declined, not checked. New Game+ copies reach 4,954 bytes: N1's fuzz keeps them under the limit, and a one-off run at 0x4000 found 0 mismatches ([hle-c2-b7.md](hle-c2-b7.md)). |
-| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 345 rows on `main` with N5, N6 and N10; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
+| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 364 rows on `main` with N7; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
 | 1,024 hooks per core | `HLE_MAX` (`emu_mgba.c`), 192 BKPT ids reused by address | Exit hooks count too. |
 | 900 s per `mmbn4.exe` run in the smoke test | `RUN_TIMEOUT` (`patch/test/smoke/smoke.py`), `RUN_TIMEOUT_S` (`mmbn-qa`) | Raised from 300 s on 2026-12-26: the `hle` check with 230 hooks and its fuzz passed 300 s while four agents loaded the machine. |
 | `smoke.py` runs the Rust tool when it is built | `MMBN_PY_TOOLS` (`smoke.py`) | For a real Python run, set `MMBN_PY_TOOLS=1`. Without it, a "Python and Rust identical" check compares Rust with Rust. |

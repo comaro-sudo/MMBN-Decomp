@@ -75,7 +75,7 @@ Where to find the new content: see the README's "Where to find the new content" 
 Ports ship separately, under GPL-3.0 (`ports/LICENSE`); the patch above runs on any emulator or flashcart.
 - **PC port (Windows ARM64 and x64):** picks your clean ROM on first run, checks its SHA-1, applies the `.bps` itself and caches the result (the cache is rebuilt when a new `.bps` is installed). A Setup menu covers settings, controls, version and saves, plus an opt-in link to the releases page. A save manager backs up saves at every start and imports and exports `.sav` and `.sps` files (`mmbn-save`). Netplay is not in v1.0.0.
 - **Host tools:** the decomp rebuild and QA scripts use Rust tools by default (`MMBN_PY_TOOLS=1` forces Python). They do not change the `.bps`.
-- **Decomp:** 95.3% of the code region is disassembled, Red Sun and Blue Moon rebuild byte-identical, and `regen.sh` reproduces the tree from the two ROMs. This is source work, not part of the release files.
+- **Decomp:** 99.1% of the code region outside the music data is disassembled (95.3% counting the music, which stays in the player's ROM), Red Sun and Blue Moon rebuild byte-identical, and `regen.sh` reproduces the tree from the two ROMs. This is source work, not part of the release files.
 
 ## Known issues
 

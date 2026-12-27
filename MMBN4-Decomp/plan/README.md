@@ -9,7 +9,7 @@ This folder turns the two source documents into an ordered, executable plan:
 
 M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-decisions-and-feasibility.md).
 
-**Status (2026-12-14):** Phase 1 (the ROM patch) is complete and passes its checks; v1.0.0 waits for a full playthrough and the release steps ([release checklist](../docs/release-checklist.md)). The PC port is done through PC-6 except two hand tests, with a save manager and first-run setup (E-1, E-2). The Wii U port is verified in Cemu. The decomp owns 95.3% of the code region (batch 11, 2026-12-26), reproducible with `regen.sh`. The host tools run on Rust by default. Current handoff: [../HANDOFF.md](../HANDOFF.md).
+**Status (2026-12-14):** Phase 1 (the ROM patch) is complete and passes its checks; v1.0.0 waits for a full playthrough and the release steps ([release checklist](../docs/release-checklist.md)). The PC port is done through PC-6 except two hand tests, with a save manager and first-run setup (E-1, E-2). The Wii U port is verified in Cemu. The decomp owns 99.1% of the code region outside the m4a audio tail (95.3% counting it; batch 11, 2026-12-26), reproducible with `regen.sh`. The host tools run on Rust by default. Current handoff: [../HANDOFF.md](../HANDOFF.md).
 
 > **Project goal:** *Violet Eclipse*, the definitive version, on every port: every Soul, every chip, every boss in one save. See [DEFINITIVE-EDITION.md](DEFINITIVE-EDITION.md).
 
@@ -32,6 +32,7 @@ M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-
 | 10 | [10-pc-port.md](10-pc-port.md) | **PC port:** embedded mGBA core + SDL3 + PET window, milestones PC-1..PC-7 (PC-1..PC-6 done except two hand tests; PC-7 netplay is E-3, after v1.0.0) |
 | — | [pc-extras.md](pc-extras.md) | **PC extras:** E-1 save manager (done), E-2 first-run setup and Setup menu (done), E-3 netplay (after v1.0.0); owner decisions of 2026-12-13 |
 | — | [rust-tools-port.md](rust-tools-port.md) | **Rust host tools:** R-1 to R-4 results (Rust is main for regen, emitters and QA; `patch/build.py` stays Python) and the regen re-baseline |
+| — | [stat-program.md](stat-program.md) | **WP-D6 (planned):** `StatMAX`, a 1x1 NaviCust plus part with Attack, Speed and Charge +4, reusing the unobtainable WeapLV+1 slot; also HP +400, White; given once for beating Duo V1 (the story's final battle); owner decisions made 2026-12-26 |
 | — | [text-insertion.md](text-insertion.md) | Inserting text archives into the ROM (verified round trip) |
 | — | [wildcard-chips.md](wildcard-chips.md) | **WP-D5 (planned):** a `*` version of every chip, sold expensive at Higsby's once the chip is in the Library; all decisions made (D5: a choice in Higsby's chip-order menu); PAs with three `*` (§3.5) |
 

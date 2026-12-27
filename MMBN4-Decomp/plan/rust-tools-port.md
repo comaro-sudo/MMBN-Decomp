@@ -82,3 +82,58 @@ Goal: port the Python host tools to Rust, measure both, and make the faster one 
 - ~~The full `regen.sh` run of 2026-12-13~~: superseded by the 2026-12-25 proof above.
 - **Batch 10 (owner, 2026-12-25: "start the batch 10 survey"):** survey done, [`docs/re/batch10-survey.md`](../docs/re/batch10-survey.md). 30.2 KB left outside `code_10`, of which about 9-10 KB is graphics or text that stays. Six proposed tasks (b10-1 alignment padding +1.36 KB; b10-2 npc scripts past `npc_call`; b10-3 map-script opcodes; b10-4 cutscene/camera tails and bogus `anim_frame` decodes; b10-5 pointer tables and tails; b10-6 referenced tables), about +7-11 KB, so 94.3-94.6%. Script-decoder fixes must land in both the Python and the Rust emitters. **Owner go (2026-12-25): "start b10-1 and use agents for the rest".** b10-1 done on main (`f3053f4`, +1,266 B, **93.8%**; `emit_b10_01` runs last in `regen.sh`). b10-2..6: five agents in `C:\proyectos\MMBN-wt\b10-2..6` (branches `claude-agent/b10-N`, base `ac297ab`), task sheet `docs/tasks-claude-agent-2026-12-25.md`; agents write one-off `emit_b10_0N.py` tools and leave the shared Python/Rust decoders alone. Merge plan: take each tool and include, run it on main before `emit_b10_01` in `regen.sh`, compare both ROMs, then one full regen as proof.
   - **Batch 10 done 2026-12-25:** b10-2/b10-3 `86fe80d` (94.1%), b10-5 `c71b9a9` (94.4%), b10-6 `8fff0a0` (94.7%), b10-4 `efa50a3` (**95.0%**, 1,120,955 of 1,179,456 B). Order: `... emit_b9_02 emit_b10_02 emit_b10_03 emit_b10_05 emit_b10_06 emit_b10_01 emit_b10_04` (b10-4 last: it hashes the old lines). **Proof:** full `regen.sh` on main, EXIT=0, asm tree unchanged, both ROMs OK, 95.0%. Worktrees removed; branches `claude-agent/b10-2..6` kept. Results and leftovers: [`docs/re/batch10-survey.md`](../docs/re/batch10-survey.md). All one-off tools are Python; the shared NPC decoders (Python and Rust) still treat `npc_call` as a terminator.
+
+## Round 2 (2026-12-26): what is still Python
+
+Owner request (2026-12-26): "plan a python to rust port". Round 1 (R-1 to R-4) ported the regen core, coverage and the nine generic emitters, the patch build (kept as an optional drop-in, since armips dominates) and QA. Later rounds added `mmbn-split`, `mmbn-contract`, `mmbn-bps-audit`, `mmbn-save`, `mmbn-diff`, `mmbn-analyze`, `mmbn-text`, `mmbn-assets` and `mmbn-net`. This round covers the rest.
+
+### Inventory
+
+`main` (`f40010a`) holds **114 Python files** under `MMBN4-Decomp/`.
+
+| Group | Files | Rust today | Runs how often |
+|---|---|---|---|
+| Build path: `decomp/tools/split.py`, `c_to_inc.py` | 2 | `mmbn-split` is a parity port of `split.py`, but the `Makefile` still calls `python3 tools/split.py` | **Every `make`**, so every `make -B compare` in every gate, by both agents. `c_to_inc.py` runs once per matching C file. |
+| One-off table emitters in `regen.sh`'s second loop (`emit_enemy_held_chips` ... `emit_b11_03`) | about 66 | none (only the 9 generic emitters are in `mmbn-emit`) | Every full `regen.sh` |
+| Other emitters not in `regen.sh` | about 10 | none | Once, when their batch ran |
+| Reference tools already ported: `disasm.py`, `merge_bm.py`, `coverage.py`, the 9 generic emitters, `contract.py`, `bps_audit.py`, `savetool.py`, `smoke.py`, `build.py`, `release.py` | 16 | yes, identical (round 1) | They stay as the Python references behind `MMBN_PY_TOOLS=1` |
+| RE and survey tools: `survey.py`, `gaps.py`, `datamap.py`, `datashift.py`, `drift.py`, `dispatch.py`, `disasm_cutscene.py`, `encounters.py`, `fingerprint.py`, `mysterydata.py`, `peek.py`, `script_cmds.py`, `symbol_map.py`, `vdiff.py` | 14 | partly: `mmbn-analyze` has `vdiff`/`datashift`-style helpers, and `mmbn-disasm` can stand in for `survey.py`'s decoder | By hand, during surveys |
+| Patch tools: `inventory.py`, `chipart.py`, `chipart_emblem.py` | 3 | partly: `mmbn-assets` (SHA-1, BGR555, 4bpp tiles) | `chipart*` run inside `patch/build.py`; `inventory.py` by hand |
+| WP-D5 test models: `patch/test/wildcard/pa_model.py`, `pa_emu.py`, `pa_battle.py` | 3 | none | By hand (not in smoke) |
+| Port build glue: `ports/pc/build_pc.py`, `package_pc.py`, `ports/wiiu/build_wiiu.py`, `package_wiiu.py`, `gen_assets.py`, `ports/3ds/build_3ds.py` | 6 | none | Every port build; CMake and the compilers dominate |
+| Test helper: `mmbn-regen/tests/cmp_capstone.py` | 1 | n/a | It is the Capstone reference for a Rust test; it stays |
+
+Also outside the repo: the PowerShell gate scripts in the session scratchpad (`gate-*.ps1`, `s0-ref.ps1`, `s0-corpus.ps1`, `pet-diff.ps1`), which run the merge gate.
+
+### Work packages
+
+Same rules as round 1:
+- **Identical output first.** Run both versions on the same inputs, edge cases included, and keep the comparison as an automated test.
+- **Then timing,** with `hyperfine` or `criterion`, with warm-up and several runs, on a quiet machine. No timing runs while hook agents or gates are running.
+- **Then decide:** keep the faster one. If the timings are within noise, keep Rust.
+- **Record** the result in `docs/tests/rust-port-<id>.md`. This project uses those pages instead of a single `docs/ab-results.md`.
+
+| ID | Scope | Identity proof | Expected win | Order |
+|---|---|---|---|---|
+| **RT-1 build path** | Switch the `Makefile` to `mmbn-split` (Python fallback under `MMBN_PY_TOOLS=1`, or when the binary is missing), and port `c_to_inc.py` as a `mmbn-split` subcommand | `rom.s`, `externs.inc`, `symbols.inc` and the `c/*.s` outputs byte-identical for `rs` and `bm`; both ROMs compare OK | **Highest:** it's on every `make`, which both agents run many times a day. Time `split` alone and a whole `make -B compare` | 1 |
+| **RT-2 regen one-off emitters** | First measure the loop. If it's a real share of a full `regen.sh`, port the emitters in groups to `mmbn-emit` subcommands. Many are the same shape (u16 rows, pointer tables, fixed-stride records), so a shared table-emitter module can replace several at once | For each emitter, the same asm text after running on the same tree, plus a full `regen.sh` reproducing the committed tree with Rust, and again with `MMBN_PY_TOOLS=1` | Medium. It depends on the measurement; a full regen runs rarely | 2 |
+| **RT-3 gate runner** | A `mmbn-qa gate` subcommand that replaces the scratchpad PowerShell gate: fuzz and corpus checks (bad-row counts), `--diff` on the three runs, the PET menu runs, GCC syntax check, the decomp checks, smoke in both languages, and the Python = Rust comparison | Same verdicts and numbers as the PowerShell scripts on the same build (row counts, bad rows, diff ranges, smoke line) | Medium: the run time is the emulator's, but it would make the gate a checked-in, repeatable tool | 3 |
+| **RT-4 patch tools** | `chipart.py` and `chipart_emblem.py` (on `mmbn-assets`), `inventory.py` | Same PNG/BIN bytes as the PIL scripts, same inventory text | Low: armips, TextPet and flips dominate `patch/build.py` | 4 |
+| **RT-5 RE and survey tools** | `survey.py` and `gaps.py` first (they rerun the whole survey in memory, which is slow), on `mmbn-disasm`; then the rest as they're needed | Same reports for `rs` and `bm` | Low to medium: they're run by hand | 5 |
+| **RT-6 port build glue** | `build_pc.py`, `package_pc.py`, `build_wiiu.py`, `package_wiiu.py`, `gen_assets.py`, `build_3ds.py` as one `mmbn-port` binary | Same CMake and compiler command lines (a dry-run mode on both sides), same package member lists and hashes, same generated assets | Probably within noise, since CMake and the compilers dominate. The rule then keeps Rust | 6 |
+| **RT-7 WP-D5 models** | `pa_model.py`, `pa_emu.py`, `pa_battle.py` | Same outputs on the WP-D5 test inputs | Low: run by hand | 7 |
+
+### Constraints
+
+- **`decomp/tools/` is Gemini's area.** Claude may edit it, with a `decomp/notes/` handoff (AGENTS.md §1). RT-1, RT-2 and RT-5 need that handoff.
+  - Asm batch 12 added no emitter: everything left outside the audio tail is graphics or text, which stays `incrom` (`plan/decomp/08-coverage-remainder.md`). So RT-2's list is the emitters already in `regen.sh`, and it doesn't need to wait.
+- **The Python references stay.**
+  - Round 1's rule holds: `MMBN_PY_TOOLS=1` forces Python everywhere, and a missing binary falls back to Python.
+  - "Delete the slower one" applies to the code path that runs by default, not the reference. The reference is needed for future identity tests, and Gemini's emitters are written in Python first.
+- **`patch/build.py` stays Python** (round 1, R-3: not faster). RT-4 only ports the scripts it calls.
+- **Agents:** one agent per package, in its own worktree, like round 1. They share the 4-agent limit with the hook batches, so RT-1 starts when a hook slot frees.
+
+### Open
+
+- ~~Whether new emitters should be written in Rust first.~~ **Owner, 2026-12-26: yes.** New emitters are written in Rust first, as `mmbn-emit` subcommands. A Python reference is optional, and only needed where an identity test wants one. Gemini is told in its next handoff.
+- RT-2's scope depends on the loop measurement, which needs a quiet machine.
