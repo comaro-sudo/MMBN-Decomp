@@ -7372,6 +7372,82 @@ int main(void) {
                     assert(RomGbaCommStepActive(ngEwram, 0x00010068u) == 4u);
                     assert(RomGbaCommMainStep(ngEwram, &cbs40, NULL) == 0u);
                 }
+
+                /* cprep42: Waiting Room validate/receive/delete/sync, FreeTournament & ROM table check */
+                {
+                    u32 sl42 = 0x02009E70u;
+                    u32 prog42 = 0x02006100u;
+                    u32 nc42 = 0x02006400u;
+                    u32 fld42 = 0x02006800u;
+                    u32 st42 = 0x02005800u;
+                    u32 pkt42 = 0x02005900u;
+                    u32 slotOut = 99u, tot = 0u;
+                    u8 entSlot = 0u, entId = 0u;
+                    u32 i;
+                    FILE *rf42;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    for (i = 0u; i < 14u; ++i) {
+                        ngEwram[0x020014F0u + i - 0x02000000u] = 0xFFu;
+                        ngEwram[0x02006F40u + i - 0x02000000u] = 0xFFu;
+                        ngEwram[0x0201A000u + i - 0x02000000u] = 0xFFu;
+                    }
+                    ngEwram[(sl42 + 0x44u) - 0x02000000u] = (u8)(prog42 & 0xFFu);
+                    ngEwram[(sl42 + 0x45u) - 0x02000000u] = (u8)((prog42 >> 8) & 0xFFu);
+                    ngEwram[(sl42 + 0x46u) - 0x02000000u] = (u8)((prog42 >> 16) & 0xFFu);
+                    ngEwram[(sl42 + 0x47u) - 0x02000000u] = (u8)((prog42 >> 24) & 0xFFu);
+                    ngEwram[(sl42 + 0x78u) - 0x02000000u] = (u8)(nc42 & 0xFFu);
+                    ngEwram[(sl42 + 0x79u) - 0x02000000u] = (u8)((nc42 >> 8) & 0xFFu);
+                    ngEwram[(sl42 + 0x7Au) - 0x02000000u] = (u8)((nc42 >> 16) & 0xFFu);
+                    ngEwram[(sl42 + 0x7Bu) - 0x02000000u] = (u8)((nc42 >> 24) & 0xFFu);
+                    ngEwram[(sl42 + 0x7Cu) - 0x02000000u] = (u8)(fld42 & 0xFFu);
+                    ngEwram[(sl42 + 0x7Du) - 0x02000000u] = (u8)((fld42 >> 8) & 0xFFu);
+                    ngEwram[(sl42 + 0x7Eu) - 0x02000000u] = (u8)((fld42 >> 16) & 0xFFu);
+                    ngEwram[(sl42 + 0x7Fu) - 0x02000000u] = (u8)((fld42 >> 24) & 0xFFu);
+                    ngEwram[(st42 + 0x38u) - 0x02000000u] = (u8)(pkt42 & 0xFFu);
+                    ngEwram[(st42 + 0x39u) - 0x02000000u] = (u8)((pkt42 >> 8) & 0xFFu);
+                    ngEwram[(st42 + 0x3Au) - 0x02000000u] = (u8)((pkt42 >> 16) & 0xFFu);
+                    ngEwram[(st42 + 0x3Bu) - 0x02000000u] = (u8)((pkt42 >> 24) & 0xFFu);
+
+                    /* Build traded Navi packet (AquaMan = 0xA8 -> idx 3) */
+                    ngEwram[(pkt42 + 0x02u) - 0x02000000u] = 0x20u; /* NC */
+                    ngEwram[(pkt42 + 0x04u) - 0x02000000u] = 0x60u; /* Folder */
+                    ngEwram[(pkt42 + 0x06u) - 0x02000000u] = 0x10u; /* Stats */
+                    ngEwram[(pkt42 + 0x08u) - 0x02000000u] = 0x18u; /* TrainerID */
+                    ngEwram[(pkt42 + 0x0Au) - 0x02000000u] = 0x1Cu; /* EnemyID */
+                    ngEwram[(pkt42 + 0x0Cu) - 0x02000000u] = 0x10u; /* Extra */
+                    ngEwram[(pkt42 + 0x1Cu) - 0x02000000u] = 0xA8u; /* AquaMan */
+                    ngEwram[(pkt42 + 0x18u) - 0x02000000u] = 0x77u; /* TrainerID */
+
+                    /* Validate -> Receive into slot 1 -> IsNaviTraded -> Delete */
+                    assert(RomGbaWaitingRoomValidateIncoming(ngEwram, sl42, st42, &slotOut) == 0u && slotOut == 0u);
+                    ngEwram[(st42 + 0x34u) - 0x02000000u] = 1u; /* slot1 = 1 */
+                    assert(RomGbaWaitingRoomReceiveTradedNavi(ngEwram, sl42, st42, NULL, NULL) == 0u);
+                    assert(RomGbaIsNaviTraded(ngEwram, 3u, &tot) == 1u && tot == 1u);
+                    RomGbaWaitingRoomDeleteSlotRam(ngEwram, sl42, 0u);
+                    assert(RomGbaIsNaviTraded(ngEwram, 3u, &tot) == 0u && tot == 0u);
+
+                    /* FillDebugPreset + FreeTournamentClassifyEntrant + ChipKey */
+                    RomGbaWaitingRoomFillDebugPreset(ngEwram);
+                    RomGbaWaitingRoomSyncToPool(ngEwram);
+                    assert(RomGbaIsNaviTraded(ngEwram, 2u, &tot) == 1u && tot == 5u);
+                    ngEwram[0x020014C0u - 0x02000000u] = 0x1Eu;
+                    assert(RomGbaFreeTournamentClassifyEntrant(ngEwram, 0u, &entSlot, &entId) == 3u && entId == 0x1Eu);
+                    assert(RomGbaFreeTournamentNaviOrder(0u) == 2u);
+                    assert(RomGbaTradeComputeChipKey(0x0001u, 0u) == 0x65u);
+                    assert(RomGbaTradeComputeChipKey(0x0001u, 1u) == 0x46u);
+
+                    /* ROM-byte verification of dat_0803FA84 and dat_08044B4C */
+                    rf42 = fopen("../roms/bn4_rs_us.gba", "rb");
+                    if (rf42 != NULL) {
+                        static const u8 kExpFA84[12] = { 0x84,0x90,0x9C,0xA8,0x80,0x88,0xA0,0xAC,0x94,0x8C,0x98,0xA4 };
+                        static const u8 kExp4B4C[12] = { 2,5,8,11,1,3,9,12,6,4,7,10 };
+                        u8 rbuf[12];
+                        assert(fseek(rf42, 0x03FA84L, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf42) == 12 && memcmp(rbuf, kExpFA84, 12) == 0);
+                        assert(fseek(rf42, 0x044B4CL, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf42) == 12 && memcmp(rbuf, kExp4B4C, 12) == 0);
+                        fclose(rf42);
+                    }
+                }
             }
         }
     }

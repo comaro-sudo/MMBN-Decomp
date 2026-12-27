@@ -1915,3 +1915,6 @@
 08048728 08048730 code   GEMINI       Comm_IsPlayerActive              returns 1 iff MultiSio_GetPlayerStatus(idx-1) != 2 and != 0xFF
 08048740 08048748 code   GEMINI       Comm_ReadPeerWord                reads peer word from 0x0200A340 mirror using peer table dat_08048798
 0804879C 080487A4 code   GEMINI       Comm_DebouncePeerWord            8-frame stability debounce on peer word into CommState[+0x10..+0x18]
+# cprep42
+0803FA38 0803FA40 code   GEMINI       WaitingRoom_HasDupTrainer        checks 7 slots at 0x0201A000 + trainer IDs for duplicate (trainerId, enemyId)
+08044B40 08044B48 code   GEMINI       FreeTournament_NaviOrder         maps Soul Navi index 0..11 through dat_08044B4C tournament display order
