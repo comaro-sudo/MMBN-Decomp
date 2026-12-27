@@ -1840,3 +1840,32 @@
 080D9A90 080D9A9C code   GEMINI       DuoHandReturnObj                 transitions Duo side/hand helper object to return state 8
 080D9AB8 080D9AC4 code   GEMINI       DuoHandSetAnim3                  sets Duo side/hand helper object anim=3 and resets curAnim=0xFF
 080205B8 080205B8 code   GEMINI       CustomHidePreview                Select-button hide Custom Screen preview ([r5+0x18]=[r5+2], [r5+1]=0xC, [r5+2]=0)
+080B94E4 080B94F0 code   GEMINI       Billy_TypeRoutine                Billy family (type 0x13) entry routine + BN4_VIRUS_PRESENT
+080B9568 080B9574 code   GEMINI       Billy_Update                     Billy state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER (dat_080B9580) -> poststep
+080B95A8 080B95B4 code   GEMINI       Billy_State6_Decision            Billy state 6 AI decision outer dispatcher
+080B95DC 080B95E8 code   GEMINI       Billy_AiSub0_Dispatch            Billy state 6 sub-0 dispatcher (init wait vs move/attack)
+080B95F8 080B9604 code   GEMINI       Billy_AiInitWait                 Billy initial 40-frame wait before first action
+080B969E 080B96AA code   GEMINI       Billy_AdvanceMoveCount           increments Billy move counter [actor+0x89] by 1 or 2 via RNG&1
+080B9720 080B972C code   GEMINI       Billy_ResetToWait                resets Billy AI state and enters 20-frame state 7 wait
+080B979C 080B97A8 code   GEMINI       Billy_State7_Wait                Billy state 7 countdown timer to state 6
+080B97B0 080B97BC code   GEMINI       Billy_State8_WarpDispatch        Billy state 8 warp-move sub-state dispatcher (4 entries)
+080B97D4 080B97E0 code   GEMINI       Billy_WarpStart                  Billy warp sub-state 0: reserve panel & spawn warp-out FX 0x16
+080B9820 080B982C code   GEMINI       Billy_WarpArrive                 Billy warp sub-state 4: snap to destination, unreserve & warp-in FX 0x15
+080B985E 080B986A code   GEMINI       Billy_WarpCooldown               Billy warp sub-state 8: clear 0x40, set 0x80000 & per-tier cooldown (50..22f)
+080B988E 080B989A code   GEMINI       Billy_WarpFinish                 Billy warp sub-state 0xC: reset anim 0 & return to state 6
+080B98A6 080B98B2 code   GEMINI       Billy_State9_AttackDispatch      Billy state 9 Thunder attack sub-state dispatcher (3 entries)
+080B98C4 080B98D0 code   GEMINI       Billy_AttackCharge               Billy attack sub-state 0: 30f charge -> counter flash 0x10 & anim 4
+080B98F0 080B98FC code   GEMINI       Billy_AttackFire                 Billy attack sub-state 4: spawns BN4_SPAWN_THUNDER with per-tier dmg (15..200)
+080B9984 080B9990 code   GEMINI       Billy_AttackFinish               Billy attack sub-state 8: reset anim 0 & return to state 6
+080BA0AC 080BA0B8 code   GEMINI       Shrimpy_TypeRoutine              Shrimpy family (type 0x16) entry routine + BN4_VIRUS_PRESENT
+080BA12E 080BA13A code   GEMINI       Shrimpy_Update                   Shrimpy state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER (dat_080BA158) -> poststep
+080BA1B4 080BA1C0 code   GEMINI       Shrimpy_DecideAction             Shrimpy AI decide: move vs Bubble attack via per-tier dat_080BA1E8
+080BA21E 080BA22A code   GEMINI       Shrimpy_PickMove                 Shrimpy vertical bounce movement picker (flips [actor+7] on wall)
+080BA294 080BA2A0 code   GEMINI       Shrimpy_StartAttack              Shrimpy start Bubble attack (resets move count, enters state 9)
+080BA2A4 080BA2B0 code   GEMINI       Shrimpy_State7_Wait              Shrimpy state 7 countdown timer to state 6
+080BA2B8 080BA2C4 code   GEMINI       Shrimpy_State8_MoveDispatch      Shrimpy state 8 slide-move dispatcher (2 entries)
+080BA2D4 080BA2E0 code   GEMINI       Shrimpy_SlideStart               Shrimpy slide sub-state 0: per-tier duration (30..15f) & Y velocity
+080BA34A 080BA356 code   GEMINI       Shrimpy_SlideStep                Shrimpy slide sub-state 4: integrate Y vel & snap on arrival
+080BA390 080BA39C code   GEMINI       Shrimpy_State9_AttackDispatch    Shrimpy state 9 Bubble attack dispatcher (2 entries)
+080BA3AC 080BA3B8 code   GEMINI       Shrimpy_AttackSpawn              Shrimpy attack sub-state 0: spawns Bubble (0x080D2D58) with per-tier dmg (30..200)
+080BA3EE 080BA3FA code   GEMINI       Shrimpy_AttackRecover            Shrimpy attack sub-state 4: 12f cooldown -> state 6

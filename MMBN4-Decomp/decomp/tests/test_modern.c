@@ -7119,6 +7119,78 @@ int main(void) {
                            ngEwram[(act25 + 1u) - 0x02000000u] == 0x0Cu &&
                            ngEwram[(act25 + 2u) - 0x02000000u] == 0u);
                 }
+                /* === cprep31: Virus AI (BN4_VIRUS_PRESENT + Billy & Shrimpy families) === */
+                {
+                    u32 v31 = 0x02006000u;
+                    u32 c31 = 0x02006200u;
+                    struct TestCprep29Ctx atk31;
+                    u32 tier;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&atk31, 0, sizeof(atk31));
+                    ngEwram[(v31 + 0x54u) - 0x02000000u] = (u8)(c31 & 0xFFu);
+                    ngEwram[(v31 + 0x55u) - 0x02000000u] = (u8)((c31 >> 8) & 0xFFu);
+                    ngEwram[(v31 + 0x56u) - 0x02000000u] = (u8)((c31 >> 16) & 0xFFu);
+                    ngEwram[(v31 + 0x57u) - 0x02000000u] = (u8)((c31 >> 24) & 0xFFu);
+                    ngEwram[(v31 + 0x24u) - 0x02000000u] = 50u; /* HP > 0 */
+
+                    /* 0x08010736: BN4_VIRUS_PRESENT skips when timeStopped or status&0x00100C00 */
+                    assert(RomGbaVirusPresent(ngEwram, v31, 1u, NULL, NULL, NULL) == 0u);
+                    ngEwram[(v31 + 0x10u) - 0x02000000u] = 2u;
+                    assert(RomGbaVirusPresent(ngEwram, v31, 0u, NULL, NULL, NULL) == 1u);
+                    assert(ngEwram[(v31 + 0x11u) - 0x02000000u] == 2u);
+
+                    /* Billy: type/update/state dispatchers + warp + per-tier Thunder dmg & cooldown */
+                    ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaBillyTypeRoutine(ngEwram, v31, 0u, NULL, NULL, NULL, NULL) == 0x080B9568u);
+                    ngEwram[(v31 + 9u) - 0x02000000u] = 9u;
+                    assert(RomGbaBillyUpdateDispatch(ngEwram, v31, NULL, NULL) == 0x080B98A6u);
+                    RomGbaBillyAiInitWait(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 7u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 0x28u);
+                    assert(RomGbaBillyAdvanceMoveCount(ngEwram, v31, 1u) == 2u);
+                    ngEwram[(v31 + 0x84u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x85u) - 0x02000000u] = 2u;
+                    RomGbaBillyWarpStart(ngEwram, v31, 1u, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 5u);
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaBillyWarpArrive(ngEwram, v31, NULL, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x12u) - 0x02000000u] == 5u && ngEwram[(v31 + 0x0Au) - 0x02000000u] == 8u);
+                    for (tier = 0u; tier < 6u; ++tier) {
+                        static const u8 kBillyCd[6]  = { 50u, 30u, 30u, 26u, 26u, 22u };
+                        static const u8 kBillyDmg[6] = { 15u, 30u, 60u, 100u, 150u, 200u };
+                        ngEwram[(v31 + 4u) - 0x02000000u] = (u8)tier;
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                        RomGbaBillyWarpCooldown(ngEwram, v31);
+                        assert(ngEwram[(v31 + 0x20u) - 0x02000000u] == kBillyCd[tier]);
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 0x0Fu;
+                        RomGbaBillyAttackFire(ngEwram, v31, NULL, NULL, test_cprep29_spawn_atk_cb, &atk31);
+                        assert(atk31.lastDmg == kBillyDmg[tier]);
+                    }
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaBillyFinishToState6(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+
+                    /* Shrimpy: V1 vs V2+ attack odds (moves=1: V1 never attacks, V2+ attacks on rng&7==0) */
+                    ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaShrimpyTypeRoutine(ngEwram, v31, 0u, NULL, NULL, NULL, NULL) == 0x080BA12Eu);
+                    ngEwram[(v31 + 4u) - 0x02000000u] = 0u; /* V1 */
+                    ngEwram[(v31 + 0x89u) - 0x02000000u] = 1u;
+                    assert(RomGbaShrimpyDecideAction(ngEwram, v31, 0u) == 0u);
+                    ngEwram[(v31 + 4u) - 0x02000000u] = 1u; /* V2 */
+                    assert(RomGbaShrimpyDecideAction(ngEwram, v31, 0u) == 1u && ngEwram[(v31 + 9u) - 0x02000000u] == 9u);
+                    /* Shrimpy SlideStart/Step + per-tier Bubble dmg */
+                    ngEwram[(v31 + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(v31 + 0x84u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x85u) - 0x02000000u] = 2u;
+                    RomGbaShrimpySlideStart(ngEwram, v31, 1u, NULL, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x20u) - 0x02000000u] == 23u); /* 24 - 1 after 1st step */
+                    RomGbaShrimpyAttackSpawn(ngEwram, v31, NULL, test_cprep29_spawn_atk_cb, NULL, &atk31);
+                    assert(atk31.lastDmg == 60u); /* V2 Bubble = 60 */
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaShrimpyAttackRecover(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                }
             }
         }
     }

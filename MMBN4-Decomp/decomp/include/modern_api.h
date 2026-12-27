@@ -4272,6 +4272,73 @@ void RomStatusApplyPanelShapeEx(u8 *ewram, const u8 *rom, u32 romSize,
                                 void *ctx);
 void RomCustomHidePreview(u8 *ewram, u32 customAddr);
 
+/* --- core_virus_ai_rom.c (cprep31: BN4_VIRUS_PRESENT + Billy & Shrimpy virus families) --- */
+typedef void (*RomGbaVirusSetAnimFn)(u32 actorAddr, u8 animIdx, void *ctx);
+typedef void (*RomGbaVirusCounterFlashFn)(u32 frames, void *ctx);
+
+u32  RomGbaVirusPresent(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                        RomGbaVirusSetAnimFn setAnimFn,
+                        RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaBillyTypeRoutine(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                            RomGbaBattleDispatchFn dispatchFn,
+                            RomGbaVirusSetAnimFn setAnimFn,
+                            RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaBillyUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBillyState6Dispatch(const u8 *ewram, u32 actorAddr,
+                               u32 subsysByte, u32 battleBusy,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBillyAiSub0Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyAiInitWait(u8 *ewram, u32 actorAddr);
+u8   RomGbaBillyAdvanceMoveCount(u8 *ewram, u32 actorAddr, u32 rngVal);
+void RomGbaBillyResetToWait(u8 *ewram, u32 actorAddr);
+void RomGbaBillyState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaBillyState8WarpDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyWarpStart(u8 *ewram, u32 actorAddr, u32 canMove,
+                          RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaBillyWarpArrive(u8 *ewram, u32 actorAddr,
+                           RomGbaBattleActorCbFn updateFacingFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaBillyWarpCooldown(u8 *ewram, u32 actorAddr);
+void RomGbaBillyFinishToState6(u8 *ewram, u32 actorAddr);
+u32  RomGbaBillyState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyAttackCharge(u8 *ewram, u32 actorAddr,
+                             RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+void RomGbaBillyAttackFire(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoAnimStatusFn animStatusFn,
+                           RomGbaDuoFacingDirFn facingDirFn,
+                           RomGbaDuoSpawnAttackFn spawnThunderFn, void *ctx);
+u32  RomGbaShrimpyTypeRoutine(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                              RomGbaBattleDispatchFn dispatchFn,
+                              RomGbaVirusSetAnimFn setAnimFn,
+                              RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaShrimpyUpdateDispatch(u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn,
+                                 RomGbaDuoAnimStatusFn animStatusFn, void *ctx);
+void RomGbaShrimpyStartAttack(u8 *ewram, u32 actorAddr);
+u32  RomGbaShrimpyDecideAction(u8 *ewram, u32 actorAddr, u32 rngVal);
+u32  RomGbaShrimpyPickMove(u8 *ewram, u32 actorAddr, u32 rngVal,
+                           RomPanelCheckFn walkCheckFn, void *ctx);
+void RomGbaShrimpyState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaShrimpyState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaShrimpySlideStep(u8 *ewram, u32 actorAddr,
+                            RomGbaBattleActorCbFn updatePanelFromPosFn,
+                            RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+void RomGbaShrimpySlideStart(u8 *ewram, u32 actorAddr, u32 canMove,
+                             RomGbaBattleActorCbFn updatePanelFromPosFn,
+                             RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+u32  RomGbaShrimpyState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
+                              RomGbaDuoFacingDirFn facingDirFn,
+                              RomGbaDuoSpawnAttackFn spawnBubbleFn,
+                              RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
+
 #ifdef __cplusplus
 }
 #endif
