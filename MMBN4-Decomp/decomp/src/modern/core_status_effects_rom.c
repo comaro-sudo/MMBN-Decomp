@@ -3903,3 +3903,501 @@ void RomGbaBattleNaviPrestep(u8 *ewram, u32 slAddr, u32 actorAddr,
                                 cbs ? cbs->spawnGuardVfxFn : 0,
                                 ctx);
 }
+
+/* ============================================================================
+ * cprep30: Virus Appear Engine, Summoned Appear, Enemy Record & Battle Spawn
+ *   0x0800FCDE  (RS == BM)       RomGbaBattleAppearAltDispatch
+ *   0x0800FE00  (RS == BM)       RomGbaBattleAppearDispatch         (BN4_APPEAR)
+ *   0x0800FE20  (RS == BM)       RomGbaBattleAppearPlainWait
+ *   0x0800FE92  (RS == BM)       RomGbaBattleAppearPlainFadeIn
+ *   0x0800FED6  (RS == BM)       RomGbaBattleAppearPlainDone
+ *   0x0800FF26  (RS == BM)       RomGbaBattleAppearWarpDispatch
+ *   0x0800FF44  (RS == BM)       RomGbaBattleAppearWarpInit
+ *   0x0801002A  (RS == BM)       RomGbaBattleSummonedAppearDispatch (BN4_SUMMONED_APPEAR)
+ *   0x080100C0  (RS == BM)       RomGbaBattleSummonedAppearFlashOut
+ *   0x0801010E  (RS == BM)       RomGbaBattleSummonedAppearDone
+ *   0x0801013A  (RS == BM)       RomGbaBattleActorState1Idle
+ *   0x08011878  (RS == BM)       RomGbaBattleEnemyRecordAddr        (BN4_ENEMY_RECORD)
+ *   0x080067B4  (RS == BM)       RomGbaBattleSpawnEnemy             (BattleSpawnEnemy)
+ *   0x080F00F4  (BM 0x080F0100)  RomGbaBattleSummonEnemy            (BN4_SPAWN_ENEMY)
+ * ============================================================================ */
+
+/* 0x0800FCDE (RS == BM): alt appear dispatcher via [actor+0x0A] into dat_0800FCF0 (3 entries). */
+u32 RomGbaBattleAppearAltDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x0800FCFCu, 0x0800FD80u, 0x0800FDB0u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x0800FE00 (RS == BM, BN4_APPEAR): plain appear dispatcher via [actor+0x0A] into dat_0800FE14 (3 entries). */
+u32 RomGbaBattleAppearDispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x0800FE20u, 0x0800FE92u, 0x0800FED6u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x0800FE20 (RS == BM): plain appear sub-state 0 (queue push/wait -> SFX 0xB0, sub-state 4). */
+void RomGbaBattleAppearPlainWait(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0, u32 isQueueHead7F04,
+                                 RomGbaBattleActorCbFn queuePush7F1CFn,
+                                 RomStatusPlaySfxFn sfxFn,
+                                 RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                 void *ctx)
+{
+    u32 bs;
+    u8 mode;
+
+    if (!ewram || !ew_ok(actorAddr, 0x24u, 2u)) {
+        return;
+    }
+    bs = cprep22_battle_state(ewram, slAddr);
+    mode = ew_ok(bs, 0x10u, 1u) ? ew_r8(ewram, bs + 0x0Fu) : 0u;
+
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        if (mode != 0x44u && ew_ok(bs, 0x0Eu, 1u)) {
+            if ((u32)(ew_r8(ewram, actorAddr + 0x16u) ^ ew_r8(ewram, bs + 0x0Du)) == 0u) {
+                ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) | 2u));
+                ew_w16(ewram, actorAddr + 0x0Au, 8u);
+                return;
+            }
+            if (queuePush7F1CFn) {
+                queuePush7F1CFn(actorAddr, ctx);
+            }
+        }
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+        ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) & (u8)(~2u)));
+        return;
+    }
+
+    if ((introFlags19C0 & 1u) != 0u && (mode == 0x44u || isQueueHead7F04 != 0u)) {
+        if (sfxFn) {
+            sfxFn(0xB0u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x20u, 2u);
+        ew_w16(ewram, actorAddr + 0x22u, 0x10u);
+        if (setAlpha2CE6Fn) {
+            setAlpha2CE6Fn(actorAddr, 0u, ctx);
+        }
+        ew_w8(ewram, actorAddr + 0x0Au, 4u);
+        return;
+    }
+    ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) & (u8)(~2u)));
+}
+
+/* 0x0800FE92 (RS == BM): plain appear sub-state 4 (16-step alpha fade-in -> queue pop -> sub-state 8). */
+void RomGbaBattleAppearPlainFadeIn(u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleSpriteAlphaFn setMosaic2F48Fn,
+                                   RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                   RomGbaBattleActorCbFn finishBlendFn,
+                                   void *ctx)
+{
+    u16 t;
+    u16 step;
+
+    if (!ewram || !ew_ok(actorAddr, 0x24u, 2u)) {
+        return;
+    }
+    t = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, t);
+    if (t != 0u) {
+        return;
+    }
+    ew_w16(ewram, actorAddr + 0x20u, 2u);
+    step = (u16)(ew_r16(ewram, actorAddr + 0x22u) - 1u);
+    ew_w16(ewram, actorAddr + 0x22u, step);
+    if (step != 0u) {
+        if (setMosaic2F48Fn) {
+            setMosaic2F48Fn(actorAddr, (u32)step, ctx);
+        }
+        if (setAlpha2CE6Fn) {
+            setAlpha2CE6Fn(actorAddr, (u32)(0x10u - step), ctx);
+        }
+        ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) | 2u));
+        return;
+    }
+    if (finishBlendFn) {
+        finishBlendFn(actorAddr, ctx);
+    }
+    ew_w16(ewram, actorAddr + 0x0Au, 8u);
+}
+
+/* 0x0800FED6 (RS == BM): plain appear sub-state 8 (waits for introFlags&2, registers HP bar -> state 1). */
+void RomGbaBattleAppearPlainDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0,
+                                 RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx)
+{
+    u32 bs;
+    u8 mode;
+    u32 doReg = 0u;
+
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u) || (introFlags19C0 & 2u) == 0u) {
+        return;
+    }
+    bs = cprep22_battle_state(ewram, slAddr);
+    mode = ew_ok(bs, 0x10u, 1u) ? ew_r8(ewram, bs + 0x0Fu) : 0u;
+    if (mode == 0x44u) {
+        doReg = 1u;
+    } else if (ew_ok(bs, 0x0Eu, 1u) && (u32)(ew_r8(ewram, actorAddr + 0x16u) ^ ew_r8(ewram, bs + 0x0Du)) != 0u) {
+        if ((s32)(u32)mode < 0x46) {
+            doReg = 1u;
+        } else if (ew_ok(0x0203BEC0u + 0x2Au, 1u, 1u) && ew_ok(0x0203BF00u + 0x2Au, 1u, 1u) &&
+                   ew_r8(ewram, 0x0203BEC0u + 0x2Au) != 0u && ew_r8(ewram, 0x0203BF00u + 0x2Au) != 0u) {
+            doReg = 1u;
+        }
+    }
+    if (doReg != 0u && regHpBar15ABCFn) {
+        regHpBar15ABCFn(actorAddr, 0u, 0u, ctx);
+    }
+    ew_w8(ewram, actorAddr + 9u, 1u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+}
+
+/* 0x0800FF26 (RS == BM): warp appear dispatcher via [actor+0x0A] into dat_0800FF38 (3 entries). */
+u32 RomGbaBattleAppearWarpDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x0800FF44u, 0x0800FF9Cu, 0x0800FFF0u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x0800FF44 (RS == BM): warp appear sub-state 0 (reserves panel, deactivates coll, white flash, FX kind 7). */
+void RomGbaBattleAppearWarpInit(u8 *ewram, u32 actorAddr,
+                                RomStatusPlaySfxFn sfxFn,
+                                RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                void *ctx)
+{
+    u8 col, row;
+    u32 coll;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) & (u8)(~2u)));
+    col = ew_r8(ewram, actorAddr + 0x12u);
+    row = ew_r8(ewram, actorAddr + 0x13u);
+    ew_w8(ewram, actorAddr + 0x14u, col);
+    ew_w8(ewram, actorAddr + 0x15u, row);
+    cprep27_reserve_panel(ewram, actorAddr, col, row);
+    RomStatusCollDeactivate(ewram, actorAddr);
+    ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    if (sfxFn) {
+        sfxFn(0xB0u, ctx);
+    }
+    ew_w16(ewram, actorAddr + 0x20u, 0x14u);
+    ew_w16(ewram, actorAddr + 0x22u, 0x1Eu);
+    cprep24_sprite_set_flash(ewram, actorAddr, 0x7FFFu);
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll, 0x1Cu, 2u)) {
+        ew_w16(ewram, coll + 0x18u, 0xFFFFu); /* 0x0800B018(0xFFFF) */
+    }
+    if (spawnEffectFn) {
+        spawnEffectFn(ew_r32(ewram, actorAddr + 0x34u),
+                      ew_r32(ewram, actorAddr + 0x38u),
+                      ew_r32(ewram, actorAddr + 0x3Cu),
+                      7u, ctx);
+    }
+    ew_w8(ewram, actorAddr + 0x0Au, 4u);
+}
+
+/* 0x0801002A (RS == BM, BN4_SUMMONED_APPEAR): summoned appear dispatcher via [actor+0x0A] (3 entries). */
+u32 RomGbaBattleSummonedAppearDispatch(const u8 *ewram, u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x08010048u, 0x080100C0u, 0x0801010Eu };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080100C0 (RS == BM): summoned appear sub-state 4 (30f white flash fade-out + sparkle FX 0x2E). */
+void RomGbaBattleSummonedAppearFlashOut(u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x40u, 4u)) {
+        return;
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x22u) - 1u);
+    ew_w16(ewram, actorAddr + 0x22u, rem);
+    if (rem == 0u) {
+        cprep22_sprite_clear_flash(ewram, actorAddr);
+        ew_w16(ewram, actorAddr + 0x0Au, 8u);
+        return;
+    }
+    if ((rem & 2u) != 0u) {
+        u32 r = cprep22_get_rng(ewram) & 0x7FFFFFFFu;
+        u32 kind = ((r & 3u) << 8) + 0x2Eu;
+        u32 x = ew_r32(ewram, actorAddr + 0x34u);
+        u32 y = ew_r32(ewram, actorAddr + 0x38u);
+        u32 z = ew_r32(ewram, actorAddr + 0x3Cu);
+        u32 r2 = cprep22_get_rng(ewram);
+        x += ((r2 & 7u) - 3u) << 16;
+        z += (((r2 >> 16) & 7u) - 3u) << 16;
+        if (spawnEffectFn) {
+            spawnEffectFn(x, y, z, kind, ctx);
+        }
+    }
+    {
+        u16 col15 = (u16)(((u32)rem << 10) + ((u32)rem << 5) + (u32)rem);
+        cprep24_sprite_set_flash(ewram, actorAddr, col15);
+    }
+    ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) | 2u));
+}
+
+/* 0x0801010E (RS == BM): summoned appear sub-state 8 (registers HP bar, clears guard -> state 1). */
+void RomGbaBattleSummonedAppearDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx)
+{
+    u32 bs;
+    u8 mode;
+    u32 coll;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    bs = cprep22_battle_state(ewram, slAddr);
+    mode = ew_ok(bs, 0x10u, 1u) ? ew_r8(ewram, bs + 0x0Fu) : 0u;
+    if (mode == 0x44u ||
+        (ew_ok(bs, 0x0Eu, 1u) && (u32)(ew_r8(ewram, actorAddr + 0x16u) ^ ew_r8(ewram, bs + 0x0Du)) != 0u)) {
+        if (regHpBar15ABCFn) {
+            regHpBar15ABCFn(actorAddr, 0u, 1u, ctx);
+        }
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll, 0x1Cu, 2u)) {
+        ew_w16(ewram, coll + 0x18u, 0u); /* 0x0800B026 */
+    }
+    ew_w8(ewram, actorAddr + 9u, 1u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+}
+
+/* 0x0801013A (RS == BM): Generic actor State 1 (Idle): clears bit 4 of [actor+0], sets state 6, sub-state 0. */
+void RomGbaBattleActorState1Idle(u8 *ewram, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x0Cu, 2u)) {
+        return;
+    }
+    ew_w8(ewram, actorAddr, (u8)(ew_r8(ewram, actorAddr) & (u8)(~4u)));
+    ew_w8(ewram, actorAddr + 9u, 6u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+}
+
+/* 0x08011878 (RS == BM, BN4_ENEMY_RECORD): returns ROM address of 12-byte enemy stat record. */
+u32 RomGbaBattleEnemyRecordAddr(u32 enemyStatsTableAddr, u32 enemyId)
+{
+    return enemyStatsTableAddr + enemyId * 12u;
+}
+
+/* 0x080067B4 (RS == BM, BattleSpawnEnemy): spawns battle enemy from 4-byte encounter entry [specAddr]
+ * and 12-byte ROM enemy stats table at enemyStatsTableAddr (0x08011888). Returns spawned actor addr or 0. */
+u32 RomGbaBattleSpawnEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                           u32 battleStateAddr, u32 specAddr,
+                           u32 enemyStatsTableAddr,
+                           RomGbaBattleIdRaiseFn idRaiseB036Fn,
+                           RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                           void *ctx)
+{
+    u32 enemyId;
+    u32 recOff;
+    u16 hpElem;
+    u16 hp;
+    u8 elem;
+    u8 objType;
+    u8 subParam;
+    u16 atk;
+    u8 col, row, sideSpec;
+    u32 wx, wy;
+    u32 act;
+
+    if (!ewram || !rom || !spawnObj1Fn || !ew_ok(battleStateAddr, 0x68u, 4u) || !ew_ok(specAddr, 4u, 1u)) {
+        return 0u;
+    }
+    enemyId = (u32)ew_r8(ewram, specAddr);
+    if (idRaiseB036Fn) {
+        enemyId = idRaiseB036Fn(enemyId, ctx);
+    }
+    recOff = RomGbaBattleEnemyRecordAddr(enemyStatsTableAddr, enemyId) - 0x08000000u;
+    if (enemyStatsTableAddr < 0x08000000u || recOff + 12u > romSize) {
+        return 0u;
+    }
+    hpElem   = (u16)((u32)rom[recOff] | ((u32)rom[recOff + 1u] << 8));
+    hp       = (u16)(hpElem & 0x0FFFu);
+    elem     = (u8)(hpElem >> 12);
+    objType  = rom[recOff + 2u];
+    subParam = rom[recOff + 5u];
+    atk      = (u16)((u32)rom[recOff + 10u] | ((u32)rom[recOff + 11u] << 8));
+
+    col = ew_r8(ewram, specAddr + 1u);
+    row = ew_r8(ewram, specAddr + 2u);
+    wx = (u32)((s32)(s8)col * 0x28) * 0x10000u + 0xFF740000u;
+    wy = (u32)((s32)(s8)row * 0x18) * 0x10000u + 0xFFEC0000u;
+
+    act = spawnObj1Fn(objType, wx, wy, 0u, (u32)subParam, ctx);
+    if (act == 0u || !ew_ok(act, 0x30u, 4u)) {
+        return 0u;
+    }
+    ew_w8(ewram, act, (u8)(ew_r8(ewram, act) | 4u));
+    ew_w8(ewram, act + 0x0Fu, (u8)enemyId);
+    {
+        u8 idx7 = ew_r8(ewram, battleStateAddr + 7u);
+        if (ew_ok(battleStateAddr, 0x60u + (u32)idx7, 1u)) {
+            ew_w8(ewram, battleStateAddr + 0x60u + (u32)idx7, (u8)enemyId);
+        }
+        ew_w8(ewram, battleStateAddr + 7u, (u8)(idx7 + 1u));
+    }
+    {
+        u8 idx9 = ew_r8(ewram, battleStateAddr + 9u);
+        ew_w8(ewram, act + 0x0Eu, idx9);
+        ew_w8(ewram, battleStateAddr + 9u, (u8)(idx9 + 1u));
+    }
+    ew_w16(ewram, act + 0x24u, hp);
+    ew_w16(ewram, act + 0x26u, hp);
+    ew_w8(ewram, act + 0x17u, elem);
+    ew_w16(ewram, act + 0x2Cu, atk);
+    ew_w16(ewram, act + 0x2Eu, 0x0Au);
+    ew_w8(ewram, act + 0x12u, col);
+    ew_w8(ewram, act + 0x13u, row);
+    ew_w8(ewram, act + 0x14u, col);
+    ew_w8(ewram, act + 0x15u, row);
+    ew_w16(ewram, act + 0x2Au, 0xFFFFu);
+
+    sideSpec = ew_r8(ewram, specAddr + 3u);
+    if (sideSpec == 8u) {
+        ew_w8(ewram, act + 0x16u, 0u);
+        ew_w8(ewram, battleStateAddr + 4u, (u8)(ew_r8(ewram, battleStateAddr + 4u) + 1u));
+        ew_w32(ewram, battleStateAddr + 0x44u, act);
+    } else {
+        u8 cnt = ew_r8(ewram, battleStateAddr + 5u);
+        ew_w8(ewram, act + 0x16u, 1u);
+        ew_w8(ewram, battleStateAddr + 5u, (u8)(cnt + 1u));
+        if (ew_ok(battleStateAddr, 0x48u + ((u32)cnt << 2) + 4u, 4u)) {
+            ew_w32(ewram, battleStateAddr + 0x48u + ((u32)cnt << 2), act);
+        }
+    }
+    return act;
+}
+
+/* 0x080F00F4 (BM 0x080F0100, BN4_SPAWN_ENEMY): summons an enemy onto a random free panel.
+ * Returns spawned actor addr or 0 if no free panels / spawn failed. */
+u32 RomGbaBattleSummonEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 summonerAddr, u32 enemyId,
+                            u32 enemyStatsTableAddr,
+                            RomGbaBattleFreePanelsFn freePanelsFn,
+                            RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                            RomStatusPlaySfxFn sfxFn,
+                            void *ctx)
+{
+    u8 panels[18];
+    u32 count;
+    u32 pick;
+    u8 packed, col, row;
+    u32 recOff;
+    u16 hpElem, hp, atk;
+    u8 elem, objType, subParam;
+    u32 wx, wy, act, bs;
+
+    if (!ewram || !rom || !freePanelsFn || !spawnObj1Fn || !ew_ok(summonerAddr, 0x17u, 1u)) {
+        return 0u;
+    }
+    count = freePanelsFn(ew_r8(ewram, summonerAddr + 0x16u), panels, 18u, ctx);
+    if (count == 0u || count > 18u) {
+        return 0u;
+    }
+    pick = (cprep22_get_rng(ewram) & 0x7FFFFFFFu) % count;
+    packed = panels[pick];
+    col = (u8)(packed & 7u);
+    row = (u8)(packed >> 4);
+
+    recOff = RomGbaBattleEnemyRecordAddr(enemyStatsTableAddr, enemyId) - 0x08000000u;
+    if (enemyStatsTableAddr < 0x08000000u || recOff + 12u > romSize) {
+        return 0u;
+    }
+    hpElem   = (u16)((u32)rom[recOff] | ((u32)rom[recOff + 1u] << 8));
+    hp       = (u16)(hpElem & 0x0FFFu);
+    elem     = (u8)(hpElem >> 12);
+    objType  = rom[recOff + 2u];
+    subParam = rom[recOff + 5u];
+    atk      = (u16)((u32)rom[recOff + 10u] | ((u32)rom[recOff + 11u] << 8));
+
+    wx = (u32)((s32)(s8)col * 0x28) * 0x10000u + 0xFF740000u;
+    wy = (u32)((s32)(s8)row * 0x18) * 0x10000u + 0xFFEC0000u;
+    act = spawnObj1Fn(objType, wx, wy, 0u, 0x200u + (u32)subParam, ctx);
+    if (act == 0u || !ew_ok(act, 0x7Cu, 4u)) {
+        return 0u;
+    }
+    ew_w8(ewram, act + 0x0Fu, (u8)enemyId);
+    bs = cprep22_battle_state(ewram, slAddr);
+    if (ew_ok(bs, 0x0Au, 1u)) {
+        u8 idx9 = ew_r8(ewram, bs + 9u);
+        ew_w8(ewram, act + 0x0Eu, idx9);
+        ew_w8(ewram, bs + 9u, (u8)(idx9 + 1u));
+    }
+    ew_w16(ewram, act + 0x24u, hp);
+    ew_w16(ewram, act + 0x26u, hp);
+    ew_w8(ewram, act + 0x17u, elem);
+    ew_w16(ewram, act + 0x2Cu, atk);
+    ew_w16(ewram, act + 0x2Eu, 0x0Au);
+    ew_w8(ewram, act + 0x12u, col);
+    ew_w8(ewram, act + 0x13u, row);
+    ew_w8(ewram, act + 0x14u, col);
+    ew_w8(ewram, act + 0x15u, row);
+    ew_w8(ewram, act + 0x16u, ew_r8(ewram, summonerAddr + 0x16u));
+    ew_w16(ewram, act + 0x2Au, 0xFFFFu);
+    ew_w32(ewram, act + 0x78u, 0u);
+    if (sfxFn) {
+        sfxFn(0xCEu, ctx);
+    }
+    return act;
+}

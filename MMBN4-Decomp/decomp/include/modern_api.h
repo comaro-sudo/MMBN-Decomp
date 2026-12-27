@@ -4079,6 +4079,59 @@ u32  RomGbaBattleMegaManApplyHit(u8 *ewram, u32 slAddr, u32 actorAddr, u32 state
 void RomGbaBattleNaviPrestep(u8 *ewram, u32 slAddr, u32 actorAddr,
                              const struct RomGbaNaviPrestepCbs *cbs, void *ctx);
 
+/* --- cprep30: Virus Appear Engine, Summoned Appear, Enemy Record & Battle Spawn (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleSpriteAlphaFn)(u32 actorAddr, u32 val, void *ctx);
+typedef void (*RomGbaBattleHpBarRegFn)(u32 actorAddr, u32 arg0, u32 arg1, void *ctx);
+typedef u32  (*RomGbaBattleIdRaiseFn)(u32 enemyId, void *ctx);
+typedef u32  (*RomGbaBattleSpawnObj1Fn)(u8 objType, u32 xQ16, u32 yQ16, u32 zQ16, u32 paramR4, void *ctx);
+typedef u32  (*RomGbaBattleFreePanelsFn)(u8 side, u8 *outPackedPanels, u32 maxCount, void *ctx);
+
+u32  RomGbaBattleAppearAltDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleAppearDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleAppearPlainWait(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0, u32 isQueueHead7F04,
+                                 RomGbaBattleActorCbFn queuePush7F1CFn,
+                                 RomStatusPlaySfxFn sfxFn,
+                                 RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                 void *ctx);
+void RomGbaBattleAppearPlainFadeIn(u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleSpriteAlphaFn setMosaic2F48Fn,
+                                   RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                   RomGbaBattleActorCbFn finishBlendFn,
+                                   void *ctx);
+void RomGbaBattleAppearPlainDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0,
+                                 RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx);
+u32  RomGbaBattleAppearWarpDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleAppearWarpInit(u8 *ewram, u32 actorAddr,
+                                RomStatusPlaySfxFn sfxFn,
+                                RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                void *ctx);
+u32  RomGbaBattleSummonedAppearDispatch(const u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleSummonedAppearFlashOut(u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx);
+void RomGbaBattleSummonedAppearDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx);
+void RomGbaBattleActorState1Idle(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleEnemyRecordAddr(u32 enemyStatsTableAddr, u32 enemyId);
+u32  RomGbaBattleSpawnEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 battleStateAddr, u32 specAddr,
+                            u32 enemyStatsTableAddr,
+                            RomGbaBattleIdRaiseFn idRaiseB036Fn,
+                            RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                            void *ctx);
+u32  RomGbaBattleSummonEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 summonerAddr, u32 enemyId,
+                             u32 enemyStatsTableAddr,
+                             RomGbaBattleFreePanelsFn freePanelsFn,
+                             RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                             RomStatusPlaySfxFn sfxFn,
+                             void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1799,3 +1799,9 @@
 08013288 08013288 code   GEMINI       BattleAccumOppHits3A             adds [coll+0x3A] to opponent AI byte [0x02035B20+(side^1)*0xC0+0x13]
 080132E6 080132E6 code   GEMINI       BattleCheckHolyPanelBreak        breaks Holy panel (9 -> 2) under dark-karma actor (karma <= 499)
 0801335A 0801335A code   GEMINI       BattleCheckIcePanelSlide         sets ice-panel slide direction bits in [coll+0x0D] on Ice panel (7)
+0800FCDE 0800FCDE code   GEMINI       BattleAppearAltDispatch          alt appear dispatcher via [actor+0x0A] into dat_0800FCF0 (3 entries)
+0800FF26 0800FF26 code   GEMINI       BattleAppearWarpDispatch         warp appear dispatcher via [actor+0x0A] into dat_0800FF38 (3 entries)
+0800FF44 0800FF44 code   GEMINI       BattleAppearWarpInit             warp appear sub-state 0: reserves panel, SFX 0xB0, white flash, FX 7
+080100C0 080100C0 code   GEMINI       BattleSummonedAppearFlashOut     summoned appear sub-state 4: 30f white flash fade-out + sparkle FX 0x2E
+0801010E 0801010E code   GEMINI       BattleSummonedAppearDone         summoned appear sub-state 8: registers HP bar, clears guard -> state 1
+0801013A 0801013A code   GEMINI       BattleActorState1Idle            generic actor state 1: clears [actor+0]&4, transitions to state 6

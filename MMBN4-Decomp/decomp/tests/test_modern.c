@@ -3942,6 +3942,20 @@ static u32 test_cprep23_dim_run_cb(u16 chipId, u32 actorAddr, void *ctx) {
     return *(u32 *)ctx;
 }
 
+static u32 test_cprep30_spawn1_cb(u8 objType, u32 x, u32 y, u32 z, u32 paramR4, void *ctx) {
+    (void)objType; (void)x; (void)y; (void)z; (void)paramR4;
+    return *(u32 *)ctx;
+}
+
+static u32 test_cprep30_free_panels_cb(u8 side, u8 *outPacked, u32 maxCount, void *ctx) {
+    (void)side; (void)ctx;
+    if (maxCount >= 1u) {
+        outPacked[0] = (u8)((2u << 4) | 5u); /* col=5, row=2 */
+        return 1u;
+    }
+    return 0u;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -6646,6 +6660,85 @@ int main(void) {
                         assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u); /* Holy -> Normal */
                         assert((ngEwram[(col23 + 0x68u + 1u) - 0x02000000u] & 0x80u) == 0x80u); /* ailment 0x8000 */
                     }
+                }
+                /* === cprep30: Virus Appear Engine, Summoned Appear, Enemy Record & Battle Spawn === */
+                {
+                    static u8 fakeEnemyRom30[48];
+                    u32 sl30 = 0x0200C000u;
+                    u32 bs30 = 0x0200C100u;
+                    u32 spec30 = 0x0200C200u;
+                    u32 act30 = 0x0200C300u;
+                    u32 col30 = 0x0200C500u;
+                    u32 sum30 = 0x0200C600u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(fakeEnemyRom30, 0, sizeof(fakeEnemyRom30));
+                    ngEwram[(sl30 + 0x18u) - 0x02000000u] = (u8)(bs30 & 0xFFu);
+                    ngEwram[(sl30 + 0x19u) - 0x02000000u] = (u8)((bs30 >> 8) & 0xFFu);
+                    ngEwram[(sl30 + 0x1Au) - 0x02000000u] = (u8)((bs30 >> 16) & 0xFFu);
+                    ngEwram[(sl30 + 0x1Bu) - 0x02000000u] = (u8)((bs30 >> 24) & 0xFFu);
+                    ngEwram[(act30 + 0x54u) - 0x02000000u] = (u8)(col30 & 0xFFu);
+                    ngEwram[(act30 + 0x55u) - 0x02000000u] = (u8)((col30 >> 8) & 0xFFu);
+                    ngEwram[(act30 + 0x56u) - 0x02000000u] = (u8)((col30 >> 16) & 0xFFu);
+                    ngEwram[(act30 + 0x57u) - 0x02000000u] = (u8)((col30 >> 24) & 0xFFu);
+                    ngEwram[(act30 + 2u) - 0x02000000u] = 0x60u;
+
+                    /* Enemy record id=1: HP=0x012C (300), elem=2 (Aqua -> 0x212C), objType=5, sub=1, atk=40 */
+                    fakeEnemyRom30[12] = 0x2Cu;
+                    fakeEnemyRom30[13] = 0x21u;
+                    fakeEnemyRom30[14] = 5u;
+                    fakeEnemyRom30[17] = 1u;
+                    fakeEnemyRom30[22] = 40u;
+                    assert(RomGbaBattleEnemyRecordAddr(0x08011888u, 2u) == 0x080118A0u);
+
+                    /* 0x080067B4: BattleSpawnEnemy (enemyId=1, col=4, row=2, side=1) */
+                    ngEwram[(spec30) - 0x02000000u] = 1u;
+                    ngEwram[(spec30 + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(spec30 + 2u) - 0x02000000u] = 2u;
+                    ngEwram[(spec30 + 3u) - 0x02000000u] = 0u; /* opponent side */
+                    assert(RomGbaBattleSpawnEnemy(ngEwram, fakeEnemyRom30, sizeof(fakeEnemyRom30),
+                        bs30, spec30, 0x08000000u, NULL, test_cprep30_spawn1_cb, &act30) == act30);
+                    assert(ngEwram[(act30 + 0x24u) - 0x02000000u] == 0x2Cu &&
+                           ngEwram[(act30 + 0x25u) - 0x02000000u] == 0x01u); /* HP = 300 */
+                    assert(ngEwram[(act30 + 0x17u) - 0x02000000u] == 2u);     /* Aqua */
+                    assert(ngEwram[(bs30 + 5u) - 0x02000000u] == 1u);         /* side 1 count */
+
+                    /* 0x080F00F4: BN4_SPAWN_ENEMY */
+                    ngEwram[(sum30 + 0x16u) - 0x02000000u] = 1u;
+                    assert(RomGbaBattleSummonEnemy(ngEwram, fakeEnemyRom30, sizeof(fakeEnemyRom30),
+                        sl30, sum30, 1u, 0x08000000u,
+                        test_cprep30_free_panels_cb, test_cprep30_spawn1_cb, NULL, &act30) == act30);
+                    assert(ngEwram[(act30 + 0x12u) - 0x02000000u] == 5u &&
+                           ngEwram[(act30 + 0x13u) - 0x02000000u] == 2u);
+
+                    /* Appear dispatchers + PlainWait/FadeIn/Done + WarpInit + Summoned + State1Idle */
+                    ngEwram[(act30 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleAppearAltDispatch(ngEwram, act30, NULL, NULL) == 0x0800FD80u);
+                    assert(RomGbaBattleAppearDispatch(ngEwram, act30, NULL, NULL) == 0x0800FE92u);
+                    assert(RomGbaBattleAppearWarpDispatch(ngEwram, act30, NULL, NULL) == 0x0800FF9Cu);
+                    assert(RomGbaBattleSummonedAppearDispatch(ngEwram, act30, NULL, NULL) == 0x080100C0u);
+
+                    ngEwram[(act30 + 0x0Bu) - 0x02000000u] = 4u;
+                    RomGbaBattleAppearPlainWait(ngEwram, sl30, act30, 1u, 1u, NULL, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(act30 + 0x22u) - 0x02000000u] == 0x10u);
+                    ngEwram[(act30 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(act30 + 0x22u) - 0x02000000u] = 1u;
+                    RomGbaBattleAppearPlainFadeIn(ngEwram, act30, NULL, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 8u);
+                    RomGbaBattleAppearPlainDone(ngEwram, sl30, act30, 2u, NULL, NULL);
+                    assert(ngEwram[(act30 + 9u) - 0x02000000u] == 1u);
+
+                    RomGbaBattleAppearWarpInit(ngEwram, act30, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 4u);
+                    ngEwram[(act30 + 0x22u) - 0x02000000u] = 1u;
+                    RomGbaBattleSummonedAppearFlashOut(ngEwram, act30, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 8u);
+                    RomGbaBattleSummonedAppearDone(ngEwram, sl30, act30, NULL, NULL);
+                    assert(ngEwram[(act30 + 9u) - 0x02000000u] == 1u);
+
+                    ngEwram[(act30) - 0x02000000u] = 4u;
+                    RomGbaBattleActorState1Idle(ngEwram, act30);
+                    assert((ngEwram[(act30) - 0x02000000u] & 4u) == 0u && ngEwram[(act30 + 9u) - 0x02000000u] == 6u);
                 }
             }
         }
