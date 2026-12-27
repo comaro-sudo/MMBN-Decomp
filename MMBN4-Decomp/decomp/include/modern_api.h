@@ -3806,6 +3806,56 @@ u32  RomGbaBattleEnemyHitAndRunBoss(u8 *ewram, u32 slAddr, u32 actorAddr, u32 st
                                     RomGbaBattleStateDispatchFn runStateFn,
                                     void *ctx);
 
+/* --- cprep24: Battle runner callees & BN4_STATE_RUNNER / BN4_NAVI_RUNNER / BN4_ACTOR_RUN (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleBitMaskFn)(u32 bitMask, void *ctx);
+
+struct RomGbaBattleRunnerCbs {
+    u32                         flagsBaseAddr;       /* 0x080131E4 demo/lock flags base */
+    RomStatusVfxSpawnFn         ailmentVfxFn;        /* 0x080133CE VFX spawn */
+    RomStatusCounterBannerFn    counterBannerFn;     /* 0x08013410 HUD banner */
+    RomStatusPlaySfxFn          sfxFn;               /* 0x08000560 PlaySoundEffect */
+    RomStatusMoodFn             moodHitFn;           /* 0x080131E4 attacker mood add */
+    RomStatusMoodFn             moodDmgFn;           /* 0x080131E4 defender mood sub */
+    RomGbaBattleDispatchFn      knockbackDispatchFn; /* 0x08010278 / 0x08010F00 target */
+    RomGbaBattleBitMaskFn       blindClearFn;        /* 0x08015E78 */
+    RomGbaBattleBitMaskFn       blindSetFn;          /* 0x08015B9E */
+    RomGbaBattleSpawnObj4Fn     spawnObj4Fn;         /* 0x08003344 BN4_SPAWN_4 (hide FX) */
+    RomGbaBattleStateDispatchFn runStateFn;          /* stateTable[state] handler */
+};
+
+void RomGbaBattlePickCloserPanelXY(u8 refX, u8 refY,
+                                   u8 candAX, u8 candAY,
+                                   u8 candBX, u8 candBY,
+                                   u8 *outX, u8 *outY);
+void RomGbaBattleRecordHitPanelPos(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleNaviKnockbackDispatch(const u8 *ewram, u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleActorPoisonFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorStunFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorCounterFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorTimeStopJitterOnly(u8 *ewram, u32 actorAddr);
+void RomGbaBattleActorUpdateVisAndBlind(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                        RomGbaBattleBitMaskFn blindClearFn,
+                                        RomGbaBattleBitMaskFn blindSetFn,
+                                        void *ctx);
+u32  RomGbaBattleSpawnHideFx(u8 *ewram, u32 actorAddr,
+                             RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+void RomGbaBattleDeleteHideFx(u8 *ewram, u32 fxObjAddr);
+void RomGbaBattleHideStep(u8 *ewram, u32 actorAddr,
+                          RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattleStateRunner(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                             const struct RomGbaBattleRunnerCbs *cbs,
+                             u8 *outTimedFxMask, void *ctx);
+u32  RomGbaBattleNaviRunner(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                            const struct RomGbaBattleRunnerCbs *cbs,
+                            u8 *outTimedFxMask, void *ctx);
+u32  RomGbaBattleActorRun(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                          RomStatusPlaySfxFn sfxFn,
+                          RomGbaBattleActorCbFn freezeCrushFn,
+                          RomGbaBattleActorCbFn bubbleTrapFn,
+                          RomGbaBattleStateDispatchFn runStateFn,
+                          void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

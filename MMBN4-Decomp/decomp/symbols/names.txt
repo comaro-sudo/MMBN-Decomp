@@ -1699,3 +1699,12 @@
 0801427A 0801427A code   GEMINI       BattleEnemyHitAndRunBoss         enemy hit-apply & state runner (killMask 0x0C800002, allows state 0 in time stop)
 080E387A 080E3886 code   GEMINI       BattleSpawnPanelCrackFx          spawns kind-4 obj 0x14 (panel crack FX) via BN4_SPAWN_4
 080E53D0 080E53DC code   GEMINI       BattlePanelDamageApplyStep       applies panel attack dmg [obj+0x2C] to [obj+0x4C] via BattleActorSubHP + crack/changer FX
+0800EE4C 0800EE4C code   GEMINI       BattleRecordHitPanelPos          records closest hit panel in 0x02037A90 using slot/ref in 0x02037C60
+0800EEA2 0800EEA2 code   GEMINI       BattlePickCloserPanelXY          picks closer (x,y) to ref by (|dy|, |dx|) tie-breaking to B
+080103BC 080103BC code   GEMINI       BattleActorPoisonFlashStep       green triangle-wave flash (dat_080103E8 << 5) when state!=0 && status&8
+08010408 08010408 code   GEMINI       BattleActorStunFlashStep         yellow toggle flash (0x0000/0x03FF) when status&0x800
+08010430 08010430 code   GEMINI       BattleActorUpdateVisAndBlind     updates draw vis bit 1 from time stop, invuln blink, and blind (0x2000)
+080104DC 080104DC code   GEMINI       BattleActorTimeStopJitterOnly    time-stop hit-jitter step without initial draw-vis update
+08010576 08010576 code   GEMINI       BattleActorCounterFlashStep      red counter-window flash (0x0000/0x001F) when opp NaviByte+0x22 && coll+0x0B
+08010F00 08010F00 code   GEMINI       BattleNaviKnockbackDispatch      thin wrapper calling BattleActorKnockbackDispatch (0x08010278)
+080E65DA 080E65E6 code   GEMINI       BattleDeleteHideFx               marks hide FX object for deletion ([obj+8] = 8)
