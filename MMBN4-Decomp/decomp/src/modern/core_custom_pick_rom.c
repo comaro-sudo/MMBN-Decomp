@@ -194,6 +194,87 @@ u32 RomGbaPickGateCheck(const u8 *ewram,
     return r6;
 }
 
+/* 0x08008592 (RS == BM, cprep10 Part D): callee of 0x080202D6 (icon gate).
+ * Identical to 0x080085F4 except skips chip-code check and passes automatically when chipId >= 0x160. */
+u32 RomGbaPickGateCheckIcon(const u8 *ewram,
+                            u32 slAddr,
+                            u16 packedChip,
+                            const struct RomChipRecord44 *chipTable,
+                            u32 chipCount,
+                            u8 isBlueMoon,
+                            u32 *outGatePassed) {
+    u32 r6 = 0u;
+    u32 stAddr = 0u;
+    u32 code = (u32)(packedChip >> 9);
+    u32 chipId = (u32)(packedChip & 0x01FFu);
+    const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, (u16)chipId);
+    u32 passed = 1u;
+
+    if (ewram && ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        stAddr = ew_r32(ewram, slAddr + 0x18u);
+        if (ew_ok(stAddr + 0x0Fu, 1u, 1u) && (s32)(u32)ew_r8(ewram, stAddr + 0x0Fu) >= 0x46) {
+            r6 = 1u;
+        }
+        if (ew_ok(stAddr + 0x32u, 2u, 2u)) {
+            r6 |= ((u32)ew_r16(ewram, stAddr + 0x32u) & 0x10u);
+        }
+    }
+
+    if (code != 0x1Bu && rec) {
+        u8 chipClass = rec->chipClass;
+        if (chipClass == 1u || chipClass == 2u) {
+            u32 side = (ewram && ew_ok(stAddr + 0x0Du, 1u, 1u)) ? (u32)ew_r8(ewram, stAddr + 0x0Du) : 0u;
+            s32 limit = (s32)RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, 0x12u + (u32)chipClass);
+            s32 used = (ewram && ew_ok(0x02037BD8u + (u32)chipClass, 1u, 1u))
+                           ? (s32)(u32)ew_r8(ewram, 0x02037BD8u + (u32)chipClass)
+                           : 0;
+            if (used > limit) {
+                passed = 0u;
+            }
+        }
+    }
+
+    if (passed != 0u && chipId < 0x160u) {
+        u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+        u32 keyBuf = (ewram && ew_ok(slAddr + 0x84u, 4u, 4u)) ? ew_r32(ewram, slAddr + 0x84u) : 0u;
+        u8 b1 = (ewram && ew_ok(0x02000670u + chipId, 1u, 1u)) ? (u8)(ew_r8(ewram, 0x02000670u + chipId) ^ xorKey) : 0u;
+        u8 b2 = (ewram && ew_ok(keyBuf + chipId, 1u, 1u)) ? ew_r8(ewram, keyBuf + chipId) : 0u;
+        if (b1 != b2) {
+            passed = 0u;
+        }
+    }
+
+    if (outGatePassed) {
+        *outGatePassed = passed;
+    }
+    return r6;
+}
+
+/* 0x080202D6 (RS == BM, cprep10 Part D — 0/15/15 calls): icon-only pick gate */
+u16 RomGbaCustomIconGate(const u8 *ewram, u32 slAddr, u32 customAddr,
+                         u16 packedChip,
+                         const struct RomChipRecord44 *chipTable, u32 chipCount,
+                         u8 isBlueMoon) {
+    u32 passed = 0u;
+    u32 r6;
+    if (packedChip == 0x01FFu) {
+        return packedChip;
+    }
+    r6 = RomGbaPickGateCheckIcon(ewram, slAddr, packedChip, chipTable, chipCount, isBlueMoon, &passed);
+    if (passed != 0u) {
+        return packedChip;
+    }
+    if (r6 != 0u && ewram && ew_ok(customAddr, 0x38u, 4u)) {
+        u32 row = (u32)ew_r8(ewram, customAddr + 0x0Bu);
+        u32 col = (u32)ew_r8(ewram, customAddr + 0x0Au);
+        u32 slotOff = 0x20u + ((row * 5u + col) << 1);
+        if ((ew_r8(ewram, customAddr + slotOff + 1u) & 0x10u) != 0u) {
+            return packedChip;
+        }
+    }
+    return 0x3784u;
+}
+
 /* 0x08020306: BN4_PICK_GATE (0x1FF passes; refused chip returns 0x3784) */
 u16 RomCustomPickGate(u16 packedChip, u32 gatePassed, u32 fallbackValid) {
     if (packedChip == 0x01FFu) {

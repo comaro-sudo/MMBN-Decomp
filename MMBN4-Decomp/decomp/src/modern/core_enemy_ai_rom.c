@@ -17,6 +17,8 @@
  *   0x0800BFEA  RomAiQueueSlotAddr        (0x02035CB0 + side * 0x50)
  *   0x0800BFF4  RomAiOfSideAddr           (BN4_AI_OF_SIDE: 0x02035B20 + side * 0xC0)
  *   0x0800C052  RomAiKarmaPaletteTier     (karma -> 4 / 0 / 3 / 2)
+ *   NOTE (cprep9 D2): For 0x0800BFD6, 0x0800BFEA, 0x0800BFF4, and 0x0800C052,
+ *   core_navi_pal_rom.c is canonical (full 32-bit side / signed s32 karma); these stay until wrappers move.
  *   0x0800C09A  RomAiTakeSideData         (BN4_AI_TAKE: [actor+0x58] = AI_OF_SIDE)
  *
  * Reference Enemy AI pattern (Mettaur, code_07.s, RS addr; BM = RS + 0x0C):
@@ -391,5 +393,197 @@ void RomEnemyMettaurIdleDispatch(u8 *ewram, u32 actorAddr, u32 aiAddr,
                 ew_w16(ewram, aiAddr + 2u, 0u);
             }
         }
+    }
+}
+
+/* --- cprep10 Part B: Mettaur move state machine 0x080B38B0 & its leaf callees --- */
+
+static u32 AiPanelAddr(u32 col, u32 row)
+{
+    if (col < 1u || col > 6u || row < 1u || row > 3u) {
+        return 0u;
+    }
+    return 0x02037A10u + (row - 1u) * 0xA8u + (col - 1u) * 0x1Cu;
+}
+
+/* 0x080143A8 (RS == BM, cprep10 B1): BN4_RESERVE_PANEL (pure EWRAM leaf) */
+u32 RomGbaPanelReserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
+{
+    u32 p = AiPanelAddr(col, row);
+    if (!ewram || p == 0u || !ew_ok(p, 0x1Cu, 4u)) {
+        return 0u;
+    }
+    if (ew_r32(ewram, p + 0x14u) != 0u) {
+        return 0u;
+    }
+    ew_w32(ewram, p + 0x14u, actorAddr);
+    ew_w32(ewram, p + 4u, ew_r32(ewram, p + 4u) | 0x80u);
+    return 1u;
+}
+
+/* 0x080143CA (RS == BM, cprep10 B2): BN4_UNRESERVE_PANEL (pure EWRAM leaf) */
+u32 RomGbaPanelUnreserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
+{
+    u32 p = AiPanelAddr(col, row);
+    if (!ewram || p == 0u || !ew_ok(p, 0x1Cu, 4u)) {
+        return 0u;
+    }
+    if (ew_r32(ewram, p + 0x14u) != actorAddr) {
+        return 0u;
+    }
+    ew_w32(ewram, p + 0x14u, 0u);
+    ew_w32(ewram, p + 4u, ew_r32(ewram, p + 4u) & ~0x80u);
+    return 1u;
+}
+
+/* 0x0800AB64 (RS == BM, cprep10 B2): ActorSnapPosToPanel (pure EWRAM leaf via 0x0800AB3E formula) */
+void RomGbaActorSnapPosToPanel(u8 *ewram, u32 actorAddr)
+{
+    u32 col, row;
+    if (!ewram || !ew_ok(actorAddr + 0x3Cu, 4u, 4u)) {
+        return;
+    }
+    col = (u32)ew_r8(ewram, actorAddr + 0x12u);
+    row = (u32)ew_r8(ewram, actorAddr + 0x13u);
+    ew_w32(ewram, actorAddr + 0x34u, (u32)((s32)(col * 40u - 20u) << 16));
+    ew_w32(ewram, actorAddr + 0x38u, (u32)((s32)(row * 24u + 54u) << 16));
+}
+
+/* 0x08012D9A (RS == BM, cprep10 B2): ActorUpdateFacingFromMove (pure EWRAM leaf via RomBattlePanelDirection) */
+void RomGbaActorUpdateFacingFromMove(u8 *ewram, u32 actorAddr)
+{
+    u32 coll;
+    u32 oldCol, oldRow, newCol, newRow;
+    if (!ewram || !ew_ok(actorAddr + 0x58u, 4u, 4u)) {
+        return;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (!ew_ok(coll + 0x0Cu, 1u, 1u)) {
+        return;
+    }
+    oldCol = (u32)ew_r8(ewram, coll + 8u);
+    oldRow = (u32)ew_r8(ewram, coll + 9u);
+    newCol = (u32)ew_r8(ewram, actorAddr + 0x12u);
+    newRow = (u32)ew_r8(ewram, actorAddr + 0x13u);
+    ew_w8(ewram, coll + 8u, (u8)newCol);
+    ew_w8(ewram, coll + 9u, (u8)newRow);
+    ew_w8(ewram, coll + 0x0Au, (u8)RomBattlePanelDirection((s32)newCol, (s32)newRow, (s32)oldCol, (s32)oldRow));
+}
+
+/* 0x080B38D4 (BM +0xC, cprep10 B1): Mettaur move Case 0 [CALLS UNHOOKED: BN4_SPAWN_EFFECT 0x080E18EE] */
+void RomEnemyMettaurMoveCase0(u8 *ewram, u32 actorAddr, u32 canMove,
+                              RomEnemySpawnFxFn spawnFxFn, void *ctx)
+{
+    u32 coll;
+    u32 dstCol, dstRow;
+    if (!ewram || !ew_ok(actorAddr + 0x86u, 1u, 1u)) {
+        return;
+    }
+    if (canMove == 0u) {
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        return;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll + 0x64u, 4u, 4u)) {
+        ew_w32(ewram, coll + 0x64u, ew_r32(ewram, coll + 0x64u) | 0x40u);
+    }
+    dstCol = (u32)ew_r8(ewram, actorAddr + 0x84u);
+    dstRow = (u32)ew_r8(ewram, actorAddr + 0x85u);
+    ew_w8(ewram, actorAddr + 0x14u, (u8)dstCol);
+    ew_w8(ewram, actorAddr + 0x15u, (u8)dstRow);
+    RomGbaPanelReserve(ewram, dstCol, dstRow, actorAddr);
+    if (spawnFxFn) {
+        u32 x = ew_r32(ewram, actorAddr + 0x34u);
+        u32 y = ew_r32(ewram, actorAddr + 0x38u);
+        u32 z = ew_r32(ewram, actorAddr + 0x3Cu) + 0x00080000u;
+        spawnFxFn(x, y, z, 0x15u, ctx);
+    }
+    ew_w16(ewram, actorAddr + 0x20u, 3u);
+    ew_w16(ewram, actorAddr + 0x0Au, 4u);
+}
+
+/* 0x080B3918 (BM +0xC, cprep10 B2): Mettaur move Case 1 (pure EWRAM leaf) */
+void RomEnemyMettaurMoveCase1(u8 *ewram, u32 actorAddr)
+{
+    u16 t;
+    u32 col, row;
+    if (!ewram || !ew_ok(actorAddr + 0x22u, 2u, 2u)) {
+        return;
+    }
+    t = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, t);
+    if (t != 0u) {
+        return;
+    }
+    col = (u32)ew_r8(ewram, actorAddr + 0x14u);
+    row = (u32)ew_r8(ewram, actorAddr + 0x15u);
+    ew_w8(ewram, actorAddr + 0x12u, (u8)col);
+    ew_w8(ewram, actorAddr + 0x13u, (u8)row);
+    RomGbaPanelUnreserve(ewram, col, row, actorAddr);
+    RomGbaActorSnapPosToPanel(ewram, actorAddr);
+    RomGbaActorUpdateFacingFromMove(ewram, actorAddr);
+    ew_w16(ewram, actorAddr + 0x20u, 3u);
+    ew_w16(ewram, actorAddr + 0x0Au, 8u);
+}
+
+/* 0x080B3940 (BM +0xC, cprep10 B3): Mettaur move Case 2 (pure EWRAM leaf) */
+void RomEnemyMettaurMoveCase2(u8 *ewram, u32 actorAddr)
+{
+    static const u8 s_cooldowns[6] = { 0x28u, 0x28u, 0x1Eu, 0x1Eu, 0x14u, 0x14u }; /* dat_080B396C */
+    u16 t;
+    u32 coll;
+    u8 tier;
+    if (!ewram || !ew_ok(actorAddr + 0x58u, 4u, 4u)) {
+        return;
+    }
+    t = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, t);
+    if (t != 0u) {
+        return;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll + 0x64u, 4u, 4u)) {
+        u32 bits = ew_r32(ewram, coll + 0x64u);
+        bits = (bits & ~0x40u) | (1u << 19);
+        ew_w32(ewram, coll + 0x64u, bits);
+    }
+    tier = ew_r8(ewram, actorAddr + 4u);
+    ew_w16(ewram, actorAddr + 0x20u, (tier < 6u) ? (u16)s_cooldowns[tier] : 0u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+}
+
+/* 0x080B3972 (BM +0xC, cprep10 B3): Mettaur move Case 3 (pure EWRAM leaf) */
+void RomEnemyMettaurMoveCase3(u8 *ewram, u32 actorAddr)
+{
+    u16 t;
+    if (!ewram || !ew_ok(actorAddr + 0x22u, 2u, 2u)) {
+        return;
+    }
+    t = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, t);
+    if (t != 0u) {
+        return;
+    }
+    ew_w8(ewram, actorAddr + 0x10u, 0u);
+    ew_w8(ewram, actorAddr + 9u, 6u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+}
+
+/* 0x080B38B0 (BM +0xC, cprep10 B4): Mettaur 4-case move state machine dispatcher */
+void RomEnemyMettaurMoveStep(u8 *ewram, u32 actorAddr, u32 canMove,
+                             RomEnemySpawnFxFn spawnFxFn, void *ctx)
+{
+    u8 sub;
+    if (!ewram || !ew_ok(actorAddr + 0x0Bu, 1u, 1u)) {
+        return;
+    }
+    sub = ew_r8(ewram, actorAddr + 0x0Au);
+    switch (sub) {
+    case 0x00u: RomEnemyMettaurMoveCase0(ewram, actorAddr, canMove, spawnFxFn, ctx); break;
+    case 0x04u: RomEnemyMettaurMoveCase1(ewram, actorAddr); break;
+    case 0x08u: RomEnemyMettaurMoveCase2(ewram, actorAddr); break;
+    case 0x0Cu: RomEnemyMettaurMoveCase3(ewram, actorAddr); break;
+    default: break;
     }
 }

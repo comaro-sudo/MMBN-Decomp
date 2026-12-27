@@ -403,3 +403,165 @@ u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
     }
     return resultFamily;
 }
+
+/* --- cprep9 Part C1: BN4_CHIP_ATTACK leaf callees (RS == BM) --- */
+
+/* 0x0800C47A: pure leaf — returns 0x8000 for Metal(9)/Aqua(11)/Proto(7) Soul matching chip subKind */
+u32 RomSoulChipBonus2xFlag(const struct RomChipRecord44 *rec, u8 form24)
+{
+    if (!rec) {
+        return 0u;
+    }
+    if (form24 == 9u && (rec->subKind == 0x0Bu || rec->subKind == 0x0Cu)) {
+        return 0x8000u;
+    }
+    if (form24 == 0x0Bu && rec->subKind == 1u) {
+        return 0x8000u;
+    }
+    if (form24 == 7u && rec->subKind == 6u) {
+        return 0x8000u;
+    }
+    return 0u;
+}
+
+/* 0x0800C4C4: pure leaf — returns 0x4000 for Thunder(6) Soul matching non-dimming Elec/Wind chip */
+u32 RomSoulChipBonusChargeFlag(const struct RomChipRecord44 *rec, u8 form24)
+{
+    if (!rec || form24 != 6u) {
+        return 0u;
+    }
+    if ((rec->flags09 & 2u) == 0u || (rec->flags09 & 1u) != 0u) {
+        return 0u;
+    }
+    if (rec->subKind == 0x0Cu || rec->subKind == 2u) {
+        return 0x4000u;
+    }
+    return 0u;
+}
+
+/* 0x0800C67E: pure EWRAM leaf — clears 0x300B at 0x02039600 and writes 0xB3 sentinels */
+void RomGbaResetEmotionHistBuf(u8 *ewram)
+{
+    u32 i;
+    if (!ewram || !ew_ok(0x02039600u, 0x300u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 0x300u; i += 4u) {
+        ew_w32(ewram, 0x02039600u + i, 0u);
+    }
+    ew_w8(ewram, 0x02039600u, 0xB3u);
+    ew_w8(ewram, 0x02039780u, 0xB3u);
+}
+
+/* 0x0800C5EA: ClearAngerState — clears status bit 0x200000, resets 0x02039600, clears AI anger fields */
+void RomGbaClearAngerState(u8 *ewram, u32 actorAddr,
+                           void (*setEmotionFn)(u32 side, u32 mood, void *ctx), void *ctx)
+{
+    u32 coll;
+    u32 ai;
+    if (!ewram || !ew_ok(actorAddr + 0x5Cu, 4u, 4u)) {
+        return;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll + 0x64u, 4u, 4u)) {
+        ew_w32(ewram, coll + 0x64u, ew_r32(ewram, coll + 0x64u) & ~(1u << 21));
+    }
+    RomGbaResetEmotionHistBuf(ewram);
+    ai = ew_r32(ewram, actorAddr + 0x58u);
+    if (ew_ok(ai, 0x58u, 4u)) {
+        ew_w16(ewram, ai + 0x2Eu, 0u);
+        ew_w8(ewram, ai + 1u, 0u);
+        ew_w8(ewram, ai + 2u, 0u);
+        ew_w32(ewram, ai + 0x54u, 0u);
+    }
+    if (setEmotionFn) {
+        setEmotionFn((u32)ew_r8(ewram, actorAddr + 0x16u), 0x80u, ctx);
+    }
+}
+
+/* 0x0800ECE6 / 0x0800ECF2 / 0x0800EC68: pure EWRAM leaf — records chip usage counts at 0x02001BB0 & 0x02006F50 */
+void RomGbaChipUsageRecord(u8 *ewram, u32 slAddr, u32 actorAddr,
+                           u16 chipId, u8 handFlag44, u8 handFlag3E,
+                           const struct RomChipRecord44 *chipTable, u32 chipCount)
+{
+    u32 st;
+    const struct RomChipRecord44 *rec;
+    u16 delta1 = 0u;
+    u16 delta2 = 0u;
+    u32 addr1;
+    u32 addr2;
+
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u) || !ew_ok(actorAddr + 0x17u, 1u, 1u)) {
+        return;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    if (!ew_ok(st + 0x0Eu, 1u, 1u)) {
+        return;
+    }
+    if ((ew_r8(ewram, st + 0x0Du) ^ ew_r8(ewram, actorAddr + 0x16u)) != 0u) {
+        return;
+    }
+    rec = RomGetChipRecord(chipTable, chipCount, chipId);
+    if (!rec || (rec->libraryNum & 4u) == 0u) {
+        return;
+    }
+    /* Note: asm checks cmp r2, #1 (r2 = 4 from `movs r2, #4` right above!) -> always > 1, so delta1 = 0!
+     * Wait: preserve exact asm quirk: r2 is 4 after `movs r2, #4; tst r1, r2`, so `cmp r2, #1; bgt` ALWAYS skips! */
+    (void)handFlag44;
+    addr1 = 0x02001BB0u + ((u32)chipId << 1);
+    if (ew_ok(addr1, 2u, 2u)) {
+        ew_w16(ewram, addr1, (u16)(ew_r16(ewram, addr1) + delta1));
+    }
+    if (rec->chipClass == 0u || rec->chipClass == 1u) {
+        delta2 = ((s32)(u32)handFlag3E <= 1) ? 1u : 3u;
+    } else if (rec->chipClass == 2u || rec->chipClass == 4u) {
+        delta2 = 1u;
+    } else {
+        return;
+    }
+    addr2 = 0x02006F50u + ((u32)chipId << 1);
+    if (ew_ok(addr2, 2u, 2u)) {
+        ew_w16(ewram, addr2, (u16)(ew_r16(ewram, addr2) + delta2));
+    }
+}
+
+/* 0x0800ECFE: ChipComboHistPush — pushes chipId into 0x02037C60 + side*0x10; calls flushFn (0x0800ED46) on tile change/non-trackable */
+void RomGbaChipComboHistPush(u8 *ewram, u32 actorAddr, u16 chipId,
+                             const struct RomChipRecord44 *chipTable, u32 chipCount,
+                             void (*flushFn)(void *ctx), void *ctx)
+{
+    const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, chipId);
+    u32 side;
+    u32 hist;
+    u8 cnt;
+    u16 curTile;
+
+    if (!ewram || !ew_ok(actorAddr + 0x17u, 1u, 1u)) {
+        return;
+    }
+    if (!rec || (rec->libraryNum & 4u) == 0u) {
+        if (flushFn) { flushFn(ctx); }
+        return;
+    }
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    hist = 0x02037C60u + side * 0x10u;
+    if (!ew_ok(hist, 0x10u, 2u)) {
+        return;
+    }
+    cnt = ew_r8(ewram, hist);
+    curTile = ew_r16(ewram, actorAddr + 0x12u);
+    if (cnt != 0u) {
+        if (curTile != ew_r16(ewram, hist + 2u)) {
+            if (flushFn) { flushFn(ctx); }
+            ew_w16(ewram, hist + 2u, curTile);
+        }
+    } else {
+        ew_w16(ewram, hist + 2u, curTile);
+    }
+    cnt = ew_r8(ewram, hist);
+    if (ew_ok(hist + 4u + ((u32)cnt << 1), 2u, 2u)) {
+        ew_w16(ewram, hist + 4u + ((u32)cnt << 1), chipId);
+    }
+    ew_w8(ewram, hist, (u8)(cnt + 1u));
+    ew_w8(ewram, hist + 1u, 0x1Eu);
+}
