@@ -312,7 +312,7 @@ typedef struct {
  * those, registers and NZCV are still compared (the handler restores them)
  * and every byte the C wrote must be present, but RAM the handler itself
  * wrote is not held against the C. */
-#define BIOS_SCRATCH_DEAD 0x80u
+#define BIOS_SCRATCH_DEAD 0x100u /* 0x80 until 2026-12-27: N12's Mettaur spawn reaches sp-0x84 through CpuSet's frames */
 #define BIOS_SVC_STACK_LO 0x7F00u  /* IWRAM offset; crt0 puts the SVC stack below 0x03007FE0 */
 #define IRQ_STACK_LO 0x7A00u
 #define IRQ_STACK_HI 0x7BA0u
@@ -467,7 +467,7 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     /* BIOS_SCRATCH: mGBA's HLE BIOS burns a SWI's stall in BIOS code that pushes
      * {r2, lr} on the caller's stack and {spsr, r11, r12, lr} on the SVC stack
      * (ext/mgba/src/gba/hle-bios.s). For functions that call the BIOS, writes
-     * the C did not predict are allowed there: in the 128 B of dead stack below
+     * the C did not predict are allowed there: in the 256 B of dead stack below
      * the entry sp, and on the SVC stack. Predicted writes must still be present. */
     uint32_t scratch_lo = 0, scratch_hi = 0;
     uint8_t predicted[BIOS_SCRATCH_DEAD] = { 0 };
