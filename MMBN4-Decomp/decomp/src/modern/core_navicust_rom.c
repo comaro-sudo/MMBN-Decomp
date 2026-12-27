@@ -566,3 +566,52 @@ void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
     RomGbaNaviCustApplyHpBonus(ewram, slAddr);
     RomGbaNaviCustValidateRegChipMb(ewram, slAddr, chipTable, chipCount);
 }
+
+/* ============================================================================
+ * cprep17 Part D: ModCard var 0x12 (Custom hand size) writers & NaviCustAddBug
+ *   0x080476E0 (BM +8): NaviCustAddBug(bugId=r0, delta=r1)
+ *   0x08042134 (BM +8): ModCard_CustomPlus2  (+2, cap 8, + bug 3 lv 1)
+ *   0x080429D8 (BM +8): ModCard_CustomPlus3  (+3, cap 8, + bug 3 lv 1)
+ *   0x08042A18 (BM +8): ModCard_CustomMinus1 (-1, min 2, + bug 0xB lv 1)
+ *   0x08042A38 (BM +8): ModCard_CustomMinus2 (-2, min 2, + bug 0xB lv 1)
+ * All EWRAM-only leaves (zero VRAM/OAM/IO writes).
+ * ============================================================================ */
+
+void RomGbaNaviCustAddBug(u8 *ewram, u32 slAddr, u32 bugId, u32 delta) {
+    u32 base;
+    if (!ewram || !ew_ok(slAddr + 0x64u, 4u, 4u)) { return; }
+    base = ew_r32(ewram, slAddr + 0x64u);
+    if (ew_ok(base + bugId, 1u, 1u)) {
+        ew_w8(ewram, base + bugId, (u8)(ew_r8(ewram, base + bugId) + delta));
+    }
+}
+
+static void nc_var_sub_floor(u8 *ewram, u32 slAddr, u32 varIdx, u8 sub, u8 floorVal) {
+    s32 v = (s32)(u32)nc_var_get(ewram, slAddr, varIdx) - (s32)(u32)sub;
+    if (v < (s32)(u32)floorVal) { v = (s32)(u32)floorVal; }
+    nc_var_set(ewram, slAddr, varIdx, (u8)v);
+}
+
+/* 0x08042134 (BM 0x0804213C): ModCard [17] Custom+2 (cap 8) + bug 3 lv 1 */
+void RomGbaModCardCustomPlus2(u8 *ewram, u32 slAddr) {
+    nc_var_add_cap(ewram, slAddr, 0x12u, 2u, 8u);
+    RomGbaNaviCustAddBug(ewram, slAddr, 3u, 1u);
+}
+
+/* 0x080429D8 (BM 0x080429E0): ModCard [110] Custom+3 (cap 8) + bug 3 lv 1 */
+void RomGbaModCardCustomPlus3(u8 *ewram, u32 slAddr) {
+    nc_var_add_cap(ewram, slAddr, 0x12u, 3u, 8u);
+    RomGbaNaviCustAddBug(ewram, slAddr, 3u, 1u);
+}
+
+/* 0x08042A18 (BM 0x08042A20): ModCard helper (MegaFolder+2/+3) Custom-1 (min 2) + bug 0xB lv 1 */
+void RomGbaModCardCustomMinus1(u8 *ewram, u32 slAddr) {
+    nc_var_sub_floor(ewram, slAddr, 0x12u, 1u, 2u);
+    RomGbaNaviCustAddBug(ewram, slAddr, 0x0Bu, 1u);
+}
+
+/* 0x08042A38 (BM 0x08042A40): ModCard helper (charge shot 0x4B) Custom-2 (min 2) + bug 0xB lv 1 */
+void RomGbaModCardCustomMinus2(u8 *ewram, u32 slAddr) {
+    nc_var_sub_floor(ewram, slAddr, 0x12u, 2u, 2u);
+    RomGbaNaviCustAddBug(ewram, slAddr, 0x0Bu, 1u);
+}

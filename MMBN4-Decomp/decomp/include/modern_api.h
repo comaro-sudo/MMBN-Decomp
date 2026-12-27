@@ -3718,6 +3718,13 @@ void RomGbaOamAffinePoolFree(u8 *ewram, u32 slot);
 void RomGbaSpriteObjFreeAffine(u8 *ewram, u32 objAddr);
 void RomGbaObjectKind2Delete(u8 *ewram, u32 objAddr);
 
+/* --- cprep17: Part D prototypes (ModCard var 0x12 writers in core_navicust_rom.c) --- */
+void RomGbaNaviCustAddBug(u8 *ewram, u32 slAddr, u32 bugId, u32 delta);
+void RomGbaModCardCustomPlus2(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomPlus3(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomMinus1(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomMinus2(u8 *ewram, u32 slAddr);
+
 #ifdef __cplusplus
 }
 #endif

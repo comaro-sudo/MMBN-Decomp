@@ -1634,4 +1634,37 @@
 08103389 08103395 data   CLAUDE       BN4_NAV_RECORDS                  36 x 4 bytes of neighbour item numbers (0xFF none); pointer lists at 0x08103200 / 0x08103214
 08106720 0810672C data   CLAUDE       BN4_FLAGS_8106720                32-byte flag array, first byte 6 (pointer table dat_081066F8)
 08106740 0810674C data   CLAUDE       BN4_FLAGS_8106740                32-byte flag array, 7 bytes of 4
-08106760 0810676C data   CLAUDE       BN4_FLAGS_8106760                32-byte flag array, 3 bytes of 3
+08106760 0810676C data   CLAUDE       BN4_FLAGS_8106760                32-byte flag array, first byte 3
+0800D78A 0800D78A code   GEMINI       SetNaviStat8                     r0 offset, r1 byte: stores u8 to [eToolkit+0x78] + r0 (battle var setter)
+0800D792 0800D792 code   GEMINI       GetNaviStat8                     r0 offset: loads u8 from [eToolkit+0x78] + r0 (battle var getter)
+08041A50 08041A58 rom    GEMINI       NaviCustApplyHandlers            47-entry Thumb handler table indexed by NaviCust exclusivity group (progId >> 2)
+08042B18 08042B20 rom    GEMINI       NaviCustBugEffectTable           16 x 4 Thumb handler table for NaviCust bug levels 0..3
+08041B18 08041B20 code   GEMINI       NaviCustApply_Custom1            var 0x12 += 1, capped at 8 (Custom1; also called by HubBatc)
+08041B30 08041B38 code   GEMINI       NaviCustApply_Custom2            var 0x12 += 2, capped at 8 (Custom2)
+08042134 0804213C code   GEMINI       ModCard_CustomPlus2              ModCard [17]: var 0x12 += 2 capped at 8, plus bug 3 lv 1
+080429D8 080429E0 code   GEMINI       ModCard_CustomPlus3              ModCard [110]: var 0x12 += 3 capped at 8, plus bug 3 lv 1
+08042A18 08042A20 code   GEMINI       ModCard_CustomMinus1             ModCard helper (MegaFolder+2/+3): var 0x12 -= 1 min 2, plus bug 0xB lv 1
+08042A38 08042A40 code   GEMINI       ModCard_CustomMinus2             ModCard helper (charge shot 0x4B): var 0x12 -= 2 min 2, plus bug 0xB lv 1
+080476E0 080476E8 code   GEMINI       NaviCustAddBug                   r0 bugId, r1 delta: [eToolkit+0x64][r0] += r1
+0801DC28 0801DC28 code   GEMINI       CustomScreen_Init                initializes 0x02036440 state, hand size (+0x11 = 10 for NumberSoul, 5 tutorial, else var 0x12), 2x5 tilemap 0x02036170, icons
+0801DE90 0801DE90 code   GEMINI       CustomScreen_CheckDarkChips      checks DarkChip spawn; clamps NumberSoul +0x11 from 10 to 8 when DarkChips take slots 8..9
+0801DF38 0801DF38 code   GEMINI       CustomScreen_SpawnDarkChips      places 1-2 DarkChips into hand slots 8..9 (+0x30/+0x32, flag 0x21)
+0801DFBC 0801DFBC code   GEMINI       CustomScreen_SpawnJunkSoulChips  places 1-2 recycled chips from 0x0203DB70 into hand slots 8..9 (+0x30/+0x32, flag 0x11)
+0801ED30 0801ED30 code   GEMINI       CustomScreen_FillTilemapRect     fills a tile rect into EWRAM tilemap 0x02036170 (stride 0x1E)
+0801ED74 0801ED74 code   GEMINI       CustomScreen_DrawChipCursorOam   pushes 2-frame chip cursor OAM via dat_0801ED84
+0801EDA4 0801EDA4 code   GEMINI       CustomScreen_DrawOkCursorOam     pushes 2-frame OK button cursor OAM via dat_0801EDB4
+0801EDD4 0801EDD4 code   GEMINI       CustomScreen_DrawShuffleCursorOam pushes 2-frame SearchSoul Shuffle cursor OAM at (0x38,0x80) via dat_0801EDE8
+0801EE08 0801EE08 code   GEMINI       CustomScreen_DrawUniteCursorOam  pushes 2-frame UNITE button cursor OAM via dat_0801EE18
+0801F5EC 0801F5EC code   GEMINI       CustomScreen_DealHandFromDeck    fills hand slots 0..(+0x11 - 1) at +0x20 from deck 0x0203BE80
+0801F674 0801F674 code   GEMINI       CustomScreen_UploadHandIcons     queues DMA of 10 hand slot icons/codes to VRAM 0x06009BC0 (0xC0 per slot)
+0801F9E0 0801F9E0 code   GEMINI       CustomScreen_RecomputeSelectable updates bit 0x04 dim flags across hand slots +0x20..+0x33
+0801FAE0 0801FAE0 code   GEMINI       CustomScreen_RefreshHandTilemap  updates hand palettes (0x0801FAF8) and copies 15x6 tiles to BG3 shadow tilemap
+0801FAF8 0801FAF8 code   GEMINI       CustomScreen_UpdateHandPalettes  updates 2x5 hand-slot tile palettes in EWRAM 0x020362F8
+0801FEE4 0801FEE4 code   GEMINI       CustomScreen_FindNextCursorSlot  scans 0x0F-terminated 0..9 slot list; returns (row<<8)|col or -1
+0801FF14 0801FF14 code   GEMINI       CustomScreen_DrawUniteButton     writes 3x2 UNITE button tiles into EWRAM 0x02036384
+08020350 08020350 code   GEMINI       CustomScreen_HandleHandInput     main hand-grid input handler (10-entry s_upDown/s_right/s_left tables)
+08020620 08020620 code   GEMINI       CustomScreen_HandleOkInput       OK button sub-state ([r5+2]==8) input handler
+08020728 08020728 code   GEMINI       CustomScreen_HandleUniteInput    UNITE button sub-state ([r5+2]==0xC) input handler
+08020D8C 08020D90 code   GEMINI       CustomScreen_DrawHandCursor      sub-state 4 cursor OAM: Shuffle at (0x38,0x80) or chip at ((2*col+1)*8,(3*row+13)*8)
+08020DBC 08020DC0 code   GEMINI       CustomScreen_DrawOkCursor        sub-state 8 cursor OAM: OK button at (88,112)
+08020DD0 08020DD4 code   GEMINI       CustomScreen_DrawUniteCursor     sub-state 0xC cursor OAM: UNITE button at (88,136)

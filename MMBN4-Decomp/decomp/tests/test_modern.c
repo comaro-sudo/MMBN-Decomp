@@ -5083,6 +5083,68 @@ int main(void) {
                     assert(ngEwram[(0x0200A42Cu + 3u) - 0x02000000u] == 0u);
                     assert((ngEwram[(sp16 + 0x11u) - 0x02000000u] & 3u) == 0u);
                 }
+
+                /* cprep17 Part D: ModCard var 0x12 writers (cap 8 / floor 2 + bug counters) */
+                {
+                    u32 sl17 = 0x02001000u;
+                    u32 bug17 = 0x02001200u;
+                    u32 var17 = 0x02001300u;
+                    memset(ngEwram + (sl17 - 0x02000000u), 0, 0x400u);
+                    /* [sl+0x64] = bug17, [sl+0x78] = var17 */
+                    ngEwram[(sl17 + 0x64u) - 0x02000000u] = (u8)(bug17 & 0xFFu);
+                    ngEwram[(sl17 + 0x65u) - 0x02000000u] = (u8)((bug17 >> 8) & 0xFFu);
+                    ngEwram[(sl17 + 0x66u) - 0x02000000u] = (u8)((bug17 >> 16) & 0xFFu);
+                    ngEwram[(sl17 + 0x67u) - 0x02000000u] = (u8)((bug17 >> 24) & 0xFFu);
+                    ngEwram[(sl17 + 0x78u) - 0x02000000u] = (u8)(var17 & 0xFFu);
+                    ngEwram[(sl17 + 0x79u) - 0x02000000u] = (u8)((var17 >> 8) & 0xFFu);
+                    ngEwram[(sl17 + 0x7Au) - 0x02000000u] = (u8)((var17 >> 16) & 0xFFu);
+                    ngEwram[(sl17 + 0x7Bu) - 0x02000000u] = (u8)((var17 >> 24) & 0xFFu);
+
+                    /* Plus2: 5->7, 7->8 (cap), 10->8 (clamped); bug 3 increments each call */
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 5u;
+                    RomGbaModCardCustomPlus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 7u);
+                    assert(ngEwram[(bug17 + 3u) - 0x02000000u] == 1u);
+                    RomGbaModCardCustomPlus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 8u);
+                    assert(ngEwram[(bug17 + 3u) - 0x02000000u] == 2u);
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 10u;
+                    RomGbaModCardCustomPlus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 8u);
+
+                    /* Plus3: 4->7, 6->8 (cap), 8->8 */
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 4u;
+                    RomGbaModCardCustomPlus3(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 7u);
+                    assert(ngEwram[(bug17 + 3u) - 0x02000000u] == 4u);
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 6u;
+                    RomGbaModCardCustomPlus3(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 8u);
+
+                    /* Minus1: 5->4, 3->2, 2->2 (floor), 0->2 (floor); bug 0xB increments */
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 5u;
+                    RomGbaModCardCustomMinus1(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 4u);
+                    assert(ngEwram[(bug17 + 0x0Bu) - 0x02000000u] == 1u);
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 2u;
+                    RomGbaModCardCustomMinus1(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 2u);
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 0u;
+                    RomGbaModCardCustomMinus1(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 2u);
+                    assert(ngEwram[(bug17 + 0x0Bu) - 0x02000000u] == 3u);
+
+                    /* Minus2: 5->3, 4->2, 3->2 (floor), 1->2 (floor); bug 0xB increments */
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 5u;
+                    RomGbaModCardCustomMinus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 3u);
+                    RomGbaModCardCustomMinus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 2u);
+                    ngEwram[(var17 + 0x12u) - 0x02000000u] = 1u;
+                    RomGbaModCardCustomMinus2(ngEwram, sl17);
+                    assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 2u);
+                    assert(ngEwram[(bug17 + 0x0Bu) - 0x02000000u] == 6u);
+                }
             }
         }
     }
