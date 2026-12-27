@@ -4060,6 +4060,43 @@ static void test_cprep32_set_act_cb(u8 actionId, u32 actorAddr, void *ctx) {
     *(u8 *)ctx = actionId;
 }
 
+/* cprep32b */
+struct TestCprep32bCtx {
+    u32 spawnCount;
+    u32 lastSpawner;
+    u32 sfxCount;
+    u32 endCount;
+    u32 chipEndCount;
+    u32 statusMask;
+};
+static u32 test_cprep32b_can_move(void *ctx, u32 actorAddr) { (void)ctx; (void)actorAddr; return 1u; }
+static void test_cprep32b_pick_panel(void *ctx, u32 actorAddr, u32 picker, u8 a0, u8 a1, u8 *c, u8 *r) {
+    (void)ctx; (void)actorAddr; (void)picker; (void)a0; (void)a1; *c = 5u; *r = 2u;
+}
+static void test_cprep32b_set_st(void *ctx, u32 actorAddr, u32 m) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->statusMask |= m; }
+static void test_cprep32b_clr_st(void *ctx, u32 actorAddr, u32 m) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->statusMask &= ~m; }
+static void test_cprep32b_end(void *ctx, u32 actorAddr) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->endCount++; }
+static void test_cprep32b_chip_end(void *ctx, u32 actorAddr) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->chipEndCount++; }
+static void test_cprep32b_sfx(void *ctx, u16 id) { (void)id; ((struct TestCprep32bCtx *)ctx)->sfxCount++; }
+static u32 test_cprep32b_pcheck(void *ctx, u8 col, u8 row, u32 req, u32 forb) {
+    (void)ctx; (void)req; (void)forb; return (col >= 1u && col <= 6u && row >= 1u && row <= 3u) ? 1u : 0u;
+}
+static u8 test_cprep32b_pick_row(void *ctx, u8 side, u8 row, u32 req, u32 forb) {
+    (void)ctx; (void)side; (void)row; (void)req; (void)forb; return 4u;
+}
+static u32 test_cprep32b_find_player(void *ctx, u8 side) { (void)ctx; (void)side; return 0x02006300u; }
+static u32 test_cprep32b_spawn_custom(void *ctx, u32 sp, u32 act, u32 a0, u32 a1, u32 a2, u32 a3, u32 dmg, u32 ex) {
+    struct TestCprep32bCtx *tc = (struct TestCprep32bCtx *)ctx;
+    (void)act; (void)a0; (void)a1; (void)a2; (void)a3; (void)dmg; (void)ex;
+    tc->spawnCount++;
+    tc->lastSpawner = sp;
+    return 0x02006800u;
+}
+static u32 test_cprep32b_spawn_obj(void *ctx, u32 objType, u32 r1, u32 r2, u32 r3, u32 r4) {
+    (void)objType; (void)r1; (void)r2; (void)r3; (void)r4;
+    return *(u32 *)ctx;
+}
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -7249,6 +7286,161 @@ int main(void) {
                     assert(lastAct == 9u && ngEwram[(ai32 + 0x78u) - 0x02000000u] == 200u);
                     RomGbaAquaManPipeSetup(ngEwram, NULL, 0u, 0u, 0u, b32, 15u, test_cprep32_set_act_cb, &lastAct);
                     assert(lastAct == 0x0Au && ngEwram[(ai32 + 0x73u) - 0x02000000u] == 1u);
+                }
+
+                /* cprep32b: Soul Navi boss attack executors, spawners & ROM table verification */
+                {
+                    u32 b32b = 0x02006000u;
+                    u32 ai32b = 0x02006200u;
+                    u32 r7b = ai32b + 0x70u;
+                    u32 tk32b = 0x02006400u;
+                    u32 bs32b = 0x02006500u;
+                    u32 objSlot = 0x02006900u;
+                    struct TestCprep32bCtx tc;
+                    struct RomGbaNaviAtkCbs cbs;
+                    u8 pc = 0u, pr = 0u;
+                    FILE *rf;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&tc, 0, sizeof(tc));
+                    memset(&cbs, 0, sizeof(cbs));
+                    cbs.ctx = &tc;
+                    cbs.can_move = test_cprep32b_can_move;
+                    cbs.pick_move_panel = test_cprep32b_pick_panel;
+                    cbs.set_status_bits = test_cprep32b_set_st;
+                    cbs.clear_status_bits = test_cprep32b_clr_st;
+                    cbs.attack_end = test_cprep32b_end;
+                    cbs.chip_attack_end = test_cprep32b_chip_end;
+                    cbs.play_sfx = test_cprep32b_sfx;
+                    cbs.panel_check = test_cprep32b_pcheck;
+                    cbs.pick_row_panel = test_cprep32b_pick_row;
+                    cbs.find_player = test_cprep32b_find_player;
+                    cbs.spawn_custom = test_cprep32b_spawn_custom;
+
+                    ngEwram[(b32b + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(b32b + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[(b32b + 0x16u) - 0x02000000u] = 1u;
+                    ngEwram[(b32b + 0x58u) - 0x02000000u] = (u8)(ai32b & 0xFFu);
+                    ngEwram[(b32b + 0x59u) - 0x02000000u] = (u8)((ai32b >> 8) & 0xFFu);
+                    ngEwram[(b32b + 0x5Au) - 0x02000000u] = (u8)((ai32b >> 16) & 0xFFu);
+                    ngEwram[(b32b + 0x5Bu) - 0x02000000u] = (u8)((ai32b >> 24) & 0xFFu);
+
+                    /* 1) Shared NaviMoveChipEnd (0x080EDD2E): sub 0->4->8 sets 1<<0x13 and calls chip_attack_end */
+                    ngEwram[(r7b + 0x18u) - 0x02000000u] = 1u;
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 0 init */
+                    assert(ngEwram[(b32b + 0x14u) - 0x02000000u] == 5u && ngEwram[(r7b + 1u) - 0x02000000u] == 4u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 3->2 */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 2->1 */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 1->0 -> sub 4 */
+                    assert(ngEwram[r7b - 0x02000000u] == 4u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 4 init */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* -> sub 8, sets 1<<0x13 */
+                    assert(ngEwram[r7b - 0x02000000u] == 8u && (tc.statusMask & (1u << 0x13)) != 0u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 8 init (delay=1) */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* -> chip_attack_end */
+                    assert(tc.chipEndCount == 1u);
+
+                    /* 2) GutsMan ExecMove/Hammer/Punch/MachineGun */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaGutsManExecMove(ngEwram, b32b, &cbs);
+                    assert(ngEwram[(r7b + 0x1Au) - 0x02000000u] == 1u);
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x14u;
+                    RomGbaGutsManExecHammer(ngEwram, b32b, &cbs);
+                    assert(tc.spawnCount == 2u && tc.lastSpawner == 0x080CD7E2u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x0Cu) - 0x02000000u] = 0xFFu;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaGutsManExecPunch(ngEwram, b32b, &cbs);
+                    assert(tc.sfxCount == 1u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 7u;
+                    RomGbaGutsManExecMachineGun(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080CE80Eu);
+
+                    /* 3) FireMan ExecFireArm/FlameTower/FireStorm/SuperFlame + PickPanelMask */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFireArm(ngEwram, b32b, &cbs);
+                    assert(ngEwram[r7b - 0x02000000u] == 4u && ngEwram[(r7b + 0x12u) - 0x02000000u] == 2u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFlameTower(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080CE49Cu && ngEwram[(b32b + 0x4Cu) - 0x02000000u] == 1u);
+                    ngEwram[(tk32b + 0x18u) - 0x02000000u] = (u8)(bs32b & 0xFFu);
+                    ngEwram[(tk32b + 0x19u) - 0x02000000u] = (u8)((bs32b >> 8) & 0xFFu);
+                    ngEwram[(tk32b + 0x1Au) - 0x02000000u] = (u8)((bs32b >> 16) & 0xFFu);
+                    ngEwram[(tk32b + 0x1Bu) - 0x02000000u] = (u8)((bs32b >> 24) & 0xFFu);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFireStorm(ngEwram, b32b, tk32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D02DAu);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x14u;
+                    RomGbaFireManExecSuperFlame(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D10B0u);
+                    RomGbaFireManPickPanelMask(ngEwram, b32b, 2u, 2u, &cbs, &pc, &pr);
+                    assert(pc >= 1u && pc <= 6u && pr >= 1u && pr <= 3u && !(pc == 2u && pr == 2u));
+
+                    /* 4) AquaMan ExecMove/AquaShot/WaterBomb/Pipe + CountPipes */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaAquaManExecMove(ngEwram, b32b, &cbs);
+                    assert(ngEwram[(r7b + 0x1Au) - 0x02000000u] == 1u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaAquaManExecAquaShot(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080E18EEu);
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaAquaManExecWaterBomb(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D1658u);
+                    assert(RomGbaAquaManCountPipes(ngEwram, 0x02006600u) == 0u);
+                    ngEwram[(r7b + 0x1Cu) - 0x02000000u] = 0x00u;
+                    ngEwram[(r7b + 0x1Du) - 0x02000000u] = 0x66u;
+                    ngEwram[(r7b + 0x1Eu) - 0x02000000u] = 0x00u;
+                    ngEwram[(r7b + 0x1Fu) - 0x02000000u] = 0x02u;
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaAquaManExecPipe(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D1BF4u);
+
+                    /* 5) All 11 spawners + FireCompanionTell */
+                    assert(RomGbaSpawnShockwave(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 50u, 0x04030201u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(ngEwram[(objSlot + 0x60u) - 0x02000000u] == 1u && ngEwram[(objSlot + 0x6Cu) - 0x02000000u] == 4u);
+                    assert(RomGbaSpawnGutsHammer(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 120u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnGutsPunch(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 120u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnGutsMachineGun(ngEwram, b32b, 0u, 0u, 0u, 5u, 30u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaFireCompanionSpawn(ngEwram, b32b, 0u, 0u, 0u, 0u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    RomGbaFireCompanionTell(ngEwram, objSlot);
+                    assert(ngEwram[(objSlot + 0x11u) - 0x02000000u] == 0xFFu);
+                    assert(RomGbaSpawnFireArm(ngEwram, b32b, 0u, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnFireFlame(ngEwram, b32b, 3u, 2u, 1u, 0u, 0u, 80u, 0u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnFireStorm(ngEwram, b32b, 3u, 2u, 0u, 0u, 80u, 0x02006300u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnSuperFlame(ngEwram, b32b, 3u, 2u, 1u, 0u, 0u, 200u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnAquaShot(ngEwram, b32b, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnWaterBomb(ngEwram, b32b, 0u, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnAquaPipe(ngEwram, b32b, 4u, 2u, 2u, 0u, 0u, 80u, 0x02006600u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaAquaManCountPipes(ngEwram, 0x02006600u) == 1u);
+
+                    /* 6) ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
+                    rf = fopen("../roms/bn4_rs_us.gba", "rb");
+                    if (rf != NULL) {
+                        static const u8 kExpF1C24[32] = {
+                            0x30,0,0,0, 0,0,0,0, 0x10,0,0,0, 0x20,0,0,0,
+                            0x20,0,0,0, 0,0,0,0, 0,0,0,0,    0x20,0,0,0
+                        };
+                        static const u8 kExpF4950[16] = {
+                            0,0,0,0, 0x20,0,0,0, 0x20,0,0,0, 0,0,0,0
+                        };
+                        static const u8 kExpGutsDelay[4] = { 50, 42, 36, 30 };
+                        static const u8 kExpFireDelay[4] = { 30, 25, 20, 20 };
+                        static const u8 kExpAquaDelay[4] = { 60, 50, 40, 30 };
+                        u8 rbuf[32];
+                        assert(fseek(rf, 0x0F1C24L, SEEK_SET) == 0 && fread(rbuf, 1, 32, rf) == 32 && memcmp(rbuf, kExpF1C24, 32) == 0);
+                        assert(fseek(rf, 0x0F4950L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf) == 16 && memcmp(rbuf, kExpF4950, 16) == 0);
+                        assert(fseek(rf, 0x0B73ACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpGutsDelay, 4) == 0);
+                        assert(fseek(rf, 0x0B81ACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpFireDelay, 4) == 0);
+                        assert(fseek(rf, 0x0B84ECL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpAquaDelay, 4) == 0);
+                        fclose(rf);
+                    }
                 }
             }
         }

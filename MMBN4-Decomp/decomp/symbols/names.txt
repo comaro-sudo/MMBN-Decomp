@@ -1893,3 +1893,29 @@
 080B83A8 080B83B4 code   GEMINI       AquaMan_Sub4_Dispatch            AquaMan AquaHose sub-dispatcher (83C4/83F8)
 080B8468 080B8474 code   GEMINI       AquaMan_PipeSetup                AquaMan Pipe/Spout action 0xA setup (dat_080B8200, BN4_PICK16_ROWS)
 080B84E0 080B84EC code   GEMINI       AquaMan_MoveDelay                AquaMan move delay (dat_080B84EC: 60/50/40/30)
+# cprep32b
+080EDD2E 080EDD3A code   GEMINI       Navi_MoveChipEnd                 Shared Navi move executor (FireMan state 7, 0x080B3CE4 state 8; ends with BN4_CHIP_ATTACK_END)
+080F0434 080F0440 code   GEMINI       GutsMan_ExecMove                 GutsMan state 7 teleport move executor (3 substates)
+080F050A 080F0516 code   GEMINI       GutsMan_ExecHammer               GutsMan state 8 GutsHammer + shockwave executor
+080F05BA 080F05C6 code   GEMINI       GutsMan_ExecPunch                GutsMan state 9 GutsPunch / RocketPunch executor
+080F069A 080F06A6 code   GEMINI       GutsMan_ExecMachineGun           GutsMan state 10 GutsMachineGun 5-shot executor
+080F1810 080F181C code   GEMINI       FireMan_ExecFireArm              FireMan state 8 2-shot FireArm / Meteor executor
+080F18F4 080F1900 code   GEMINI       FireMan_ExecFlameTower           FireMan state 9 FlameTower executor
+080F19D6 080F19E2 code   GEMINI       FireMan_ExecFireStorm            FireMan state 10 FireStorm wave executor
+080F1AAC 080F1AB8 code   GEMINI       FireMan_ExecSuperFlame           FireMan state 11 phase-2 Super Flame executor
+080F1B70 080F1B7C code   GEMINI       FireMan_PickPanelMask            FireMan 2nd-shot target panel picker excluding diagonals & previous panel
+080F4434 080F4440 code   GEMINI       AquaMan_ExecMove                 AquaMan state 7 teleport move executor (passes [r7+0x16..17])
+080F450E 080F451A code   GEMINI       AquaMan_ExecAquaShot             AquaMan state 8 AquaShot / AquaCannon executor
+080F45EC 080F45F8 code   GEMINI       AquaMan_ExecWaterBomb            AquaMan state 9 WaterBomb executor
+080F46A0 080F46AC code   GEMINI       AquaMan_ExecPipe                 AquaMan state 10 AquaPipe summon executor
+080F48C8 080F48D4 code   GEMINI       AquaMan_TrySpawnPipe             AquaMan pipe slot check & spawner wrapper
+080F4970 080F497C code   GEMINI       AquaMan_CountPipes               Pure leaf counting non-null entries in AquaMan 2-slot pipe array
+080CD7E2 080CD7EE code   GEMINI       Battle_SpawnCollisionRegion      Kind-3 type 0x03 collision region / shockwave spawner
+080D0894 080D08A0 code   GEMINI       GutsMan_SpawnHammer              Kind-3 type 0x1C GutsHammer shockwave spawner
+080D0B9E 080D0BAA code   GEMINI       GutsMan_SpawnPunch               Kind-3 type 0x1E GutsPunch rocket spawner
+080CE80E 080CE81A code   GEMINI       GutsMan_SpawnMachineGun          Kind-3 type 0x0B GutsMachineGun projectile spawner
+080D0D42 080D0D4E code   GEMINI       FireMan_SpawnFireArm             Kind-3 type 0x1F FireArm projectile spawner
+080D10B0 080D10BC code   GEMINI       FireMan_SpawnSuperFlame          Kind-3 type 0x21 phase-2 SuperFlame spawner
+080D1420 080D142C code   GEMINI       AquaMan_SpawnAquaShot            Kind-3 type 0x23 AquaShot spawner
+080D1658 080D1664 code   GEMINI       AquaMan_SpawnWaterBomb           Kind-3 type 0x24 WaterBomb spawner
+080D1BF4 080D1C00 code   GEMINI       AquaMan_SpawnPipe                Kind-3 type 0x27 AquaPipe spawner

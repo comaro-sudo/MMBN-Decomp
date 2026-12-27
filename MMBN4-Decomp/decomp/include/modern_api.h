@@ -4403,6 +4403,80 @@ void RomGbaAquaManPipeSetup(u8 *ewram, const u8 *rom, u32 romSize,
                             u32 actorAddr, u32 rngVal,
                             RomGbaBossSetActionFn setActionFn, void *ctx);
 
+/* cprep32b */
+typedef u32 (*RomGbaSpawnObjFn)(void *ctx, u32 objType, u32 r1, u32 r2, u32 r3, u32 r4);
+
+struct RomGbaNaviAtkCbs {
+    void *ctx;
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    void (*pick_move_panel)(void *ctx, u32 actorAddr, u32 pickerAddr,
+                            u8 arg0, u8 arg1, u8 *outCol, u8 *outRow);
+    void (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*attack_end)(void *ctx, u32 actorAddr);
+    void (*chip_attack_end)(void *ctx, u32 actorAddr);
+    void (*counter_flash)(void *ctx, u32 actorAddr, u8 frames);
+    s32  (*front_dir)(void *ctx, u32 actorAddr);
+    void (*panel_to_pos)(void *ctx, u8 col, u8 row, u32 *outX, u32 *outY);
+    u32  (*get_flip)(void *ctx, u32 actorAddr);
+    u32  (*find_player)(void *ctx, u8 side);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*panel_check)(void *ctx, u8 col, u8 row, u32 req, u32 forb);
+    u32  (*collect_panels)(void *ctx, u32 req, u32 forb, u8 *outBuf, u32 maxCount);
+    u8   (*pick_row_panel)(void *ctx, u8 side, u8 row, u32 req, u32 forb);
+    u32  (*get_pos_rng)(void *ctx);
+    u32  (*spawn_custom)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                         u32 a0, u32 a1, u32 a2, u32 a3, u32 dmg, u32 extra);
+};
+
+void RomGbaNaviMoveChipEnd(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecHammer(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecPunch(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecMachineGun(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFireArm(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFlameTower(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFireStorm(u8 *ewram, u32 actorAddr, u32 toolkitAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecSuperFlame(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManPickPanelMask(u8 *ewram, u32 actorAddr, u8 prevCol, u8 prevRow,
+                                const struct RomGbaNaviAtkCbs *cbs, u8 *outCol, u8 *outRow);
+void RomGbaAquaManExecAquaShot(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecWaterBomb(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+u32  RomGbaAquaManCountPipes(const u8 *ewram, u32 pipeSlotsAddr);
+u32  RomGbaAquaManTrySpawnPipe(u8 *ewram, u32 actorAddr, u32 mode, u32 rowIdx, u32 paramWord,
+                               u32 pipeSlotsAddr, u32 dmg, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecPipe(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+u32  RomGbaSpawnShockwave(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, u32 flagsWord, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsHammer(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                           u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsPunch(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsMachineGun(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                               u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaFireCompanionSpawn(u8 *ewram, u32 actorAddr, u32 r1, u32 r2, u32 r3, u32 r4,
+                              RomGbaSpawnObjFn spawn1, void *ctx);
+void RomGbaFireCompanionTell(u8 *ewram, u32 compAddr);
+u32  RomGbaSpawnFireArm(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                        u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnFireFlame(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, u8 palIdx, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnFireStorm(u8 *ewram, u32 actorAddr, u8 col, u8 row, u32 r3, u32 r4,
+                          u32 dmg, u32 targetActor, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnSuperFlame(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                           u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnAquaShot(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 r4, u32 dmg,
+                         RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnWaterBomb(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                          u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnAquaPipe(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                         u32 r3, u32 r4, u32 dmg, u32 slotAddr, RomGbaSpawnObjFn spawn3, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif
