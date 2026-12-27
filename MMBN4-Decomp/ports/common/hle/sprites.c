@@ -252,14 +252,14 @@ static int hle_sprite_get_mosaic(Emu* emu, EmuCpu* c, void* user) {
 }
 
 static int hle_sprite_set_flip(Emu* emu, EmuCpu* c, void* user) {
-    /* above 3 the asm keeps only bits 4..5 in flags16 (ands r2, r1); the C ORs them all */
-    if (c->r[0] > 3) return -1;
+    /* above 3 the asm keeps only bits 4..5 in flags16 (ands r2, r1); the C does too since cprep3 A8 */
     struct RomSpriteObj s;
     uint8_t* h = sprite_begin(emu, c, c->r[5], &s);
     if (!h) return -1;
     RomSpriteObjSetFlip(&s, (u8) c->r[0]);
-    c->r[2] = c->r[0] << 4, c->r[0] = 0x30, c->r[1] = s.flags16 & 0xFFu;
-    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), 0, !!(c->cpsr & EMU_CPSR_V));
+    bool carry = (c->r[0] >> 28) & 1u;  /* lsls r0, r0, #4; the logical ops after it keep C */
+    c->r[2] = (c->r[0] << 4) & 0x30u, c->r[0] = 0x30, c->r[1] = s.flags16 & 0xFFu;
+    c->cpsr = set_cv(nz(c->cpsr, c->r[1]), carry, !!(c->cpsr & EMU_CPSR_V));
     return sprite_end(c, h, &s, user);
 }
 
