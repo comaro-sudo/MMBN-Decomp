@@ -80,6 +80,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c4.md](tests/hle-c4.md) | Plan C-4 (overworld, scripts, AI): batch 1, 20 camera-shake, appear-bit, BG tile and BG scroll functions |
 | [tests/hle-c4-b2a.md](tests/hle-c4-b2a.md) | Plan C-4 batch 2a: the map script VM operand readers and 28 opcodes, and the 3 event flag range helpers (36 hooks) |
 | [tests/hle-c4-b2b.md](tests/hle-c4-b2b.md) | Plan C-4 batch 2b: the NPC script VM helpers and opcodes 0x00..0x20 (38 hooks) |
+| [tests/hle-c4-b2d.md](tests/hle-c4-b2d.md) | Plan C-4 batch 2d: the cutscene VM lifecycle, wait bit helpers and the 14 opcodes 0x00..0x1B that have C (22 hooks) |
 | [tests/hle-c1.md](tests/hle-c1.md) | Plan C-1: ROM-traced C hooked into the live game (BKPT), proven call for call against the asm (`--hle check`), the per-frame two-core diff (`--diff`) and the mutation check |
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
 | [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |

@@ -30,6 +30,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_custom_pick_rom.c
     ../../decomp/src/modern/core_custom_screen_rom.c
     ../../decomp/src/modern/core_custom_unite_rom.c
+    ../../decomp/src/modern/core_cutscene_vm_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_karma_record_rom.c
     ../../decomp/src/modern/core_karma_rom.c
