@@ -56,13 +56,16 @@ void RomBattlePausedBlink(u8 *ioActorFlags0,
 }
 
 /*
- * 0x0800C164: periodic 1-HP drain tick (NaviCust HP-drain bug).
+ * 0x0800C164: periodic 1-HP drain tick (NaviCust HP-drain bug; fixed cprep23 A6).
+ *   Counts timer in 32 bits before storing the low byte, matching ARM7TDMI
+ *   `ldrb r3; adds r3, #1; strb r3; cmp r3, r0; blt` (0xFF -> 0x100 still drains).
  *   Returns 1 if 1 HP was drained this frame, 0 otherwise.
  */
 u32 RomBattleHpBugDrainStep(u16 *ioHp,
                             u8 *ioTimer,
                             u8 drainInterval,
                             u8 timeStopped) {
+    u32 nextTimer;
     if (!ioHp || !ioTimer || timeStopped || *ioHp <= 1u) {
         return 0u;
     }
@@ -70,8 +73,9 @@ u32 RomBattleHpBugDrainStep(u16 *ioHp,
         *ioTimer = 0u;
         return 0u;
     }
-    *ioTimer = (u8)(*ioTimer + 1u);
-    if (*ioTimer < drainInterval) {
+    nextTimer = (u32)(*ioTimer) + 1u;
+    *ioTimer = (u8)nextTimer;
+    if ((s32)nextTimer < (s32)(u32)drainInterval) {
         return 0u;
     }
     *ioTimer = 0u;

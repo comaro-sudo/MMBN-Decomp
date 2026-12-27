@@ -3741,6 +3741,742 @@ void RomCustomSpawnJunkSoulChips(u8 *ewram, u32 slAddr, u32 customAddr,
                                  RomShuffleU16Fn shuffleFn,
                                  RomCustomRngFn rngNextFn, void *ctx);
 
+/* --- cprep21: Emotion/Mood callers, Full Synchro trigger & aura (core_karma_rom.c) --- */
+void RomGbaNaviCustClearMoodVar0(u8 *ewram, u32 slAddr);
+u32  RomGbaBattleIsNotActive(const u8 *ewram, u32 slAddr);
+u16  RomGbaBattleGetState32(const u8 *ewram, u32 slAddr);
+u32  RomGbaBattleCountEnemiesInIdRange(const u8 *ewram, u32 slAddr, s32 minId, s32 maxId);
+void RomGbaBattleSetSideFlag(u8 *ewram, u32 side, u32 flagIdx, u8 val);
+void RomGbaClearAngerActionBuf(u8 *ewram);
+void RomGbaBattleCalmAnger(u8 *ewram, u32 flagsBaseAddr, u32 actorAddr);
+void RomGbaBattleStepAngerMode(u8 *ewram, u32 flagsBaseAddr, u32 actorAddr);
+u32  RomGbaBattleCheckDarkSoulAutoFlag(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleApplyHitMoodDelta(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 actorAddr);
+u32  RomGbaBattleCheckDarkHoleCleanse(u8 *ewram, u32 actorAddr, u32 targetObjAddr, u8 timeStop);
+void RomGbaBattleInitActorMoodAndFlags(u8 *ewram, u32 actorAddr,
+                                       u8 battleMode, u16 battleModeFlags,
+                                       void (*altInitFn)(void *ctx),
+                                       void (*barrierSpawnFn)(u8 barrierKind, u32 actorAddr, void *ctx),
+                                       void *ctx);
+u32  RomGbaSynchroAuraSpawn(u8 *ewram, u32 actorAddr, u32 slotPtrAddr,
+                            u32 (*spawnObj1Fn)(u8 kindId, void *ctx), void *ctx);
+u32  RomGbaSynchroAuraStep(u8 *ewram, u32 slAddr, u32 auraAddr,
+                           u32 oppFlagOk, u8 pausedBlinkHide,
+                           void (*deleteObjFn)(u32 objAddr, void *ctx), void *ctx);
+
+/* --- cprep22: Hit & damage application leaves and BattleActorSubHP callers (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleDispatchFn)(u32 targetAddr, u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaBattleSpawnObj4Fn)(u8 kindId, u32 r1, u32 r2, u32 r3, u32 r4, void *ctx);
+typedef void (*RomGbaBattleActorCbFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleStateDispatchFn)(u32 stateTableAddr, u8 state, u32 actorAddr, void *ctx);
+
+u8   RomGbaBattleGetSideFlagByte(const u8 *ewram, u32 slAddr, u32 side);
+u32  RomGbaBattleSideBugDrainStep(u8 *ewram, u32 slAddr, u32 side);
+u32  RomGbaBattleActorKnockbackDispatch(const u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleActorFreezeCrushDispatch(const u8 *ewram, u32 actorAddr,
+                                          RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleActorBubbleTrapDispatch(const u8 *ewram, u32 actorAddr,
+                                         RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleActorUpdateDrawVis(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorTimeStopJitterStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+u32  RomGbaBattleSpawnPanelCrackFx(u32 xQ16, u32 yQ16, u32 zQ16, u32 variantR4,
+                                   RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattlePanelChangerSpawn(u8 *ewram, u32 actorAddr,
+                                   u8 col, u8 row, u32 clearPtrR3, u32 kindR4,
+                                   RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+void RomGbaBattlePanelDamageApplyStep(u8 *ewram, u32 objAddr,
+                                      RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattleEnemyHitAndRunNormal(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                      RomStatusPlaySfxFn sfxFn,
+                                      RomGbaBattleActorCbFn freezeCrushFn,
+                                      RomGbaBattleActorCbFn bubbleTrapFn,
+                                      RomGbaBattleStateDispatchFn runStateFn,
+                                      void *ctx);
+u32  RomGbaBattleEnemyHitAndRunStopAll(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                       RomStatusPlaySfxFn sfxFn,
+                                       RomGbaBattleActorCbFn freezeCrushFn,
+                                       RomGbaBattleActorCbFn bubbleTrapFn,
+                                       RomGbaBattleStateDispatchFn runStateFn,
+                                       void *ctx);
+u32  RomGbaBattleEnemyHitAndRunBoss(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                    RomStatusPlaySfxFn sfxFn,
+                                    RomGbaBattleActorCbFn freezeCrushFn,
+                                    RomGbaBattleActorCbFn bubbleTrapFn,
+                                    RomGbaBattleStateDispatchFn runStateFn,
+                                    void *ctx);
+
+/* --- cprep24: Battle runner callees & BN4_STATE_RUNNER / BN4_NAVI_RUNNER / BN4_ACTOR_RUN (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleBitMaskFn)(u32 bitMask, void *ctx);
+
+struct RomGbaBattleRunnerCbs {
+    u32                         flagsBaseAddr;       /* 0x080131E4 demo/lock flags base */
+    RomStatusVfxSpawnFn         ailmentVfxFn;        /* 0x080133CE VFX spawn */
+    RomStatusCounterBannerFn    counterBannerFn;     /* 0x08013410 HUD banner */
+    RomStatusPlaySfxFn          sfxFn;               /* 0x08000560 PlaySoundEffect */
+    RomStatusMoodFn             moodHitFn;           /* 0x080131E4 attacker mood add */
+    RomStatusMoodFn             moodDmgFn;           /* 0x080131E4 defender mood sub */
+    RomGbaBattleDispatchFn      knockbackDispatchFn; /* 0x08010278 / 0x08010F00 target */
+    RomGbaBattleBitMaskFn       blindClearFn;        /* 0x08015E78 */
+    RomGbaBattleBitMaskFn       blindSetFn;          /* 0x08015B9E */
+    RomGbaBattleSpawnObj4Fn     spawnObj4Fn;         /* 0x08003344 BN4_SPAWN_4 (hide FX) */
+    RomGbaBattleStateDispatchFn runStateFn;          /* stateTable[state] handler */
+};
+
+void RomGbaBattlePickCloserPanelXY(u8 refX, u8 refY,
+                                   u8 candAX, u8 candAY,
+                                   u8 candBX, u8 candBY,
+                                   u8 *outX, u8 *outY);
+void RomGbaBattleRecordHitPanelPos(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleNaviKnockbackDispatch(const u8 *ewram, u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleActorPoisonFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorStunFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorCounterFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorTimeStopJitterOnly(u8 *ewram, u32 actorAddr);
+void RomGbaBattleActorUpdateVisAndBlind(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                        RomGbaBattleBitMaskFn blindClearFn,
+                                        RomGbaBattleBitMaskFn blindSetFn,
+                                        void *ctx);
+u32  RomGbaBattleSpawnHideFx(u8 *ewram, u32 actorAddr,
+                             RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+void RomGbaBattleDeleteHideFx(u8 *ewram, u32 fxObjAddr);
+void RomGbaBattleHideStep(u8 *ewram, u32 actorAddr,
+                          RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattleStateRunner(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                             const struct RomGbaBattleRunnerCbs *cbs,
+                             u8 *outTimedFxMask, void *ctx);
+u32  RomGbaBattleNaviRunner(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                            const struct RomGbaBattleRunnerCbs *cbs,
+                            u8 *outTimedFxMask, void *ctx);
+u32  RomGbaBattleActorRun(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                          RomStatusPlaySfxFn sfxFn,
+                          RomGbaBattleActorCbFn freezeCrushFn,
+                          RomGbaBattleActorCbFn bubbleTrapFn,
+                          RomGbaBattleStateDispatchFn runStateFn,
+                          void *ctx);
+
+/* --- cprep26: AI framework leaves & Generic Navi States 0-5 (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleExplosionsFn)(u32 actorAddr, u32 kindR4, void *ctx);
+typedef u32  (*RomGbaBattleSpawnEffectFn)(u32 xQ16, u32 yQ16, u32 zQ16, u32 kindR4, void *ctx);
+typedef void (*RomGbaBattleFadeStartFn)(u32 mode, u32 speed, void *ctx);
+typedef u32  (*RomGbaBattleFadeBusyFn)(void *ctx);
+typedef u32  (*RomGbaBattleGetBossFlagIdxFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleSetEventFlagFn)(u32 flagId, void *ctx);
+
+void RomGbaBattleSideAliveCountDec(u8 *ewram, u32 slAddr, u32 actorAddr);
+u8   RomGbaBattleActorGetSide(const u8 *ewram, u32 actorAddr);
+void RomGbaBattleCollFreeRecord(u8 *ewram, u32 collAddr);
+void RomGbaBattleSharedDamageClearActor(u8 *ewram, u32 actorAddr);
+void RomGbaBattleActorCleanupAndDelete(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                       RomGbaBattleActorCbFn deleteObjFn, void *ctx);
+u32  RomGbaBattleNaviState0Appear(const u8 *ewram, u32 slAddr, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleNaviState2DeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                            RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleNaviDeletionInit(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleNaviDeletionStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                  RomGbaBattleExplosionsFn explosionsFn,
+                                  RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                  void *ctx);
+u32  RomGbaBattleDuoDeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleDuoDeletionFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                      RomGbaBattleExplosionsFn explosionsFn,
+                                      RomGbaBattleFadeStartFn fadeStartFn,
+                                      void *ctx);
+void RomGbaBattleDuoDeletionFadeWait(u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleFadeBusyFn fadeBusyFn,
+                                     void *ctx);
+void RomGbaBattleNaviState3Flinch(u8 *ewram, u32 actorAddr);
+void RomGbaBattleNaviState4StunHold(u8 *ewram, u32 actorAddr);
+void RomGbaBattleNaviDeleteWithFlag(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleGetBossFlagIdxFn getBossIdxFn,
+                                    RomGbaBattleSetEventFlagFn setEventFlagFn,
+                                    RomGbaBattleActorCbFn deleteObjFn,
+                                    void *ctx);
+u32  RomGbaBattleNaviState1IdleWrapper(u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleNaviState5FreezeDispatch(const u8 *ewram, u32 actorAddr,
+                                          RomGbaBattleDispatchFn dispatchFn, void *ctx);
+
+/* --- cprep27: Duo 1 — Frame, Decision, Wait & 5-Stage Move State Machine (core_status_effects_rom.c) --- */
+typedef void (*RomGbaDuoPhaseInitFn)(u32 actorAddr, u32 phase, void *ctx);
+typedef u32  (*RomGbaDuoPickMovePanelFn)(u8 curCol, u8 curRow, u8 *outCol, u8 *outRow, void *ctx);
+typedef void (*RomGbaDuoCamShakeFn)(u32 kind, u32 frames, void *ctx);
+
+u32  RomGbaDuoState1Idle(u8 *ewram, u32 actorAddr,
+                         RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoState4StunHold(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState6DecisionDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoDecisionPhaseDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoRoll6In16(u8 *ewram);
+void RomGbaDuoDecisionChooseAction(u8 *ewram, u32 actorAddr,
+                                   RomGbaDuoPhaseInitFn phaseInitFn,
+                                   RomGbaBattleActorCbFn startMoveFn,
+                                   void *ctx);
+void RomGbaDuoDecisionFollowUp(u8 *ewram, u32 actorAddr);
+void RomGbaDuoStartMove(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoPickMovePanelFn pickPanelFn,
+                        RomGbaBattleActorCbFn moveStepFn,
+                        void *ctx);
+void RomGbaDuoState7WaitTimer(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoMoveInit(u8 *ewram, u32 actorAddr, u8 canMove);
+void RomGbaDuoMoveRise(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn releaseAuxObjFn,
+                       void *ctx);
+void RomGbaDuoMoveSlide(u8 *ewram, u32 actorAddr,
+                        RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                        void *ctx);
+void RomGbaDuoMoveDrop(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn spawnAuraFn,
+                       RomGbaDuoCamShakeFn camShakeFn,
+                       RomStatusPlaySfxFn sfxFn,
+                       void *ctx);
+void RomGbaDuoMoveLandWait(u8 *ewram, u32 actorAddr);
+
+/* --- cprep34: Field Camera Follow, Map Bounds & BG Scroll Delta (core_camera_scroll_rom.c) --- */
+typedef void (*RomFieldCamShakeFn)(u32 slAddr, void *ctx);
+
+u32  RomFieldCamDiv256ByStep(s32 step);
+void RomFieldCamClearAuxBuffers(u8 *ewram);
+void RomFieldCamSavePrevScreenPos(u8 *ewram, u32 camAddr);
+void RomFieldCamFollowNoop(void);
+void RomFieldCamFollowTarget(u8 *ewram, u32 camAddr);
+void RomFieldCamSetTargetPos(u8 *ewram, u32 slAddr, s32 x, s32 y, s32 z);
+void RomFieldCamProjectIso(u8 *ewram, u32 camAddr);
+void RomFieldCamProjectOrthoClamp(u8 *ewram, u32 camAddr);
+void RomFieldCamProjectByMode(u8 *ewram, u32 camAddr);
+void RomFieldCamAddDeltaBg01(u8 *ewram, u32 slAddr);
+void RomFieldCamAddDeltaBg1(u8 *ewram, u32 slAddr);
+void RomFieldCamAddDeltaBg0(u8 *ewram, u32 slAddr);
+void RomFieldCamApplyScrollByMode(u8 *ewram, u32 slAddr);
+void RomFieldCamUpdateTick(u8 *ewram, u32 slAddr, RomFieldCamShakeFn shakeFn, void *ctx);
+void RomFieldCamInitBoundsAndPos(u8 *ewram, u32 slAddr,
+                                 s32 initX, s32 initY, s32 initZ, u8 camMode,
+                                 RomFieldCamShakeFn shakeFn, void *ctx);
+
+/* --- cprep35: Map Tile Streaming & Metatile Layer Writers (core_camera_scroll_rom.c) --- */
+typedef void (*RomMapTileWriteFn)(u8 *ewram, u32 slAddr, u16 bg1Tile, u16 bg2Tile,
+                                  u32 col, u32 row, void *ctx);
+
+void RomMapTileSetDefaultDims(u8 *ewram);
+void RomMapTileReadPair(const u8 *ewram, s32 tx, s32 ty, u16 *outBg1, u16 *outBg2);
+void RomMapTileWriteBg12(u8 *ewram, u32 slAddr, u16 bg1Tile, u16 bg2Tile, u32 col, u32 row);
+void RomMapTileWriteBg2(u8 *ewram, u32 slAddr, u16 bg2Tile, u32 col, u32 row);
+void RomMapTileWriteBg1(u8 *ewram, u32 slAddr, u16 tile, u32 col, u32 row);
+void RomMapTileStreamFullRedraw(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamLeft(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamRight(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                           RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamUp(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                        RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamDown(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamStep(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx);
+
+/* --- cprep28: Duo 2 — Attack Dispatchers, Panel Highlighters, Waiters & Recoil (core_status_effects_rom.c) --- */
+typedef void (*RomGbaDuoHighlightPanelFn)(u8 col, u8 row, void *ctx);
+typedef u32  (*RomGbaDuoBarrageNextFn)(u32 actorAddr, void *ctx);
+
+void RomGbaDuoHighlight2x2(u8 col, u8 row, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+void RomGbaDuoHighlightStored2x2(const u8 *ewram, u32 actorAddr, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+void RomGbaDuoHighlight2x3(u8 col, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+u32  RomGbaDuoStateAMeteorDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoMeteorWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateEFistDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoStateBHandDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoHandWait1(u8 *ewram, u32 actorAddr);
+void RomGbaDuoHandWait2(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateDSweepDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoSweepWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateCLaserDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoLaserWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState9BarrageDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoBarrageStep(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx);
+void RomGbaDuoBarrageInit(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx);
+void RomGbaDuoRecoilInit(u8 *ewram, u32 actorAddr, u32 mode);
+void RomGbaDuoRecoilBack(u8 *ewram, u32 actorAddr);
+void RomGbaDuoRecoilReturn(u8 *ewram, u32 actorAddr);
+void RomGbaDuoRecoilStep(u8 *ewram, u32 actorAddr);
+
+/* --- cprep23: Part A4 *Ex prototype + Part B deferred callers & callees --- */
+u8   RomGbaChipAttackResolveEx(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                               u8 useFlagR0,
+                               const struct RomChipRecord44 *chipTable, u32 chipCount,
+                               const struct RomChipAttackExtCallbacks *ext);
+
+typedef u32  (*RomGbaBattleSpawnObjRetFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleSetPanelTypeFn)(u8 col, u8 row, u8 type, void *ctx);
+typedef u32  (*RomGbaBattleDimChipCheckFn)(u16 chipId, u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaBattleDimChipRunFn)(u16 chipId, u32 actorAddr, void *ctx);
+
+struct RomGbaMegaManTimeStopCbs {
+    RomGbaBattleDimChipCheckFn canFireDimChipFn;
+    RomGbaBattleDimChipRunFn   runDimChipRoutineFn;
+    RomGbaBattleSpawnEffectFn  spawnEffectFn;
+    RomGbaBattleActorCbFn      afterDimChipB7ACFn;
+};
+
+struct RomGbaMegaManApplyHitCbs {
+    struct RomGbaBattleRunnerCbs     runner;
+    struct RomGbaMegaManTimeStopCbs  timeStop;
+    RomGbaBattleSpawnObjRetFn        checkDarkSoulAutoFn; /* 0x0800EBC8 */
+    RomGbaBattleActorCbFn            stepAngerModeFn;     /* 0x0800C560 */
+    RomGbaBattleSpawnObjRetFn        spawnAttackAuraFn;   /* 0x080E228E */
+};
+
+struct RomGbaNaviPrestepCbs {
+    RomGbaBattleActorCbFn      collScan129FCFn;
+    RomGbaBattleActorCbFn      panelDamage1309EFn;
+    RomGbaBattleActorCbFn      barrierStep12DF8Fn;
+    RomGbaBattleActorCbFn      poisonGrass12FF2Fn;
+    RomGbaBattleSetPanelTypeFn setPanelTypeFn;
+    RomGbaBattleActorCbFn      sumDamageAC3AFn;
+    RomGbaBattleActorCbFn      invisHitC110Fn;
+    RomStatusPlaySfxFn         sfxFn;
+    RomGbaBattleSpawnEffectFn  spawnGuardVfxFn;
+};
+
+void RomGbaBattleSpawnCounterChipFx(u32 side, RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx);
+u32  RomGbaBattleCanCounterDimChip(const u8 *ewram, u32 actorAddr);
+void RomGbaBattleRegisterDimChipObj(u8 *ewram, u32 actorAddr, u32 side, u8 flag2, u32 chipObjAddr);
+void RomGbaBattleAddSideDamageTaken(u8 *ewram, u32 actorAddr, u32 dmg);
+u32  RomGbaBattleCheckSoulUniteReq(u8 *ewram, u32 actorAddr);
+void RomGbaBattleAngerRedFlashStep(u8 *ewram, u32 actorAddr);
+void RomGbaBattleDarkSoulBlueFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleEnsureAttackAuraFx(u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleSpawnObjRetFn spawnAuraFxFn, void *ctx);
+u32  RomGbaBattleCheckGuardHitFx(u8 *ewram, u32 actorAddr,
+                                 RomStatusPlaySfxFn sfxFn,
+                                 RomGbaBattleSpawnEffectFn spawnGuardVfxFn,
+                                 void *ctx);
+void RomGbaBattleAccumOppHits3A(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleCheckHolyPanelBreak(u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleSetPanelTypeFn setPanelFn, void *ctx);
+u32  RomGbaBattleCheckIcePanelSlide(u8 *ewram, u32 actorAddr);
+void RomGbaBattleMegaManTimeStopStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                     const struct RomGbaMegaManTimeStopCbs *cbs, void *ctx);
+u32  RomGbaBattleMegaManApplyHit(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                 const struct RomGbaMegaManApplyHitCbs *cbs,
+                                 u8 *outTimedFxMask, void *ctx);
+void RomGbaBattleNaviPrestep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                             const struct RomGbaNaviPrestepCbs *cbs, void *ctx);
+
+/* --- cprep30: Virus Appear Engine, Summoned Appear, Enemy Record & Battle Spawn (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleSpriteAlphaFn)(u32 actorAddr, u32 val, void *ctx);
+typedef void (*RomGbaBattleHpBarRegFn)(u32 actorAddr, u32 arg0, u32 arg1, void *ctx);
+typedef u32  (*RomGbaBattleIdRaiseFn)(u32 enemyId, void *ctx);
+typedef u32  (*RomGbaBattleSpawnObj1Fn)(u8 objType, u32 xQ16, u32 yQ16, u32 zQ16, u32 paramR4, void *ctx);
+typedef u32  (*RomGbaBattleFreePanelsFn)(u8 side, u8 *outPackedPanels, u32 maxCount, void *ctx);
+
+u32  RomGbaBattleAppearAltDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleAppearDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleAppearPlainWait(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0, u32 isQueueHead7F04,
+                                 RomGbaBattleActorCbFn queuePush7F1CFn,
+                                 RomStatusPlaySfxFn sfxFn,
+                                 RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                 void *ctx);
+void RomGbaBattleAppearPlainFadeIn(u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleSpriteAlphaFn setMosaic2F48Fn,
+                                   RomGbaBattleSpriteAlphaFn setAlpha2CE6Fn,
+                                   RomGbaBattleActorCbFn finishBlendFn,
+                                   void *ctx);
+void RomGbaBattleAppearPlainDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 u32 introFlags19C0,
+                                 RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx);
+u32  RomGbaBattleAppearWarpDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleAppearWarpInit(u8 *ewram, u32 actorAddr,
+                                RomStatusPlaySfxFn sfxFn,
+                                RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                void *ctx);
+u32  RomGbaBattleSummonedAppearDispatch(const u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleSummonedAppearFlashOut(u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx);
+void RomGbaBattleSummonedAppearDone(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleHpBarRegFn regHpBar15ABCFn, void *ctx);
+void RomGbaBattleActorState1Idle(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleEnemyRecordAddr(u32 enemyStatsTableAddr, u32 enemyId);
+u32  RomGbaBattleSpawnEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 battleStateAddr, u32 specAddr,
+                            u32 enemyStatsTableAddr,
+                            RomGbaBattleIdRaiseFn idRaiseB036Fn,
+                            RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                            void *ctx);
+u32  RomGbaBattleSummonEnemy(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 summonerAddr, u32 enemyId,
+                             u32 enemyStatsTableAddr,
+                             RomGbaBattleFreePanelsFn freePanelsFn,
+                             RomGbaBattleSpawnObj1Fn spawnObj1Fn,
+                             RomStatusPlaySfxFn sfxFn,
+                             void *ctx);
+
+/* --- core_camera_scroll_rom.c (cprep36: 16:9 Object, NPC & Menu-Sprite Culling) --- */
+typedef s32  (*RomGbaGroundHeightFn)(u32 posAddr, void *ctx);
+typedef u8   (*RomGbaReadMem8Fn)(u32 addr, void *ctx);
+typedef void (*RomGbaMenuSpriteSlotCbFn)(u32 slotAddr, void *ctx);
+typedef void (*RomGbaMenuSpriteTypeCbFn)(u8 typeId, u32 slotAddr, void *ctx);
+typedef void (*RomGbaMenuSpriteDrawCbFn)(u32 spriteAddr, u8 flags0, void *ctx);
+typedef void (*RomGbaDeleteKindsCbFn)(u32 kindMask, void *ctx);
+typedef u32  (*RomGbaSpawnKind2CbFn)(u8 subType, void *ctx);
+
+void RomIwramProjectWorldIso(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                             RomGbaGroundHeightFn groundHeightFn, void *ctx,
+                             s32 *outScreenX, s32 *outScreenY, s32 *outShadowY);
+void RomIwramProjectWorldOrtho(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                               u8 flipFlag,
+                               s32 *outScreenX, s32 *outScreenY, s32 *outShadowY);
+u32  RomIwramSpriteProjectAndCull(u8 *ewram, u32 slAddr, u32 posAddr, u32 objAddr,
+                                  RomGbaGroundHeightFn groundHeightFn,
+                                  RomGbaReadMem8Fn readMem8Fn, void *ctx);
+u32  RomMenuSpriteCullSubOams(u8 *ewram, u32 spriteAddr,
+                              RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomMenuSpriteInitAll(u8 *ewram);
+u32  RomMenuSpriteSpawn(u8 *ewram, u8 typeId, u8 slotIdx, u32 paramWord);
+void RomMenuSpriteSpawnList(u8 *ewram, u32 listAddr, RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomMenuSpriteUpdateAll(u8 *ewram, RomGbaMenuSpriteTypeCbFn typeCb, void *ctx);
+void RomMenuSpriteRenderAll(u8 *ewram, RomGbaReadMem8Fn readMem8Fn,
+                            RomGbaMenuSpriteDrawCbFn drawCb, void *ctx);
+void RomMenuSpriteFree(u8 *ewram, u32 slotAddr, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteFreeByIndex(u8 *ewram, u8 slotIdx, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteFreeAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteResetAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+u8   RomMenuSpriteIsActive(const u8 *ewram, u8 slotIdx);
+u32  RomScriptCmdPositionTextCenter(u8 *ewram, u32 textCtxAddr, u32 *ioScriptAddr,
+                                    RomGbaReadMem8Fn readMem8Fn, void *ctx);
+u32  RomNpcSpawnEntry(u8 *ewram, u8 npcIdx, u32 scriptPtr,
+                      RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx);
+void RomNpcSpawnList(u8 *ewram, u32 slAddr, u32 listAddr,
+                     RomGbaReadMem8Fn readMem8Fn,
+                     RomGbaDeleteKindsCbFn deleteKindsCb,
+                     RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx);
+
+/* --- core_status_effects_rom.c (cprep29: Duo 3 — Attack Spawners, Sub-States & 4 Forms) --- */
+typedef void (*RomGbaDuoShuffleBytesFn)(u8 *buf, u32 count, u32 swaps, void *ctx);
+typedef void (*RomGbaDuoPanelToWorldFn)(u8 col, u8 row, u32 *outX, u32 *outY, void *ctx);
+typedef s32  (*RomGbaDuoFacingDirFn)(u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaDuoPanelFlagsFn)(u8 col, u8 row, void *ctx);
+typedef void (*RomGbaDuoPanelCoordCbFn)(u8 col, u8 row, void *ctx);
+typedef u8   (*RomGbaDuoPlayerRowFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaDuoPickTargetFn)(u32 actorAddr, u16 *outCol, u16 *outRow, void *ctx);
+typedef u32  (*RomGbaDuoSpawnAttackFn)(u8 col, u8 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, void *ctx);
+typedef u32  (*RomGbaDuoSpawnObj3Fn)(u8 objType, u32 r4, void *ctx);
+typedef u8   (*RomGbaDuoAnimStatusFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaDuoToggleVisFn)(u32 visible, u32 actorAddr, void *ctx);
+
+void RomGbaDuoHandRetract(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoHandReturnObj(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoHandSetAnim3(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoArmDismiss(u8 *ewram, u32 armAddr);
+u32  RomGbaDuoArmSpawn(u8 *ewram, u32 parentAddr, u32 slotPtrAddr, u32 r4Param,
+                       RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx);
+void RomGbaDuoPatternShuffle(u8 *ewram, u32 actorAddr, u32 phase,
+                             RomGbaDuoShuffleBytesFn shuffleFn, void *ctx);
+u32  RomGbaDuoSweepSpawn(const u8 *ewram, u32 actorAddr, u32 sweepIdx,
+                         RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+u32  RomGbaDuoSpawnFxOffset(const u8 *ewram, u32 actorAddr, u32 dx, u32 z, u32 fxType,
+                            RomGbaDuoPanelToWorldFn panelToWorldFn,
+                            RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoCrackFrontPanels(const u8 *ewram, u32 actorAddr,
+                               RomGbaDuoFacingDirFn facingDirFn,
+                               RomGbaDuoPanelFlagsFn panelFlagsFn,
+                               RomGbaDuoPanelCoordCbFn crackPanelFn, void *ctx);
+u32  RomGbaDuoBarrageParamInit(const u8 *ewram, u32 actorAddr, u8 *outCol, u8 *outRow);
+u8   RomGbaDuoBarrageFireStep(u8 *ewram, u32 actorAddr,
+                              RomGbaDuoPlayerRowFn playerRowFn,
+                              RomGbaDuoShuffleBytesFn shuffleFn,
+                              RomGbaDuoSpawnAttackFn spawnMissileFn,
+                              RomGbaDuoSpawnAttackFn spawnWaveFn,
+                              RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoMeteorInit(u8 *ewram, u32 actorAddr,
+                         RomGbaDuoPanelToWorldFn panelToWorldFn,
+                         RomGbaBattleSpawnEffectFn spawnFxFn,
+                         RomStatusPlaySfxFn sfxFn,
+                         RomGbaDuoToggleVisFn hideFn, void *ctx);
+void RomGbaDuoMeteorSpawn(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoFacingDirFn facingDirFn,
+                          RomGbaDuoSpawnAttackFn spawnMeteorFn, void *ctx);
+void RomGbaDuoMeteorFinish(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoPanelToWorldFn panelToWorldFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn,
+                           RomGbaDuoToggleVisFn showFn,
+                           RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx);
+void RomGbaDuoFistInit(u8 *ewram, u32 actorAddr, RomStatusPlaySfxFn sfxFn, void *ctx);
+void RomGbaDuoFistStep(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPanelToWorldFn panelToWorldFn,
+                       RomGbaBattleSpawnEffectFn spawnFxFn,
+                       RomGbaDuoFacingDirFn facingDirFn,
+                       RomGbaDuoSpawnAttackFn spawnFistFn,
+                       RomGbaDuoPanelFlagsFn panelFlagsFn,
+                       RomGbaDuoPanelCoordCbFn crackPanelFn,
+                       RomGbaDuoCamShakeFn camShakeFn, void *ctx);
+void RomGbaDuoFistRecover(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoAnimStatusFn animStatusFn,
+                          RomGbaDuoPanelToWorldFn panelToWorldFn,
+                          RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoHandAim1(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx);
+void RomGbaDuoHandAim2(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx);
+void RomGbaDuoHandReturn(u8 *ewram, u32 actorAddr);
+void RomGbaDuoSweepAim1(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+void RomGbaDuoSweepAim2(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+void RomGbaDuoLaserInit(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoShuffleBytesFn shuffleFn, void *ctx);
+void RomGbaDuoLaserFireStep(u8 *ewram, u32 actorAddr,
+                            RomGbaDuoHighlightPanelFn hlFn,
+                            RomGbaDuoSpawnAttackFn spawnLaserFn, void *ctx);
+
+/* --- cprep25: Part A fixes (*Ex variants) & Part B leaf --- */
+u8   RomAiTargetRowOrSelfEx(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
+                            RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomEnemyMettaurPanelFlagsEx(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u32 actorAddr,
+                                 u32 *outReq, u32 *outForbid);
+u16  RomGbaBattleCurrentQueuedChipEx(const u8 *ewram, u32 side);
+u32  RomStatusPanelBitClearEx(u8 *ewram, u32 col, u32 row, u32 collAddr, u32 *outWasSet);
+void RomStatusApplyPanelShapeEx(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 patternsTableAddr, u32 masksTableAddr,
+                                u32 collAddr, u32 *ioR8,
+                                RomPanelCheckFn panelCheckFn,
+                                RomPanelMarkFn panelMarkFn,
+                                void *ctx);
+void RomCustomHidePreview(u8 *ewram, u32 customAddr);
+
+/* --- core_virus_ai_rom.c (cprep31: BN4_VIRUS_PRESENT + Billy & Shrimpy virus families) --- */
+typedef void (*RomGbaVirusSetAnimFn)(u32 actorAddr, u8 animIdx, void *ctx);
+typedef void (*RomGbaVirusCounterFlashFn)(u32 frames, void *ctx);
+
+u32  RomGbaVirusPresent(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                        RomGbaVirusSetAnimFn setAnimFn,
+                        RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaBillyTypeRoutine(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                            RomGbaBattleDispatchFn dispatchFn,
+                            RomGbaVirusSetAnimFn setAnimFn,
+                            RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaBillyUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBillyState6Dispatch(const u8 *ewram, u32 actorAddr,
+                               u32 subsysByte, u32 battleBusy,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBillyAiSub0Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyAiInitWait(u8 *ewram, u32 actorAddr);
+u8   RomGbaBillyAdvanceMoveCount(u8 *ewram, u32 actorAddr, u32 rngVal);
+void RomGbaBillyResetToWait(u8 *ewram, u32 actorAddr);
+void RomGbaBillyState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaBillyState8WarpDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyWarpStart(u8 *ewram, u32 actorAddr, u32 canMove,
+                          RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaBillyWarpArrive(u8 *ewram, u32 actorAddr,
+                           RomGbaBattleActorCbFn updateFacingFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaBillyWarpCooldown(u8 *ewram, u32 actorAddr);
+void RomGbaBillyFinishToState6(u8 *ewram, u32 actorAddr);
+u32  RomGbaBillyState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBillyAttackCharge(u8 *ewram, u32 actorAddr,
+                             RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+void RomGbaBillyAttackFire(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoAnimStatusFn animStatusFn,
+                           RomGbaDuoFacingDirFn facingDirFn,
+                           RomGbaDuoSpawnAttackFn spawnThunderFn, void *ctx);
+u32  RomGbaShrimpyTypeRoutine(u8 *ewram, u32 actorAddr, u32 timeStopped,
+                              RomGbaBattleDispatchFn dispatchFn,
+                              RomGbaVirusSetAnimFn setAnimFn,
+                              RomGbaBattleActorCbFn spriteUpdateFn, void *ctx);
+u32  RomGbaShrimpyUpdateDispatch(u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn,
+                                 RomGbaDuoAnimStatusFn animStatusFn, void *ctx);
+void RomGbaShrimpyStartAttack(u8 *ewram, u32 actorAddr);
+u32  RomGbaShrimpyDecideAction(u8 *ewram, u32 actorAddr, u32 rngVal);
+u32  RomGbaShrimpyPickMove(u8 *ewram, u32 actorAddr, u32 rngVal,
+                           RomPanelCheckFn walkCheckFn, void *ctx);
+void RomGbaShrimpyState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaShrimpyState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaShrimpySlideStep(u8 *ewram, u32 actorAddr,
+                            RomGbaBattleActorCbFn updatePanelFromPosFn,
+                            RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+void RomGbaShrimpySlideStart(u8 *ewram, u32 actorAddr, u32 canMove,
+                             RomGbaBattleActorCbFn updatePanelFromPosFn,
+                             RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+u32  RomGbaShrimpyState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
+                              RomGbaDuoFacingDirFn facingDirFn,
+                              RomGbaDuoSpawnAttackFn spawnBubbleFn,
+                              RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
+
+/* cprep32: Soul Navi bosses group 1 — GutsMan, FireMan, AquaMan (core_navi_boss_rom.c) */
+typedef void (*RomGbaBossSetActionFn)(u8 actionId, u32 actorAddr, void *ctx);
+
+u32  RomGbaGutsManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaGutsManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaGutsManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManSub0Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManPostMoveShockwave(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 shockTableAddr, u32 actorAddr, u32 rngVal,
+                                    RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaGutsManHammerSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 dmgTableAddr, u32 flagTableAddr, u32 actorAddr,
+                              RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaGutsManToRocketState(u8 *ewram, u32 actorAddr);
+u32  RomGbaGutsManPunchDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaGutsManPunchMove(u8 *ewram, u32 actorAddr, u32 pickerAddr,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaGutsManPunchFire(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 dmgTableAddr, u32 flagTableAddr, u32 actorAddr,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaGutsManRocketFire(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 rocketDmgAddr, u32 actorAddr,
+                             RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaFireManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaFireManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaFireManDismissCompanionGuard(const u8 *ewram, u32 actorAddr, u32 guardOff,
+                                        RomGbaBattleActorCbFn dismissFn, void *ctx);
+u32  RomGbaFireManPostStep(const u8 *ewram, u32 actorAddr,
+                           RomGbaBattleActorCbFn dismissFn, void *ctx);
+u8   RomGbaFireManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaFireManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaFireManDecideAttack(u8 *ewram, u32 actorAddr, u32 rngVal);
+u32  RomGbaFireManSub4Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaAquaManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaAquaManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManSub4Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaAquaManWaterBombSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 dmgTableAddr, u32 countTableAddr,
+                                 u32 actorAddr, u32 isSpecialMode,
+                                 RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaAquaManPipeSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 dmgTableAddr, u32 pick16Addr,
+                            u32 actorAddr, u32 rngVal,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+
+/* cprep32b */
+typedef u32 (*RomGbaSpawnObjFn)(void *ctx, u32 objType, u32 r1, u32 r2, u32 r3, u32 r4);
+
+struct RomGbaNaviAtkCbs {
+    void *ctx;
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    void (*pick_move_panel)(void *ctx, u32 actorAddr, u32 pickerAddr,
+                            u8 arg0, u8 arg1, u8 *outCol, u8 *outRow);
+    void (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*attack_end)(void *ctx, u32 actorAddr);
+    void (*chip_attack_end)(void *ctx, u32 actorAddr);
+    void (*counter_flash)(void *ctx, u32 actorAddr, u8 frames);
+    s32  (*front_dir)(void *ctx, u32 actorAddr);
+    void (*panel_to_pos)(void *ctx, u8 col, u8 row, u32 *outX, u32 *outY);
+    u32  (*get_flip)(void *ctx, u32 actorAddr);
+    u32  (*find_player)(void *ctx, u8 side);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*panel_check)(void *ctx, u8 col, u8 row, u32 req, u32 forb);
+    u32  (*collect_panels)(void *ctx, u32 req, u32 forb, u8 *outBuf, u32 maxCount);
+    u8   (*pick_row_panel)(void *ctx, u8 side, u8 row, u32 req, u32 forb);
+    u32  (*get_pos_rng)(void *ctx);
+    u32  (*spawn_custom)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                         u32 a0, u32 a1, u32 a2, u32 a3, u32 dmg, u32 extra);
+};
+
+void RomGbaNaviMoveChipEnd(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecHammer(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecPunch(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaGutsManExecMachineGun(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFireArm(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFlameTower(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecFireStorm(u8 *ewram, u32 actorAddr, u32 toolkitAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManExecSuperFlame(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaFireManPickPanelMask(u8 *ewram, u32 actorAddr, u8 prevCol, u8 prevRow,
+                                const struct RomGbaNaviAtkCbs *cbs, u8 *outCol, u8 *outRow);
+void RomGbaAquaManExecAquaShot(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecWaterBomb(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+u32  RomGbaAquaManCountPipes(const u8 *ewram, u32 pipeSlotsAddr);
+u32  RomGbaAquaManTrySpawnPipe(u8 *ewram, u32 actorAddr, u32 mode, u32 rowIdx, u32 paramWord,
+                               u32 pipeSlotsAddr, u32 dmg, const struct RomGbaNaviAtkCbs *cbs);
+void RomGbaAquaManExecPipe(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+u32  RomGbaSpawnShockwave(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, u32 flagsWord, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsHammer(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                           u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsPunch(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnGutsMachineGun(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                               u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaFireCompanionSpawn(u8 *ewram, u32 actorAddr, u32 r1, u32 r2, u32 r3, u32 r4,
+                              RomGbaSpawnObjFn spawn1, void *ctx);
+void RomGbaFireCompanionTell(u8 *ewram, u32 compAddr);
+u32  RomGbaSpawnFireArm(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                        u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnFireFlame(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                          u32 r3, u32 r4, u32 dmg, u8 palIdx, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnFireStorm(u8 *ewram, u32 actorAddr, u8 col, u8 row, u32 r3, u32 r4,
+                          u32 dmg, u32 targetActor, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnSuperFlame(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                           u32 r3, u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnAquaShot(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 r4, u32 dmg,
+                         RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnWaterBomb(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
+                          u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
+u32  RomGbaSpawnAquaPipe(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
+                         u32 r3, u32 r4, u32 dmg, u32 slotAddr, RomGbaSpawnObjFn spawn3, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

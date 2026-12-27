@@ -40,6 +40,25 @@ u16 RomBattleCurrentQueuedChip(const u8 queueBuf[0x50]) {
     return (u16)((u16)queueBuf[off] | ((u16)queueBuf[off + 1u] << 8));
 }
 
+/* 0x0800BFD6 (cprep25 A4): EWRAM-bounded variant — reads [qAddr + 2 + 2*idx] past 0x50 just like asm. */
+u16 RomGbaBattleCurrentQueuedChipEx(const u8 *ewram, u32 side) {
+    u32 qAddr, idx, off;
+    if (!ewram) {
+        return 0xFFFFu;
+    }
+    qAddr = RomBattleChipQueueAddr(side);
+    if (qAddr < 0x02000000u || qAddr >= 0x02040000u) {
+        return 0xFFFFu;
+    }
+    idx = (u32)ewram[qAddr - 0x02000000u];
+    off = 2u + (idx << 1);
+    if (qAddr + off < 0x02000000u || qAddr + off + 2u > 0x02040000u) {
+        return 0xFFFFu;
+    }
+    return (u16)((u16)ewram[(qAddr + off) - 0x02000000u] |
+                 ((u16)ewram[(qAddr + off + 1u) - 0x02000000u] << 8));
+}
+
 /* 0x0800C052: maps MegaMan karma (0..1000+) to base palette index (4/0/3/2) */
 u32 RomKarmaToPaletteIndex(s32 karma) {
     if (karma >= 1000) {

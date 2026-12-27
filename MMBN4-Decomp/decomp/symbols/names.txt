@@ -1673,3 +1673,249 @@
 080087A8 080087A8 code   GEMINI       BattleSync_UnpackToBattleStats   copies 0x40 B from 0x0203E39C verbatim to 0x0203BEC0 (no clamp on +0x12)
 08007BE4 08007BE4 code   GEMINI       BattleGetFrameClock              returns [[eToolkit+0x18]+0x40]
 08007E6E 08007E6E code   GEMINI       BattleCollectEnemyIds            collects active opponent enemy IDs ([actor+0x0F]) into r0 buffer
+0800F59C 0800F59C code   GEMINI       NaviCustClearMoodVar0            sets [[eToolkit+0x78]+0] = 0
+08007A12 08007A12 code   GEMINI       BattleIsNotActive                returns 0 iff bState[+0x12]!=0 && [+0x13]!=0 && [+0x0B]==0, else 1
+08007A8C 08007A8C code   GEMINI       BattleGetState32                 returns u16 [[eToolkit+0x18]+0x32]
+08007CE6 08007CE6 code   GEMINI       BattleCountEnemiesInIdRange      counts active opponents in [bState+0x48..+0x57] with r1 <= [actor+0x0F] <= r2
+08008020 08008020 code   GEMINI       BattleSetSideFlag                writes r2 to [0x0203DC80 + r0*8 + r1]
+0800C67E 0800C67E code   GEMINI       ClearAngerActionBuf              zeroes 0x300 B at 0x02039600 and writes 0xB3 to 0x02039600 and 0x02039780
+0800C5EA 0800C5EA code   GEMINI       BattleCalmAnger                  clears status bit 0x200000, anger buf/timers, and resets mood to 0x80 via BN4_MOOD_SET
+0800C560 0800C560 code   GEMINI       BattleStepAngerMode              triggers/ticks/ends 600-frame Anger mode (status2 bit 0x200 -> status bit 0x200000)
+0800D836 0800D836 code   GEMINI       BattleInitActorMoodAndFlags      initializes actor starting mood from karma (0x0800F56A), FstBarr, and coll+0x12
+0800EBC8 0800EBC8 code   GEMINI       BattleCheckDarkSoulAutoFlag      arms side flag 1 & ai[+0x1B]=1 when Evil emotion & no excluded enemies (0xE0..0xE3)
+080131E4 080131E4 code   GEMINI       BattleApplyHitMoodDelta          Full Synchro counter-hit trigger: MoodAddClampedFF(side^1, [coll+0x38]) + MoodSubClamped1(side, [coll+0x36])
+08013318 08013318 code   GEMINI       BattleCheckDarkHoleCleanse       cleanses Dark Hole panel (0x0B -> 2) when actor karma > 499
+080CD1E8 080CD1F4 code   GEMINI       FullSynchroAura_Step             state-4 tick of full_synchro_aura.code: syncs pos/visibility, deletes when emotion != 2
+08007EE2 08007EE2 code   GEMINI       BattleGetSideFlagByte            reads u8 [[eToolkit+0x18] + r0 + 0x14]
+0800C164 0800C164 code   GEMINI       BattleHpBugDrain                 periodic 1-HP NaviCust drain tick (NaviByte 0x0E, timer [aux58+3])
+0800C194 0800C194 code   GEMINI       BattleSideBugDrainStep           per-side periodic 1-HP bug drain (sideFlag bit 0, NaviByte 0x0F, timer [aux58+4])
+08010278 08010278 code   GEMINI       BattleActorKnockbackDispatch     dispatches [actor+0x1F] via 2-entry table dat_0801028C
+080115A2 080115A2 code   GEMINI       BattleActorFreezeCrushDispatch   dispatches [actor+0x18] via 6-entry table dat_080115B4
+080116EA 080116EA code   GEMINI       BattleActorBubbleTrapDispatch    dispatches [actor+0x18] via 2-entry table dat_080116FC
+080117B6 080117B6 code   GEMINI       BattleActorUpdateDrawVis         updates actor draw bit 1 ([actor+0] & 2) from BN4_TIME_STOP and opp status 0x2000
+080117FC 080117FC code   GEMINI       BattleActorTimeStopJitterStep    time-stop hit-jitter step (calls 0x080117B6 + 0x08014620 mask=3)
+08014058 08014058 code   GEMINI       BattleEnemyHitAndRunNormal       enemy hit-apply & state runner (killMask 0x00800002, allows state 0 in time stop)
+0801416C 0801416C code   GEMINI       BattleEnemyHitAndRunStopAll      enemy hit-apply & state runner (killMask 0x0C800002, blocks all states in time stop)
+0801427A 0801427A code   GEMINI       BattleEnemyHitAndRunBoss         enemy hit-apply & state runner (killMask 0x0C800002, allows state 0 in time stop)
+080E387A 080E3886 code   GEMINI       BattleSpawnPanelCrackFx          spawns kind-4 obj 0x14 (panel crack FX) via BN4_SPAWN_4
+080E53D0 080E53DC code   GEMINI       BattlePanelDamageApplyStep       applies panel attack dmg [obj+0x2C] to [obj+0x4C] via BattleActorSubHP + crack/changer FX
+0800EE4C 0800EE4C code   GEMINI       BattleRecordHitPanelPos          records closest hit panel in 0x02037A90 using slot/ref in 0x02037C60
+0800EEA2 0800EEA2 code   GEMINI       BattlePickCloserPanelXY          picks closer (x,y) to ref by (|dy|, |dx|) tie-breaking to B
+080103BC 080103BC code   GEMINI       BattleActorPoisonFlashStep       green triangle-wave flash (dat_080103E8 << 5) when state!=0 && status&8
+08010408 08010408 code   GEMINI       BattleActorStunFlashStep         yellow toggle flash (0x0000/0x03FF) when status&0x800
+08010430 08010430 code   GEMINI       BattleActorUpdateVisAndBlind     updates draw vis bit 1 from time stop, invuln blink, and blind (0x2000)
+080104DC 080104DC code   GEMINI       BattleActorTimeStopJitterOnly    time-stop hit-jitter step without initial draw-vis update
+08010576 08010576 code   GEMINI       BattleActorCounterFlashStep      red counter-window flash (0x0000/0x001F) when opp NaviByte+0x22 && coll+0x0B
+08010F00 08010F00 code   GEMINI       BattleNaviKnockbackDispatch      thin wrapper calling BattleActorKnockbackDispatch (0x08010278)
+080E65DA 080E65E6 code   GEMINI       BattleDeleteHideFx               marks hide FX object for deletion ([obj+8] = 8)
+080079C6 080079C6 code   GEMINI       BattleSideAliveCountDec          decrements u8 [battleState + 0x12 + actor->side]
+0800ACA6 0800ACA6 code   GEMINI       BattleActorGetSide               returns actor side byte [actor+0x16]
+0801052C 0801052C code   GEMINI       BattleActorCleanupAndDelete      frees coll record, unlinks child or BN4_SIDE_COUNT_DOWN, calls Object_Delete
+08010D30 08010D30 code   GEMINI       BattleNaviState0Appear           Generic Navi state 0: dispatches 0x0800FCDE if rec+6&0x20 else BN4_APPEAR
+08010D4C 08010D4C code   GEMINI       BattleNaviState2DeletionDispatch Generic Navi state 2: dispatches [actor+0x0A] via dat_08010D60
+08010D68 08010D68 code   GEMINI       BattleNaviDeletionInit           deletion sub-state 0: dec alive count, deactivate coll, clear barrier/attack/show
+08010D96 08010D96 code   GEMINI       BattleNaviDeletionStep           deletion sub-state 4: 90-frame flash + explosions, clears shared dmg & unreserves
+08010E18 08010E18 code   GEMINI       BattleDuoDeletionFlashStep       Duo deletion sub-state 4: 90-frame flash + explosions, starts white fade
+08010E62 08010E62 code   GEMINI       BattleDuoDeletionFadeWait        Duo deletion sub-state 8: waits for fade, clears shared dmg & unreserves
+08010E88 08010E88 code   GEMINI       BattleNaviState3Flinch           Generic Navi state 3: 23-frame flinch, snaps panel, returns to state 6
+08010F08 08010F08 code   GEMINI       BattleNaviState4StunHold         Generic Navi state 4: stun/paralyze hold until status bit 0x800 clears -> state 6
+08010F60 08010F60 code   GEMINI       BattleNaviDeleteWithFlag         sets boss-defeat event flag from dat_08010F90 then calls BattleActorCleanupAndDelete
+08010FA6 08010FA6 code   GEMINI       BattleNaviState1IdleWrapper      Generic Navi state 1 thin wrapper calling 0x0801013A
+08010FAE 08010FAE code   GEMINI       BattleNaviState5FreezeDispatch   Generic Navi state 5: dispatches [actor+0x0D] via dat_08010FC0
+080124C8 080124C8 code   GEMINI       BattleCollFreeRecord             zeros [coll] and clears bit [coll+0x78] in 0x020364AC
+08022218 0802221C code   GEMINI       BattleSharedDamageClearActor     clears actor ptr from shared-damage slot 0x0203C050 + side*0x0C
+080C04E2 080C04EE code   GEMINI       DuoFrameTick                     Duo top-level frame tick: BN4_NAVI_PRESTEP_DUO -> BN4_NAVI_RUNNER(dat_080C04F8) -> 0x08012D62
+080C0538 080C0544 code   GEMINI       DuoState1Idle                    Duo state 1: sets +0x10=0/+0x11=0xFF, calls BattleNaviState1IdleWrapper
+080C0548 080C0554 code   GEMINI       DuoState4StunHold                Duo state 4: zeroes z on init, runs State4StunHold, redirects recovery to state 0x0F
+080C0568 080C0574 code   GEMINI       DuoState6DecisionDispatch        Duo state 6: dispatches [actor+0x80] via dat_080C0580
+080C0584 080C0590 code   GEMINI       DuoDecisionPhaseDispatch         Duo decision sub-dispatcher via [actor+0x81] into dat_080C0598
+080C05A0 080C05AC code   GEMINI       DuoDecisionChooseAction          Duo main AI decision: HP<=half phase-2 init, move vs attacks (states 8/9/0xA/0xC/0xD/0xE)
+080C0640 080C064C code   GEMINI       DuoDecisionFollowUp              Duo follow-up decision: rolls 6/16 for state 0x0B, resets [actor+0x81]=0
+080C0658 080C0664 code   GEMINI       DuoStartMove                     Duo move launcher: advances [actor+0x88], picks up/down panel, enters state 8
+080C06A4 080C06B0 code   GEMINI       DuoRoll6In16                     Duo 6/16 RNG roll: returns 1 if (GetPositiveSignedRNG & 0xF) >= 10
+080C092C 080C0938 code   GEMINI       DuoState7WaitTimer               Duo state 7: decrements [actor+0x20] then returns to state 6
+080C0986 080C0992 code   GEMINI       DuoState8MoveDispatch            Duo state 8: dispatches [actor+0x0A] via 5-entry dat_080C0998
+080C09AC 080C09B8 code   GEMINI       DuoMoveInit                      Duo move sub-state 0: sets vy/vz and 12f rise, or falls back to state 7
+080C09F0 080C09FC code   GEMINI       DuoMoveRise                      Duo move sub-state 4: 12f rise, reserves target panel, deactivates coll
+080C0A38 080C0A44 code   GEMINI       DuoMoveSlide                     Duo move sub-state 8: 40f vertical slide, snaps panel & unreserves
+080C0A70 080C0A7C code   GEMINI       DuoMoveDrop                      Duo move sub-state 0xC: 6f drop, reactivates coll, camera shake, SFX 0x151
+080C0ABC 080C0AC8 code   GEMINI       DuoMoveLandWait                  Duo move sub-state 0x10: land wait, clears 0x40, sets 0x80000, returns to state 6
+08025D6C 08025D70 code   GEMINI       FieldCamDiv256ByStep             computes floor(256 / r3) via repeated subtraction
+08025D88 08025D8C code   GEMINI       FieldCamClearAuxBuffers          zeroes 0x0200A42C and 0x180 B at 0x0200AB30
+08025DA8 08025DAC code   GEMINI       FieldCamInitBoundsAndPos         init field camera [sl+0x0C] bounds from 0x0200D8E0 (w-30, h-20) and mode
+08025E40 08025E44 code   GEMINI       FieldCamUpdateTick               per-frame field camera: follow -> shake -> project -> BG delta -> savePrev
+08025EA0 08025EA4 code   GEMINI       FieldCamProjectByMode            dispatches Iso (0x08025EC8) vs OrthoClamp (0x08025EF8) by [cam+2]
+08025EC8 08025ECC code   GEMINI       FieldCamProjectIso               isometric world-to-screen projection of [cam+0x38/3C/40] -> [cam+4/+6]
+08025EF8 08025EFC code   GEMINI       FieldCamProjectOrthoClamp        ortho clamp [cam+0x38/3C/40] to map bounds [minX..maxX]/[minY..maxY]
+08025F50 08025F54 code   GEMINI       FieldCamSavePrevScreenPos        copies [cam+4/+6] -> [cam+8/+0x0A]
+08025F5A 08025F5E code   GEMINI       FieldCamFollowNoop               field camera follow mode 0 no-op
+08025F5C 08025F60 code   GEMINI       FieldCamFollowTarget             copies target [cam->+0x10]+0/4/8 -> [cam+0x2C/30/34]
+08025F6C 08025F70 code   GEMINI       FieldCamAddDeltaBg01             adds camera screen delta to BG0 shadow and mirrors to BG1 shadow
+08025F8E 08025F92 code   GEMINI       FieldCamAddDeltaBg1              adds camera screen delta to BG1 shadow (+0x14/+0x16)
+08025FAC 08025FB0 code   GEMINI       FieldCamAddDeltaBg0              adds camera screen delta to BG0 shadow (+0x10/+0x12)
+08025FD4 08025FD8 code   GEMINI       FieldCamSetTargetPos             writes (r0, r1, r2) to [cam+0x2C/30/34]
+08026096 0802609A code   GEMINI       FieldCamApplyScrollByMode        dispatches absolute BG scroll writer (0x080260BC..0x08026122) by [cam+2]
+080261B0 080261B4 code   GEMINI       MapTileSetDefaultDims            sets default 32x32 map tile dimensions at 0x0200D8E0
+080262B4 080262B8 code   GEMINI       MapTileStreamStep                per-frame map tile streaming dispatcher (Left/Right/Up/Down)
+08026318 0802631C code   GEMINI       MapTileReadPair                  reads (bg1, bg2) tile pair from [0x0200D8EC] map buffer with OOB->(0,0) clamp
+0802635C 08026360 code   GEMINI       MapTileWriteBg12                 writes (bg1, bg2) tile pair to 32x32 shadow tilemap layers 1 & 2
+0802637A 0802637E code   GEMINI       MapTileWriteBg2                  writes tile to 32x32 shadow tilemap layer 2 only
+0802638E 08026392 code   GEMINI       MapTileWriteBg1                  writes tile to 32x32 shadow tilemap layer 1 only
+080263A2 080263A6 code   GEMINI       MapTileStreamLeft                streams delta tile columns on left scroll (or full redraw if delta >= 5)
+080263FC 08026400 code   GEMINI       MapTileStreamRight               streams delta tile columns on right scroll (+30 tile col offset)
+08026456 0802645A code   GEMINI       MapTileStreamUp                  streams delta tile rows on up scroll
+080264B0 080264B4 code   GEMINI       MapTileStreamDown                streams delta tile rows on down scroll (+20 tile row offset)
+0802650C 08026510 code   GEMINI       MapTileStreamFullRedraw          redraws full 32x32 shadow tilemap around camera tile coords
+080C0740 080C074C code   GEMINI       DuoHighlightStored2x2            reads (col,row) from [actor+0x74/+0x76] and highlights 2x2 area
+080C0748 080C0754 code   GEMINI       DuoHighlight2x2                  highlights 2x2 panel block via BN4_HIGHLIGHT_PANEL
+080C0770 080C077C code   GEMINI       DuoHighlight2x3                  highlights 2x3 column block (rows 1..3) via BN4_HIGHLIGHT_PANEL
+080C0AE4 080C0AF0 code   GEMINI       DuoStateAMeteorDispatch          Duo state 0x0A (Meteor Knuckle) sub-state dispatcher (4 entries)
+080C0BA4 080C0BB0 code   GEMINI       DuoMeteorWait                    Duo Meteor Knuckle wait sub-state 8 -> 0x1E frames, sub-state 0x0C
+080C0C1C 080C0C28 code   GEMINI       DuoStateEFistDispatch            Duo state 0x0E (Giant Fist) sub-state dispatcher (3 entries)
+080C0DAC 080C0DB8 code   GEMINI       DuoStateBHandDispatch            Duo state 0x0B (Hand Strike) sub-state dispatcher (5 entries)
+080C0E46 080C0E52 code   GEMINI       DuoHandWait1                     Duo Hand Strike wait 1 (0x43f; chains sub-state 8 if HP<=half else 0x10)
+080C0EE4 080C0EF0 code   GEMINI       DuoHandWait2                     Duo Hand Strike wait 2 (0x43f -> 0x24f, sub-state 0x10)
+080C0F34 080C0F40 code   GEMINI       DuoStateDSweepDispatch           Duo state 0x0D (Column Sweep) sub-state dispatcher (4 entries)
+080C0FD4 080C0FE0 code   GEMINI       DuoSweepWait                     Duo Column Sweep wait (0x36f -> 0x2Ef, sub-state 0x0C)
+080C0FF6 080C1002 code   GEMINI       DuoStateCLaserDispatch           Duo state 0x0C (Laser) sub-state dispatcher (4 entries)
+080C10F4 080C1100 code   GEMINI       DuoLaserWait                     Duo Laser wait -> 0x88f, sub-state 0x0C
+080C1106 080C1112 code   GEMINI       DuoState9BarrageDispatch         Duo state 9 (Elemental Barrage) sub-state dispatcher (2 entries)
+080C1120 080C112C code   GEMINI       DuoBarrageInit                   Duo Elemental Barrage init (+0x22=0, +0x0A=4, calls DuoBarrageStep)
+080C1130 080C113C code   GEMINI       DuoBarrageStep                   Duo Elemental Barrage step (advances pattern +0x6C on sentinel 4)
+080C1172 080C117E code   GEMINI       DuoRecoilInit                    sets Duo recoil mode [actor+0x7C] and vx [actor+0x40] from {0x8000,0x5555}
+080C118C 080C1198 code   GEMINI       DuoRecoilStep                    Duo recoil state dispatcher via [actor+0x7C] (Back/Return/Noop)
+080C11B0 080C11BC code   GEMINI       DuoRecoilBack                    Duo recoil back-step (8 frames, x -= facing*vx -> mode 2)
+080C11D0 080C11DC code   GEMINI       DuoRecoilReturn                  Duo recoil return-step (12 frames, x += facing*vx, snaps XY -> mode 2)
+08008BB6 08008BB6 code   GEMINI       BattleSpawnCounterChipFx         spawns dim-chip counter FX (kind 0x22) above side field center
+08009086 08009086 code   GEMINI       BattleCanCounterDimChip          checks dim-chip counter-interrupt eligibility in 0x0203BF90
+080090D2 080090D2 code   GEMINI       BattleRegisterDimChipObj         registers dim-chip object in 0x0203BF90 + side*0x50, retiring previous
+0800B0F6 0800B0F6 code   GEMINI       BattleCheckGuardHitFx            plays SFX 0x6E + spawns jittered guard FX (0x080E2140) on coll+0x54&0x20000
+0800B8B0 0800B8B0 code   GEMINI       BattleCheckSoulUniteReq          checks whether Soul Unison/form transform request is pending
+0800BB18 0800BB18 code   GEMINI       BattleDarkSoulBlueFlashStep      DarkSoul blue triangle-wave flash when 0 < [aux58+0x2C] <= 90
+0800BD88 0800BD88 code   GEMINI       BattleEnsureAttackAuraFx         spawns attack aura FX (0x080E228E) into [aux58+0x58] when +0x0A/+0x0B!=0
+0800C6A6 0800C6A6 code   GEMINI       BattleAngerRedFlashStep          red flash (0x000F) while Anger timer [aux58+0x2E] != 0
+0800C75C 0800C75C code   GEMINI       BattleAddSideDamageTaken         adds hit damage to AI [0x02035B20+side*0xC0+6], clamped at 0xFFFF
+08010C38 08010C38 code   GEMINI       BattleMegaManTimeStopStep        MegaMan time-stop step: dim-chip counter interrupt + time-stop hit jitter
+08013288 08013288 code   GEMINI       BattleAccumOppHits3A             adds [coll+0x3A] to opponent AI byte [0x02035B20+(side^1)*0xC0+0x13]
+080132E6 080132E6 code   GEMINI       BattleCheckHolyPanelBreak        breaks Holy panel (9 -> 2) under dark-karma actor (karma <= 499)
+0801335A 0801335A code   GEMINI       BattleCheckIcePanelSlide         sets ice-panel slide direction bits in [coll+0x0D] on Ice panel (7)
+0800FCDE 0800FCDE code   GEMINI       BattleAppearAltDispatch          alt appear dispatcher via [actor+0x0A] into dat_0800FCF0 (3 entries)
+0800FF26 0800FF26 code   GEMINI       BattleAppearWarpDispatch         warp appear dispatcher via [actor+0x0A] into dat_0800FF38 (3 entries)
+0800FF44 0800FF44 code   GEMINI       BattleAppearWarpInit             warp appear sub-state 0: reserves panel, SFX 0xB0, white flash, FX 7
+080100C0 080100C0 code   GEMINI       BattleSummonedAppearFlashOut     summoned appear sub-state 4: 30f white flash fade-out + sparkle FX 0x2E
+0801010E 0801010E code   GEMINI       BattleSummonedAppearDone         summoned appear sub-state 8: registers HP bar, clears guard -> state 1
+0801013A 0801013A code   GEMINI       BattleActorState1Idle            generic actor state 1: clears [actor+0]&4, transitions to state 6
+08026774 08026778 code   GEMINI       NpcSpawnEntry                    spawns one ObjectKind2 overworld NPC and stores idx [+0x10] and scriptPtr [+0x60]
+08053F68 08053F74 code   GEMINI       MenuSprite_InitAll               zeroes 0x840 B at BN4_MENU_SPRITES (0x02008BB0) and sets 24 slots +2=0x20, +3=idx
+08053F8C 08053F98 code   GEMINI       MenuSprite_SpawnList             spawns 4-byte 0xFF-terminated menu sprite descriptor list via BN4_MENU_SPRITE_SPAWN
+08053FA8 08053FB4 code   GEMINI       MenuSprite_UpdateAll             runs per-type update callbacks across 24 BN4_MENU_SPRITES slots with bit 0 set
+08053FE4 08053FF0 code   GEMINI       MenuSprite_RenderAll             culls and renders all BN4_MENU_SPRITES slots with bit 1 set
+0805404A 08054056 code   GEMINI       MenuSprite_ResetAll              frees all active menu sprites then re-initializes pool
+08054070 0805407C code   GEMINI       MenuSprite_Free                  clears menu sprite active byte and frees affine slot
+0805407C 08054088 code   GEMINI       MenuSprite_FreeByIndex           frees menu sprite at slot index 0..23
+08054090 0805409C code   GEMINI       MenuSprite_FreeAll               frees all active menu sprites in BN4_MENU_SPRITES
+080540AA 080540B6 code   GEMINI       MenuSprite_IsActive              returns active byte of menu sprite slot index
+080540BC 080540C8 code   GEMINI       MenuSprite_CullSubOams           240x160 sub-OAM visibility culling pass for menu sprites (X in [-64,305), Y in [-32,193))
+080C06B8 080C06C4 code   GEMINI       DuoPatternShuffle                loads per-phase/per-form pattern row (with ARM unaligned LDR quirk), shuffles 3 groups into [actor+0x60..0x6B]
+080C07B0 080C07BC code   GEMINI       DuoSweepSpawn                    spawns Duo Column Sweep object (0x080D9E9A) with per-form damage 100/200/300/400
+080C07E0 080C07EC code   GEMINI       DuoSpawnFxOffset                 spawns battle effect at Duo panel world pos minus dx with fxType + 0x100
+080C0804 080C0810 code   GEMINI       DuoCrackFrontPanels              cracks up to 6 solid non-broken panels in front of Duo (dat_080C0848)
+080C0856 080C0862 code   GEMINI       DuoBarrageFireStep               fires next Elemental Barrage projectile (codes 0..4) and returns next code byte
+080C0908 080C0914 code   GEMINI       DuoBarrageParamInit              computes Elemental Barrage projectile param (0x14<<16 | 50/100/150/200 by tier)
+080C0B08 080C0B14 code   GEMINI       DuoMeteorInit                    Meteor Knuckle sub-state 0 init (Omega tier==3 uses +0x0A FX variant)
+080C0B5E 080C0B6A code   GEMINI       DuoMeteorSpawn                   Meteor Knuckle sub-state 4 spawn (0x080D941C, damage 100/200/300/400, r4=tier)
+080C0BB8 080C0BC4 code   GEMINI       DuoMeteorFinish                  Meteor Knuckle sub-state 0x0C return (Omega uses +0x0A FX and 0x33 arm)
+080C0C3C 080C0C48 code   GEMINI       DuoFistInit                      Giant Fist sub-state 0 init (sets hand anim 3, plays SFX 0x155)
+080C0C62 080C0C6E code   GEMINI       DuoFistStep                      Giant Fist sub-state 4 windup FX sequence, impact spawn (0x080CD7E2) and panel crack
+080C0D4E 080C0D5A code   GEMINI       DuoFistRecover                   Giant Fist sub-state 8 recovery and shockwave FX 0x54/0x55
+080C0DD4 080C0DE0 code   GEMINI       DuoHandAim1                      Hand Strike sub-state 0 (aim 1st hand, highlight 2x2, spawn 0x080D9C20)
+080C0E78 080C0E84 code   GEMINI       DuoHandAim2                      Hand Strike sub-state 8 (<=50% HP 2nd hand aim, highlight 2x2, spawn 0x080D9C20)
+080C0F06 080C0F12 code   GEMINI       DuoHandReturn                    shared return sub-state for Hand Strike, Column Sweep and Laser
+080C0F58 080C0F64 code   GEMINI       DuoSweepAim1                     Column Sweep sub-state 0 (highlight cols 1-2, spawn sweep 0)
+080C0F9E 080C0FAA code   GEMINI       DuoSweepAim2                     Column Sweep sub-state 4 (highlight cols 2-3, spawn sweep 1)
+080C1018 080C1024 code   GEMINI       DuoLaserInit                     Laser sub-state 0 (retract hand, copy & shuffle 9 player panels into [actor+0x74..0x7C])
+080C1074 080C1080 code   GEMINI       DuoLaserFireStep                 Laser sub-state 4 (highlights & fires 9 sequential lasers via 0x080DA3D2)
+080CD708 080CD714 code   GEMINI       DuoArmDismiss                    dismisses Duo chest/shield arm object by setting [arm+8]=8
+080D9A70 080D9A7C code   GEMINI       DuoHandRetract                   transitions Duo side/hand helper object to retract state 4
+080D9A90 080D9A9C code   GEMINI       DuoHandReturnObj                 transitions Duo side/hand helper object to return state 8
+080D9AB8 080D9AC4 code   GEMINI       DuoHandSetAnim3                  sets Duo side/hand helper object anim=3 and resets curAnim=0xFF
+080205B8 080205B8 code   GEMINI       CustomHidePreview                Select-button hide Custom Screen preview ([r5+0x18]=[r5+2], [r5+1]=0xC, [r5+2]=0)
+080B94E4 080B94F0 code   GEMINI       Billy_TypeRoutine                Billy family (type 0x13) entry routine + BN4_VIRUS_PRESENT
+080B9568 080B9574 code   GEMINI       Billy_Update                     Billy state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER (dat_080B9580) -> poststep
+080B95A8 080B95B4 code   GEMINI       Billy_State6_Decision            Billy state 6 AI decision outer dispatcher
+080B95DC 080B95E8 code   GEMINI       Billy_AiSub0_Dispatch            Billy state 6 sub-0 dispatcher (init wait vs move/attack)
+080B95F8 080B9604 code   GEMINI       Billy_AiInitWait                 Billy initial 40-frame wait before first action
+080B969E 080B96AA code   GEMINI       Billy_AdvanceMoveCount           increments Billy move counter [actor+0x89] by 1 or 2 via RNG&1
+080B9720 080B972C code   GEMINI       Billy_ResetToWait                resets Billy AI state and enters 20-frame state 7 wait
+080B979C 080B97A8 code   GEMINI       Billy_State7_Wait                Billy state 7 countdown timer to state 6
+080B97B0 080B97BC code   GEMINI       Billy_State8_WarpDispatch        Billy state 8 warp-move sub-state dispatcher (4 entries)
+080B97D4 080B97E0 code   GEMINI       Billy_WarpStart                  Billy warp sub-state 0: reserve panel & spawn warp-out FX 0x16
+080B9820 080B982C code   GEMINI       Billy_WarpArrive                 Billy warp sub-state 4: snap to destination, unreserve & warp-in FX 0x15
+080B985E 080B986A code   GEMINI       Billy_WarpCooldown               Billy warp sub-state 8: clear 0x40, set 0x80000 & per-tier cooldown (50..22f)
+080B988E 080B989A code   GEMINI       Billy_WarpFinish                 Billy warp sub-state 0xC: reset anim 0 & return to state 6
+080B98A6 080B98B2 code   GEMINI       Billy_State9_AttackDispatch      Billy state 9 Thunder attack sub-state dispatcher (3 entries)
+080B98C4 080B98D0 code   GEMINI       Billy_AttackCharge               Billy attack sub-state 0: 30f charge -> counter flash 0x10 & anim 4
+080B98F0 080B98FC code   GEMINI       Billy_AttackFire                 Billy attack sub-state 4: spawns BN4_SPAWN_THUNDER with per-tier dmg (15..200)
+080B9984 080B9990 code   GEMINI       Billy_AttackFinish               Billy attack sub-state 8: reset anim 0 & return to state 6
+080BA0AC 080BA0B8 code   GEMINI       Shrimpy_TypeRoutine              Shrimpy family (type 0x16) entry routine + BN4_VIRUS_PRESENT
+080BA12E 080BA13A code   GEMINI       Shrimpy_Update                   Shrimpy state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER (dat_080BA158) -> poststep
+080BA1B4 080BA1C0 code   GEMINI       Shrimpy_DecideAction             Shrimpy AI decide: move vs Bubble attack via per-tier dat_080BA1E8
+080BA21E 080BA22A code   GEMINI       Shrimpy_PickMove                 Shrimpy vertical bounce movement picker (flips [actor+7] on wall)
+080BA294 080BA2A0 code   GEMINI       Shrimpy_StartAttack              Shrimpy start Bubble attack (resets move count, enters state 9)
+080BA2A4 080BA2B0 code   GEMINI       Shrimpy_State7_Wait              Shrimpy state 7 countdown timer to state 6
+080BA2B8 080BA2C4 code   GEMINI       Shrimpy_State8_MoveDispatch      Shrimpy state 8 slide-move dispatcher (2 entries)
+080BA2D4 080BA2E0 code   GEMINI       Shrimpy_SlideStart               Shrimpy slide sub-state 0: per-tier duration (30..15f) & Y velocity
+080BA34A 080BA356 code   GEMINI       Shrimpy_SlideStep                Shrimpy slide sub-state 4: integrate Y vel & snap on arrival
+080BA390 080BA39C code   GEMINI       Shrimpy_State9_AttackDispatch    Shrimpy state 9 Bubble attack dispatcher (2 entries)
+080BA3AC 080BA3B8 code   GEMINI       Shrimpy_AttackSpawn              Shrimpy attack sub-state 0: spawns Bubble (0x080D2D58) with per-tier dmg (30..200)
+080BA3EE 080BA3FA code   GEMINI       Shrimpy_AttackRecover            Shrimpy attack sub-state 4: 12f cooldown -> state 6
+# cprep32
+080B7442 080B744E code   GEMINI       GutsMan_Update                   GutsMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_GUTSMAN_STATES)
+080B7484 080B7490 code   GEMINI       GutsMan_State6_Decision          GutsMan state 6 outer decision dispatcher ([ai+0x64])
+080B74AC 080B74B8 code   GEMINI       GutsMan_Sub0_Dispatch            GutsMan state 6 sub-0 dispatcher (4 entries)
+080B75BC 080B75C8 code   GEMINI       GutsMan_PostMoveShockwave        GutsMan 2-in-16 shockwave chance (action 8, dat_080B73BC)
+080B75F4 080B7600 code   GEMINI       GutsMan_HammerSetup              GutsMan GutsHammer action 4 setup (2*dat_080B73B0, dat_080B73B4)
+080B7624 080B7630 code   GEMINI       GutsMan_ToRocketState            GutsMan transition to Rocket Guts sub-state 8
+080B765C 080B7668 code   GEMINI       GutsMan_PunchDispatch            GutsMan GutsPunch sub-dispatcher (move vs fire)
+080B7678 080B7684 code   GEMINI       GutsMan_PunchMove                GutsMan GutsPunch step 0: move to front panel (action 7)
+080B768E 080B769A code   GEMINI       GutsMan_PunchFire                GutsMan GutsPunch step 4: fire action 9 on arrival
+080B76F2 080B76FE code   GEMINI       GutsMan_RocketFire               GutsMan Rocket Guts step 4: fire action 0xA (dat_080B73C4)
+080B7718 080B7724 code   GEMINI       GutsMan_MoveDelay                GutsMan move delay from BN4_GUTSMAN_TABLES (50/42/36/30)
+080B7E3E 080B7E4A code   GEMINI       FireMan_Update                   FireMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_FIREMAN_STATES) -> BN4_FIREMAN_POST
+080B7E8C 080B7E98 code   GEMINI       FireMan_State3_Flinch            FireMan state 3 flinch wrapper (dismisses companion [actor+0x74] then 0x08010E88)
+080B7EA0 080B7EAC code   GEMINI       FireMan_State4_Stun              FireMan state 4 stun wrapper (dismisses companion then 0x08010F08)
+080B7EB4 080B7EC0 code   GEMINI       FireMan_State5_Freeze            FireMan state 5 freeze wrapper (dismisses companion then 0x08010FAE)
+080B7EC8 080B7ED4 code   GEMINI       FireMan_State6_Decision          FireMan state 6 decision dispatcher (5 entries)
+080B7FC0 080B7FCC code   GEMINI       FireMan_Sub4_Dispatch            FireMan FireArm sub-dispatcher (7FDC/8010)
+080B81A0 080B81AC code   GEMINI       FireMan_MoveDelay                FireMan move delay (dat_080B81AC: 30/25/20/20)
+080B8292 080B829E code   GEMINI       AquaMan_Update                   AquaMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_AQUAMAN_STATES)
+080B82D4 080B82E0 code   GEMINI       AquaMan_State6_Decision          AquaMan state 6 decision dispatcher (3 entries)
+080B83A8 080B83B4 code   GEMINI       AquaMan_Sub4_Dispatch            AquaMan AquaHose sub-dispatcher (83C4/83F8)
+080B8468 080B8474 code   GEMINI       AquaMan_PipeSetup                AquaMan Pipe/Spout action 0xA setup (dat_080B8200, BN4_PICK16_ROWS)
+080B84E0 080B84EC code   GEMINI       AquaMan_MoveDelay                AquaMan move delay (dat_080B84EC: 60/50/40/30)
+# cprep32b
+080EDD2E 080EDD3A code   GEMINI       Navi_MoveChipEnd                 Shared Navi move executor (FireMan state 7, 0x080B3CE4 state 8; ends with BN4_CHIP_ATTACK_END)
+080F0434 080F0440 code   GEMINI       GutsMan_ExecMove                 GutsMan state 7 teleport move executor (3 substates)
+080F050A 080F0516 code   GEMINI       GutsMan_ExecHammer               GutsMan state 8 GutsHammer + shockwave executor
+080F05BA 080F05C6 code   GEMINI       GutsMan_ExecPunch                GutsMan state 9 GutsPunch / RocketPunch executor
+080F069A 080F06A6 code   GEMINI       GutsMan_ExecMachineGun           GutsMan state 10 GutsMachineGun 5-shot executor
+080F1810 080F181C code   GEMINI       FireMan_ExecFireArm              FireMan state 8 2-shot FireArm / Meteor executor
+080F18F4 080F1900 code   GEMINI       FireMan_ExecFlameTower           FireMan state 9 FlameTower executor
+080F19D6 080F19E2 code   GEMINI       FireMan_ExecFireStorm            FireMan state 10 FireStorm wave executor
+080F1AAC 080F1AB8 code   GEMINI       FireMan_ExecSuperFlame           FireMan state 11 phase-2 Super Flame executor
+080F1B70 080F1B7C code   GEMINI       FireMan_PickPanelMask            FireMan 2nd-shot target panel picker excluding diagonals & previous panel
+080F4434 080F4440 code   GEMINI       AquaMan_ExecMove                 AquaMan state 7 teleport move executor (passes [r7+0x16..17])
+080F450E 080F451A code   GEMINI       AquaMan_ExecAquaShot             AquaMan state 8 AquaShot / AquaCannon executor
+080F45EC 080F45F8 code   GEMINI       AquaMan_ExecWaterBomb            AquaMan state 9 WaterBomb executor
+080F46A0 080F46AC code   GEMINI       AquaMan_ExecPipe                 AquaMan state 10 AquaPipe summon executor
+080F48C8 080F48D4 code   GEMINI       AquaMan_TrySpawnPipe             AquaMan pipe slot check & spawner wrapper
+080F4970 080F497C code   GEMINI       AquaMan_CountPipes               Pure leaf counting non-null entries in AquaMan 2-slot pipe array
+080CD7E2 080CD7EE code   GEMINI       Battle_SpawnCollisionRegion      Kind-3 type 0x03 collision region / shockwave spawner
+080D0894 080D08A0 code   GEMINI       GutsMan_SpawnHammer              Kind-3 type 0x1C GutsHammer shockwave spawner
+080D0B9E 080D0BAA code   GEMINI       GutsMan_SpawnPunch               Kind-3 type 0x1E GutsPunch rocket spawner
+080CE80E 080CE81A code   GEMINI       GutsMan_SpawnMachineGun          Kind-3 type 0x0B GutsMachineGun projectile spawner
+080D0D42 080D0D4E code   GEMINI       FireMan_SpawnFireArm             Kind-3 type 0x1F FireArm projectile spawner
+080D10B0 080D10BC code   GEMINI       FireMan_SpawnSuperFlame          Kind-3 type 0x21 phase-2 SuperFlame spawner
+080D1420 080D142C code   GEMINI       AquaMan_SpawnAquaShot            Kind-3 type 0x23 AquaShot spawner
+080D1658 080D1664 code   GEMINI       AquaMan_SpawnWaterBomb           Kind-3 type 0x24 WaterBomb spawner
+080D1BF4 080D1C00 code   GEMINI       AquaMan_SpawnPipe                Kind-3 type 0x27 AquaPipe spawner

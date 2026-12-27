@@ -138,12 +138,12 @@ u32 RomPaCheckHand(const u16 *packedHand, u32 handCount,
     return 0u;
 }
 
-/* 0x080063B4 (RS == BM, cprep8 A3): WriteChipKey (pure EWRAM leaf; unblocks 0x0801F4E4).
- * SAVE_XOR_KEY_1 is 0x47 in Red Sun and 0x64 in Blue Moon. */
+/* 0x080063B4 (RS == BM, cprep8 A3, fixed cprep23 A1): WriteChipKey (pure EWRAM leaf; unblocks 0x0801F4E4).
+ * SAVE_XOR_KEY_1 is 0x64 in Red Sun and 0x47 in Blue Moon (include/macros.inc). */
 void RomGbaWriteChipKey(u8 *ewram, u32 slAddr, u32 chipId, u8 isBlueMoon)
 {
     u32 keyBuf;
-    u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+    u8 xorKey = (isBlueMoon != 0u) ? 0x47u : 0x64u;
     if (!ewram || !ew_ok(slAddr + 0x84u, 4u, 4u)) {
         return;
     }

@@ -323,14 +323,14 @@ u32 RomSoulStubReturnZero(void)
     return 0u;
 }
 
-/* 0x0800D4B4 (RS == BM, cprep8 B2): BN4_CHIP_ATTACK full port.
- * Reuses RomEmotionApplyChip2xRule & RomChipCheckKarmaUse470 (0x0800D554..0x0800D600).
- * [CALLS UNHOOKED: PlaySoundEffect 0x08000560, sub_0800EC68, sub_0800C47A, sub_0800C4C4,
- *  sub_0800C5EA, sub_0800ECFE, sub_08019348 (dynamic chip power)] via optional ext callbacks. */
-u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
-                           u8 useFlagR0,
-                           const struct RomChipRecord44 *chipTable, u32 chipCount,
-                           const struct RomChipAttackExtCallbacks *ext)
+/* 0x0800D4B4 (RS == BM, cprep8 B2, fixed cprep23 A4): BN4_CHIP_ATTACK full port.
+ * Hand is at 0x02035CB0 + side*0x50 (sub_0800BFEA). Encounter flags [[st+0x3C]+6] are read
+ * from ROM when enc >= 0x08000000 (or EWRAM if in EWRAM). */
+u8 RomGbaChipAttackResolveEx(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                             u8 useFlagR0,
+                             const struct RomChipRecord44 *chipTable, u32 chipCount,
+                             const struct RomChipAttackExtCallbacks *ext)
 {
     u32 side;
     u32 handAddr;
@@ -352,7 +352,7 @@ u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
     }
     ew_w8(ewram, atkOutAddr + 4u, useFlagR0);
     side = (u32)ew_r8(ewram, actorAddr + 0x16u);
-    handAddr = 0x020374B0u + side * 0x4Cu; /* sub_0800BFEA */
+    handAddr = 0x02035CB0u + side * 0x50u; /* sub_0800BFEA */
     cur = (u32)ew_r8(ewram, handAddr);
     slotAddr = handAddr + 2u + (cur << 1);
     chipId = ew_r16(ewram, slotAddr);
@@ -417,7 +417,16 @@ u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
         if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
             u32 st = ew_r32(ewram, slAddr + 0x18u);
             u32 enc = ew_ok(st + 0x3Cu, 4u, 4u) ? ew_r32(ewram, st + 0x3Cu) : 0u;
-            if (ew_ok(enc + 6u, 1u, 1u) && (ew_r8(ewram, enc + 6u) & 0x40u) == 0u) {
+            u8 encFlags = 0u;
+            u32 haveEnc = 0u;
+            if (rom && enc >= 0x08000000u && (enc - 0x08000000u) + 7u <= romSize) {
+                encFlags = rom[(enc - 0x08000000u) + 6u];
+                haveEnc = 1u;
+            } else if (ew_ok(enc + 6u, 1u, 1u)) {
+                encFlags = ew_r8(ewram, enc + 6u);
+                haveEnc = 1u;
+            }
+            if (haveEnc != 0u && (encFlags & 0x40u) == 0u) {
                 if (ext && ext->setEmotionF4DE) { ext->setEmotionF4DE(side, 0u, ext->ctx); }
                 if (ext && ext->clearAngerC5EA) { ext->clearAngerC5EA(ext->ctx); }
             }
@@ -434,6 +443,16 @@ u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
         ew_w8(ewram, atkOutAddr + 3u, 4u);
     }
     return resultFamily;
+}
+
+u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                           u8 useFlagR0,
+                           const struct RomChipRecord44 *chipTable, u32 chipCount,
+                           const struct RomChipAttackExtCallbacks *ext)
+{
+    return RomGbaChipAttackResolveEx(ewram, (const u8 *)0, 0u,
+                                     slAddr, actorAddr, atkOutAddr,
+                                     useFlagR0, chipTable, chipCount, ext);
 }
 
 /* --- cprep9 Part C1: BN4_CHIP_ATTACK leaf callees (RS == BM) --- */

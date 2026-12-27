@@ -3735,7 +3735,367 @@ static u32 test_cprep20_inject_5_folds(void *ctx) {
     return 0u;
 }
 
+static u32 test_cprep21_spawn_aura(u8 kindId, void *ctx) {
+    assert(kindId == 0x5Eu);
+    return *(u32 *)ctx;
+}
+
+static void test_cprep21_delete_obj(u32 objAddr, void *ctx) {
+    *(u32 *)ctx = objAddr;
+}
+
+static void test_cprep21_barrier_cb(u8 kind, u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    *(u8 *)ctx = kind;
+}
+
+struct TestCprep22Ctx {
+    u32 dispatchTarget;
+    u32 spawnCount;
+    u8  spawnKinds[8];
+    u32 spawnObjAddr;
+    u32 sfxCount;
+    u32 lastSfx;
+    u32 freezeCount;
+    u32 bubbleCount;
+    u32 stateCount;
+    u8  lastState;
+};
+
+static void test_cprep22_dispatch_cb(u32 targetAddr, u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep22Ctx *)ctx)->dispatchTarget = targetAddr;
+}
+
+static u32 test_cprep22_spawn4_cb(u8 kindId, u32 r1, u32 r2, u32 r3, u32 r4, void *ctx) {
+    struct TestCprep22Ctx *c = (struct TestCprep22Ctx *)ctx;
+    (void)r1; (void)r2; (void)r3; (void)r4;
+    if (c->spawnCount < 8u) {
+        c->spawnKinds[c->spawnCount] = kindId;
+    }
+    c->spawnCount++;
+    return c->spawnObjAddr;
+}
+
+static void test_cprep22_sfx_cb(u32 sfxId, void *ctx) {
+    struct TestCprep22Ctx *c = (struct TestCprep22Ctx *)ctx;
+    c->sfxCount++;
+    c->lastSfx = sfxId;
+}
+
+static void test_cprep22_freeze_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep22Ctx *)ctx)->freezeCount++;
+}
+
+static void test_cprep22_bubble_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep22Ctx *)ctx)->bubbleCount++;
+}
+
+static void test_cprep22_state_cb(u32 stateTableAddr, u8 state, u32 actorAddr, void *ctx) {
+    struct TestCprep22Ctx *c = (struct TestCprep22Ctx *)ctx;
+    (void)stateTableAddr; (void)actorAddr;
+    c->stateCount++;
+    c->lastState = state;
+}
+
+static void test_cprep24_bitmask_cb(u32 mask, void *ctx) {
+    *(u32 *)ctx |= mask;
+}
+
+struct TestCprep26Ctx {
+    u32 explosionsCount;
+    u32 spawnFxCount;
+    u32 spawnFxAddr;
+    u32 fadeStarted;
+    u32 fadeBusy;
+    u32 bossIdx;
+    u32 lastEventFlag;
+    u32 deletedAddr;
+};
+
+static void test_cprep26_explosions_cb(u32 actorAddr, u32 kindR4, void *ctx) {
+    (void)actorAddr; (void)kindR4;
+    ((struct TestCprep26Ctx *)ctx)->explosionsCount++;
+}
+
+static u32 test_cprep26_spawn_fx_cb(u32 x, u32 y, u32 z, u32 kind, void *ctx) {
+    struct TestCprep26Ctx *c = (struct TestCprep26Ctx *)ctx;
+    (void)x; (void)y; (void)z; (void)kind;
+    c->spawnFxCount++;
+    return c->spawnFxAddr;
+}
+
+static void test_cprep26_fade_start_cb(u32 mode, u32 speed, void *ctx) {
+    (void)mode; (void)speed;
+    ((struct TestCprep26Ctx *)ctx)->fadeStarted++;
+}
+
+static u32 test_cprep26_fade_busy_cb(void *ctx) {
+    return ((struct TestCprep26Ctx *)ctx)->fadeBusy;
+}
+
+static u32 test_cprep26_boss_idx_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    return ((struct TestCprep26Ctx *)ctx)->bossIdx;
+}
+
+static void test_cprep26_set_flag_cb(u32 flagId, void *ctx) {
+    ((struct TestCprep26Ctx *)ctx)->lastEventFlag = flagId;
+}
+
+static void test_cprep26_delete_cb(u32 actorAddr, void *ctx) {
+    ((struct TestCprep26Ctx *)ctx)->deletedAddr = actorAddr;
+}
+
+struct TestCprep27Ctx {
+    u32 phaseInitCount;
+    u32 startMoveCount;
+    u32 syncPanelCount;
+    u32 releaseObj;
+    u32 auraCount;
+    u32 shakeCount;
+    u32 lastSfx;
+};
+
+static void test_cprep27_phase_init_cb(u32 actorAddr, u32 phase, void *ctx) {
+    (void)actorAddr; (void)phase;
+    ((struct TestCprep27Ctx *)ctx)->phaseInitCount++;
+}
+
+static void test_cprep27_start_move_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep27Ctx *)ctx)->startMoveCount++;
+}
+
+static u32 test_cprep27_pick_panel_cb(u8 curCol, u8 curRow, u8 *outCol, u8 *outRow, void *ctx) {
+    (void)curRow; (void)ctx;
+    *outCol = curCol;
+    *outRow = 3u;
+    return 1u;
+}
+
+static void test_cprep27_sync_panel_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep27Ctx *)ctx)->syncPanelCount++;
+}
+
+static void test_cprep27_release_cb(u32 objAddr, void *ctx) {
+    ((struct TestCprep27Ctx *)ctx)->releaseObj = objAddr;
+}
+
+static void test_cprep27_aura_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    ((struct TestCprep27Ctx *)ctx)->auraCount++;
+}
+
+static void test_cprep27_shake_cb(u32 kind, u32 frames, void *ctx) {
+    (void)kind; (void)frames;
+    ((struct TestCprep27Ctx *)ctx)->shakeCount++;
+}
+
+static void test_cprep27_sfx_cb(u32 sfxId, void *ctx) {
+    ((struct TestCprep27Ctx *)ctx)->lastSfx = sfxId;
+}
+
+static void test_cprep34_shake_copy_cb(u32 slAddr, void *ctx) {
+    u8 *ew = (u8 *)ctx;
+    u32 cam = (u32)ew[(slAddr + 0x0Cu) - 0x02000000u] |
+              ((u32)ew[(slAddr + 0x0Du) - 0x02000000u] << 8) |
+              ((u32)ew[(slAddr + 0x0Eu) - 0x02000000u] << 16) |
+              ((u32)ew[(slAddr + 0x0Fu) - 0x02000000u] << 24);
+    memcpy(&ew[(cam + 0x38u) - 0x02000000u], &ew[(cam + 0x2Cu) - 0x02000000u], 12u);
+}
+
+static void test_cprep28_hl_cb(u8 col, u8 row, void *ctx) {
+    (void)col; (void)row;
+    (*(u32 *)ctx)++;
+}
+
+static u32 test_cprep28_barrage_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    return *(u32 *)ctx;
+}
+
+static void test_cprep23_set_emo_cb(u32 side, u32 val, void *ctx) {
+    (void)side; (void)val;
+    (*(u32 *)ctx)++;
+}
+
+static void test_cprep23_clear_anger_cb(void *ctx) {
+    (*(u32 *)ctx) += 10u;
+}
+
+static u32 test_cprep23_ret_one_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr; (void)ctx;
+    return 1u;
+}
+
+static u32 test_cprep23_dim_check_cb(u16 chipId, u32 actorAddr, void *ctx) {
+    (void)chipId; (void)actorAddr; (void)ctx;
+    return 1u;
+}
+
+static u32 test_cprep23_dim_run_cb(u16 chipId, u32 actorAddr, void *ctx) {
+    (void)chipId; (void)actorAddr;
+    return *(u32 *)ctx;
+}
+
+static u32 test_cprep30_spawn1_cb(u8 objType, u32 x, u32 y, u32 z, u32 paramR4, void *ctx) {
+    (void)objType; (void)x; (void)y; (void)z; (void)paramR4;
+    return *(u32 *)ctx;
+}
+
+static u32 test_cprep30_free_panels_cb(u8 side, u8 *outPacked, u32 maxCount, void *ctx) {
+    (void)side; (void)ctx;
+    if (maxCount >= 1u) {
+        outPacked[0] = (u8)((2u << 4) | 5u); /* col=5, row=2 */
+        return 1u;
+    }
+    return 0u;
+}
+
+static s32 test_cprep36_ground_z_cb(u32 posAddr, void *ctx) {
+    (void)posAddr;
+    return *(const s32 *)ctx;
+}
+
+static u32 test_cprep36_spawn_k2_cb(u8 subType, void *ctx) {
+    u32 *next = (u32 *)ctx;
+    u32 ret = *next;
+    (void)subType;
+    *next += 0x80u;
+    return ret;
+}
+
+struct TestCprep29Ctx {
+    u32 lastDmg;
+    u32 lastR4;
+    u32 lastFx;
+    u32 spawnCount;
+    u32 crackCount;
+    u32 hlCount;
+    u32 shakeCount;
+    u32 armAddr;
+};
+
+static u32 test_cprep29_spawn_atk_cb(u8 col, u8 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, void *ctx) {
+    struct TestCprep29Ctx *c = (struct TestCprep29Ctx *)ctx;
+    (void)col; (void)row; (void)r2; (void)r3; (void)r7;
+    c->lastDmg = r6 & 0xFFFFu;
+    c->lastR4 = r4;
+    c->spawnCount++;
+    return 1u;
+}
+
+static u32 test_cprep29_spawn_fx_cb(u32 wx, u32 wy, u32 wz, u32 fxType, void *ctx) {
+    struct TestCprep29Ctx *c = (struct TestCprep29Ctx *)ctx;
+    (void)wx; (void)wy; (void)wz;
+    c->lastFx = fxType;
+    return 0u;
+}
+
+static u32 test_cprep29_panel_flags_cb(u8 col, u8 row, void *ctx) {
+    (void)col; (void)row; (void)ctx;
+    return 0x10u; /* solid, not broken */
+}
+
+static void test_cprep29_crack_cb(u8 col, u8 row, void *ctx) {
+    (void)col; (void)row;
+    ((struct TestCprep29Ctx *)ctx)->crackCount++;
+}
+
+static void test_cprep29_hl_cb(u8 col, u8 row, void *ctx) {
+    (void)col; (void)row;
+    ((struct TestCprep29Ctx *)ctx)->hlCount++;
+}
+
+static void test_cprep29_shake_cb(u32 type, u32 frames, void *ctx) {
+    (void)type; (void)frames;
+    ((struct TestCprep29Ctx *)ctx)->shakeCount++;
+}
+
+static u32 test_cprep29_spawn_obj3_cb(u8 objType, u32 r4, void *ctx) {
+    struct TestCprep29Ctx *c = (struct TestCprep29Ctx *)ctx;
+    (void)objType;
+    c->lastR4 = r4;
+    return c->armAddr;
+}
+
+static void test_cprep29_pick_target_cb(u32 actorAddr, u16 *outCol, u16 *outRow, void *ctx) {
+    (void)actorAddr; (void)ctx;
+    *outCol = 5u; /* clamps to 3 */
+    *outRow = 2u;
+}
+
+static u8 test_cprep25_bus_read8_cb(u32 addr, void *ctx) {
+    (void)addr;
+    return *(const u8 *)ctx;
+}
+
+struct TestCprep25MarkCtx {
+    u32 lastR0;
+    u32 lastR1;
+    u32 count;
+};
+
+static u32 test_cprep25_panel_check_cb(u32 col, u32 row, u32 m0, u32 m1, void *ctx) {
+    (void)m0; (void)m1; (void)ctx;
+    return (col == 2u && row == 3u) ? 1u : 0u;
+}
+
+static void test_cprep25_panel_mark_cb(u32 r0, u32 r1, void *ctx) {
+    struct TestCprep25MarkCtx *c = (struct TestCprep25MarkCtx *)ctx;
+    c->lastR0 = r0;
+    c->lastR1 = r1;
+    c->count++;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
+
+/* cprep32: boss setAction callback */
+static void test_cprep32_set_act_cb(u8 actionId, u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    *(u8 *)ctx = actionId;
+}
+
+/* cprep32b */
+struct TestCprep32bCtx {
+    u32 spawnCount;
+    u32 lastSpawner;
+    u32 sfxCount;
+    u32 endCount;
+    u32 chipEndCount;
+    u32 statusMask;
+};
+static u32 test_cprep32b_can_move(void *ctx, u32 actorAddr) { (void)ctx; (void)actorAddr; return 1u; }
+static void test_cprep32b_pick_panel(void *ctx, u32 actorAddr, u32 picker, u8 a0, u8 a1, u8 *c, u8 *r) {
+    (void)ctx; (void)actorAddr; (void)picker; (void)a0; (void)a1; *c = 5u; *r = 2u;
+}
+static void test_cprep32b_set_st(void *ctx, u32 actorAddr, u32 m) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->statusMask |= m; }
+static void test_cprep32b_clr_st(void *ctx, u32 actorAddr, u32 m) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->statusMask &= ~m; }
+static void test_cprep32b_end(void *ctx, u32 actorAddr) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->endCount++; }
+static void test_cprep32b_chip_end(void *ctx, u32 actorAddr) { (void)actorAddr; ((struct TestCprep32bCtx *)ctx)->chipEndCount++; }
+static void test_cprep32b_sfx(void *ctx, u16 id) { (void)id; ((struct TestCprep32bCtx *)ctx)->sfxCount++; }
+static u32 test_cprep32b_pcheck(void *ctx, u8 col, u8 row, u32 req, u32 forb) {
+    (void)ctx; (void)req; (void)forb; return (col >= 1u && col <= 6u && row >= 1u && row <= 3u) ? 1u : 0u;
+}
+static u8 test_cprep32b_pick_row(void *ctx, u8 side, u8 row, u32 req, u32 forb) {
+    (void)ctx; (void)side; (void)row; (void)req; (void)forb; return 4u;
+}
+static u32 test_cprep32b_find_player(void *ctx, u8 side) { (void)ctx; (void)side; return 0x02006300u; }
+static u32 test_cprep32b_spawn_custom(void *ctx, u32 sp, u32 act, u32 a0, u32 a1, u32 a2, u32 a3, u32 dmg, u32 ex) {
+    struct TestCprep32bCtx *tc = (struct TestCprep32bCtx *)ctx;
+    (void)act; (void)a0; (void)a1; (void)a2; (void)a3; (void)dmg; (void)ex;
+    tc->spawnCount++;
+    tc->lastSpawner = sp;
+    return 0x02006800u;
+}
+static u32 test_cprep32b_spawn_obj(void *ctx, u32 objType, u32 r1, u32 r2, u32 r3, u32 r4) {
+    (void)objType; (void)r1; (void)r2; (void)r3; (void)r4;
+    return *(u32 *)ctx;
+}
 
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
@@ -4326,18 +4686,18 @@ int main(void) {
                 /* 0x0801F59C: 0x1FF -> blankIconAddr */
                 assert(RomCustomGetChipIconAddr(0x01FFu, fakeRom5, sizeof(fakeRom5), 0x08000000u, 0x0870CAC0u) == 0x0870CAC0u);
 
-                /* 0x08012ED0 / 0x08012860: CollRegionSet + NormalizeHitPower (bit 14 doubles, bit 13 sets +0x0E=0x12) */
+                /* 0x08012ED0 / 0x08012860: CollRegionSet + NormalizeHitPower (bit 15 doubles, bit 14 sets +0x0E=0x12) */
                 ngEwram[(act5 + 0x54u) - 0x02000000u] = (u8)(col5 & 0xFFu);
                 ngEwram[(act5 + 0x55u) - 0x02000000u] = (u8)((col5 >> 8) & 0xFFu);
                 ngEwram[(act5 + 0x56u) - 0x02000000u] = (u8)((col5 >> 16) & 0xFFu);
                 ngEwram[(act5 + 0x57u) - 0x02000000u] = (u8)((col5 >> 24) & 0xFFu);
                 ngEwram[(act5 + 0x2Cu) - 0x02000000u] = 0x32u;
-                ngEwram[(act5 + 0x2Du) - 0x02000000u] = 0x60u; /* bit 14 + bit 13 + 0x0032 */
+                ngEwram[(act5 + 0x2Du) - 0x02000000u] = 0xC0u; /* bit 15 + bit 14 + 0x0032 */
                 fakeRom5[8] = 0x55u; /* region=1, side=0 */
                 RomStatusCollRegionSet(ngEwram, fakeRom5, sizeof(fakeRom5), 0x08000000u, act5, 1u, 2u, 7u);
                 assert(ngEwram[(col5 + 0x58u) - 0x02000000u] == 0x55u);
                 assert(ngEwram[(col5 + 0x0Eu) - 0x02000000u] == 0x12u && ngEwram[(col5 + 0x0Cu) - 0x02000000u] == 0u);
-                assert(ngEwram[(col5 + 0x1Eu) - 0x02000000u] == 0x64u); /* (0x2032 << 1) = 0x4064 low byte 0x64 */
+                assert(ngEwram[(col5 + 0x1Eu) - 0x02000000u] == 0x64u); /* (0x0032 << 1) = 0x0064 */
 
                 /* B1: 0x0800DA9A, B2: 0x0800F5A6/F5B0, B3: 0x08022D68 */
                 RomGbaApplySoulPassives02(ngEwram, act5);
@@ -4371,7 +4731,7 @@ int main(void) {
                 memset(ngEwram + (0x020360C0u - 0x02000000u), 0, 0xA0u);
                 ngEwram[(col6 + 0x78u) - 0x02000000u] = 0x40u;
                 RomStatusPanelBitOr(ngEwram, 2u, 1u, col6);
-                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 1u);
+                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 0x40u);
                 assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 0u);
 
                 memset(ngEwram + (sl6 - 0x02000000u), 0, 0x600u);
@@ -4517,7 +4877,7 @@ int main(void) {
                 /* D6: ComputeRefillCount goes negative when picked > avail */
                 assert((s32)RomCustomComputeRefillCount(5u, 3u, 5u, 0u, 0u, &regL7) == -2);
 
-                /* D8: 0x080085F4 PickGateCheck (RS xorKey=0x47, BM xorKey=0x64) */
+                /* D8: 0x080085F4 PickGateCheck (RS xorKey=0x64, BM xorKey=0x47) */
                 {
                     struct RomChipRecord44 tbl7[2];
                     u32 sl7 = 0x0201A000u;
@@ -4537,7 +4897,7 @@ int main(void) {
                     ngEwram[(sl7 + 0x87u) - 0x02000000u] = (u8)((kb7 >> 24) & 0xFFu);
                     ngEwram[(st7 + 0x0Fu) - 0x02000000u] = 0x46u;
                     ngEwram[(0x02000670u + 1u) - 0x02000000u] = 0x10u;
-                    ngEwram[(kb7 + 1u) - 0x02000000u] = (u8)(0x10u ^ 0x47u);
+                    ngEwram[(kb7 + 1u) - 0x02000000u] = (u8)(0x10u ^ 0x64u);
                     assert(RomGbaPickGateCheck(ngEwram, sl7, 1u, tbl7, 2u, 0u, &passed7) == 1u && passed7 == 1u);
                     assert(RomGbaPickGateCheck(ngEwram, sl7, 1u, tbl7, 2u, 1u, &passed7) == 1u && passed7 == 0u);
                 }
@@ -4584,12 +4944,12 @@ int main(void) {
                 assert(RomBattleSideCounterAddSat(ngEwram, 0u, 0u, 5u) == 0xFFu);
                 assert(RomBattleSideCounterGet(ngEwram, 0u, 0u) == 0xFFu);
 
-                /* A3: WriteChipKey RS vs BM */
+                /* A3: WriteChipKey RS (0x64) vs BM (0x47) */
                 ngEwram[(0x02000670u + 2u) - 0x02000000u] = 0x10u;
                 RomGbaWriteChipKey(ngEwram, sl8, 2u, 0u);
-                assert(ngEwram[(kb8 + 2u) - 0x02000000u] == (u8)(0x10u ^ 0x47u));
-                RomGbaWriteChipKey(ngEwram, sl8, 2u, 1u);
                 assert(ngEwram[(kb8 + 2u) - 0x02000000u] == (u8)(0x10u ^ 0x64u));
+                RomGbaWriteChipKey(ngEwram, sl8, 2u, 1u);
+                assert(ngEwram[(kb8 + 2u) - 0x02000000u] == (u8)(0x10u ^ 0x47u));
 
                 /* B3: BattleQueueMoveUp preserves exact ROM quirk at base+7 */
                 ngEwram[(st8 + 0x58u) - 0x02000000u] = 0xFFu;
@@ -5408,6 +5768,1678 @@ int main(void) {
                         assert(ngEwram[qBase20 + 0u] == 1u && ngEwram[qBase20 + 1u] == 0u);
                         assert(ngEwram[qBase20 + 2u] == 0xFFu && ngEwram[qBase20 + 3u] == 0xFFu);
                         assert(ngEwram[qBase20 + 0x18u] == 40u && ngEwram[qBase20 + 0x19u] == 0u);
+                    }
+                }
+
+                /* cprep21: Emotion/Mood callers, Full Synchro counter-hit trigger & aura */
+                {
+                    u32 sl21 = 0x02001000u;
+                    u32 bState21 = 0x02001400u;
+                    u32 flags21 = 0x02001800u;
+                    u32 var21 = 0x02001C00u;
+                    u32 actor21 = 0x02002000u;
+                    u32 coll21 = 0x02002100u;
+                    u32 ai21 = 0x020358B0u; /* side 0 AI record */
+                    u32 aura21 = 0x02002200u;
+                    u32 enemy21 = 0x02002300u;
+                    u32 delAddr = 0u;
+                    u8 barOut = 0u;
+                    u32 s;
+
+                    memset(ngEwram + (sl21 - 0x02000000u), 0, 0x1500u);
+                    memset(ngEwram + (0x0203BEC0u - 0x02000000u), 0, 0x80u);
+                    memset(ngEwram + (ai21 - 0x02000000u), 0, 0x180u);
+                    memset(ngEwram + (0x0203DC80u - 0x02000000u), 0, 0x10u);
+
+                    /* Wire sl -> bState, var21; actor -> coll, ai */
+                    ngEwram[(sl21 + 0x18u) - 0x02000000u] = (u8)(bState21 & 0xFFu);
+                    ngEwram[(sl21 + 0x19u) - 0x02000000u] = (u8)((bState21 >> 8) & 0xFFu);
+                    ngEwram[(sl21 + 0x1Au) - 0x02000000u] = (u8)((bState21 >> 16) & 0xFFu);
+                    ngEwram[(sl21 + 0x1Bu) - 0x02000000u] = (u8)((bState21 >> 24) & 0xFFu);
+                    ngEwram[(sl21 + 0x78u) - 0x02000000u] = (u8)(var21 & 0xFFu);
+                    ngEwram[(sl21 + 0x79u) - 0x02000000u] = (u8)((var21 >> 8) & 0xFFu);
+                    ngEwram[(sl21 + 0x7Au) - 0x02000000u] = (u8)((var21 >> 16) & 0xFFu);
+                    ngEwram[(sl21 + 0x7Bu) - 0x02000000u] = (u8)((var21 >> 24) & 0xFFu);
+                    ngEwram[(actor21 + 0x54u) - 0x02000000u] = (u8)(coll21 & 0xFFu);
+                    ngEwram[(actor21 + 0x55u) - 0x02000000u] = (u8)((coll21 >> 8) & 0xFFu);
+                    ngEwram[(actor21 + 0x56u) - 0x02000000u] = (u8)((coll21 >> 16) & 0xFFu);
+                    ngEwram[(actor21 + 0x57u) - 0x02000000u] = (u8)((coll21 >> 24) & 0xFFu);
+                    ngEwram[(actor21 + 0x58u) - 0x02000000u] = (u8)(ai21 & 0xFFu);
+                    ngEwram[(actor21 + 0x59u) - 0x02000000u] = (u8)((ai21 >> 8) & 0xFFu);
+                    ngEwram[(actor21 + 0x5Au) - 0x02000000u] = (u8)((ai21 >> 16) & 0xFFu);
+                    ngEwram[(actor21 + 0x5Bu) - 0x02000000u] = (u8)((ai21 >> 24) & 0xFFu);
+
+                    /* 0x0800F59C: NaviCustClearMoodVar0 */
+                    ngEwram[var21 - 0x02000000u] = 0x99u;
+                    RomGbaNaviCustClearMoodVar0(ngEwram, sl21);
+                    assert(ngEwram[var21 - 0x02000000u] == 0u);
+
+                    /* 0x08007A12 & 0x08007A8C: BattleIsNotActive & BattleGetState32 */
+                    assert(RomGbaBattleIsNotActive(ngEwram, sl21) == 1u);
+                    ngEwram[(bState21 + 0x12u) - 0x02000000u] = 1u;
+                    ngEwram[(bState21 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(bState21 + 0x0Bu) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleIsNotActive(ngEwram, sl21) == 0u);
+                    ngEwram[(bState21 + 0x32u) - 0x02000000u] = 0x05u;
+                    assert(RomGbaBattleGetState32(ngEwram, sl21) == 5u);
+
+                    /* 0x08007CE6: BattleCountEnemiesInIdRange */
+                    ngEwram[(bState21 + 0x48u) - 0x02000000u] = (u8)(enemy21 & 0xFFu);
+                    ngEwram[(bState21 + 0x49u) - 0x02000000u] = (u8)((enemy21 >> 8) & 0xFFu);
+                    ngEwram[(bState21 + 0x4Au) - 0x02000000u] = (u8)((enemy21 >> 16) & 0xFFu);
+                    ngEwram[(bState21 + 0x4Bu) - 0x02000000u] = (u8)((enemy21 >> 24) & 0xFFu);
+                    ngEwram[(enemy21 + 0x0Fu) - 0x02000000u] = 0xE1u;
+                    assert(RomGbaBattleCountEnemiesInIdRange(ngEwram, sl21, 0xE0, 0xE3) == 1u);
+                    ngEwram[(enemy21 + 0x0Fu) - 0x02000000u] = 0x10u;
+                    assert(RomGbaBattleCountEnemiesInIdRange(ngEwram, sl21, 0xE0, 0xE3) == 0u);
+
+                    /* 0x080131E4 (THE Full Synchro counter-hit trigger): side 0 & side 1, dark stays 0 */
+                    for (s = 0u; s < 2u; s++) {
+                        u32 defNavi = 0x0203BEC0u + s * 0x40u;
+                        u32 atkNavi = 0x0203BEC0u + (s ^ 1u) * 0x40u;
+                        ngEwram[(actor21 + 0x16u) - 0x02000000u] = (u8)s;
+                        ngEwram[defNavi - 0x02000000u] = 0x80u;
+                        ngEwram[atkNavi - 0x02000000u] = 0x80u;
+                        ngEwram[(coll21 + 0x38u) - 0x02000000u] = 0xFFu; /* counter-hit gain */
+                        ngEwram[(coll21 + 0x36u) - 0x02000000u] = 0x90u; /* victim loss -> clamped to 1 */
+                        RomGbaBattleApplyHitMoodDelta(ngEwram, sl21, flags21, actor21);
+                        assert(ngEwram[atkNavi - 0x02000000u] == 0xFFu); /* Full Synchro! */
+                        assert(ngEwram[defNavi - 0x02000000u] == 1u);
+                        /* Dark mood (0) is never lifted by counter hit */
+                        ngEwram[atkNavi - 0x02000000u] = 0u;
+                        RomGbaBattleApplyHitMoodDelta(ngEwram, sl21, flags21, actor21);
+                        assert(ngEwram[atkNavi - 0x02000000u] == 0u);
+                    }
+
+                    /* 0x0800C560 & 0x0800C5EA & 0x0800C67E: Anger trigger -> tick -> calm */
+                    ngEwram[(actor21 + 0x16u) - 0x02000000u] = 0u;
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0xFFu; /* Full Synchro before Anger */
+                    ngEwram[(coll21 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] = 0x02u; /* bit 0x200 trigger */
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(ai21 + 0x2Eu) - 0x02000000u] == 0x58u &&
+                           ngEwram[(ai21 + 0x2Fu) - 0x02000000u] == 0x02u); /* 600 frames */
+                    assert(ngEwram[0x0203BEC0u - 0x02000000u] == 0x80u); /* reset to neutral */
+                    /* Tick down from 1 -> 0 calls CalmAnger -> clears anger buf & sets 0xB3 */
+                    ngEwram[(ai21 + 0x2Eu) - 0x02000000u] = 1u;
+                    ngEwram[(ai21 + 0x2Fu) - 0x02000000u] = 0u;
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(ai21 + 0x2Eu) - 0x02000000u] == 0u);
+                    assert(ngEwram[0x02039600u - 0x02000000u] == 0xB3u &&
+                           ngEwram[0x02039780u - 0x02000000u] == 0xB3u);
+                    /* With Soul form set (+0x24 != 0), Anger is cleared immediately */
+                    ngEwram[(0x0203BEC0u + 0x24u) - 0x02000000u] = 1u;
+                    ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] = 0x02u;
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] == 0u);
+                    ngEwram[(0x0203BEC0u + 0x24u) - 0x02000000u] = 0u;
+
+                    /* 0x0800EBC8: BattleCheckDarkSoulAutoFlag (Evil mood 0 -> sets side flag 1 & ai[+0x1B]=1) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0u; /* Evil */
+                    assert(RomGbaBattleCheckDarkSoulAutoFlag(ngEwram, sl21, actor21) == 1u);
+                    assert(ngEwram[(0x0203DC80u + 1u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(ai21 + 0x1Bu) - 0x02000000u] == 1u);
+                    assert(RomGbaBattleCheckDarkSoulAutoFlag(ngEwram, sl21, actor21) == 0u); /* already armed */
+
+                    /* 0x08013318: BattleCheckDarkHoleCleanse (karma > 499 cleanses 0x0B -> 2) */
+                    ngEwram[(actor21 + 0x12u) - 0x02000000u] = 2u;
+                    ngEwram[(actor21 + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 0x0Bu;
+                    ngEwram[(actor21 + 8u) - 0x02000000u] = 2u;
+                    ngEwram[(actor21 + 9u) - 0x02000000u] = 2u;
+                    RomBattleSetSideKarma(ngEwram, 0u, 499u);
+                    assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 0u);
+                    RomBattleSetSideKarma(ngEwram, 0u, 500u);
+                    assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 1u);
+                    assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u);
+
+                    /* 0x0800D836: BattleInitActorMoodAndFlags (karma 500 -> mood 0x99; FstBarr; coll+0x12=0x2D0) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0x80u;
+                    ngEwram[(0x0203BEC0u + 0x21u) - 0x02000000u] = 1u; /* FstBarr */
+                    ngEwram[(0x0203BEC0u + 0x0Du) - 0x02000000u] = 0xFFu;
+                    RomGbaBattleInitActorMoodAndFlags(ngEwram, actor21, 0u, 0u, NULL, test_cprep21_barrier_cb, &barOut);
+                    assert(ngEwram[0x0203BEC0u - 0x02000000u] == 0x99u);
+                    assert(barOut == 1u);
+                    assert(ngEwram[(coll21 + 0x12u) - 0x02000000u] == 0xD0u &&
+                           ngEwram[(coll21 + 0x13u) - 0x02000000u] == 0x02u);
+
+                    /* 0x080CD276 & 0x080CD1E8: FullSynchroAura Spawn & Step (stays while 0xFF, deletes when != 2) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0xFFu; /* Full Synchro */
+                    assert(RomGbaSynchroAuraSpawn(ngEwram, actor21, ai21 + 0x60u, test_cprep21_spawn_aura, &aura21) == aura21);
+                    assert(RomGbaSynchroAuraStep(ngEwram, sl21, aura21, 1u, 0u, test_cprep21_delete_obj, &delAddr) == 0u);
+                    assert(delAddr == 0u);
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0x80u; /* dropped out of Full Synchro */
+                    assert(RomGbaSynchroAuraStep(ngEwram, sl21, aura21, 1u, 0u, test_cprep21_delete_obj, &delAddr) == 1u);
+                    assert(delAddr == aura21);
+                }
+                /* === cprep22: Hit & damage application leaves and BattleActorSubHP callers === */
+                {
+                    u32 sl22 = 0x02003000u;
+                    u32 bs22 = 0x02003100u;
+                    u32 actor22 = 0x02003200u;
+                    u32 coll22 = 0x02003400u;
+                    u32 aux22 = 0x02003500u;
+                    u32 opp22 = 0x02003600u;
+                    u32 oppColl22 = 0x02003700u;
+                    u32 obj22 = 0x02003800u;
+                    u32 spawned22 = 0x02003900u;
+                    struct TestCprep22Ctx c22;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c22, 0, sizeof(c22));
+                    c22.spawnObjAddr = spawned22;
+
+                    /* sl[+0x18] = bs22 */
+                    ngEwram[(sl22 + 0x18u) - 0x02000000u] = (u8)(bs22 & 0xFFu);
+                    ngEwram[(sl22 + 0x19u) - 0x02000000u] = (u8)((bs22 >> 8) & 0xFFu);
+                    ngEwram[(sl22 + 0x1Au) - 0x02000000u] = (u8)((bs22 >> 16) & 0xFFu);
+                    ngEwram[(sl22 + 0x1Bu) - 0x02000000u] = (u8)((bs22 >> 24) & 0xFFu);
+
+                    /* bs[+0x44] = actor22 (side 0), bs[+0x48] = opp22 (side 1) */
+                    ngEwram[(bs22 + 0x44u) - 0x02000000u] = (u8)(actor22 & 0xFFu);
+                    ngEwram[(bs22 + 0x45u) - 0x02000000u] = (u8)((actor22 >> 8) & 0xFFu);
+                    ngEwram[(bs22 + 0x46u) - 0x02000000u] = (u8)((actor22 >> 16) & 0xFFu);
+                    ngEwram[(bs22 + 0x47u) - 0x02000000u] = (u8)((actor22 >> 24) & 0xFFu);
+                    ngEwram[(bs22 + 0x48u) - 0x02000000u] = (u8)(opp22 & 0xFFu);
+                    ngEwram[(bs22 + 0x49u) - 0x02000000u] = (u8)((opp22 >> 8) & 0xFFu);
+                    ngEwram[(bs22 + 0x4Au) - 0x02000000u] = (u8)((opp22 >> 16) & 0xFFu);
+                    ngEwram[(bs22 + 0x4Bu) - 0x02000000u] = (u8)((opp22 >> 24) & 0xFFu);
+
+                    /* actor[+0x54] = coll22, actor[+0x58] = aux22, opp[+0x54] = oppColl22 */
+                    ngEwram[(actor22 + 0x54u) - 0x02000000u] = (u8)(coll22 & 0xFFu);
+                    ngEwram[(actor22 + 0x55u) - 0x02000000u] = (u8)((coll22 >> 8) & 0xFFu);
+                    ngEwram[(actor22 + 0x56u) - 0x02000000u] = (u8)((coll22 >> 16) & 0xFFu);
+                    ngEwram[(actor22 + 0x57u) - 0x02000000u] = (u8)((coll22 >> 24) & 0xFFu);
+                    ngEwram[(actor22 + 0x58u) - 0x02000000u] = (u8)(aux22 & 0xFFu);
+                    ngEwram[(actor22 + 0x59u) - 0x02000000u] = (u8)((aux22 >> 8) & 0xFFu);
+                    ngEwram[(actor22 + 0x5Au) - 0x02000000u] = (u8)((aux22 >> 16) & 0xFFu);
+                    ngEwram[(actor22 + 0x5Bu) - 0x02000000u] = (u8)((aux22 >> 24) & 0xFFu);
+                    ngEwram[(opp22 + 0x54u) - 0x02000000u] = (u8)(oppColl22 & 0xFFu);
+                    ngEwram[(opp22 + 0x55u) - 0x02000000u] = (u8)((oppColl22 >> 8) & 0xFFu);
+                    ngEwram[(opp22 + 0x56u) - 0x02000000u] = (u8)((oppColl22 >> 16) & 0xFFu);
+                    ngEwram[(opp22 + 0x57u) - 0x02000000u] = (u8)((oppColl22 >> 24) & 0xFFu);
+
+                    /* 0x08007EE2: BattleGetSideFlagByte */
+                    ngEwram[(bs22 + 0x14u) - 0x02000000u] = 0x05u;
+                    ngEwram[(bs22 + 0x15u) - 0x02000000u] = 0x02u;
+                    assert(RomGbaBattleGetSideFlagByte(ngEwram, sl22, 0u) == 0x05u);
+                    assert(RomGbaBattleGetSideFlagByte(ngEwram, sl22, 1u) == 0x02u);
+
+                    /* 0x0800C194: BattleSideBugDrainStep */
+                    ngEwram[(0x0203BEC0u + 0x0Fu) - 0x02000000u] = 2u; /* drain every 2 frames */
+                    ngEwram[(actor22 + 0x24u) - 0x02000000u] = 3u;     /* HP = 3 */
+                    assert(RomGbaBattleSideBugDrainStep(ngEwram, sl22, 0u) == 0u);
+                    assert(ngEwram[(aux22 + 4u) - 0x02000000u] == 1u);
+                    assert(RomGbaBattleSideBugDrainStep(ngEwram, sl22, 0u) == 1u);
+                    assert(ngEwram[(actor22 + 0x24u) - 0x02000000u] == 2u);
+                    assert(ngEwram[(aux22 + 4u) - 0x02000000u] == 0u);
+                    /* timer == 0xFF wraps to 0x100 in r3 -> drains 1 HP (2 -> 1), then stops at HP == 1 */
+                    ngEwram[(aux22 + 4u) - 0x02000000u] = 0xFFu;
+                    assert(RomGbaBattleSideBugDrainStep(ngEwram, sl22, 0u) == 1u);
+                    assert(ngEwram[(actor22 + 0x24u) - 0x02000000u] == 1u);
+                    assert(RomGbaBattleSideBugDrainStep(ngEwram, sl22, 0u) == 0u);
+                    assert(ngEwram[(actor22 + 0x24u) - 0x02000000u] == 1u);
+
+                    /* 0x08010278 / 0x080115A2 / 0x080116EA: dispatchers */
+                    ngEwram[(actor22 + 0x1Fu) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleActorKnockbackDispatch(ngEwram, actor22, test_cprep22_dispatch_cb, &c22) == 0x080102FCu);
+                    assert(c22.dispatchTarget == 0x080102FCu);
+                    ngEwram[(actor22 + 0x1Fu) - 0x02000000u] = 8u; /* OOB */
+                    assert(RomGbaBattleActorKnockbackDispatch(ngEwram, actor22, test_cprep22_dispatch_cb, &c22) == 0u);
+                    ngEwram[(actor22 + 0x18u) - 0x02000000u] = 16u;
+                    assert(RomGbaBattleActorFreezeCrushDispatch(ngEwram, actor22, test_cprep22_dispatch_cb, &c22) == 0x0801169Bu);
+                    ngEwram[(actor22 + 0x18u) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleActorBubbleTrapDispatch(ngEwram, actor22, test_cprep22_dispatch_cb, &c22) == 0x08011746u);
+
+                    /* 0x080117B6: BattleActorUpdateDrawVis (time stop off sets bit 1; opp status 0x2000 clears it) */
+                    ngEwram[(actor22 + 0x16u) - 0x02000000u] = 1u; /* opp side relative to bs+0x0D==0 */
+                    ngEwram[(bs22 + 0x44u) - 0x02000000u] = (u8)(opp22 & 0xFFu); /* side 0 player is opp22 */
+                    ngEwram[(bs22 + 0x45u) - 0x02000000u] = (u8)((opp22 >> 8) & 0xFFu);
+                    ngEwram[(actor22) - 0x02000000u] = 0u;
+                    RomGbaBattleActorUpdateDrawVis(ngEwram, sl22, actor22);
+                    assert((ngEwram[(actor22) - 0x02000000u] & 2u) == 2u);
+                    ngEwram[(oppColl22 + 0x64u + 1u) - 0x02000000u] = 0x20u; /* status 0x2000 */
+                    RomGbaBattleActorUpdateDrawVis(ngEwram, sl22, actor22);
+                    assert((ngEwram[(actor22) - 0x02000000u] & 2u) == 0u);
+                    ngEwram[(oppColl22 + 0x64u + 1u) - 0x02000000u] = 0u;
+
+                    /* 0x080117FC: BattleActorTimeStopJitterStep */
+                    ngEwram[(actor22 + 0x18u) - 0x02000000u] = 0u;
+                    ngEwram[(actor22 + 0x36u) - 0x02000000u] = 0x50u;
+                    ngEwram[(actor22 + 0x3Eu) - 0x02000000u] = 0x30u;
+                    ngEwram[(coll22 + 0x28u) - 0x02000000u] = 10u; /* pending dmg -> arms 0x1E jitter */
+                    ngEwram[0x02001790u - 0x02000000u] = 1u;
+                    RomGbaBattleActorTimeStopJitterStep(ngEwram, sl22, actor22);
+                    assert(ngEwram[(actor22 + 0x18u) - 0x02000000u] == 4u);
+                    assert(ngEwram[(actor22 + 0x19u) - 0x02000000u] == 0x1Du); /* 0x1E -> 0x1D */
+                    assert(ngEwram[(actor22 + 0x30u) - 0x02000000u] == 0x50u);
+
+                    /* 0x080E387A / 0x080E4568 / 0x080E53D0: PanelDamageApplyStep (dmg >= HP clamps to 0) */
+                    ngEwram[(actor22 + 0x24u) - 0x02000000u] = 40u; /* target HP = 40 */
+                    ngEwram[(obj22 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(obj22 + 0x12u) - 0x02000000u] = 2u;
+                    ngEwram[(obj22 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(obj22 + 0x16u) - 0x02000000u] = 1u;
+                    ngEwram[(obj22 + 0x2Cu) - 0x02000000u] = 100u; /* dmg 100 >= 40 -> clamp 0 */
+                    ngEwram[(obj22 + 0x4Cu) - 0x02000000u] = (u8)(actor22 & 0xFFu);
+                    ngEwram[(obj22 + 0x4Du) - 0x02000000u] = (u8)((actor22 >> 8) & 0xFFu);
+                    ngEwram[(obj22 + 0x4Eu) - 0x02000000u] = (u8)((actor22 >> 16) & 0xFFu);
+                    ngEwram[(obj22 + 0x4Fu) - 0x02000000u] = (u8)((actor22 >> 24) & 0xFFu);
+                    RomGbaBattlePanelDamageApplyStep(ngEwram, obj22, test_cprep22_spawn4_cb, &c22);
+                    assert(ngEwram[(actor22 + 0x24u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(actor22 + 0x25u) - 0x02000000u] == 0u);
+                    assert(c22.spawnCount == 3u);
+                    assert(c22.spawnKinds[0] == 0x14u && c22.spawnKinds[1] == 0x14u && c22.spawnKinds[2] == 0x1Fu);
+                    assert(ngEwram[(spawned22 + 0x12u) - 0x02000000u] == 2u &&
+                           ngEwram[(spawned22 + 0x13u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(obj22 + 5u) - 0x02000000u] == 1u && ngEwram[(obj22 + 0x0Bu) - 0x02000000u] == 4u);
+                    /* Once [obj+5] clears, state advances to 0x0C */
+                    ngEwram[(obj22 + 5u) - 0x02000000u] = 0u;
+                    RomGbaBattlePanelDamageApplyStep(ngEwram, obj22, test_cprep22_spawn4_cb, &c22);
+                    assert(ngEwram[(obj22 + 9u) - 0x02000000u] == 0x0Cu);
+
+                    /* 0x08014058 / 0x0801416C / 0x0801427A: three sibling hit-and-run wrappers */
+                    memset(&c22, 0, sizeof(c22));
+                    ngEwram[(actor22 + 2u) - 0x02000000u] = 0x60u; /* sprite offset 0x60 */
+                    ngEwram[(actor22 + 9u) - 0x02000000u] = 0u;    /* state 0 */
+                    ngEwram[(actor22 + 0x24u) - 0x02000000u] = 50u;
+                    ngEwram[(coll22 + 0x28u) - 0x02000000u] = 0u;  /* zero damage */
+                    ngEwram[(coll22 + 0x54u + 3u) - 0x02000000u] = 0x04u; /* bit 26 (0x04000000) */
+                    ngEwram[(coll22 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll22 + 0x68u) - 0x02000000u] = 0u;
+                    ngEwram[(bs22 + 0x32u) - 0x02000000u] = 4u; /* time stop active */
+                    /* Normal (0x08014058): killMask 0x00800002 ignores bit 26, AND allows state 0 in time stop */
+                    assert(RomGbaBattleEnemyHitAndRunNormal(ngEwram, sl22, actor22, 0x08000000u,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c22) == 0u);
+                    assert(c22.sfxCount == 0u && c22.stateCount == 1u && c22.lastState == 0u);
+                    assert((ngEwram[(coll22 + 0x64u + 1u) - 0x02000000u] & 1u) == 0u); /* not marked dead */
+                    /* StopAll (0x0801416C): killMask 0x0C800002 triggers death on bit 26 -> state 2! */
+                    assert(RomGbaBattleEnemyHitAndRunStopAll(ngEwram, sl22, actor22, 0x08000000u,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c22) == 0u);
+                    assert(ngEwram[(actor22 + 9u) - 0x02000000u] == 2u);
+                    /* Reset death & bit 26; verify StopAll blocks state 0 in time stop (returns 3) while Boss allows it (returns 0) */
+                    ngEwram[(actor22 + 9u) - 0x02000000u] = 0u;
+                    ngEwram[(coll22 + 0x54u + 3u) - 0x02000000u] = 0u;
+                    ngEwram[(coll22 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    ngEwram[(coll22 + 0x68u) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleEnemyHitAndRunStopAll(ngEwram, sl22, actor22, 0x08000000u,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c22) == 3u);
+                    assert(RomGbaBattleEnemyHitAndRunBoss(ngEwram, sl22, actor22, 0x08000000u,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c22) == 0u);
+                    /* Lethal damage (>= HP) clamps to 0, plays SFX 0xC8, sets palette bank 0xF0, enters state 2 */
+                    ngEwram[(bs22 + 0x32u) - 0x02000000u] = 0u; /* time stop off */
+                    ngEwram[(actor22 + 0x24u) - 0x02000000u] = 30u;
+                    ngEwram[(coll22 + 0x28u) - 0x02000000u] = 80u;
+                    assert(RomGbaBattleEnemyHitAndRunBoss(ngEwram, sl22, actor22, 0x08000000u,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c22) == 0u);
+                    assert(ngEwram[(actor22 + 0x24u) - 0x02000000u] == 0u);
+                    assert(c22.sfxCount == 1u && c22.lastSfx == 0xC8u);
+                    assert((ngEwram[(actor22 + 0x60u + 0x15u) - 0x02000000u] & 0xF0u) == 0xF0u);
+                    assert(ngEwram[(actor22 + 9u) - 0x02000000u] == 2u);
+                }
+                /* === cprep24: Battle runner callees + BN4_STATE_RUNNER / BN4_NAVI_RUNNER / BN4_ACTOR_RUN === */
+                {
+                    u32 sl24 = 0x02004000u;
+                    u32 bs24 = 0x02004100u;
+                    u32 actor24 = 0x02004200u;
+                    u32 coll24 = 0x02004400u;
+                    u32 fx24 = 0x02004600u;
+                    u8 outX = 0u, outY = 0u;
+                    u8 timedFx = 0u;
+                    u32 blindMask = 0u;
+                    struct TestCprep22Ctx c24;
+                    struct RomGbaBattleRunnerCbs rCbs;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c24, 0, sizeof(c24));
+                    memset(&rCbs, 0, sizeof(rCbs));
+                    c24.spawnObjAddr = fx24;
+                    rCbs.sfxFn = test_cprep22_sfx_cb;
+                    rCbs.knockbackDispatchFn = test_cprep22_dispatch_cb;
+                    rCbs.spawnObj4Fn = test_cprep22_spawn4_cb;
+                    rCbs.runStateFn = test_cprep22_state_cb;
+
+                    /* sl[+0x18] = bs24, actor[+0x54] = coll24, actor[+2] = 0x60 (sprite offset) */
+                    ngEwram[(sl24 + 0x18u) - 0x02000000u] = (u8)(bs24 & 0xFFu);
+                    ngEwram[(sl24 + 0x19u) - 0x02000000u] = (u8)((bs24 >> 8) & 0xFFu);
+                    ngEwram[(sl24 + 0x1Au) - 0x02000000u] = (u8)((bs24 >> 16) & 0xFFu);
+                    ngEwram[(sl24 + 0x1Bu) - 0x02000000u] = (u8)((bs24 >> 24) & 0xFFu);
+                    ngEwram[(actor24 + 0x54u) - 0x02000000u] = (u8)(coll24 & 0xFFu);
+                    ngEwram[(actor24 + 0x55u) - 0x02000000u] = (u8)((coll24 >> 8) & 0xFFu);
+                    ngEwram[(actor24 + 0x56u) - 0x02000000u] = (u8)((coll24 >> 16) & 0xFFu);
+                    ngEwram[(actor24 + 0x57u) - 0x02000000u] = (u8)((coll24 >> 24) & 0xFFu);
+                    ngEwram[(actor24 + 2u) - 0x02000000u] = 0x60u;
+
+                    /* 0x0800EEA2: BattlePickCloserPanelXY (dy priority, tie breaks to B) */
+                    RomGbaBattlePickCloserPanelXY(3u, 2u, 1u, 2u, 4u, 3u, &outX, &outY);
+                    assert(outX == 1u && outY == 2u); /* dyA=0 < dyB=1 -> A */
+                    RomGbaBattlePickCloserPanelXY(3u, 2u, 1u, 2u, 5u, 2u, &outX, &outY);
+                    assert(outX == 5u && outY == 2u); /* dyA==dyB, dxA==dxB -> B */
+
+                    /* 0x0800EE4C: BattleRecordHitPanelPos (slot 0 clears to 0xFF; slot 1 writes closer) */
+                    ngEwram[(actor24 + 0x16u) - 0x02000000u] = 1u; /* opp = 0 */
+                    ngEwram[(actor24 + 0x12u) - 0x02000000u] = 4u;
+                    ngEwram[(actor24 + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[0x02037C60u - 0x02000000u] = 0u;
+                    RomGbaBattleRecordHitPanelPos(ngEwram, actor24);
+                    assert(ngEwram[0x02037A90u - 0x02000000u] == 0xFFu);
+                    ngEwram[0x02037C60u - 0x02000000u] = 1u;
+                    ngEwram[(0x02037C60u + 2u) - 0x02000000u] = 3u;
+                    ngEwram[(0x02037C60u + 3u) - 0x02000000u] = 2u;
+                    RomGbaBattleRecordHitPanelPos(ngEwram, actor24);
+                    assert(ngEwram[0x02037A90u - 0x02000000u] == 4u &&
+                           ngEwram[0x02037A91u - 0x02000000u] == 2u);
+
+                    /* 0x08010F00: BattleNaviKnockbackDispatch */
+                    ngEwram[(actor24 + 0x1Fu) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleNaviKnockbackDispatch(ngEwram, actor24, test_cprep22_dispatch_cb, &c24) == 0x08010294u);
+
+                    /* 0x080103BC / 0x08010408 / 0x08010576: flash helpers */
+                    ngEwram[(actor24 + 9u) - 0x02000000u] = 1u;
+                    ngEwram[(bs24 + 0x40u) - 0x02000000u] = 2u; /* clock = 2 -> wave[2]=4<<5=0x80; toggle idx=1 */
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 8u; /* poison bit 8 */
+                    RomGbaBattleActorPoisonFlashStep(ngEwram, sl24, actor24);
+                    assert(ngEwram[(actor24 + 0x66u) - 0x02000000u] == 0x80u);
+                    ngEwram[(coll24 + 0x64u + 1u) - 0x02000000u] = 8u; /* stun bit 0x800 */
+                    RomGbaBattleActorStunFlashStep(ngEwram, sl24, actor24);
+                    assert(ngEwram[(actor24 + 0x66u) - 0x02000000u] == 0xFFu &&
+                           ngEwram[(actor24 + 0x67u) - 0x02000000u] == 0x03u);
+                    ngEwram[(bs24 + 0x12u) - 0x02000000u] = 1u;
+                    ngEwram[(bs24 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(0x0203BEC0u + 0x22u) - 0x02000000u] = 1u;
+                    ngEwram[(coll24 + 0x0Bu) - 0x02000000u] = 5u;
+                    RomGbaBattleActorCounterFlashStep(ngEwram, sl24, actor24);
+                    assert(ngEwram[(actor24 + 0x66u) - 0x02000000u] == 0x1Fu &&
+                           ngEwram[(actor24 + 0x67u) - 0x02000000u] == 0x00u);
+
+                    /* 0x08010430: BattleActorUpdateVisAndBlind (local side blind callback + invuln blink) */
+                    ngEwram[(actor24 + 0x16u) - 0x02000000u] = 0u; /* local side */
+                    ngEwram[(coll24 + 0x64u + 1u) - 0x02000000u] = 0x22u; /* status 0x2200 (0x200 blink + 0x2000 blind) */
+                    ngEwram[(coll24 + 0x18u) - 0x02000000u] = 0u; /* bit 1 clear -> hides */
+                    RomGbaBattleActorUpdateVisAndBlind(ngEwram, sl24, actor24,
+                        test_cprep24_bitmask_cb, test_cprep24_bitmask_cb, &blindMask);
+                    assert((ngEwram[(actor24) - 0x02000000u] & 2u) == 0u);
+                    assert(blindMask == 4u);
+
+                    /* 0x0800C0A6 / 0x080E65C2 / 0x080E65DA: BN4_HIDE_STEP spawn -> delete */
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 4u;
+                    ngEwram[(coll24 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    RomGbaBattleHideStep(ngEwram, actor24, test_cprep22_spawn4_cb, &c24);
+                    assert(c24.spawnCount == 1u && c24.spawnKinds[0] == 0x3Eu);
+                    assert(ngEwram[(coll24 + 0x7Cu) - 0x02000000u] == (u8)(fx24 & 0xFFu));
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 0u;
+                    RomGbaBattleHideStep(ngEwram, actor24, test_cprep22_spawn4_cb, &c24);
+                    assert(ngEwram[(fx24 + 8u) - 0x02000000u] == 8u);
+                    assert(ngEwram[(coll24 + 0x7Cu) - 0x02000000u] == 0u);
+
+                    /* 0x08013C48: BN4_STATE_RUNNER (time stop on -> 3; last state 7; HP=1 pending hit -> state 2) */
+                    memset(&c24, 0, sizeof(c24));
+                    c24.spawnObjAddr = fx24;
+                    ngEwram[(actor24 + 9u) - 0x02000000u] = 7u; /* last entry of dat_080B362C */
+                    ngEwram[(actor24 + 0x24u) - 0x02000000u] = 1u; /* HP = 1 */
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x68u) - 0x02000000u] = 0u;
+                    ngEwram[(bs24 + 0x32u) - 0x02000000u] = 4u; /* time stop active */
+                    assert(RomGbaBattleStateRunner(ngEwram, sl24, actor24, 0x080B362Cu, &rCbs, &timedFx, &c24) == 3u);
+                    /* Time stop off -> dispatches state 7 */
+                    ngEwram[(bs24 + 0x32u) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleStateRunner(ngEwram, sl24, actor24, 0x080B362Cu, &rCbs, &timedFx, &c24) == 0u);
+                    assert(c24.lastState == 7u);
+                    /* Pending hit of 10 on HP=1 -> clamps to 0, SFX 0x6D, enters state 2 */
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 10u;
+                    assert(RomGbaBattleStateRunner(ngEwram, sl24, actor24, 0x080B362Cu, &rCbs, &timedFx, &c24) == 0u);
+                    assert(ngEwram[(actor24 + 0x24u) - 0x02000000u] == 0u);
+                    assert(c24.lastSfx == 0x6Du && c24.lastState == 2u);
+
+                    /* 0x08013DB4: BN4_NAVI_RUNNER (invis timer 1 -> 0 SFX 0xB0; state 6; time stop -> 3; HP=1 hit -> state 2) */
+                    memset(&c24, 0, sizeof(c24));
+                    c24.spawnObjAddr = fx24;
+                    ngEwram[(actor24 + 9u) - 0x02000000u] = 6u; /* last entry of dat_080B3574 */
+                    ngEwram[(actor24 + 0x24u) - 0x02000000u] = 1u;
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x1Au) - 0x02000000u] = 1u; /* invis timer -> 0 triggers SFX 0xB0 */
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x68u) - 0x02000000u] = 0u;
+                    ngEwram[(bs24 + 0x32u) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleNaviRunner(ngEwram, sl24, actor24, 0x080B3574u, &rCbs, &timedFx, &c24) == 0u);
+                    assert(c24.lastSfx == 0xB0u && c24.lastState == 6u);
+                    ngEwram[(bs24 + 0x32u) - 0x02000000u] = 4u; /* time stop active */
+                    assert(RomGbaBattleNaviRunner(ngEwram, sl24, actor24, 0x080B3574u, &rCbs, &timedFx, &c24) == 3u);
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 5u; /* lethal hit on HP=1 even during time stop -> state 2 */
+                    assert(RomGbaBattleNaviRunner(ngEwram, sl24, actor24, 0x080B3574u, &rCbs, &timedFx, &c24) == 0u);
+                    assert(ngEwram[(actor24 + 0x24u) - 0x02000000u] == 0u && c24.lastState == 2u);
+
+                    /* 0x08013F3E: BN4_ACTOR_RUN (time stop allows state 0, blocks state 1; lethal hit -> state 2) */
+                    memset(&c24, 0, sizeof(c24));
+                    ngEwram[(actor24 + 9u) - 0x02000000u] = 0u;
+                    ngEwram[(actor24 + 0x24u) - 0x02000000u] = 1u;
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    ngEwram[(coll24 + 0x68u) - 0x02000000u] = 0u;
+                    ngEwram[(bs24 + 0x32u) - 0x02000000u] = 4u; /* time stop active */
+                    assert(RomGbaBattleActorRun(ngEwram, sl24, actor24, 0x080B362Cu,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c24) == 0u);
+                    ngEwram[(actor24 + 9u) - 0x02000000u] = 1u;
+                    assert(RomGbaBattleActorRun(ngEwram, sl24, actor24, 0x080B362Cu,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c24) == 3u);
+                    ngEwram[(coll24 + 0x28u) - 0x02000000u] = 1u; /* HP=1 -> 0 -> state 2 */
+                    assert(RomGbaBattleActorRun(ngEwram, sl24, actor24, 0x080B362Cu,
+                        test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
+                        test_cprep22_state_cb, &c24) == 0u);
+                    assert(ngEwram[(actor24 + 0x24u) - 0x02000000u] == 0u && c24.lastState == 2u);
+                }
+                /* === cprep26: AI framework leaves + Generic Navi States 0-5 & DuoDeletionState === */
+                {
+                    u32 sl26 = 0x02005000u;
+                    u32 bs26 = 0x02005100u;
+                    u32 rec26 = 0x02005200u;
+                    u32 actor26 = 0x02005300u;
+                    u32 coll26 = 0x02005500u;
+                    u32 aux26 = 0x02005600u;
+                    u32 fx26 = 0x02005700u;
+                    u32 parent26 = 0x02005800u;
+                    struct TestCprep26Ctx c26;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c26, 0, sizeof(c26));
+                    c26.spawnFxAddr = fx26;
+                    c26.bossIdx = 13u; /* kFlagTable[13] = 0x97 */
+
+                    /* sl[+0x18]=bs26, bs[+0x3C]=rec26, actor[+0x54]=coll26, actor[+0x58]=aux26 */
+                    ngEwram[(sl26 + 0x18u) - 0x02000000u] = (u8)(bs26 & 0xFFu);
+                    ngEwram[(sl26 + 0x19u) - 0x02000000u] = (u8)((bs26 >> 8) & 0xFFu);
+                    ngEwram[(sl26 + 0x1Au) - 0x02000000u] = (u8)((bs26 >> 16) & 0xFFu);
+                    ngEwram[(sl26 + 0x1Bu) - 0x02000000u] = (u8)((bs26 >> 24) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Cu) - 0x02000000u] = (u8)(rec26 & 0xFFu);
+                    ngEwram[(bs26 + 0x3Du) - 0x02000000u] = (u8)((rec26 >> 8) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Eu) - 0x02000000u] = (u8)((rec26 >> 16) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Fu) - 0x02000000u] = (u8)((rec26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x54u) - 0x02000000u] = (u8)(coll26 & 0xFFu);
+                    ngEwram[(actor26 + 0x55u) - 0x02000000u] = (u8)((coll26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x56u) - 0x02000000u] = (u8)((coll26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x57u) - 0x02000000u] = (u8)((coll26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x58u) - 0x02000000u] = (u8)(aux26 & 0xFFu);
+                    ngEwram[(actor26 + 0x59u) - 0x02000000u] = (u8)((aux26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x5Au) - 0x02000000u] = (u8)((aux26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x5Bu) - 0x02000000u] = (u8)((aux26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 2u) - 0x02000000u] = 0x60u;
+                    ngEwram[(actor26 + 0x16u) - 0x02000000u] = 1u; /* side 1 */
+
+                    /* 0x0800ACA6 & 0x080079C6 */
+                    assert(RomGbaBattleActorGetSide(ngEwram, actor26) == 1u);
+                    ngEwram[(bs26 + 0x13u) - 0x02000000u] = 2u;
+                    RomGbaBattleSideAliveCountDec(ngEwram, sl26, actor26);
+                    assert(ngEwram[(bs26 + 0x13u) - 0x02000000u] == 1u);
+
+                    /* 0x08010D30: State 0 Appear */
+                    assert(RomGbaBattleNaviState0Appear(ngEwram, sl26, actor26, NULL, NULL) == 0x0800FE00u);
+                    ngEwram[(rec26 + 6u) - 0x02000000u] = 0x20u;
+                    assert(RomGbaBattleNaviState0Appear(ngEwram, sl26, actor26, NULL, NULL) == 0x0800FCDEu);
+
+                    /* 0x08010D4C / 0x08010DF8 / 0x08010FA6 / 0x08010FAE dispatchers */
+                    ngEwram[(actor26 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleNaviState2DeletionDispatch(ngEwram, actor26, NULL, NULL) == 0x08010D96u);
+                    ngEwram[(actor26 + 0x0Au) - 0x02000000u] = 8u;
+                    assert(RomGbaBattleDuoDeletionDispatch(ngEwram, actor26, NULL, NULL) == 0x08010E62u);
+                    assert(RomGbaBattleNaviState1IdleWrapper(actor26, NULL, NULL) == 0x0801013Au);
+                    ngEwram[(actor26 + 0x0Du) - 0x02000000u] = 8u;
+                    assert(RomGbaBattleNaviState5FreezeDispatch(ngEwram, actor26, NULL, NULL) == 0x0801111Au);
+
+                    /* 0x08010D68: BattleNaviDeletionInit */
+                    ngEwram[(coll26 + 1u) - 0x02000000u] = 1u;
+                    ngEwram[(aux26 + 9u) - 0x02000000u] = 7u;
+                    RomGbaBattleNaviDeletionInit(ngEwram, sl26, actor26);
+                    assert(ngEwram[(bs26 + 0x13u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(coll26 + 1u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(aux26 + 9u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(actor26 + 0x0Au) - 0x02000000u] == 4u);
+
+                    /* 0x08010D96: BattleNaviDeletionStep (init -> tick -> end sets [actor+8]=8 & clears shared dmg) */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(0x0203C050u + 0x0Cu + 8u) - 0x02000000u] = (u8)(actor26 & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 9u) - 0x02000000u] = (u8)((actor26 >> 8) & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 10u) - 0x02000000u] = (u8)((actor26 >> 16) & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 11u) - 0x02000000u] = (u8)((actor26 >> 24) & 0xFFu);
+                    RomGbaBattleNaviDeletionStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_spawn_fx_cb, &c26);
+                    assert(c26.explosionsCount == 1u && c26.spawnFxCount == 1u);
+                    assert(ngEwram[(fx26 + 0x20u) - 0x02000000u] == 0x5Au);
+                    assert(ngEwram[(actor26 + 0x20u) - 0x02000000u] == 0x59u);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviDeletionStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_spawn_fx_cb, &c26);
+                    assert(ngEwram[(actor26 + 8u) - 0x02000000u] == 8u);
+                    assert(ngEwram[(0x0203C050u + 0x0Cu + 8u) - 0x02000000u] == 0u);
+
+                    /* 0x08010E18 & 0x08010E62: DuoDeletionFlashStep & FadeWait */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFlashStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_fade_start_cb, &c26);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFlashStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_fade_start_cb, &c26);
+                    assert(c26.fadeStarted == 1u && ngEwram[(actor26 + 0x0Au) - 0x02000000u] == 8u);
+                    c26.fadeBusy = 0u;
+                    ngEwram[(actor26 + 8u) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFadeWait(ngEwram, actor26, test_cprep26_fade_busy_cb, &c26);
+                    assert(ngEwram[(actor26 + 8u) - 0x02000000u] == 8u);
+
+                    /* 0x08010E88: State 3 Flinch (23f -> state 6) */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(actor26 + 0x14u) - 0x02000000u] = 4u;
+                    ngEwram[(actor26 + 0x15u) - 0x02000000u] = 2u;
+                    RomGbaBattleNaviState3Flinch(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 0x20u) - 0x02000000u] == 0x16u);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviState3Flinch(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 6u);
+
+                    /* 0x08010F08: State 4 StunHold (stays while status&0x800, exits to state 6 when clear) */
+                    ngEwram[(actor26 + 9u) - 0x02000000u] = 4u;
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(coll26 + 0x64u + 1u) - 0x02000000u] = 8u; /* status 0x800 */
+                    RomGbaBattleNaviState4StunHold(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 4u);
+                    ngEwram[(coll26 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviState4StunHold(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 6u);
+
+                    /* 0x08010F60 & 0x0801052C & 0x080124C8: DeleteWithFlag + CleanupAndDelete */
+                    ngEwram[(coll26) - 0x02000000u] = 1u;
+                    ngEwram[(coll26 + 0x78u) - 0x02000000u] = 0x04u;
+                    ngEwram[0x020364ACu - 0x02000000u] = 0x0Fu;
+                    ngEwram[(bs26 + 5u) - 0x02000000u] = 2u; /* side 1 count */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviDeleteWithFlag(ngEwram, sl26, actor26,
+                        test_cprep26_boss_idx_cb, test_cprep26_set_flag_cb, test_cprep26_delete_cb, &c26);
+                    assert(c26.lastEventFlag == 0x97u);
+                    assert(c26.deletedAddr == actor26);
+                    assert(ngEwram[(coll26) - 0x02000000u] == 0u);
+                    assert(ngEwram[0x020364ACu - 0x02000000u] == 0x0Bu);
+                    assert(ngEwram[(bs26 + 5u) - 0x02000000u] == 1u);
+                    /* Also test summoned-child unlink path ([actor+5] != 0) */
+                    ngEwram[(actor26 + 5u) - 0x02000000u] = 1u;
+                    ngEwram[(actor26 + 0x78u) - 0x02000000u] = (u8)(parent26 & 0xFFu);
+                    ngEwram[(actor26 + 0x79u) - 0x02000000u] = (u8)((parent26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Au) - 0x02000000u] = (u8)((parent26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Bu) - 0x02000000u] = (u8)((parent26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Cu) - 0x02000000u] = 1u;
+                    ngEwram[(parent26 + 0x68u) - 0x02000000u] = 2u;
+                    ngEwram[(parent26 + 0x64u) - 0x02000000u] = 0xAAu;
+                    RomGbaBattleActorCleanupAndDelete(ngEwram, sl26, actor26, test_cprep26_delete_cb, &c26);
+                    assert(ngEwram[(parent26 + 0x68u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(parent26 + 0x64u) - 0x02000000u] == 0u);
+                }
+                /* === cprep27: Duo 1 — Frame, Decision, Wait & 5-Stage Move State Machine === */
+                {
+                    u32 actor27 = 0x02006000u;
+                    u32 coll27 = 0x02006200u;
+                    struct TestCprep27Ctx c27;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c27, 0, sizeof(c27));
+                    ngEwram[(actor27 + 0x54u) - 0x02000000u] = (u8)(coll27 & 0xFFu);
+                    ngEwram[(actor27 + 0x55u) - 0x02000000u] = (u8)((coll27 >> 8) & 0xFFu);
+                    ngEwram[(actor27 + 0x56u) - 0x02000000u] = (u8)((coll27 >> 16) & 0xFFu);
+                    ngEwram[(actor27 + 0x57u) - 0x02000000u] = (u8)((coll27 >> 24) & 0xFFu);
+                    ngEwram[(actor27 + 2u) - 0x02000000u] = 0x60u;
+                    ngEwram[(actor27 + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(actor27 + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[(actor27 + 0x14u) - 0x02000000u] = 5u;
+                    ngEwram[(actor27 + 0x15u) - 0x02000000u] = 2u;
+
+                    /* 0x080C0538 / 0x080C0548 / 0x080C0568 / 0x080C0584 / 0x080C0986 */
+                    assert(RomGbaDuoState1Idle(ngEwram, actor27, NULL, NULL) == 0x0801013Au);
+                    assert(ngEwram[(actor27 + 0x11u) - 0x02000000u] == 0xFFu);
+                    ngEwram[(actor27 + 9u) - 0x02000000u] = 4u;
+                    ngEwram[(actor27 + 0x3Cu) - 0x02000000u] = 0x55u;
+                    RomGbaDuoState4StunHold(ngEwram, actor27); /* status 0x800 clear -> redirects to 0x0F */
+                    assert(ngEwram[(actor27 + 0x3Cu) - 0x02000000u] == 0u);
+                    assert(ngEwram[(actor27 + 9u) - 0x02000000u] == 0x0Fu);
+                    assert(RomGbaDuoState6DecisionDispatch(ngEwram, actor27, NULL, NULL) == 0x080C0585u);
+                    ngEwram[(actor27 + 0x81u) - 0x02000000u] = 4u;
+                    assert(RomGbaDuoDecisionPhaseDispatch(ngEwram, actor27, NULL, NULL) == 0x080C0640u);
+                    ngEwram[(actor27 + 0x0Au) - 0x02000000u] = 16u;
+                    assert(RomGbaDuoState8MoveDispatch(ngEwram, actor27, NULL, NULL) == 0x080C0ABDu);
+
+                    /* 0x080C05A0: HP<=half triggers phaseInitFn; move counter < 2 triggers startMoveFn */
+                    ngEwram[(actor27 + 0x24u) - 0x02000000u] = 0xE8u; /* 1000 */
+                    ngEwram[(actor27 + 0x25u) - 0x02000000u] = 0x03u;
+                    ngEwram[(actor27 + 0x26u) - 0x02000000u] = 0xD0u; /* 2000 -> half=1000 */
+                    ngEwram[(actor27 + 0x27u) - 0x02000000u] = 0x07u;
+                    RomGbaDuoDecisionChooseAction(ngEwram, actor27, test_cprep27_phase_init_cb, test_cprep27_start_move_cb, &c27);
+                    assert(c27.phaseInitCount == 1u && c27.startMoveCount == 1u);
+
+                    /* 0x080C0640 & 0x080C0658 & 0x080C092C */
+                    ngEwram[(actor27 + 0x81u) - 0x02000000u] = 4u;
+                    RomGbaDuoDecisionFollowUp(ngEwram, actor27);
+                    assert(ngEwram[(actor27 + 0x81u) - 0x02000000u] == 0u);
+                    RomGbaDuoStartMove(ngEwram, actor27, test_cprep27_pick_panel_cb, NULL, &c27);
+                    assert(ngEwram[(actor27 + 0x85u) - 0x02000000u] == 3u && ngEwram[(actor27 + 9u) - 0x02000000u] == 8u);
+                    ngEwram[(actor27 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaDuoState7WaitTimer(ngEwram, actor27);
+                    assert(ngEwram[(actor27 + 9u) - 0x02000000u] == 6u);
+
+                    /* 0x080C09AC -> 0x080C09F0 -> 0x080C0A38 -> 0x080C0A70 -> 0x080C0ABC (5-stage move) */
+                    RomGbaDuoMoveInit(ngEwram, actor27, 0u); /* blocked -> state 7 */
+                    assert(ngEwram[(actor27 + 9u) - 0x02000000u] == 7u && ngEwram[(actor27 + 0x20u) - 0x02000000u] == 0x14u);
+                    RomGbaDuoMoveInit(ngEwram, actor27, 1u); /* movable -> sub-state 4, timer 12 */
+                    assert(ngEwram[(actor27 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(actor27 + 0x20u) - 0x02000000u] == 0x0Cu);
+                    ngEwram[(actor27 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMoveRise(ngEwram, actor27, test_cprep27_sync_panel_cb, test_cprep27_release_cb, &c27);
+                    assert(ngEwram[(actor27 + 0x0Au) - 0x02000000u] == 8u && ngEwram[(actor27 + 0x20u) - 0x02000000u] == 0x28u);
+                    ngEwram[(actor27 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMoveSlide(ngEwram, actor27, test_cprep27_sync_panel_cb, &c27);
+                    assert(ngEwram[(actor27 + 0x0Au) - 0x02000000u] == 0x0Cu && ngEwram[(actor27 + 0x13u) - 0x02000000u] == 3u);
+                    ngEwram[(actor27 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMoveDrop(ngEwram, actor27, test_cprep27_sync_panel_cb, test_cprep27_aura_cb,
+                        test_cprep27_shake_cb, test_cprep27_sfx_cb, &c27);
+                    assert(ngEwram[(actor27 + 0x0Au) - 0x02000000u] == 0x10u && c27.lastSfx == 0x151u && c27.shakeCount == 1u);
+                    ngEwram[(actor27 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMoveLandWait(ngEwram, actor27);
+                    assert(ngEwram[(actor27 + 9u) - 0x02000000u] == 6u);
+                }
+                /* === cprep34: Field Camera Follow, Map Bounds & BG Scroll Delta === */
+                {
+                    u32 sl34 = 0x02007000u;
+                    u32 rnd34 = 0x02007100u;
+                    u32 cam34 = 0x02007200u;
+                    u32 tgt34 = 0x02007300u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl34 + 8u) - 0x02000000u] = (u8)(rnd34 & 0xFFu);
+                    ngEwram[(sl34 + 9u) - 0x02000000u] = (u8)((rnd34 >> 8) & 0xFFu);
+                    ngEwram[(sl34 + 10u) - 0x02000000u] = (u8)((rnd34 >> 16) & 0xFFu);
+                    ngEwram[(sl34 + 11u) - 0x02000000u] = (u8)((rnd34 >> 24) & 0xFFu);
+                    ngEwram[(sl34 + 12u) - 0x02000000u] = (u8)(cam34 & 0xFFu);
+                    ngEwram[(sl34 + 13u) - 0x02000000u] = (u8)((cam34 >> 8) & 0xFFu);
+                    ngEwram[(sl34 + 14u) - 0x02000000u] = (u8)((cam34 >> 16) & 0xFFu);
+                    ngEwram[(sl34 + 15u) - 0x02000000u] = (u8)((cam34 >> 24) & 0xFFu);
+
+                    assert(RomFieldCamDiv256ByStep(0) == 0u);
+                    assert(RomFieldCamDiv256ByStep(16) == 16u);
+                    ngEwram[0x0200A42Cu - 0x02000000u] = 0x99u;
+                    ngEwram[0x0200AB30u - 0x02000000u] = 0x77u;
+                    RomFieldCamClearAuxBuffers(ngEwram);
+                    assert(ngEwram[0x0200A42Cu - 0x02000000u] == 0u && ngEwram[0x0200AB30u - 0x02000000u] == 0u);
+
+                    /* Map 64x40 tiles -> maxX = (64-30)<<18 = 136<<16 (136 px), maxY = (40-20)<<18 = 80<<16 */
+                    ngEwram[0x0200D8E0u - 0x02000000u] = 64u;
+                    ngEwram[0x0200D8E1u - 0x02000000u] = 40u;
+                    ngEwram[(cam34 + 3u) - 0x02000000u] = 1u; /* follow enabled */
+                    ngEwram[(cam34 + 0x10u) - 0x02000000u] = (u8)(tgt34 & 0xFFu);
+                    ngEwram[(cam34 + 0x11u) - 0x02000000u] = (u8)((tgt34 >> 8) & 0xFFu);
+                    ngEwram[(cam34 + 0x12u) - 0x02000000u] = (u8)((tgt34 >> 16) & 0xFFu);
+                    ngEwram[(cam34 + 0x13u) - 0x02000000u] = (u8)((tgt34 >> 24) & 0xFFu);
+
+                    /* Mode 12 (OrthoClamp): initX = 200<<16 clamps to maxX = 136<<16 -> screenX = 136 */
+                    RomFieldCamInitBoundsAndPos(ngEwram, sl34, 200 << 16, 10 << 16, 0, 12u,
+                        test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 136u);
+                    assert(ngEwram[(cam34 + 6u) - 0x02000000u] == 10u);
+                    assert(ngEwram[(rnd34 + 0x14u) - 0x02000000u] == 136u); /* BG1HOFS = 136 */
+
+                    /* Follow target moves to (100<<16, 20<<16, 0) -> delta (-36, +10) applied to BG1 */
+                    ngEwram[(tgt34 + 2u) - 0x02000000u] = 100u;
+                    ngEwram[(tgt34 + 6u) - 0x02000000u] = 20u;
+                    RomFieldCamUpdateTick(ngEwram, sl34, test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 100u);
+                    assert(ngEwram[(cam34 + 6u) - 0x02000000u] == 20u);
+                    assert(ngEwram[(rnd34 + 0x14u) - 0x02000000u] == 100u);
+                    assert(ngEwram[(rnd34 + 0x16u) - 0x02000000u] == 20u);
+
+                    /* Mode 0 (Iso projection): x=10<<16, y=6<<16, z=0 -> sx=16, sy=-2 */
+                    ngEwram[(cam34 + 2u) - 0x02000000u] = 0u;
+                    ngEwram[(cam34 + 3u) - 0x02000000u] = 0u;
+                    RomFieldCamSetTargetPos(ngEwram, sl34, 10 << 16, 6 << 16, 0);
+                    RomFieldCamUpdateTick(ngEwram, sl34, test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 16u);
+                }
+                /* === cprep35: Map Tile Streaming & Metatile Layer Writers === */
+                {
+                    u32 sl35 = 0x02008000u;
+                    u32 cam35 = 0x02008100u;
+                    u32 tm35 = 0x02018000u;  /* shadow tilemap base ([sl+0x28]) */
+                    u32 map35 = 0x02014000u; /* decompressed map ([0x0200D8EC]) */
+                    u16 t1 = 0u, t2 = 0u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl35 + 0x0Cu) - 0x02000000u] = (u8)(cam35 & 0xFFu);
+                    ngEwram[(sl35 + 0x0Du) - 0x02000000u] = (u8)((cam35 >> 8) & 0xFFu);
+                    ngEwram[(sl35 + 0x0Eu) - 0x02000000u] = (u8)((cam35 >> 16) & 0xFFu);
+                    ngEwram[(sl35 + 0x0Fu) - 0x02000000u] = (u8)((cam35 >> 24) & 0xFFu);
+                    ngEwram[(sl35 + 0x28u) - 0x02000000u] = (u8)(tm35 & 0xFFu);
+                    ngEwram[(sl35 + 0x29u) - 0x02000000u] = (u8)((tm35 >> 8) & 0xFFu);
+                    ngEwram[(sl35 + 0x2Au) - 0x02000000u] = (u8)((tm35 >> 16) & 0xFFu);
+                    ngEwram[(sl35 + 0x2Bu) - 0x02000000u] = (u8)((tm35 >> 24) & 0xFFu);
+                    ngEwram[0x0200D8ECu - 0x02000000u] = (u8)(map35 & 0xFFu);
+                    ngEwram[0x0200D8EDu - 0x02000000u] = (u8)((map35 >> 8) & 0xFFu);
+                    ngEwram[0x0200D8EEu - 0x02000000u] = (u8)((map35 >> 16) & 0xFFu);
+                    ngEwram[0x0200D8EFu - 0x02000000u] = (u8)((map35 >> 24) & 0xFFu);
+
+                    RomMapTileSetDefaultDims(ngEwram);
+                    assert(ngEwram[0x0200D8E0u - 0x02000000u] == 32u && ngEwram[0x0200D8E1u - 0x02000000u] == 32u);
+
+                    /* Map header: layer1 at +0x10, layer2 at +0x900; put sentinel (0x1234, 0x5678) at (0,0) */
+                    ngEwram[(map35 + 4u) - 0x02000000u] = 0x10u;
+                    ngEwram[(map35 + 9u) - 0x02000000u] = 0x09u;
+                    ngEwram[(map35 + 0x10u) - 0x02000000u] = 0x34u;
+                    ngEwram[(map35 + 0x11u) - 0x02000000u] = 0x12u;
+                    ngEwram[(map35 + 0x900u) - 0x02000000u] = 0x78u;
+                    ngEwram[(map35 + 0x901u) - 0x02000000u] = 0x56u;
+
+                    /* OOB (-1, 0) clamps to (0, 0) */
+                    RomMapTileReadPair(ngEwram, -1, 0, &t1, &t2);
+                    assert(t1 == 0x1234u && t2 == 0x5678u);
+
+                    /* Full redraw + right scroll by 1 tile (screenX = 8 -> tileX = 1) */
+                    RomMapTileStreamFullRedraw(ngEwram, sl35, NULL, NULL);
+                    ngEwram[(cam35 + 4u) - 0x02000000u] = 8u;
+                    RomMapTileStreamStep(ngEwram, sl35, NULL, NULL);
+                    assert(ngEwram[0x0200D8E4u - 0x02000000u] == 1u);
+                    /* Shadow tilemap layer 1 & 2 at (col=31, row=0) received sentinel from OOB read */
+                    assert(ngEwram[(tm35 + 0x0800u + 31u * 2u) - 0x02000000u] == 0x34u);
+                    assert(ngEwram[(tm35 + 0x1000u + 31u * 2u) - 0x02000000u] == 0x78u);
+
+                    /* Single-layer writers */
+                    RomMapTileWriteBg1(ngEwram, sl35, 0xABCDu, 2u, 3u);
+                    RomMapTileWriteBg2(ngEwram, sl35, 0xEF01u, 2u, 3u);
+                    assert(ngEwram[(tm35 + 0x0800u + 3u * 64u + 4u) - 0x02000000u] == 0xCDu);
+                    assert(ngEwram[(tm35 + 0x1000u + 3u * 64u + 4u) - 0x02000000u] == 0x01u);
+                }
+                /* === cprep28: Duo 2 — Attack Dispatchers, Highlighters, Waiters & Recoil === */
+                {
+                    u32 a28 = 0x02009000u;
+                    u32 hlCnt = 0u;
+                    u32 barCode = 4u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(a28 + 0x74u) - 0x02000000u] = 2u;
+                    ngEwram[(a28 + 0x76u) - 0x02000000u] = 1u;
+                    RomGbaDuoHighlightStored2x2(ngEwram, a28, test_cprep28_hl_cb, &hlCnt);
+                    assert(hlCnt == 4u);
+                    RomGbaDuoHighlight2x3(2u, test_cprep28_hl_cb, &hlCnt);
+                    assert(hlCnt == 10u);
+
+                    /* 6 attack dispatchers */
+                    ngEwram[(a28 + 0x0Au) - 0x02000000u] = 8u;
+                    assert(RomGbaDuoStateAMeteorDispatch(ngEwram, a28, NULL, NULL) == 0x080C0BA5u);
+                    assert(RomGbaDuoStateEFistDispatch(ngEwram, a28, NULL, NULL) == 0x080C0D4Eu);
+                    assert(RomGbaDuoStateBHandDispatch(ngEwram, a28, NULL, NULL) == 0x080C0E79u);
+                    assert(RomGbaDuoStateDSweepDispatch(ngEwram, a28, NULL, NULL) == 0x080C0FD5u);
+                    assert(RomGbaDuoStateCLaserDispatch(ngEwram, a28, NULL, NULL) == 0x080C10F5u);
+                    ngEwram[(a28 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaDuoState9BarrageDispatch(ngEwram, a28, NULL, NULL) == 0x080C1130u);
+
+                    /* Waiters (incl. HP<=half phase-2 chain in HandWait1) */
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMeteorWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x0Cu);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x24u) - 0x02000000u] = 50u;
+                    ngEwram[(a28 + 0x26u) - 0x02000000u] = 200u; /* HP <= half -> chains sub-state 8 */
+                    RomGbaDuoHandWait1(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 8u);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoHandWait2(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x10u);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoSweepWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x0Cu);
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoLaserWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x20u) - 0x02000000u] == 0x88u);
+
+                    /* BarrageInit -> BarrageStep sentinel 4 wraps pattern +0x6C and enters state 7 */
+                    ngEwram[(a28 + 0x6Cu) - 0x02000000u] = 8u; /* 8 + 4 = 12 -> wraps to 0 */
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoBarrageInit(ngEwram, a28, test_cprep28_barrage_cb, &barCode);
+                    assert(ngEwram[(a28 + 0x6Cu) - 0x02000000u] == 0u && ngEwram[(a28 + 9u) - 0x02000000u] == 7u);
+
+                    /* RecoilInit -> RecoilBack (8 frames -> mode 2) & RecoilReturn (12 frames -> mode 2) */
+                    RomGbaDuoRecoilInit(ngEwram, a28, 0u);
+                    ngEwram[(a28 + 0x7Du) - 0x02000000u] = 7u;
+                    RomGbaDuoRecoilStep(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x7Cu) - 0x02000000u] == 2u);
+                    RomGbaDuoRecoilInit(ngEwram, a28, 1u);
+                    ngEwram[(a28 + 0x7Du) - 0x02000000u] = 11u;
+                    RomGbaDuoRecoilStep(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x7Cu) - 0x02000000u] == 2u);
+                }
+                /* === cprep23: Part A (A1-A6 regression tests) & Part B (deferred callers + callees) === */
+                {
+                    /* A1: RomGbaWriteChipKey (RS = 0x64, BM = 0x47) */
+                    u32 sl23 = 0x0200A000u;
+                    u32 keyBuf23 = 0x0200A100u;
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl23 + 0x84u) - 0x02000000u] = (u8)(keyBuf23 & 0xFFu);
+                    ngEwram[(sl23 + 0x85u) - 0x02000000u] = (u8)((keyBuf23 >> 8) & 0xFFu);
+                    ngEwram[(sl23 + 0x86u) - 0x02000000u] = (u8)((keyBuf23 >> 16) & 0xFFu);
+                    ngEwram[(sl23 + 0x87u) - 0x02000000u] = (u8)((keyBuf23 >> 24) & 0xFFu);
+                    ngEwram[(0x02000670u + 5u) - 0x02000000u] = 0x10u;
+                    RomGbaWriteChipKey(ngEwram, sl23, 5u, 0u); /* RS: 0x10 ^ 0x64 = 0x74 */
+                    assert(ngEwram[(keyBuf23 + 5u) - 0x02000000u] == 0x74u);
+                    RomGbaWriteChipKey(ngEwram, sl23, 5u, 1u); /* BM: 0x10 ^ 0x47 = 0x57 */
+                    assert(ngEwram[(keyBuf23 + 5u) - 0x02000000u] == 0x57u);
+
+                    /* A2: RomGbaPickGateCheck & RomGbaPickGateCheckIcon (RS 0x64 / BM 0x47) */
+                    {
+                        struct RomChipRecord44 tbl23[6];
+                        u32 passed = 0u;
+                        memset(tbl23, 0, sizeof(tbl23));
+                        tbl23[5].codes[0] = 1u;
+                        ngEwram[(keyBuf23 + 5u) - 0x02000000u] = 0x74u; /* RS key */
+                        RomGbaPickGateCheck(ngEwram, sl23, (u16)((1u << 9) | 5u), tbl23, 6u, 0u, &passed);
+                        assert(passed == 1u);
+                        RomGbaPickGateCheck(ngEwram, sl23, (u16)((1u << 9) | 5u), tbl23, 6u, 1u, &passed);
+                        assert(passed == 0u);
+                        ngEwram[(keyBuf23 + 5u) - 0x02000000u] = 0x57u; /* BM key */
+                        RomGbaPickGateCheckIcon(ngEwram, sl23, (u16)((1u << 9) | 5u), tbl23, 6u, 1u, &passed);
+                        assert(passed == 1u);
+                    }
+
+                    /* A3: RomStatusNormalizeHitPower (bit 15 doubles, bit 14 sets +0x0E=0x12, bit 13 does neither) */
+                    {
+                        u32 col23 = 0x0200A200u;
+                        ngEwram[(col23 + 0x1Eu) - 0x02000000u] = 50u;
+                        ngEwram[(col23 + 0x1Fu) - 0x02000000u] = 0x80u; /* bit 15 */
+                        RomStatusNormalizeHitPower(ngEwram, col23);
+                        assert(ngEwram[(col23 + 0x1Eu) - 0x02000000u] == 100u &&
+                               ngEwram[(col23 + 0x0Eu) - 0x02000000u] == 0u);
+                        ngEwram[(col23 + 0x1Eu) - 0x02000000u] = 50u;
+                        ngEwram[(col23 + 0x1Fu) - 0x02000000u] = 0x40u; /* bit 14 */
+                        ngEwram[(col23 + 0x0Cu) - 0x02000000u] = 9u;
+                        RomStatusNormalizeHitPower(ngEwram, col23);
+                        assert(ngEwram[(col23 + 0x1Eu) - 0x02000000u] == 50u &&
+                               ngEwram[(col23 + 0x0Eu) - 0x02000000u] == 0x12u &&
+                               ngEwram[(col23 + 0x0Cu) - 0x02000000u] == 0u);
+                        ngEwram[(col23 + 0x0Eu) - 0x02000000u] = 0u;
+                        ngEwram[(col23 + 0x1Eu) - 0x02000000u] = 50u;
+                        ngEwram[(col23 + 0x1Fu) - 0x02000000u] = 0x20u; /* bit 13 */
+                        RomStatusNormalizeHitPower(ngEwram, col23);
+                        assert(ngEwram[(col23 + 0x0Eu) - 0x02000000u] == 0u);
+                    }
+
+                    /* A4: RomGbaChipAttackResolveEx (hand at 0x02035CB0 + side*0x50 + ROM enc flags) */
+                    {
+                        static u8 fakeRom23[32];
+                        struct RomChipRecord44 tbl23[4];
+                        struct RomChipAttackExtCallbacks ext23;
+                        u32 bs23 = 0x0200A300u;
+                        u32 act23 = 0x0200A400u;
+                        u32 out23 = 0x0200A500u;
+                        u32 emoCalls = 0u;
+                        memset(fakeRom23, 0, sizeof(fakeRom23));
+                        memset(tbl23, 0, sizeof(tbl23));
+                        memset(&ext23, 0, sizeof(ext23));
+                        tbl23[2].flags09 = 0x20u; /* DarkChip -> reads ROM enc+6 */
+                        ext23.setEmotionF4DE = test_cprep23_set_emo_cb;
+                        ext23.clearAngerC5EA = test_cprep23_clear_anger_cb;
+                        ext23.ctx = &emoCalls;
+                        ngEwram[(sl23 + 0x18u) - 0x02000000u] = (u8)(bs23 & 0xFFu);
+                        ngEwram[(sl23 + 0x19u) - 0x02000000u] = (u8)((bs23 >> 8) & 0xFFu);
+                        ngEwram[(sl23 + 0x1Au) - 0x02000000u] = (u8)((bs23 >> 16) & 0xFFu);
+                        ngEwram[(sl23 + 0x1Bu) - 0x02000000u] = (u8)((bs23 >> 24) & 0xFFu);
+                        /* bs+0x3C = 0x08000000 (ROM ptr), enc[6] = 0 -> triggers DarkChip mood/anger clear */
+                        ngEwram[(bs23 + 0x3Fu) - 0x02000000u] = 0x08u;
+                        ngEwram[(act23 + 0x16u) - 0x02000000u] = 1u; /* side 1 -> hand at 0x02035CB0 + 0x50 = 0x02035D00 */
+                        ngEwram[(0x02035D00u + 2u) - 0x02000000u] = 2u; /* chipId = 2 */
+                        ngEwram[(0x02035D00u + 2u + 0x0Cu) - 0x02000000u] = 80u; /* dmg = 80 */
+                        RomGbaChipAttackResolveEx(ngEwram, fakeRom23, sizeof(fakeRom23),
+                            sl23, act23, out23, 1u, tbl23, 4u, &ext23);
+                        assert(ngEwram[(out23 + 0x14u) - 0x02000000u] == 2u);
+                        assert(ngEwram[(out23 + 8u) - 0x02000000u] == 80u);
+                        assert(emoCalls == 11u); /* setEmotion(1) + clearAnger(10) from ROM encFlags==0 */
+                    }
+
+                    /* A5: RomGbaRecalcMaxHp (32-bit compare: 0xFFE0 + 400 = 0x10170 >= curHp 500) */
+                    {
+                        u32 prog23 = 0x0200A600u;
+                        u32 gs23 = 0x0200A700u;
+                        u32 nc23 = 0x0200A800u;
+                        ngEwram[(sl23 + 0x40u) - 0x02000000u] = (u8)(gs23 & 0xFFu);
+                        ngEwram[(sl23 + 0x41u) - 0x02000000u] = (u8)((gs23 >> 8) & 0xFFu);
+                        ngEwram[(sl23 + 0x42u) - 0x02000000u] = (u8)((gs23 >> 16) & 0xFFu);
+                        ngEwram[(sl23 + 0x43u) - 0x02000000u] = (u8)((gs23 >> 24) & 0xFFu);
+                        ngEwram[(sl23 + 0x44u) - 0x02000000u] = (u8)(prog23 & 0xFFu);
+                        ngEwram[(sl23 + 0x45u) - 0x02000000u] = (u8)((prog23 >> 8) & 0xFFu);
+                        ngEwram[(sl23 + 0x46u) - 0x02000000u] = (u8)((prog23 >> 16) & 0xFFu);
+                        ngEwram[(sl23 + 0x47u) - 0x02000000u] = (u8)((prog23 >> 24) & 0xFFu);
+                        ngEwram[(sl23 + 0x6Cu) - 0x02000000u] = (u8)(nc23 & 0xFFu);
+                        ngEwram[(sl23 + 0x6Du) - 0x02000000u] = (u8)((nc23 >> 8) & 0xFFu);
+                        ngEwram[(sl23 + 0x6Eu) - 0x02000000u] = (u8)((nc23 >> 16) & 0xFFu);
+                        ngEwram[(sl23 + 0x6Fu) - 0x02000000u] = (u8)((nc23 >> 24) & 0xFFu);
+                        ngEwram[(prog23 + 0x16u) - 0x02000000u] = 0xE0u;
+                        ngEwram[(prog23 + 0x17u) - 0x02000000u] = 0xFFu; /* 0xFFE0 */
+                        ngEwram[(nc23) - 0x02000000u] = 0x90u;
+                        ngEwram[(nc23 + 1u) - 0x02000000u] = 0x01u;       /* +400 */
+                        ngEwram[(gs23 + 0x20u) - 0x02000000u] = 0xF4u;
+                        ngEwram[(gs23 + 0x21u) - 0x02000000u] = 0x01u;   /* curHp = 500 */
+                        RomGbaRecalcMaxHp(ngEwram, sl23);
+                        assert(ngEwram[(gs23 + 0x20u) - 0x02000000u] == 0xF4u &&
+                               ngEwram[(gs23 + 0x21u) - 0x02000000u] == 0x01u); /* NOT clobbered */
+                    }
+
+                    /* A6: RomBattleHpBugDrainStep (timer == 0xFF -> 0x100 >= interval -> drains 1 HP) */
+                    {
+                        u16 hp23 = 100u;
+                        u8 t23 = 0xFFu;
+                        assert(RomBattleHpBugDrainStep(&hp23, &t23, 10u, 0u) == 1u);
+                        assert(hp23 == 99u && t23 == 0u);
+                    }
+
+                    /* Part B: 0x08010C38, 0x08013A48 (BattleMegaManApplyHit), 0x080135A8 (BN4_NAVI_PRESTEP) + callees */
+                    {
+                        u32 bs23 = 0x0200B000u;
+                        u32 act23 = 0x0200B100u;
+                        u32 col23 = 0x0200B300u;
+                        u32 aux23 = 0x0200B400u;
+                        u32 dimObj23 = 0x0200B500u;
+                        struct RomGbaMegaManApplyHitCbs mmCbs;
+                        struct RomGbaNaviPrestepCbs preCbs;
+                        u8 tfx = 0u;
+                        memset(&mmCbs, 0, sizeof(mmCbs));
+                        memset(&preCbs, 0, sizeof(preCbs));
+                        ngEwram[(sl23 + 0x18u) - 0x02000000u] = (u8)(bs23 & 0xFFu);
+                        ngEwram[(sl23 + 0x19u) - 0x02000000u] = (u8)((bs23 >> 8) & 0xFFu);
+                        ngEwram[(sl23 + 0x1Au) - 0x02000000u] = (u8)((bs23 >> 16) & 0xFFu);
+                        ngEwram[(sl23 + 0x1Bu) - 0x02000000u] = (u8)((bs23 >> 24) & 0xFFu);
+                        ngEwram[(act23 + 0x54u) - 0x02000000u] = (u8)(col23 & 0xFFu);
+                        ngEwram[(act23 + 0x55u) - 0x02000000u] = (u8)((col23 >> 8) & 0xFFu);
+                        ngEwram[(act23 + 0x56u) - 0x02000000u] = (u8)((col23 >> 16) & 0xFFu);
+                        ngEwram[(act23 + 0x57u) - 0x02000000u] = (u8)((col23 >> 24) & 0xFFu);
+                        ngEwram[(act23 + 0x58u) - 0x02000000u] = (u8)(aux23 & 0xFFu);
+                        ngEwram[(act23 + 0x59u) - 0x02000000u] = (u8)((aux23 >> 8) & 0xFFu);
+                        ngEwram[(act23 + 0x5Au) - 0x02000000u] = (u8)((aux23 >> 16) & 0xFFu);
+                        ngEwram[(act23 + 0x5Bu) - 0x02000000u] = (u8)((aux23 >> 24) & 0xFFu);
+                        ngEwram[(act23 + 2u) - 0x02000000u] = 0x60u;
+
+                        /* 0x08010C38: dim-chip counter interrupt */
+                        ngEwram[(bs23 + 0x0Fu) - 0x02000000u] = 0x46u;
+                        ngEwram[(0x02035B20u + 1u) - 0x02000000u] = 0x08u; /* AI req 0x800 */
+                        ngEwram[(0x0203BF90u + 0x50u + 1u) - 0x02000000u] = 2u; /* opp dim state 2 */
+                        ngEwram[(0x02035CB0u + 2u) - 0x02000000u] = 7u; /* chipId 7 */
+                        mmCbs.timeStop.canFireDimChipFn = test_cprep23_dim_check_cb;
+                        mmCbs.timeStop.runDimChipRoutineFn = test_cprep23_dim_run_cb;
+                        RomGbaBattleMegaManTimeStopStep(ngEwram, sl23, act23, &mmCbs.timeStop, &dimObj23);
+                        assert(ngEwram[(0x0203BF90u + 1u) - 0x02000000u] == 1u); /* registered */
+                        assert(ngEwram[(0x02035B20u + 1u) - 0x02000000u] == 0u); /* req cleared */
+
+                        /* 0x08013A48: BattleMegaManApplyHit UnderShirt (status 0x40000) keeps HP at 1 */
+                        ngEwram[(act23 + 0x24u) - 0x02000000u] = 20u;
+                        ngEwram[(col23 + 0x28u) - 0x02000000u] = 50u;
+                        ngEwram[(col23 + 0x64u + 2u) - 0x02000000u] = 0x04u; /* status 0x40000 UnderShirt */
+                        assert(RomGbaBattleMegaManApplyHit(ngEwram, sl23, act23, 0x08000000u, &mmCbs, &tfx, &dimObj23) == 0u);
+                        assert(ngEwram[(act23 + 0x24u) - 0x02000000u] == 1u);
+                        /* DarkSoul auto-save when lethal hit lands at HP=1 */
+                        mmCbs.checkDarkSoulAutoFn = test_cprep23_ret_one_cb;
+                        assert(RomGbaBattleMegaManApplyHit(ngEwram, sl23, act23, 0x08000000u, &mmCbs, &tfx, &dimObj23) == 0u);
+                        assert(ngEwram[(act23 + 0x24u) - 0x02000000u] == 1u);
+                        assert((ngEwram[(0x02035B20u + 1u) - 0x02000000u] & 0x10u) == 0x10u);
+
+                        /* 0x080135A8: BN4_NAVI_PRESTEP (Holy panel break + counter stun + guard hit FX) */
+                        ngEwram[(bs23 + 0x32u) - 0x02000000u] = 1u; /* active bit 0 */
+                        ngEwram[(bs23 + 0x12u) - 0x02000000u] = 1u;
+                        ngEwram[(bs23 + 0x13u) - 0x02000000u] = 1u;
+                        ngEwram[(act23 + 0x12u) - 0x02000000u] = 2u;
+                        ngEwram[(act23 + 0x13u) - 0x02000000u] = 2u;
+                        ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 9u; /* Holy panel */
+                        ngEwram[(col23 + 0x54u) - 0x02000000u] = 0x40u; /* counter-hit stun bit */
+                        ngEwram[(col23 + 0x54u + 2u) - 0x02000000u] = 0x02u; /* guard hit bit 0x20000 */
+                        RomGbaBattleNaviPrestep(ngEwram, sl23, act23, &preCbs, NULL);
+                        assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u); /* Holy -> Normal */
+                        assert((ngEwram[(col23 + 0x68u + 1u) - 0x02000000u] & 0x80u) == 0x80u); /* ailment 0x8000 */
+                    }
+                }
+                /* === cprep30: Virus Appear Engine, Summoned Appear, Enemy Record & Battle Spawn === */
+                {
+                    static u8 fakeEnemyRom30[48];
+                    u32 sl30 = 0x0200C000u;
+                    u32 bs30 = 0x0200C100u;
+                    u32 spec30 = 0x0200C200u;
+                    u32 act30 = 0x0200C300u;
+                    u32 col30 = 0x0200C500u;
+                    u32 sum30 = 0x0200C600u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(fakeEnemyRom30, 0, sizeof(fakeEnemyRom30));
+                    ngEwram[(sl30 + 0x18u) - 0x02000000u] = (u8)(bs30 & 0xFFu);
+                    ngEwram[(sl30 + 0x19u) - 0x02000000u] = (u8)((bs30 >> 8) & 0xFFu);
+                    ngEwram[(sl30 + 0x1Au) - 0x02000000u] = (u8)((bs30 >> 16) & 0xFFu);
+                    ngEwram[(sl30 + 0x1Bu) - 0x02000000u] = (u8)((bs30 >> 24) & 0xFFu);
+                    ngEwram[(act30 + 0x54u) - 0x02000000u] = (u8)(col30 & 0xFFu);
+                    ngEwram[(act30 + 0x55u) - 0x02000000u] = (u8)((col30 >> 8) & 0xFFu);
+                    ngEwram[(act30 + 0x56u) - 0x02000000u] = (u8)((col30 >> 16) & 0xFFu);
+                    ngEwram[(act30 + 0x57u) - 0x02000000u] = (u8)((col30 >> 24) & 0xFFu);
+                    ngEwram[(act30 + 2u) - 0x02000000u] = 0x60u;
+
+                    /* Enemy record id=1: HP=0x012C (300), elem=2 (Aqua -> 0x212C), objType=5, sub=1, atk=40 */
+                    fakeEnemyRom30[12] = 0x2Cu;
+                    fakeEnemyRom30[13] = 0x21u;
+                    fakeEnemyRom30[14] = 5u;
+                    fakeEnemyRom30[17] = 1u;
+                    fakeEnemyRom30[22] = 40u;
+                    assert(RomGbaBattleEnemyRecordAddr(0x08011888u, 2u) == 0x080118A0u);
+
+                    /* 0x080067B4: BattleSpawnEnemy (enemyId=1, col=4, row=2, side=1) */
+                    ngEwram[(spec30) - 0x02000000u] = 1u;
+                    ngEwram[(spec30 + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(spec30 + 2u) - 0x02000000u] = 2u;
+                    ngEwram[(spec30 + 3u) - 0x02000000u] = 0u; /* opponent side */
+                    assert(RomGbaBattleSpawnEnemy(ngEwram, fakeEnemyRom30, sizeof(fakeEnemyRom30),
+                        bs30, spec30, 0x08000000u, NULL, test_cprep30_spawn1_cb, &act30) == act30);
+                    assert(ngEwram[(act30 + 0x24u) - 0x02000000u] == 0x2Cu &&
+                           ngEwram[(act30 + 0x25u) - 0x02000000u] == 0x01u); /* HP = 300 */
+                    assert(ngEwram[(act30 + 0x17u) - 0x02000000u] == 2u);     /* Aqua */
+                    assert(ngEwram[(bs30 + 5u) - 0x02000000u] == 1u);         /* side 1 count */
+
+                    /* 0x080F00F4: BN4_SPAWN_ENEMY */
+                    ngEwram[(sum30 + 0x16u) - 0x02000000u] = 1u;
+                    assert(RomGbaBattleSummonEnemy(ngEwram, fakeEnemyRom30, sizeof(fakeEnemyRom30),
+                        sl30, sum30, 1u, 0x08000000u,
+                        test_cprep30_free_panels_cb, test_cprep30_spawn1_cb, NULL, &act30) == act30);
+                    assert(ngEwram[(act30 + 0x12u) - 0x02000000u] == 5u &&
+                           ngEwram[(act30 + 0x13u) - 0x02000000u] == 2u);
+
+                    /* Appear dispatchers + PlainWait/FadeIn/Done + WarpInit + Summoned + State1Idle */
+                    ngEwram[(act30 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleAppearAltDispatch(ngEwram, act30, NULL, NULL) == 0x0800FD80u);
+                    assert(RomGbaBattleAppearDispatch(ngEwram, act30, NULL, NULL) == 0x0800FE92u);
+                    assert(RomGbaBattleAppearWarpDispatch(ngEwram, act30, NULL, NULL) == 0x0800FF9Cu);
+                    assert(RomGbaBattleSummonedAppearDispatch(ngEwram, act30, NULL, NULL) == 0x080100C0u);
+
+                    ngEwram[(act30 + 0x0Bu) - 0x02000000u] = 4u;
+                    RomGbaBattleAppearPlainWait(ngEwram, sl30, act30, 1u, 1u, NULL, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(act30 + 0x22u) - 0x02000000u] == 0x10u);
+                    ngEwram[(act30 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(act30 + 0x22u) - 0x02000000u] = 1u;
+                    RomGbaBattleAppearPlainFadeIn(ngEwram, act30, NULL, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 8u);
+                    RomGbaBattleAppearPlainDone(ngEwram, sl30, act30, 2u, NULL, NULL);
+                    assert(ngEwram[(act30 + 9u) - 0x02000000u] == 1u);
+
+                    RomGbaBattleAppearWarpInit(ngEwram, act30, NULL, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 4u);
+                    ngEwram[(act30 + 0x22u) - 0x02000000u] = 1u;
+                    RomGbaBattleSummonedAppearFlashOut(ngEwram, act30, NULL, NULL);
+                    assert(ngEwram[(act30 + 0x0Au) - 0x02000000u] == 8u);
+                    RomGbaBattleSummonedAppearDone(ngEwram, sl30, act30, NULL, NULL);
+                    assert(ngEwram[(act30 + 9u) - 0x02000000u] == 1u);
+
+                    ngEwram[(act30) - 0x02000000u] = 4u;
+                    RomGbaBattleActorState1Idle(ngEwram, act30);
+                    assert((ngEwram[(act30) - 0x02000000u] & 4u) == 0u && ngEwram[(act30 + 9u) - 0x02000000u] == 6u);
+                }
+                /* === cprep36: 16:9 Object, NPC & Menu-Sprite Culling === */
+                {
+                    u32 sl36   = 0x02005000u;
+                    u32 main36 = 0x02005100u;
+                    u32 cam36  = 0x02005200u;
+                    u32 ovw36  = 0x02005300u;
+                    u32 obj36  = 0x02005400u;
+                    u32 pos36  = obj36 + 0x24u;
+                    u32 spr36  = obj36 + 0x70u;
+                    u32 frm36  = 0x02005600u;
+                    u32 hdr36  = 0x02005620u;
+                    u32 base36 = 0x02005640u;
+                    u32 oam36  = 0x02005660u;
+                    s32 sx36 = 0, sy36 = 0, sh36 = 0, gz36 = 4;
+                    u32 mask36, npcNext36 = 0x02007000u, npcList36 = 0x02005700u;
+                    u32 txtCtx36 = 0x02005800u, txtPc36 = 0x02005840u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    /* Wire sl[0]=main, sl[0xC]=cam, sl[0x40]=ovw */
+                    ngEwram[(sl36 + 0u) - 0x02000000u] = (u8)(main36 & 0xFFu);
+                    ngEwram[(sl36 + 1u) - 0x02000000u] = (u8)((main36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 2u) - 0x02000000u] = (u8)((main36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 3u) - 0x02000000u] = (u8)((main36 >> 24) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Cu) - 0x02000000u] = (u8)(cam36 & 0xFFu);
+                    ngEwram[(sl36 + 0x0Du) - 0x02000000u] = (u8)((cam36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Eu) - 0x02000000u] = (u8)((cam36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Fu) - 0x02000000u] = (u8)((cam36 >> 24) & 0xFFu);
+                    ngEwram[(sl36 + 0x40u) - 0x02000000u] = (u8)(ovw36 & 0xFFu);
+                    ngEwram[(sl36 + 0x41u) - 0x02000000u] = (u8)((ovw36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 0x42u) - 0x02000000u] = (u8)((ovw36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 0x43u) - 0x02000000u] = (u8)((ovw36 >> 24) & 0xFFu);
+
+                    /* IWRAM 0x03005EEC: Iso projection at origin -> (120, 82), shadowZ=4 -> shY=78 */
+                    RomIwramProjectWorldIso(ngEwram, sl36, pos36, spr36, test_cprep36_ground_z_cb, &gz36, &sx36, &sy36, &sh36);
+                    assert(sx36 == 120 && sy36 == 82 && sh36 == 78);
+
+                    /* IWRAM 0x03005F5C: Ortho projection with flipFlag=1 -> X mirrored around 120 */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 20u;
+                    RomIwramProjectWorldOrtho(ngEwram, sl36, pos36, spr36, 1u, &sx36, &sy36, &sh36);
+                    assert(sx36 == 100 && sy36 == 80 && sh36 == 80);
+
+                    /* Build 2-entry sub-OAM table in EWRAM: entry 0 at (+0,+0), entry 1 at (+120,+0) */
+                    ngEwram[(obj36 + 2u) - 0x02000000u] = 0x70u;
+                    ngEwram[(spr36 + 0x18u) - 0x02000000u] = (u8)(base36 & 0xFFu);
+                    ngEwram[(spr36 + 0x19u) - 0x02000000u] = (u8)((base36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Au) - 0x02000000u] = (u8)((base36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Bu) - 0x02000000u] = (u8)((base36 >> 24) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Cu) - 0x02000000u] = (u8)(hdr36 & 0xFFu);
+                    ngEwram[(spr36 + 0x1Du) - 0x02000000u] = (u8)((hdr36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Eu) - 0x02000000u] = (u8)((hdr36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Fu) - 0x02000000u] = (u8)((hdr36 >> 24) & 0xFFu);
+                    ngEwram[(spr36 + 0x20u) - 0x02000000u] = (u8)(frm36 & 0xFFu);
+                    ngEwram[(spr36 + 0x21u) - 0x02000000u] = (u8)((frm36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x22u) - 0x02000000u] = (u8)((frm36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x23u) - 0x02000000u] = (u8)((frm36 >> 24) & 0xFFu);
+                    ngEwram[(base36) - 0x02000000u] = (u8)((oam36 - base36) & 0xFFu);
+                    ngEwram[(oam36 + 0u) - 0x02000000u] = 0u; /* sub-OAM 0: dx=0, dy=0 */
+                    ngEwram[(oam36 + 5u) - 0x02000000u] = 0u; /* sub-OAM 1: dx=+120, dy=0 */
+                    ngEwram[(oam36 + 6u) - 0x02000000u] = 120u;
+                    ngEwram[(oam36 + 10u) - 0x02000000u] = 0xFFu;
+
+                    /* At Iso origin (sx=120): both sub-OAMs visible -> 0xC0000000, flags3 has bits 1 & 3 */
+                    ngEwram[(spr36 + 0x13u) - 0x02000000u] = 0u; /* clear hFlip left by Ortho flipFlag=1 test */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 0u;
+                    mask36 = RomIwramSpriteProjectAndCull(ngEwram, sl36, pos36, obj36, NULL, NULL, NULL);
+                    assert(mask36 == 0xC0000000u);
+                    assert((ngEwram[(spr36 + 3u) - 0x02000000u] & 0x0Au) == 0x0Au);
+
+                    /* Push X to 305 (240 + 65, exact right cull edge): both culled -> mask 0 */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 185u; /* 120 + 185 = 305 */
+                    mask36 = RomIwramSpriteProjectAndCull(ngEwram, sl36, pos36, obj36, NULL, NULL, NULL);
+                    assert(mask36 == 0u && (ngEwram[(spr36 + 3u) - 0x02000000u] & 0x0Au) == 0u);
+
+                    /* 0x08053F68..0x080540BC: MenuSprite pool + exact cull boundary at X=304 vs 305 */
+                    RomMenuSpriteInitAll(ngEwram);
+                    assert(ngEwram[(0x02008BB0u + 2u) - 0x02000000u] == 0x20u);
+                    assert(RomMenuSpriteSpawn(ngEwram, 5u, 2u, 0x1234u) == 0x02008BB0u + 2u * 0x58u);
+                    assert(RomMenuSpriteIsActive(ngEwram, 2u) == 9u);
+                    /* Reuse spr36 at X=304 (visible: 304 < 305) vs X=305 (culled) */
+                    ngEwram[(spr36 + 0x0Cu) - 0x02000000u] = (u8)(304u & 0xFFu);
+                    ngEwram[(spr36 + 0x0Du) - 0x02000000u] = (u8)(304u >> 8);
+                    ngEwram[(spr36 + 0x0Eu) - 0x02000000u] = 80u;
+                    ngEwram[(spr36 + 0x0Fu) - 0x02000000u] = 0u;
+                    assert(RomMenuSpriteCullSubOams(ngEwram, spr36, NULL, NULL) == 0x80000000u);
+                    ngEwram[(spr36 + 0x0Cu) - 0x02000000u] = (u8)(305u & 0xFFu);
+                    assert(RomMenuSpriteCullSubOams(ngEwram, spr36, NULL, NULL) == 0u);
+                    RomMenuSpriteResetAll(ngEwram, NULL, NULL);
+                    assert(RomMenuSpriteIsActive(ngEwram, 2u) == 0u);
+
+                    /* 0x0805064C: ScriptCmd_positionTextCenter (20 cols -> x0=40,x1=200; 4 rows -> y0=52,y1=108) */
+                    ngEwram[(txtPc36 + 2u) - 0x02000000u] = 20u;
+                    ngEwram[(txtPc36 + 3u) - 0x02000000u] = 4u;
+                    assert(RomScriptCmdPositionTextCenter(ngEwram, txtCtx36, &txtPc36, NULL, NULL) == 1u);
+                    assert(ngEwram[(txtCtx36 + 0x18u) - 0x02000000u] == 40u &&
+                           ngEwram[(txtCtx36 + 0x1Au) - 0x02000000u] == 200u);
+                    assert(ngEwram[(txtCtx36 + 0x19u) - 0x02000000u] == 52u &&
+                           ngEwram[(txtCtx36 + 0x1Bu) - 0x02000000u] == 108u);
+
+                    /* 0x08026748 & 0x08026774: NpcSpawnList spawns 2 NPCs then stops at 0xFF */
+                    ngEwram[(npcList36 + 0u) - 0x02000000u] = 0x11u;
+                    ngEwram[(npcList36 + 4u) - 0x02000000u] = 0x22u;
+                    ngEwram[(npcList36 + 8u) - 0x02000000u] = 0xFFu;
+                    RomNpcSpawnList(ngEwram, sl36, npcList36, NULL, NULL, test_cprep36_spawn_k2_cb, &npcNext36);
+                    assert(npcNext36 == 0x02007100u);
+                    assert(ngEwram[(0x02007000u + 0x60u) - 0x02000000u] == 0x11u &&
+                           ngEwram[(0x02007080u + 0x10u) - 0x02000000u] == 1u);
+                }
+                /* === cprep29: Duo 3 — Attack Spawners, Sub-States, 4 Forms & Helpers === */
+                {
+                    u32 duo29  = 0x02006000u;
+                    u32 hand29 = 0x02006200u;
+                    u32 arm29  = 0x02006400u;
+                    struct TestCprep29Ctx c29;
+                    u32 tier;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c29, 0, sizeof(c29));
+                    c29.armAddr = arm29;
+                    ngEwram[(duo29 + 0x70u) - 0x02000000u] = (u8)(hand29 & 0xFFu);
+                    ngEwram[(duo29 + 0x71u) - 0x02000000u] = (u8)((hand29 >> 8) & 0xFFu);
+                    ngEwram[(duo29 + 0x72u) - 0x02000000u] = (u8)((hand29 >> 16) & 0xFFu);
+                    ngEwram[(duo29 + 0x73u) - 0x02000000u] = (u8)((hand29 >> 24) & 0xFFu);
+                    ngEwram[(duo29 + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(duo29 + 0x13u) - 0x02000000u] = 2u;
+
+                    /* Per-form tests across all 4 tiers (0=V1, 1=Alpha, 2=Beta, 3=Omega) */
+                    for (tier = 0u; tier < 4u; ++tier) {
+                        u32 expectedDmg = (tier + 1u) * 100u;
+                        u32 expectedBarrage = (tier + 1u) * 50u;
+                        ngEwram[(duo29 + 4u) - 0x02000000u] = (u8)tier;
+                        assert((RomGbaDuoBarrageParamInit(ngEwram, duo29, NULL, NULL) & 0xFFFFu) == expectedBarrage);
+                        (void)RomGbaDuoSweepSpawn(ngEwram, duo29, 0u, test_cprep29_spawn_atk_cb, &c29);
+                        assert(c29.lastDmg == expectedDmg);
+                        /* Pattern shuffle (phase 0) — check V1 (0x04040003) vs Omega unaligned LDR (0x04020100) */
+                        RomGbaDuoPatternShuffle(ngEwram, duo29, 0u, NULL, NULL);
+                        if (tier == 0u) {
+                            assert(ngEwram[(duo29 + 0x60u) - 0x02000000u] == 0x03u);
+                        } else if (tier == 3u) {
+                            assert(ngEwram[(duo29 + 0x60u) - 0x02000000u] == 0x00u &&
+                                   ngEwram[(duo29 + 0x61u) - 0x02000000u] == 0x01u);
+                        }
+                    }
+
+                    /* Omega (tier=3) Meteor Init & Finish use +0x0A FX variant and 0x1A33 arm */
+                    ngEwram[(duo29 + 4u) - 0x02000000u] = 3u;
+                    ngEwram[(duo29 + 0x4Cu) - 0x02000000u] = (u8)(arm29 & 0xFFu);
+                    ngEwram[(duo29 + 0x4Du) - 0x02000000u] = (u8)((arm29 >> 8) & 0xFFu);
+                    ngEwram[(duo29 + 0x4Eu) - 0x02000000u] = (u8)((arm29 >> 16) & 0xFFu);
+                    ngEwram[(duo29 + 0x4Fu) - 0x02000000u] = (u8)((arm29 >> 24) & 0xFFu);
+                    RomGbaDuoMeteorInit(ngEwram, duo29, NULL, test_cprep29_spawn_fx_cb, NULL, NULL, &c29);
+                    assert(c29.lastFx == 0x000A014Cu && ngEwram[(arm29 + 8u) - 0x02000000u] == 8u);
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMeteorSpawn(ngEwram, duo29, NULL, test_cprep29_spawn_atk_cb, &c29);
+                    assert(c29.lastDmg == 400u && c29.lastR4 == 3u);
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 0x11u;
+                    RomGbaDuoMeteorFinish(ngEwram, duo29, NULL, test_cprep29_spawn_fx_cb, NULL, test_cprep29_spawn_obj3_cb, &c29);
+                    assert(c29.lastFx == 0x000A014Du && c29.lastR4 == 0x1A33u);
+
+                    /* Giant Fist Init + Impact Step (step 4 -> fxId 0x50 cracks 6 panels + camera shake) + Recover */
+                    RomGbaDuoFistInit(ngEwram, duo29, NULL, NULL);
+                    assert(ngEwram[(hand29 + 0x10u) - 0x02000000u] == 3u);
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(duo29 + 0x22u) - 0x02000000u] = 24u; /* step 4 = 0x50 */
+                    RomGbaDuoFistStep(ngEwram, duo29, NULL, test_cprep29_spawn_fx_cb, NULL,
+                        test_cprep29_spawn_atk_cb, test_cprep29_panel_flags_cb, test_cprep29_crack_cb,
+                        test_cprep29_shake_cb, &c29);
+                    assert(c29.crackCount == 6u && c29.shakeCount == 1u && ngEwram[(duo29 + 0x0Au) - 0x02000000u] == 8u);
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoFistRecover(ngEwram, duo29, NULL, NULL, test_cprep29_spawn_fx_cb, &c29);
+                    assert(ngEwram[(duo29 + 9u) - 0x02000000u] == 6u);
+
+                    /* Hand Strike Aim1 (col 5 clamps to 3), Aim2, Return */
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoHandAim1(ngEwram, duo29, test_cprep29_pick_target_cb, test_cprep29_hl_cb, test_cprep29_spawn_atk_cb, &c29);
+                    assert(ngEwram[(duo29 + 0x74u) - 0x02000000u] == 3u && ngEwram[(hand29 + 9u) - 0x02000000u] == 4u);
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoHandAim2(ngEwram, duo29, test_cprep29_pick_target_cb, test_cprep29_hl_cb, test_cprep29_spawn_atk_cb, &c29);
+                    assert(ngEwram[(duo29 + 0x20u) - 0x02000000u] == 0x1Du);
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoHandReturn(ngEwram, duo29);
+                    assert(ngEwram[(hand29 + 9u) - 0x02000000u] == 8u && ngEwram[(duo29 + 9u) - 0x02000000u] == 6u);
+
+                    /* Column Sweep Aim1/Aim2 + Laser Init/FireStep + BarrageFireStep */
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoSweepAim1(ngEwram, duo29, test_cprep29_hl_cb, test_cprep29_spawn_atk_cb, &c29);
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoSweepAim2(ngEwram, duo29, test_cprep29_hl_cb, test_cprep29_spawn_atk_cb, &c29);
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoLaserInit(ngEwram, duo29, NULL, NULL);
+                    assert(ngEwram[(duo29 + 0x74u) - 0x02000000u] == 0x11u && ngEwram[(duo29 + 0x0Au) - 0x02000000u] == 4u);
+                    ngEwram[(duo29 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(duo29 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(duo29 + 0x22u) - 0x02000000u] = 8u;
+                    RomGbaDuoLaserFireStep(ngEwram, duo29, test_cprep29_hl_cb, test_cprep29_spawn_atk_cb, &c29);
+                    assert(ngEwram[(duo29 + 0x0Au) - 0x02000000u] == 8u);
+                    ngEwram[(duo29 + 0x6Cu) - 0x02000000u] = 0u;
+                    ngEwram[(duo29 + 0x22u) - 0x02000000u] = 0u;
+                    ngEwram[(duo29 + 0x60u) - 0x02000000u] = 0u;
+                    ngEwram[(duo29 + 0x61u) - 0x02000000u] = 4u;
+                    assert(RomGbaDuoBarrageFireStep(ngEwram, duo29, NULL, NULL,
+                        test_cprep29_spawn_atk_cb, test_cprep29_spawn_atk_cb, test_cprep29_spawn_fx_cb, &c29) == 4u);
+                }
+                /* === cprep25: N12/N13 C-vs-asm regression fixes (A1-A8) + Part B leaf === */
+                {
+                    u32 act25 = 0x02006000u;
+                    u32 col25 = 0x02006200u;
+                    u32 sl25  = 0x02006400u;
+                    u32 st25  = 0x02006500u;
+                    u32 pAddr = 0x0203AC70u + (((2u << 3) + 4u) << 5); /* (col=4,row=2) */
+                    u8 fakeRom25[32];
+                    u32 req25 = 0u, forb25 = 0u, wasSet25 = 0u, ioR8 = 0xCAFEBABEu;
+                    u8 extRow25 = 3u;
+                    struct TestCprep25MarkCtx m25;
+                    struct RomChipRecord44 tbl25[2];
+                    u32 passed25 = 0u, r0_25;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(fakeRom25, 0, sizeof(fakeRom25));
+                    memset(&m25, 0, sizeof(m25));
+                    memset(tbl25, 0, sizeof(tbl25));
+
+                    /* A1: RomGbaPanelReserve/Unreserve write to 0x0203AC70 + ((row*8+col)*0x20) + 0x14 */
+                    assert(RomGbaPanelReserve(ngEwram, 4u, 2u, act25) == 1u);
+                    assert(ngEwram[(pAddr + 0x14u) - 0x02000000u] == (u8)(act25 & 0xFFu));
+                    assert((ngEwram[(pAddr + 4u) - 0x02000000u] & 0x80u) == 0x80u);
+                    assert(RomGbaPanelUnreserve(ngEwram, 4u, 2u, act25) == 1u);
+                    assert(ngEwram[(pAddr + 0x14u) - 0x02000000u] == 0u);
+
+                    /* A2: RomGbaActorSnapPosToPanel uses (col*40 - 140)<<16, (row*24 - 20)<<16 */
+                    ngEwram[(act25 + 0x12u) - 0x02000000u] = 4u; /* 4*40-140 = +20 */
+                    ngEwram[(act25 + 0x13u) - 0x02000000u] = 2u; /* 2*24-20 = +28 */
+                    RomGbaActorSnapPosToPanel(ngEwram, act25);
+                    assert(ngEwram[(act25 + 0x36u) - 0x02000000u] == 20u &&
+                           ngEwram[(act25 + 0x3Au) - 0x02000000u] == 28u);
+
+                    /* A3: RomEnemyMettaurPanelFlagsEx reads unmasked side=2 from ROM table */
+                    fakeRom25[16] = 0x55u; fakeRom25[20] = 0xAAu;
+                    ngEwram[(act25 + 0x16u) - 0x02000000u] = 2u;
+                    RomEnemyMettaurPanelFlagsEx(ngEwram, fakeRom25, sizeof(fakeRom25), 0x08000000u, act25, &req25, &forb25);
+                    assert(req25 == 0x55u && forb25 == 0xAAu);
+
+                    /* A4: RomGbaBattleCurrentQueuedChipEx reads past 0x50 when idx >= 0x28 */
+                    ngEwram[0x02035CB0u - 0x02000000u] = 0x30u; /* off = 2 + 0x60 = 0x62 > 0x50 */
+                    ngEwram[(0x02035CB0u + 0x62u) - 0x02000000u] = 0x34u;
+                    ngEwram[(0x02035CB0u + 0x63u) - 0x02000000u] = 0x12u;
+                    assert(RomGbaBattleCurrentQueuedChipEx(ngEwram, 0u) == 0x1234u);
+
+                    /* A5: RomAiTargetRowOrSelfEx uses bus callback for non-EWRAM target */
+                    ngEwram[(act25 + 0x13u) - 0x02000000u] = 1u;
+                    assert(RomAiTargetRowOrSelfEx(ngEwram, act25, 0x03001000u, test_cprep25_bus_read8_cb, &extRow25) == 3u);
+
+                    /* A6: RomGbaPickGateCheckIcon over Mega limit returns r6 with outGatePassed=1 (Z=1) */
+                    ngEwram[(sl25 + 0x18u) - 0x02000000u] = (u8)(st25 & 0xFFu);
+                    ngEwram[(sl25 + 0x19u) - 0x02000000u] = (u8)((st25 >> 8) & 0xFFu);
+                    ngEwram[(sl25 + 0x1Au) - 0x02000000u] = (u8)((st25 >> 16) & 0xFFu);
+                    ngEwram[(sl25 + 0x1Bu) - 0x02000000u] = (u8)((st25 >> 24) & 0xFFu);
+                    ngEwram[(st25 + 0x0Fu) - 0x02000000u] = 0x46u; /* r6 = 1 */
+                    tbl25[1].chipClass = 1u; /* Mega */
+                    ngEwram[(0x0203BEC0u + 0x13u) - 0x02000000u] = 2u; /* limit = 2 */
+                    ngEwram[(0x02037BD8u + 1u) - 0x02000000u] = 3u;    /* used = 3 > 2 */
+                    r0_25 = RomGbaPickGateCheckIcon(ngEwram, sl25, 1u, tbl25, 2u, 0u, &passed25);
+                    assert(r0_25 == 1u && passed25 == 1u);
+
+                    /* A7: RomStatusPanelBitClear & Ex return old word (not 1/0) */
+                    ngEwram[(col25 + 0x78u) - 0x02000000u] = 0x20u;
+                    ngEwram[(0x020360C0u + (((1u << 3) + 3u) << 2)) - 0x02000000u] = 0x60u;
+                    assert(RomStatusPanelBitClearEx(ngEwram, 3u, 1u, col25, &wasSet25) == 0x60u && wasSet25 == 1u);
+
+                    /* A8: RomStatusApplyPanelShapeEx mask path passes (row, callerR8) and sets ioR8=collAddr */
+                    ngEwram[(col25 + 1u) - 0x02000000u] = 0x80u;
+                    RomStatusApplyPanelShapeEx(ngEwram, fakeRom25, sizeof(fakeRom25), 0x08000000u, 0x08000000u,
+                        col25, &ioR8, test_cprep25_panel_check_cb, test_cprep25_panel_mark_cb, &m25);
+                    assert(m25.count == 1u && m25.lastR0 == 3u && m25.lastR1 == 0xCAFEBABEu && ioR8 == col25);
+
+                    /* Part B leaf: 0x080205B8 RomCustomHidePreview */
+                    ngEwram[(act25 + 2u) - 0x02000000u] = 7u;
+                    RomCustomHidePreview(ngEwram, act25);
+                    assert(ngEwram[(act25 + 0x18u) - 0x02000000u] == 7u &&
+                           ngEwram[(act25 + 1u) - 0x02000000u] == 0x0Cu &&
+                           ngEwram[(act25 + 2u) - 0x02000000u] == 0u);
+                }
+                /* === cprep31: Virus AI (BN4_VIRUS_PRESENT + Billy & Shrimpy families) === */
+                {
+                    u32 v31 = 0x02006000u;
+                    u32 c31 = 0x02006200u;
+                    struct TestCprep29Ctx atk31;
+                    u32 tier;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&atk31, 0, sizeof(atk31));
+                    ngEwram[(v31 + 0x54u) - 0x02000000u] = (u8)(c31 & 0xFFu);
+                    ngEwram[(v31 + 0x55u) - 0x02000000u] = (u8)((c31 >> 8) & 0xFFu);
+                    ngEwram[(v31 + 0x56u) - 0x02000000u] = (u8)((c31 >> 16) & 0xFFu);
+                    ngEwram[(v31 + 0x57u) - 0x02000000u] = (u8)((c31 >> 24) & 0xFFu);
+                    ngEwram[(v31 + 0x24u) - 0x02000000u] = 50u; /* HP > 0 */
+
+                    /* 0x08010736: BN4_VIRUS_PRESENT skips when timeStopped or status&0x00100C00 */
+                    assert(RomGbaVirusPresent(ngEwram, v31, 1u, NULL, NULL, NULL) == 0u);
+                    ngEwram[(v31 + 0x10u) - 0x02000000u] = 2u;
+                    assert(RomGbaVirusPresent(ngEwram, v31, 0u, NULL, NULL, NULL) == 1u);
+                    assert(ngEwram[(v31 + 0x11u) - 0x02000000u] == 2u);
+
+                    /* Billy: type/update/state dispatchers + warp + per-tier Thunder dmg & cooldown */
+                    ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaBillyTypeRoutine(ngEwram, v31, 0u, NULL, NULL, NULL, NULL) == 0x080B9568u);
+                    ngEwram[(v31 + 9u) - 0x02000000u] = 9u;
+                    assert(RomGbaBillyUpdateDispatch(ngEwram, v31, NULL, NULL) == 0x080B98A6u);
+                    RomGbaBillyAiInitWait(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 7u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 0x28u);
+                    assert(RomGbaBillyAdvanceMoveCount(ngEwram, v31, 1u) == 2u);
+                    ngEwram[(v31 + 0x84u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x85u) - 0x02000000u] = 2u;
+                    RomGbaBillyWarpStart(ngEwram, v31, 1u, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 5u);
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaBillyWarpArrive(ngEwram, v31, NULL, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x12u) - 0x02000000u] == 5u && ngEwram[(v31 + 0x0Au) - 0x02000000u] == 8u);
+                    for (tier = 0u; tier < 6u; ++tier) {
+                        static const u8 kBillyCd[6]  = { 50u, 30u, 30u, 26u, 26u, 22u };
+                        static const u8 kBillyDmg[6] = { 15u, 30u, 60u, 100u, 150u, 200u };
+                        ngEwram[(v31 + 4u) - 0x02000000u] = (u8)tier;
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                        RomGbaBillyWarpCooldown(ngEwram, v31);
+                        assert(ngEwram[(v31 + 0x20u) - 0x02000000u] == kBillyCd[tier]);
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 0x0Fu;
+                        RomGbaBillyAttackFire(ngEwram, v31, NULL, NULL, test_cprep29_spawn_atk_cb, &atk31);
+                        assert(atk31.lastDmg == kBillyDmg[tier]);
+                    }
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaBillyFinishToState6(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+
+                    /* Shrimpy: V1 vs V2+ attack odds (moves=1: V1 never attacks, V2+ attacks on rng&7==0) */
+                    ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaShrimpyTypeRoutine(ngEwram, v31, 0u, NULL, NULL, NULL, NULL) == 0x080BA12Eu);
+                    ngEwram[(v31 + 4u) - 0x02000000u] = 0u; /* V1 */
+                    ngEwram[(v31 + 0x89u) - 0x02000000u] = 1u;
+                    assert(RomGbaShrimpyDecideAction(ngEwram, v31, 0u) == 0u);
+                    ngEwram[(v31 + 4u) - 0x02000000u] = 1u; /* V2 */
+                    assert(RomGbaShrimpyDecideAction(ngEwram, v31, 0u) == 1u && ngEwram[(v31 + 9u) - 0x02000000u] == 9u);
+                    /* Shrimpy SlideStart/Step + per-tier Bubble dmg */
+                    ngEwram[(v31 + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(v31 + 0x84u) - 0x02000000u] = 5u;
+                    ngEwram[(v31 + 0x85u) - 0x02000000u] = 2u;
+                    RomGbaShrimpySlideStart(ngEwram, v31, 1u, NULL, NULL, NULL);
+                    assert(ngEwram[(v31 + 0x20u) - 0x02000000u] == 23u); /* 24 - 1 after 1st step */
+                    RomGbaShrimpyAttackSpawn(ngEwram, v31, NULL, test_cprep29_spawn_atk_cb, NULL, &atk31);
+                    assert(atk31.lastDmg == 60u); /* V2 Bubble = 60 */
+                    ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaShrimpyAttackRecover(ngEwram, v31);
+                    assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                }
+                /* cprep32: Soul Navi bosses group 1 (GutsMan, FireMan, AquaMan) */
+                {
+                    u32 b32 = 0x02006000u;
+                    u32 ai32 = 0x02006200u;
+                    u8 lastAct = 0u;
+                    u32 tier;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(b32 + 0x58u) - 0x02000000u] = (u8)(ai32 & 0xFFu);
+                    ngEwram[(b32 + 0x59u) - 0x02000000u] = (u8)((ai32 >> 8) & 0xFFu);
+                    ngEwram[(b32 + 0x5Au) - 0x02000000u] = (u8)((ai32 >> 16) & 0xFFu);
+                    ngEwram[(b32 + 0x5Bu) - 0x02000000u] = (u8)((ai32 >> 24) & 0xFFu);
+
+                    /* GutsMan: type/update/decision + per-tier MoveDelay, Shockwave, Hammer, Punch, Rocket */
+                    ngEwram[(b32 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaGutsManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B7442u);
+                    ngEwram[(b32 + 9u) - 0x02000000u] = 6u;
+                    assert(RomGbaGutsManUpdateDispatch(ngEwram, b32, NULL, NULL) == 0x080B7484u);
+                    for (tier = 0u; tier < 4u; ++tier) {
+                        static const u8 kGutsDelay[4]  = { 50u, 42u, 36u, 30u };
+                        static const u16 kGutsHam[4]   = { 30u, 120u, 240u, 300u };
+                        static const u8 kGutsRocket[4] = { 5u, 15u, 30u, 50u };
+                        ngEwram[(b32 + 4u) - 0x02000000u] = (u8)tier;
+                        assert(RomGbaGutsManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == kGutsDelay[tier]);
+                        RomGbaGutsManHammerSetup(ngEwram, NULL, 0u, 0u, 0u, b32, test_cprep32_set_act_cb, &lastAct);
+                        assert(lastAct == 4u &&
+                               (u16)((u16)ngEwram[(ai32 + 0x78u) - 0x02000000u] |
+                                     ((u16)ngEwram[(ai32 + 0x79u) - 0x02000000u] << 8)) == kGutsHam[tier]);
+                        ngEwram[(ai32 + 0x70u + 0x1Au) - 0x02000000u] = 1u;
+                        assert(RomGbaGutsManRocketFire(ngEwram, NULL, 0u, 0u, b32, test_cprep32_set_act_cb, &lastAct) == 1u);
+                        assert(lastAct == 0x0Au && ngEwram[(ai32 + 0x78u) - 0x02000000u] == kGutsRocket[tier]);
+                    }
+                    assert(RomGbaGutsManPostMoveShockwave(ngEwram, NULL, 0u, 0u, b32, 1u, test_cprep32_set_act_cb, &lastAct) == 1u);
+                    assert(lastAct == 8u);
+
+                    /* FireMan: V1 (tier 0) vs Alpha+ (tier 1) phase-2 super unlock & companion guard */
+                    assert(RomGbaFireManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B7E3Eu);
+                    assert(RomGbaFireManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == 20u); /* tier 3 */
+                    ngEwram[(b32 + 0x24u) - 0x02000000u] = 100u; /* curHP=100 */
+                    ngEwram[(b32 + 0x26u) - 0x02000000u] = 0xE8u;
+                    ngEwram[(b32 + 0x27u) - 0x02000000u] = 0x03u; /* maxHP=1000 -> <=50% */
+                    ngEwram[(ai32 + 0x64u + 9u) - 0x02000000u] = 2u;
+                    assert(RomGbaFireManDecideAttack(ngEwram, b32, 0u) == 0x0Cu);
+                    assert(RomGbaFireManDismissCompanionGuard(ngEwram, b32, 0x0Bu, NULL, NULL) == 1u);
+
+                    /* AquaMan: type/update/delay + WaterBomb & PipeSetup */
+                    assert(RomGbaAquaManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B8292u);
+                    assert(RomGbaAquaManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == 30u); /* tier 3 */
+                    RomGbaAquaManWaterBombSetup(ngEwram, NULL, 0u, 0u, 0u, b32, 0u, test_cprep32_set_act_cb, &lastAct);
+                    assert(lastAct == 9u && ngEwram[(ai32 + 0x78u) - 0x02000000u] == 200u);
+                    RomGbaAquaManPipeSetup(ngEwram, NULL, 0u, 0u, 0u, b32, 15u, test_cprep32_set_act_cb, &lastAct);
+                    assert(lastAct == 0x0Au && ngEwram[(ai32 + 0x73u) - 0x02000000u] == 1u);
+                }
+
+                /* cprep32b: Soul Navi boss attack executors, spawners & ROM table verification */
+                {
+                    u32 b32b = 0x02006000u;
+                    u32 ai32b = 0x02006200u;
+                    u32 r7b = ai32b + 0x70u;
+                    u32 tk32b = 0x02006400u;
+                    u32 bs32b = 0x02006500u;
+                    u32 objSlot = 0x02006900u;
+                    struct TestCprep32bCtx tc;
+                    struct RomGbaNaviAtkCbs cbs;
+                    u8 pc = 0u, pr = 0u;
+                    FILE *rf;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&tc, 0, sizeof(tc));
+                    memset(&cbs, 0, sizeof(cbs));
+                    cbs.ctx = &tc;
+                    cbs.can_move = test_cprep32b_can_move;
+                    cbs.pick_move_panel = test_cprep32b_pick_panel;
+                    cbs.set_status_bits = test_cprep32b_set_st;
+                    cbs.clear_status_bits = test_cprep32b_clr_st;
+                    cbs.attack_end = test_cprep32b_end;
+                    cbs.chip_attack_end = test_cprep32b_chip_end;
+                    cbs.play_sfx = test_cprep32b_sfx;
+                    cbs.panel_check = test_cprep32b_pcheck;
+                    cbs.pick_row_panel = test_cprep32b_pick_row;
+                    cbs.find_player = test_cprep32b_find_player;
+                    cbs.spawn_custom = test_cprep32b_spawn_custom;
+
+                    ngEwram[(b32b + 0x12u) - 0x02000000u] = 5u;
+                    ngEwram[(b32b + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[(b32b + 0x16u) - 0x02000000u] = 1u;
+                    ngEwram[(b32b + 0x58u) - 0x02000000u] = (u8)(ai32b & 0xFFu);
+                    ngEwram[(b32b + 0x59u) - 0x02000000u] = (u8)((ai32b >> 8) & 0xFFu);
+                    ngEwram[(b32b + 0x5Au) - 0x02000000u] = (u8)((ai32b >> 16) & 0xFFu);
+                    ngEwram[(b32b + 0x5Bu) - 0x02000000u] = (u8)((ai32b >> 24) & 0xFFu);
+
+                    /* 1) Shared NaviMoveChipEnd (0x080EDD2E): sub 0->4->8 sets 1<<0x13 and calls chip_attack_end */
+                    ngEwram[(r7b + 0x18u) - 0x02000000u] = 1u;
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 0 init */
+                    assert(ngEwram[(b32b + 0x14u) - 0x02000000u] == 5u && ngEwram[(r7b + 1u) - 0x02000000u] == 4u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 3->2 */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 2->1 */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* 1->0 -> sub 4 */
+                    assert(ngEwram[r7b - 0x02000000u] == 4u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 4 init */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* -> sub 8, sets 1<<0x13 */
+                    assert(ngEwram[r7b - 0x02000000u] == 8u && (tc.statusMask & (1u << 0x13)) != 0u);
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* sub 8 init (delay=1) */
+                    RomGbaNaviMoveChipEnd(ngEwram, b32b, &cbs); /* -> chip_attack_end */
+                    assert(tc.chipEndCount == 1u);
+
+                    /* 2) GutsMan ExecMove/Hammer/Punch/MachineGun */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaGutsManExecMove(ngEwram, b32b, &cbs);
+                    assert(ngEwram[(r7b + 0x1Au) - 0x02000000u] == 1u);
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x14u;
+                    RomGbaGutsManExecHammer(ngEwram, b32b, &cbs);
+                    assert(tc.spawnCount == 2u && tc.lastSpawner == 0x080CD7E2u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x0Cu) - 0x02000000u] = 0xFFu;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaGutsManExecPunch(ngEwram, b32b, &cbs);
+                    assert(tc.sfxCount == 1u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 7u;
+                    RomGbaGutsManExecMachineGun(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080CE80Eu);
+
+                    /* 3) FireMan ExecFireArm/FlameTower/FireStorm/SuperFlame + PickPanelMask */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFireArm(ngEwram, b32b, &cbs);
+                    assert(ngEwram[r7b - 0x02000000u] == 4u && ngEwram[(r7b + 0x12u) - 0x02000000u] == 2u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFlameTower(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080CE49Cu && ngEwram[(b32b + 0x4Cu) - 0x02000000u] == 1u);
+                    ngEwram[(tk32b + 0x18u) - 0x02000000u] = (u8)(bs32b & 0xFFu);
+                    ngEwram[(tk32b + 0x19u) - 0x02000000u] = (u8)((bs32b >> 8) & 0xFFu);
+                    ngEwram[(tk32b + 0x1Au) - 0x02000000u] = (u8)((bs32b >> 16) & 0xFFu);
+                    ngEwram[(tk32b + 0x1Bu) - 0x02000000u] = (u8)((bs32b >> 24) & 0xFFu);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaFireManExecFireStorm(ngEwram, b32b, tk32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D02DAu);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x14u;
+                    RomGbaFireManExecSuperFlame(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D10B0u);
+                    RomGbaFireManPickPanelMask(ngEwram, b32b, 2u, 2u, &cbs, &pc, &pr);
+                    assert(pc >= 1u && pc <= 6u && pr >= 1u && pr <= 3u && !(pc == 2u && pr == 2u));
+
+                    /* 4) AquaMan ExecMove/AquaShot/WaterBomb/Pipe + CountPipes */
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaAquaManExecMove(ngEwram, b32b, &cbs);
+                    assert(ngEwram[(r7b + 0x1Au) - 0x02000000u] == 1u);
+                    ngEwram[r7b - 0x02000000u] = 4u; ngEwram[(r7b + 1u) - 0x02000000u] = 0u;
+                    RomGbaAquaManExecAquaShot(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080E18EEu);
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaAquaManExecWaterBomb(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D1658u);
+                    assert(RomGbaAquaManCountPipes(ngEwram, 0x02006600u) == 0u);
+                    ngEwram[(r7b + 0x1Cu) - 0x02000000u] = 0x00u;
+                    ngEwram[(r7b + 0x1Du) - 0x02000000u] = 0x66u;
+                    ngEwram[(r7b + 0x1Eu) - 0x02000000u] = 0x00u;
+                    ngEwram[(r7b + 0x1Fu) - 0x02000000u] = 0x02u;
+                    ngEwram[r7b - 0x02000000u] = 0u; ngEwram[(r7b + 1u) - 0x02000000u] = 4u;
+                    ngEwram[(r7b + 0x10u) - 0x02000000u] = 0x0Cu;
+                    RomGbaAquaManExecPipe(ngEwram, b32b, &cbs);
+                    assert(tc.lastSpawner == 0x080D1BF4u);
+
+                    /* 5) All 11 spawners + FireCompanionTell */
+                    assert(RomGbaSpawnShockwave(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 50u, 0x04030201u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(ngEwram[(objSlot + 0x60u) - 0x02000000u] == 1u && ngEwram[(objSlot + 0x6Cu) - 0x02000000u] == 4u);
+                    assert(RomGbaSpawnGutsHammer(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 120u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnGutsPunch(ngEwram, b32b, 3u, 2u, 0u, 0u, 0u, 120u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnGutsMachineGun(ngEwram, b32b, 0u, 0u, 0u, 5u, 30u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaFireCompanionSpawn(ngEwram, b32b, 0u, 0u, 0u, 0u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    RomGbaFireCompanionTell(ngEwram, objSlot);
+                    assert(ngEwram[(objSlot + 0x11u) - 0x02000000u] == 0xFFu);
+                    assert(RomGbaSpawnFireArm(ngEwram, b32b, 0u, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnFireFlame(ngEwram, b32b, 3u, 2u, 1u, 0u, 0u, 80u, 0u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnFireStorm(ngEwram, b32b, 3u, 2u, 0u, 0u, 80u, 0x02006300u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnSuperFlame(ngEwram, b32b, 3u, 2u, 1u, 0u, 0u, 200u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnAquaShot(ngEwram, b32b, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnWaterBomb(ngEwram, b32b, 0u, 0u, 0u, 0u, 80u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaSpawnAquaPipe(ngEwram, b32b, 4u, 2u, 2u, 0u, 0u, 80u, 0x02006600u, test_cprep32b_spawn_obj, &objSlot) == objSlot);
+                    assert(RomGbaAquaManCountPipes(ngEwram, 0x02006600u) == 1u);
+
+                    /* 6) ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
+                    rf = fopen("../roms/bn4_rs_us.gba", "rb");
+                    if (rf != NULL) {
+                        static const u8 kExpF1C24[32] = {
+                            0x30,0,0,0, 0,0,0,0, 0x10,0,0,0, 0x20,0,0,0,
+                            0x20,0,0,0, 0,0,0,0, 0,0,0,0,    0x20,0,0,0
+                        };
+                        static const u8 kExpF4950[16] = {
+                            0,0,0,0, 0x20,0,0,0, 0x20,0,0,0, 0,0,0,0
+                        };
+                        static const u8 kExpGutsDelay[4] = { 50, 42, 36, 30 };
+                        static const u8 kExpFireDelay[4] = { 30, 25, 20, 20 };
+                        static const u8 kExpAquaDelay[4] = { 60, 50, 40, 30 };
+                        u8 rbuf[32];
+                        assert(fseek(rf, 0x0F1C24L, SEEK_SET) == 0 && fread(rbuf, 1, 32, rf) == 32 && memcmp(rbuf, kExpF1C24, 32) == 0);
+                        assert(fseek(rf, 0x0F4950L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf) == 16 && memcmp(rbuf, kExpF4950, 16) == 0);
+                        assert(fseek(rf, 0x0B73ACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpGutsDelay, 4) == 0);
+                        assert(fseek(rf, 0x0B81ACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpFireDelay, 4) == 0);
+                        assert(fseek(rf, 0x0B84ECL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpAquaDelay, 4) == 0);
+                        fclose(rf);
                     }
                 }
             }

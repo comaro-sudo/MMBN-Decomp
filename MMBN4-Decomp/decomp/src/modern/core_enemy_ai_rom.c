@@ -48,6 +48,28 @@ u8 RomAiTargetRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr) {
     return 0u;
 }
 
+/* 0x0800A17A (cprep25 A5): full-bus variant — when targetActorAddr != 0, reads [target+0x13]
+ * via EWRAM or readMem8Fn without falling back to actorAddr on non-EWRAM targets. */
+u8 RomAiTargetRowOrSelfEx(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
+                          RomGbaReadMem8Fn readMem8Fn, void *ctx) {
+    if (targetActorAddr != 0u) {
+        if (ewram && ew_ok(targetActorAddr + 0x13u, 1u, 1u)) {
+            return ew_r8(ewram, targetActorAddr + 0x13u);
+        }
+        if (readMem8Fn) {
+            return readMem8Fn(targetActorAddr + 0x13u, ctx);
+        }
+        return 0u;
+    }
+    if (ewram && ew_ok(actorAddr + 0x13u, 1u, 1u)) {
+        return ew_r8(ewram, actorAddr + 0x13u);
+    }
+    if (readMem8Fn) {
+        return readMem8Fn(actorAddr + 0x13u, ctx);
+    }
+    return 0u;
+}
+
 /* 0x0800A192: opponent (col, row) or self (col, row) */
 void RomAiTargetColRowOrSelf(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
                              u8 *outCol, u8 *outRow) {
@@ -286,6 +308,28 @@ void RomEnemyMettaurPanelFlags(const u8 *ewram, u32 actorAddr, u32 *outReq, u32 
     if (outForbid) { *outForbid = s_forbid[side]; }
 }
 
+/* 0x080B3878 (cprep25 A3): unmasked full-side ROM table read (dat_080B3860 + (side << 3)). */
+void RomEnemyMettaurPanelFlagsEx(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u32 actorAddr,
+                                 u32 *outReq, u32 *outForbid)
+{
+    u32 side = (ewram && ew_ok(actorAddr + 0x16u, 1u, 1u)) ? (u32)ew_r8(ewram, actorAddr + 0x16u) : 0u;
+    u32 req = 0u, forbid = 0u;
+    if (rom && tableAddr >= 0x08000000u) {
+        u32 off = (tableAddr - 0x08000000u) + (side << 3);
+        if (off + 8u <= romSize) {
+            req = (u32)rom[off] | ((u32)rom[off + 1u] << 8) |
+                  ((u32)rom[off + 2u] << 16) | ((u32)rom[off + 3u] << 24);
+            forbid = (u32)rom[off + 4u] | ((u32)rom[off + 5u] << 8) |
+                     ((u32)rom[off + 6u] << 16) | ((u32)rom[off + 7u] << 24);
+        }
+    } else if (side < 2u) {
+        RomEnemyMettaurPanelFlags(ewram, actorAddr, &req, &forbid);
+    }
+    if (outReq) { *outReq = req; }
+    if (outForbid) { *outForbid = forbid; }
+}
+
 /* 0x080B3824 (cprep8 B1): Mettaur random adjacent-row pick (calls GetPositiveSignedRNG & 0x08009EAC) */
 u32 RomEnemyMettaurPickRandRow(const u8 *ewram, u32 actorAddr, u32 rngVal,
                                RomPanelCheckFn walkFn, void *ctx,
@@ -403,14 +447,15 @@ static u32 AiPanelAddr(u32 col, u32 row)
     if (col < 1u || col > 6u || row < 1u || row > 3u) {
         return 0u;
     }
-    return 0x02037A10u + (row - 1u) * 0xA8u + (col - 1u) * 0x1Cu;
+    /* cprep25 A1: exact BN4_PANEL_PTR (0x08009ABC) formula: 0x0203AC70 + ((row*8 + col) * 0x20) */
+    return 0x0203AC70u + (((row << 3) + col) << 5);
 }
 
-/* 0x080143A8 (RS == BM, cprep10 B1): BN4_RESERVE_PANEL (pure EWRAM leaf) */
+/* 0x080143A8 (RS == BM, cprep10 B1 / cprep25 A1): BN4_RESERVE_PANEL (pure EWRAM leaf) */
 u32 RomGbaPanelReserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
 {
     u32 p = AiPanelAddr(col, row);
-    if (!ewram || p == 0u || !ew_ok(p, 0x1Cu, 4u)) {
+    if (!ewram || p == 0u || !ew_ok(p, 0x20u, 4u)) {
         return 0u;
     }
     if (ew_r32(ewram, p + 0x14u) != 0u) {
@@ -421,11 +466,11 @@ u32 RomGbaPanelReserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
     return 1u;
 }
 
-/* 0x080143CA (RS == BM, cprep10 B2): BN4_UNRESERVE_PANEL (pure EWRAM leaf) */
+/* 0x080143CA (RS == BM, cprep10 B2 / cprep25 A1): BN4_UNRESERVE_PANEL (pure EWRAM leaf) */
 u32 RomGbaPanelUnreserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
 {
     u32 p = AiPanelAddr(col, row);
-    if (!ewram || p == 0u || !ew_ok(p, 0x1Cu, 4u)) {
+    if (!ewram || p == 0u || !ew_ok(p, 0x20u, 4u)) {
         return 0u;
     }
     if (ew_r32(ewram, p + 0x14u) != actorAddr) {
@@ -436,17 +481,18 @@ u32 RomGbaPanelUnreserve(u8 *ewram, u32 col, u32 row, u32 actorAddr)
     return 1u;
 }
 
-/* 0x0800AB64 (RS == BM, cprep10 B2): ActorSnapPosToPanel (pure EWRAM leaf via 0x0800AB3E formula) */
+/* 0x0800AB64 (RS == BM, cprep10 B2 / cprep25 A2): ActorSnapPosToPanel via exact 0x0800AB3E formula
+ * (sign-extended s8 col/row: x = (col*40 - 140)<<16, y = (row*24 - 20)<<16). */
 void RomGbaActorSnapPosToPanel(u8 *ewram, u32 actorAddr)
 {
-    u32 col, row;
+    s32 col, row;
     if (!ewram || !ew_ok(actorAddr + 0x3Cu, 4u, 4u)) {
         return;
     }
-    col = (u32)ew_r8(ewram, actorAddr + 0x12u);
-    row = (u32)ew_r8(ewram, actorAddr + 0x13u);
-    ew_w32(ewram, actorAddr + 0x34u, (u32)((s32)(col * 40u - 20u) << 16));
-    ew_w32(ewram, actorAddr + 0x38u, (u32)((s32)(row * 24u + 54u) << 16));
+    col = (s32)(s8)ew_r8(ewram, actorAddr + 0x12u);
+    row = (s32)(s8)ew_r8(ewram, actorAddr + 0x13u);
+    ew_w32(ewram, actorAddr + 0x34u, ((u32)(col * 40) << 16) + 0xFF740000u);
+    ew_w32(ewram, actorAddr + 0x38u, ((u32)(row * 24) << 16) + 0xFFEC0000u);
 }
 
 /* 0x08012D9A (RS == BM, cprep10 B2): ActorUpdateFacingFromMove (pure EWRAM leaf via RomBattlePanelDirection) */
