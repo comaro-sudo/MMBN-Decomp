@@ -4,7 +4,7 @@ A definitive edition of Mega Man Battle Network 4 that unites Red Sun and Blue M
 
 This folder is the BN4 part of [MMBN-Decomp](../README.md), a collection of Battle Network decomps. Run the commands below from this folder.
 
-Status (2026-12-14): the ROM patch (v1.0.0, GPL-3.0-or-later) is complete and passes its checks; the release waits for a full playthrough and the release date, commit and SHA-1s. The PC port has a save manager and a first-run setup with a Setup menu; the Wii U port is verified in Cemu. The decomp owns 95.0% of the code region and `decomp/tools/regen.sh` reproduces it exactly (`decomp/tools/rust/` supplies the default regen, emitter and QA tools). Details: [../HANDOFF.md](../HANDOFF.md).
+Status (2026-12-14): the ROM patch (v1.0.0, GPL-3.0-or-later) is complete and passes its checks; the release waits for a full playthrough and the release date, commit and SHA-1s. The PC port has a save manager and a first-run setup with a Setup menu; the Wii U port is verified in Cemu. The decomp owns 95.3% of the code region (batch 11, 2026-12-26) and `decomp/tools/regen.sh` reproduces it exactly (`decomp/tools/rust/` supplies the default regen, emitter and QA tools). Details: [../HANDOFF.md](../HANDOFF.md).
 
 | Folder | Contents |
 |---|---|

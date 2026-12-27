@@ -19,7 +19,7 @@ What is built and tested, from [`patch/README.md`](../patch/README.md) (each pac
 | C5 Same on every port | **Open** | The content is in the ROM, so any port that runs the patched ROM has it. PC (Windows ARM64 and x64; E-1 save manager and E-2 first-run setup done, 2026-12-13) and Wii U (in Cemu) boot and bench the patched ROM | Real Wii U `bench.log` (gate G-WU); New 3DS source written but not compiled; DSi/NDS not started (GBARunner licence, `D-EL5`) |
 | Verification (§5) | **Partly** | Automated C1-C5 matrix 16/16 PASS (RS and BM); `build.py --check` | A full continuous playthrough per version ([checklist](../docs/tests/v1.0.0-playthrough-checklist.md)); the same test on each port. Done since: the matrix re-run on the `--public` build, and a committed smoke test (`patch/test/smoke/smoke.py`, delegating to `mmbn-qa`) |
 
-Decomp (not a criterion, feeds the native ports): 95.0% of the code region disassembled and reproducible with `regen.sh` (2026-12-25, batch 10); 73 of 127 portable C modules ROM-traced.
+Decomp (not a criterion, feeds the native ports): 95.3% of the code region disassembled and reproducible with `regen.sh` (2026-12-26, batch 11); 85 of 139 portable C modules ROM-traced.
 
 Also built: the WoodMan fix (WP-A1), Zenny x1.5 (WP-A2), on-demand sprite loading and NPC lists in free space (infrastructure). Release work (licence, public art, playthrough, hardware tests) is in [`docs/release-checklist.md`](../docs/release-checklist.md).
 
