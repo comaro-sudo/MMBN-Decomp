@@ -19,7 +19,8 @@
     X(status_effects) \
     X(custom_screen) \
     X(npc_vm) \
-    X(cutscene)
+    X(cutscene) \
+    X(sprite_loader)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \

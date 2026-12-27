@@ -31,6 +31,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_custom_screen_rom.c
     ../../decomp/src/modern/core_custom_unite_rom.c
     ../../decomp/src/modern/core_cutscene_vm_rom.c
+    ../../decomp/src/modern/core_camera_scroll_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_karma_record_rom.c
     ../../decomp/src/modern/core_karma_rom.c
@@ -52,8 +53,10 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_physics_rom.c
     ../../decomp/src/modern/core_progress.c
     ../../decomp/src/modern/core_projection_col.c
+    ../../decomp/src/modern/core_queues_rom.c
     ../../decomp/src/modern/core_records_rom.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
+    ../../decomp/src/modern/core_sprite_loader_rom.c
     ../../decomp/src/modern/core_sram_save_rom.c
     ../../decomp/src/modern/core_status_effects_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c

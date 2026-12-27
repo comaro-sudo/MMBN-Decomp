@@ -73,6 +73,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c2-lz77.md](tests/hle-c2-lz77.md) | Plan C-2: exact timing for the two LZ77 hooks (mGBA's bus accesses, its BIOS stall loop); both back in the run-mode `all` |
 | [tests/hle-c2-gate.md](tests/hle-c2-gate.md) | Plan C-2 exit gate: `--hle check` and `--diff` over the corpus plus the PET menu runs (inputs, saves, results); met with all 141 hooks after the LZ77 fix |
 | [tests/hle-c2-b7.md](tests/hle-c2-b7.md) | Plan C-2 batch 7 (N1): the 30 New Game+ backup/restore functions and the two event-flag pair entries |
+| [tests/hle-c2-b8.md](tests/hle-c2-b8.md) | Plan C-2 batch 8 (N7): sprite loaders, camera scroll writers, the sound and GFX queues and `BN4_ENEMY_RECORD` (19 hooks) |
 | [tests/hle-c3.md](tests/hle-c3.md) | Plan C-3 (battle engine): batch 1, 31 field-panel, battle-state, queue and actor-HP leaves; 6 C bugs fixed |
 | [tests/hle-c3-b3a.md](tests/hle-c3-b3a.md) | Plan C-3 batch 3a (N2): 27 status-bit, ailment-timer, barrier and shadow-timer functions |
 | [tests/hle-c3-b2.md](tests/hle-c3-b2.md) | Plan C-3 batch 2: 28 Custom Screen hand, deck and selection functions, the Program Advance matchers and `CopyHalfwords` |

@@ -87,68 +87,6 @@ static int hle_verify_checksum(Emu* emu, EmuCpu* c, void* user) {
  * hook does the same accesses in the same order (lz77_unpack, the writes with
  * the C's bytes) and hands the count to the same BIOS code
  * (emu_hle_bios_stall), so nothing is fitted. */
-#define LZ77_MAX_OUT 0x40000u
-
-/* Length of the source stream, or 0 if the C cannot model it. */
-static uint32_t lz77_scan(Emu* emu, uint32_t src, uint32_t size, bool vram) {
-    uint32_t pos = 4, out = 0;
-    while (out < size) {
-        uint32_t flags = emu_read8(emu, src + pos++);
-        for (int bit = 0; bit < 8 && out < size; ++bit, flags <<= 1) {
-            if (!(flags & 0x80)) {
-                ++pos, ++out;
-                continue;
-            }
-            uint32_t b1 = emu_read8(emu, src + pos), b2 = emu_read8(emu, src + pos + 1);
-            uint32_t count = (b1 >> 4) + 3, disp = ((b1 & 0xF) << 8 | b2) + 1;
-            if (disp > out || (vram && disp == 1) || out + count > size) return 0;
-            pos += 2, out += count;
-        }
-    }
-    return pos;
-}
-
-/* bios.c _unLz77 over a stream lz77_scan accepted: its bus accesses, writing
- * the bytes of out to dst. Returns the cycle count (biosStall). */
-static int lz77_unpack(Emu* emu, uint32_t src, uint32_t dst, const uint8_t* out, uint32_t size, bool vram) {
-    int cycles = 20;
-    emu_timed_load(emu, src, 4, &cycles);
-    uint32_t source = src + 4, i = 0, flags = 0;
-    int blocks = 0;
-    while (i < size) {
-        cycles += 14;
-        if (!blocks) {
-            flags = emu_timed_load(emu, source++, 1, &cycles);
-            blocks = 8;
-            continue;
-        }
-        cycles += 18;
-        bool match = flags & 0x80;
-        uint32_t count = 1, from = 0;
-        if (match) {
-            uint32_t lo = emu_timed_load(emu, source + 1, 1, &cycles);
-            uint32_t block = emu_timed_load(emu, source, 1, &cycles) << 8 | lo;
-            source += 2;
-            from = dst + i - (block & 0xFFF) - 1;
-            count = (block >> 12) + 3;
-        } else {
-            emu_timed_load(emu, source++, 1, &cycles);
-        }
-        for (; count; --count, ++i, ++from) {
-            if (match) {
-                cycles += 10;
-                emu_timed_load(emu, vram ? from & ~1u : from, vram ? 2 : 1, &cycles);
-            }
-            if (!vram) emu_timed_store(emu, dst + i, out[i], 1, &cycles);
-            else if (i & 1) emu_timed_store(emu, dst + i - 1, (uint32_t) (out[i - 1] | out[i] << 8), 2, &cycles);
-            if (match && vram) cycles += 4;
-        }
-        flags <<= 1;
-        --blocks;
-    }
-    return cycles;
-}
-
 static int lz77_call(Emu* emu, EmuCpu* c, void* user, bool vram) {
     static uint8_t in[LZ77_MAX_OUT + LZ77_MAX_OUT / 8 + 8], out[LZ77_MAX_OUT];
     uint32_t src = c->r[0], dst = c->r[1];
