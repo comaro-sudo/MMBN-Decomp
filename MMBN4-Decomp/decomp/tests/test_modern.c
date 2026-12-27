@@ -3956,6 +3956,19 @@ static u32 test_cprep30_free_panels_cb(u8 side, u8 *outPacked, u32 maxCount, voi
     return 0u;
 }
 
+static s32 test_cprep36_ground_z_cb(u32 posAddr, void *ctx) {
+    (void)posAddr;
+    return *(const s32 *)ctx;
+}
+
+static u32 test_cprep36_spawn_k2_cb(u8 subType, void *ctx) {
+    u32 *next = (u32 *)ctx;
+    u32 ret = *next;
+    (void)subType;
+    *next += 0x80u;
+    return ret;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -6739,6 +6752,113 @@ int main(void) {
                     ngEwram[(act30) - 0x02000000u] = 4u;
                     RomGbaBattleActorState1Idle(ngEwram, act30);
                     assert((ngEwram[(act30) - 0x02000000u] & 4u) == 0u && ngEwram[(act30 + 9u) - 0x02000000u] == 6u);
+                }
+                /* === cprep36: 16:9 Object, NPC & Menu-Sprite Culling === */
+                {
+                    u32 sl36   = 0x02005000u;
+                    u32 main36 = 0x02005100u;
+                    u32 cam36  = 0x02005200u;
+                    u32 ovw36  = 0x02005300u;
+                    u32 obj36  = 0x02005400u;
+                    u32 pos36  = obj36 + 0x24u;
+                    u32 spr36  = obj36 + 0x70u;
+                    u32 frm36  = 0x02005600u;
+                    u32 hdr36  = 0x02005620u;
+                    u32 base36 = 0x02005640u;
+                    u32 oam36  = 0x02005660u;
+                    s32 sx36 = 0, sy36 = 0, sh36 = 0, gz36 = 4;
+                    u32 mask36, npcNext36 = 0x02007000u, npcList36 = 0x02005700u;
+                    u32 txtCtx36 = 0x02005800u, txtPc36 = 0x02005840u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    /* Wire sl[0]=main, sl[0xC]=cam, sl[0x40]=ovw */
+                    ngEwram[(sl36 + 0u) - 0x02000000u] = (u8)(main36 & 0xFFu);
+                    ngEwram[(sl36 + 1u) - 0x02000000u] = (u8)((main36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 2u) - 0x02000000u] = (u8)((main36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 3u) - 0x02000000u] = (u8)((main36 >> 24) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Cu) - 0x02000000u] = (u8)(cam36 & 0xFFu);
+                    ngEwram[(sl36 + 0x0Du) - 0x02000000u] = (u8)((cam36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Eu) - 0x02000000u] = (u8)((cam36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 0x0Fu) - 0x02000000u] = (u8)((cam36 >> 24) & 0xFFu);
+                    ngEwram[(sl36 + 0x40u) - 0x02000000u] = (u8)(ovw36 & 0xFFu);
+                    ngEwram[(sl36 + 0x41u) - 0x02000000u] = (u8)((ovw36 >> 8) & 0xFFu);
+                    ngEwram[(sl36 + 0x42u) - 0x02000000u] = (u8)((ovw36 >> 16) & 0xFFu);
+                    ngEwram[(sl36 + 0x43u) - 0x02000000u] = (u8)((ovw36 >> 24) & 0xFFu);
+
+                    /* IWRAM 0x03005EEC: Iso projection at origin -> (120, 82), shadowZ=4 -> shY=78 */
+                    RomIwramProjectWorldIso(ngEwram, sl36, pos36, spr36, test_cprep36_ground_z_cb, &gz36, &sx36, &sy36, &sh36);
+                    assert(sx36 == 120 && sy36 == 82 && sh36 == 78);
+
+                    /* IWRAM 0x03005F5C: Ortho projection with flipFlag=1 -> X mirrored around 120 */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 20u;
+                    RomIwramProjectWorldOrtho(ngEwram, sl36, pos36, spr36, 1u, &sx36, &sy36, &sh36);
+                    assert(sx36 == 100 && sy36 == 80 && sh36 == 80);
+
+                    /* Build 2-entry sub-OAM table in EWRAM: entry 0 at (+0,+0), entry 1 at (+120,+0) */
+                    ngEwram[(obj36 + 2u) - 0x02000000u] = 0x70u;
+                    ngEwram[(spr36 + 0x18u) - 0x02000000u] = (u8)(base36 & 0xFFu);
+                    ngEwram[(spr36 + 0x19u) - 0x02000000u] = (u8)((base36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Au) - 0x02000000u] = (u8)((base36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Bu) - 0x02000000u] = (u8)((base36 >> 24) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Cu) - 0x02000000u] = (u8)(hdr36 & 0xFFu);
+                    ngEwram[(spr36 + 0x1Du) - 0x02000000u] = (u8)((hdr36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Eu) - 0x02000000u] = (u8)((hdr36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x1Fu) - 0x02000000u] = (u8)((hdr36 >> 24) & 0xFFu);
+                    ngEwram[(spr36 + 0x20u) - 0x02000000u] = (u8)(frm36 & 0xFFu);
+                    ngEwram[(spr36 + 0x21u) - 0x02000000u] = (u8)((frm36 >> 8) & 0xFFu);
+                    ngEwram[(spr36 + 0x22u) - 0x02000000u] = (u8)((frm36 >> 16) & 0xFFu);
+                    ngEwram[(spr36 + 0x23u) - 0x02000000u] = (u8)((frm36 >> 24) & 0xFFu);
+                    ngEwram[(base36) - 0x02000000u] = (u8)((oam36 - base36) & 0xFFu);
+                    ngEwram[(oam36 + 0u) - 0x02000000u] = 0u; /* sub-OAM 0: dx=0, dy=0 */
+                    ngEwram[(oam36 + 5u) - 0x02000000u] = 0u; /* sub-OAM 1: dx=+120, dy=0 */
+                    ngEwram[(oam36 + 6u) - 0x02000000u] = 120u;
+                    ngEwram[(oam36 + 10u) - 0x02000000u] = 0xFFu;
+
+                    /* At Iso origin (sx=120): both sub-OAMs visible -> 0xC0000000, flags3 has bits 1 & 3 */
+                    ngEwram[(spr36 + 0x13u) - 0x02000000u] = 0u; /* clear hFlip left by Ortho flipFlag=1 test */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 0u;
+                    mask36 = RomIwramSpriteProjectAndCull(ngEwram, sl36, pos36, obj36, NULL, NULL, NULL);
+                    assert(mask36 == 0xC0000000u);
+                    assert((ngEwram[(spr36 + 3u) - 0x02000000u] & 0x0Au) == 0x0Au);
+
+                    /* Push X to 305 (240 + 65, exact right cull edge): both culled -> mask 0 */
+                    ngEwram[(pos36 + 2u) - 0x02000000u] = 185u; /* 120 + 185 = 305 */
+                    mask36 = RomIwramSpriteProjectAndCull(ngEwram, sl36, pos36, obj36, NULL, NULL, NULL);
+                    assert(mask36 == 0u && (ngEwram[(spr36 + 3u) - 0x02000000u] & 0x0Au) == 0u);
+
+                    /* 0x08053F68..0x080540BC: MenuSprite pool + exact cull boundary at X=304 vs 305 */
+                    RomMenuSpriteInitAll(ngEwram);
+                    assert(ngEwram[(0x02008BB0u + 2u) - 0x02000000u] == 0x20u);
+                    assert(RomMenuSpriteSpawn(ngEwram, 5u, 2u, 0x1234u) == 0x02008BB0u + 2u * 0x58u);
+                    assert(RomMenuSpriteIsActive(ngEwram, 2u) == 9u);
+                    /* Reuse spr36 at X=304 (visible: 304 < 305) vs X=305 (culled) */
+                    ngEwram[(spr36 + 0x0Cu) - 0x02000000u] = (u8)(304u & 0xFFu);
+                    ngEwram[(spr36 + 0x0Du) - 0x02000000u] = (u8)(304u >> 8);
+                    ngEwram[(spr36 + 0x0Eu) - 0x02000000u] = 80u;
+                    ngEwram[(spr36 + 0x0Fu) - 0x02000000u] = 0u;
+                    assert(RomMenuSpriteCullSubOams(ngEwram, spr36, NULL, NULL) == 0x80000000u);
+                    ngEwram[(spr36 + 0x0Cu) - 0x02000000u] = (u8)(305u & 0xFFu);
+                    assert(RomMenuSpriteCullSubOams(ngEwram, spr36, NULL, NULL) == 0u);
+                    RomMenuSpriteResetAll(ngEwram, NULL, NULL);
+                    assert(RomMenuSpriteIsActive(ngEwram, 2u) == 0u);
+
+                    /* 0x0805064C: ScriptCmd_positionTextCenter (20 cols -> x0=40,x1=200; 4 rows -> y0=52,y1=108) */
+                    ngEwram[(txtPc36 + 2u) - 0x02000000u] = 20u;
+                    ngEwram[(txtPc36 + 3u) - 0x02000000u] = 4u;
+                    assert(RomScriptCmdPositionTextCenter(ngEwram, txtCtx36, &txtPc36, NULL, NULL) == 1u);
+                    assert(ngEwram[(txtCtx36 + 0x18u) - 0x02000000u] == 40u &&
+                           ngEwram[(txtCtx36 + 0x1Au) - 0x02000000u] == 200u);
+                    assert(ngEwram[(txtCtx36 + 0x19u) - 0x02000000u] == 52u &&
+                           ngEwram[(txtCtx36 + 0x1Bu) - 0x02000000u] == 108u);
+
+                    /* 0x08026748 & 0x08026774: NpcSpawnList spawns 2 NPCs then stops at 0xFF */
+                    ngEwram[(npcList36 + 0u) - 0x02000000u] = 0x11u;
+                    ngEwram[(npcList36 + 4u) - 0x02000000u] = 0x22u;
+                    ngEwram[(npcList36 + 8u) - 0x02000000u] = 0xFFu;
+                    RomNpcSpawnList(ngEwram, sl36, npcList36, NULL, NULL, test_cprep36_spawn_k2_cb, &npcNext36);
+                    assert(npcNext36 == 0x02007100u);
+                    assert(ngEwram[(0x02007000u + 0x60u) - 0x02000000u] == 0x11u &&
+                           ngEwram[(0x02007080u + 0x10u) - 0x02000000u] == 1u);
                 }
             }
         }

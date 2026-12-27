@@ -658,3 +658,531 @@ void RomMapTileStreamStep(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void
         RomMapTileStreamDown(ewram, slAddr, tx, ty, ty - prevY, writeFn, ctx);
     }
 }
+
+/* ============================================================================
+ * cprep36: 16:9 Object, NPC & Menu-Sprite Culling (IWRAM 0x03005DC0..0x03005FD4,
+ *          code_04.s 0x0805064C & 0x08053F68..0x0805417C, code_02.s 0x08026748..0x0802678A)
+ *
+ * Key GBA 240x160 viewport / culling constants (for Phase 4 16:9 widescreen):
+ *   - 0x03005EEC (ROM 0x08212DEC): Iso projection center (+0x78 = 120, +0x52 = 82)
+ *   - 0x03005F5C (ROM 0x08212E5C): Ortho projection center (+0x78 = 120, +0x50 = 80)
+ *   - 0x03005DC0 (ROM 0x08212CC0): Primary object & NPC sub-OAM cull box
+ *       X in [xOff - 64, xOff + 240 + 65), Y in [-32, 160 + 33)
+ *       (called by all ObjectKind0..5_RenderAll & IwramSpriteCall_5DC0 0x08002D72)
+ *   - 0x080540BC (BM 0x080540C8): Menu sprite sub-OAM cull box
+ *       X in [-64, 240 + 65), Y in [-32, 160 + 33)
+ *   - 0x0805064C (BM 0x08050658): ScriptCmd_positionTextCenter (240x160 box center)
+ * ============================================================================ */
+
+static u8 cprep36_read8(const u8 *ewram, u32 addr, RomGbaReadMem8Fn readFn, void *ctx) {
+    if (readFn) {
+        return readFn(addr, ctx);
+    }
+    if (ewram && ew_ok(addr, 1u, 1u)) {
+        return ew_r8(ewram, addr);
+    }
+    return 0xFFu;
+}
+
+static u32 cprep36_read32(const u8 *ewram, u32 addr, RomGbaReadMem8Fn readFn, void *ctx) {
+    if (readFn) {
+        u32 b0 = (u32)readFn(addr + 0u, ctx);
+        u32 b1 = (u32)readFn(addr + 1u, ctx);
+        u32 b2 = (u32)readFn(addr + 2u, ctx);
+        u32 b3 = (u32)readFn(addr + 3u, ctx);
+        return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+    }
+    if (ewram && ew_ok(addr, 4u, 4u)) {
+        return ew_r32(ewram, addr);
+    }
+    return 0u;
+}
+
+static void cprep36_apply_cull_flags(u8 *ewram, u32 spriteAddr, u32 mask) {
+    u8 f3 = ew_r8(ewram, spriteAddr + 3u);
+    if ((f3 & 4u) == 0u) {
+        u32 nonShadow = mask & ~0x80000000u;
+        f3 = (u8)(f3 & ~0x08u);
+        if (nonShadow != 0u) {
+            f3 = (u8)(f3 | 0x08u);
+        }
+        f3 = (u8)(f3 & ~0x02u);
+        if (mask != 0u) {
+            f3 = (u8)(f3 | 0x02u);
+        }
+    } else {
+        f3 = (u8)(f3 & ~0x0Au);
+        if (mask != 0u) {
+            f3 = (u8)(f3 | 0x0Au);
+        }
+    }
+    ew_w8(ewram, spriteAddr + 3u, f3);
+    ew_w32(ewram, spriteAddr + 0x28u, mask);
+}
+
+/* IWRAM 0x03005EEC (ROM 0x08212DEC, RS == BM; groundHeightFn = 0x080272FA RS / 0x080272FE BM):
+ * Overworld isometric world-to-screen projection for objects & NPCs. */
+void RomIwramProjectWorldIso(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                             RomGbaGroundHeightFn groundHeightFn, void *ctx,
+                             s32 *outScreenX, s32 *outScreenY, s32 *outShadowY) {
+    u32 cam;
+    s32 objX, objY, objZ, shadowZ;
+    s32 camX, camY, camZ;
+    s32 dx, dy, sx, isoY, sortY, sy, shY;
+
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u) ||
+        !ew_ok(posAddr, 12u, 4u) || !ew_ok(spriteAddr, 0x10u, 2u)) {
+        if (outScreenX) *outScreenX = 0;
+        if (outScreenY) *outScreenY = 0;
+        if (outShadowY) *outShadowY = 0;
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam + 0x38u, 12u, 4u)) {
+        if (outScreenX) *outScreenX = 0;
+        if (outScreenY) *outScreenY = 0;
+        if (outShadowY) *outShadowY = 0;
+        return;
+    }
+    objX = (s32)ew_r32(ewram, posAddr + 0u);
+    objY = (s32)ew_r32(ewram, posAddr + 4u);
+    objZ = (s32)ew_r32(ewram, posAddr + 8u);
+    if ((ew_r8(ewram, spriteAddr + 3u) & 4u) != 0u) {
+        shadowZ = objZ;
+    } else {
+        s32 gh = groundHeightFn ? groundHeightFn(posAddr, ctx) : 0;
+        shadowZ = (s32)((u32)gh << 16);
+    }
+
+    camX = (s32)ew_r32(ewram, cam + 0x38u);
+    camY = (s32)ew_r32(ewram, cam + 0x3Cu);
+    camZ = (s32)ew_r32(ewram, cam + 0x40u);
+
+    dx = (s32)((u32)objX - (u32)camX);
+    dy = (s32)((u32)objY - (u32)camY);
+    sx = ((s32)((u32)dx + (u32)dy) >> 16) + 0x78; /* +120 = 240/2 */
+    ew_w16(ewram, spriteAddr + 0x0Cu, (u16)(s16)sx);
+
+    isoY = (s32)((u32)dy - (u32)dx) >> 1;
+    sortY = (s32)((u32)camZ + 0x00800000u + (u32)isoY) >> 16;
+    ew_w16(ewram, spriteAddr + 0x0Au, (u16)(s16)sortY);
+
+    sy = ((s32)((u32)isoY - (u32)objZ + (u32)camZ) >> 16) + 0x52; /* +82 */
+    ew_w8(ewram, spriteAddr + 0x0Eu, (u8)sy);
+
+    shY = ((s32)((u32)isoY - (u32)shadowZ + (u32)camZ) >> 16) + 0x52; /* +82 */
+    ew_w8(ewram, spriteAddr + 0x0Fu, (u8)shY);
+
+    if (outScreenX) *outScreenX = sx;
+    if (outScreenY) *outScreenY = sy;
+    if (outShadowY) *outShadowY = shY;
+}
+
+/* IWRAM 0x03005F5C (ROM 0x08212E5C, RS == BM):
+ * Battle orthographic world-to-screen projection (with horizontal battle flip). */
+void RomIwramProjectWorldOrtho(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                               u8 flipFlag,
+                               s32 *outScreenX, s32 *outScreenY, s32 *outShadowY) {
+    u32 cam;
+    s32 camX, posX, dx, sx, posY, baseY, posZ, dz, sy, shY;
+    u8 f16, f13, flipBits, f3;
+
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u) ||
+        !ew_ok(posAddr, 12u, 2u) || !ew_ok(spriteAddr, 0x18u, 2u)) {
+        if (outScreenX) *outScreenX = 0;
+        if (outScreenY) *outScreenY = 0;
+        if (outShadowY) *outShadowY = 0;
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam + 0x38u, 0x10u, 4u)) {
+        if (outScreenX) *outScreenX = 0;
+        if (outScreenY) *outScreenY = 0;
+        if (outShadowY) *outShadowY = 0;
+        return;
+    }
+    posX = (s32)(s16)ew_r16(ewram, posAddr + 2u);
+    camX = (s32)((u32)ew_r32(ewram, cam + 0x38u) + (u32)ew_r32(ewram, cam + 0x44u)) >> 16;
+    dx = posX - camX;
+
+    f16 = ew_r8(ewram, spriteAddr + 0x16u);
+    if (flipFlag != 0u) {
+        dx = -dx;
+        if ((f16 & 2u) == 0u) {
+            flipBits = (u8)((f16 ^ 0x10u) & 0x30u);
+        } else {
+            flipBits = (u8)(f16 & 0x30u);
+        }
+    } else {
+        flipBits = (u8)(f16 & 0x30u);
+    }
+    f13 = ew_r8(ewram, spriteAddr + 0x13u);
+    ew_w8(ewram, spriteAddr + 0x13u, (u8)((f13 & ~0x30u) | flipBits));
+
+    sx = dx + 0x78; /* +120 = 240/2 */
+    ew_w16(ewram, spriteAddr + 0x0Cu, (u16)(s16)sx);
+
+    posY = (s32)(s16)ew_r16(ewram, posAddr + 6u);
+    baseY = (posY - ((s32)ew_r32(ewram, cam + 0x3Cu) >> 16)) + 0x50; /* +80 = 160/2 */
+    ew_w16(ewram, spriteAddr + 0x0Au, (u16)(s16)baseY);
+
+    posZ = (s32)(s16)ew_r16(ewram, posAddr + 10u);
+    dz = posZ - ((s32)ew_r32(ewram, cam + 0x40u) >> 16);
+    sy = baseY - dz;
+    ew_w8(ewram, spriteAddr + 0x0Eu, (u8)sy);
+    ew_w8(ewram, spriteAddr + 0x0Fu, (u8)baseY);
+
+    f3 = ew_r8(ewram, spriteAddr + 3u);
+    if ((f3 & 0x20u) != 0u) {
+        ew_w8(ewram, spriteAddr + 0x0Fu, (u8)sy);
+    }
+    shY = ((f3 & 0x04u) != 0u) ? sy : baseY;
+
+    if (outScreenX) *outScreenX = sx;
+    if (outScreenY) *outScreenY = sy;
+    if (outShadowY) *outShadowY = shY;
+}
+
+/* IWRAM 0x03005DC0 (ROM 0x08212CC0, RS == BM; called by ObjectKind0..5_RenderAll & 0x08002D72):
+ * Projects object/NPC world position to screen and computes the 32-bit sub-OAM visibility mask
+ * against the GBA 240x160 viewport (X in [xOff-64, xOff+240+65), Y in [-32, 160+33)). */
+u32 RomIwramSpriteProjectAndCull(u8 *ewram, u32 slAddr, u32 posAddr, u32 objAddr,
+                                 RomGbaGroundHeightFn groundHeightFn,
+                                 RomGbaReadMem8Fn readMem8Fn, void *ctx) {
+    u8 objFlags0, flipFlag, xOffByte, mainMode = 0u;
+    u32 spriteAddr, mainPtr, mask = 0u;
+    s32 sx = 0, sy = 0, shY = 0;
+    s32 xMin, xMax;
+
+    if (!ewram || !ew_ok(slAddr, 0x10u, 4u) || !ew_ok(objAddr, 4u, 1u) ||
+        !ew_ok(0x0200A3C8u, 1u, 1u)) {
+        return 0u;
+    }
+    objFlags0 = ew_r8(ewram, objAddr + 0u);
+    flipFlag = ew_r8(ewram, 0x0200A3C8u);
+    spriteAddr = objAddr + (u32)(ew_r8(ewram, objAddr + 2u) & 0xF0u);
+    if (!ew_ok(spriteAddr, 0x2Cu, 4u)) {
+        return 0u;
+    }
+
+    mainPtr = ew_r32(ewram, slAddr + 0u);
+    if (ew_ok(mainPtr, 1u, 1u)) {
+        mainMode = ew_r8(ewram, mainPtr + 0u);
+    }
+    if (mainMode == 8u) {
+        RomIwramProjectWorldOrtho(ewram, slAddr, posAddr, spriteAddr, flipFlag, &sx, &sy, &shY);
+    } else {
+        RomIwramProjectWorldIso(ewram, slAddr, posAddr, spriteAddr, groundHeightFn, ctx, &sx, &sy, &shY);
+    }
+
+    xOffByte = ew_r8(ewram, 0x0200A3C8u);
+    xMin = (s32)xOffByte - 0x40;
+    xMax = (s32)xOffByte + 0xF0 + 0x41;
+
+    if ((objFlags0 & 0x08u) != 0u) {
+        if (sx >= xMin && sx < xMax && sy >= -0x20 && sy < (0xA0 + 0x21)) {
+            mask = 1u;
+        }
+    } else {
+        s32 curY = ((ew_r8(ewram, spriteAddr + 3u) & 1u) != 0u) ? shY : sy;
+        u8 f13 = ew_r8(ewram, spriteAddr + 0x13u);
+        u8 hFlip = (f13 & 0x10u) != 0u ? 1u : 0u;
+        u8 vFlip = (f13 & 0x20u) != 0u ? 1u : 0u;
+        u32 framePtr = ew_r32(ewram, spriteAddr + 0x20u);
+        u32 frameIdx = (u32)cprep36_read8(ewram, framePtr, readMem8Fn, ctx);
+        u32 hdrPtr = ew_r32(ewram, spriteAddr + 0x1Cu);
+        u32 oamTblOff = cprep36_read32(ewram, hdrPtr + 0x0Cu, readMem8Fn, ctx);
+        u32 base = ew_r32(ewram, spriteAddr + 0x18u) + oamTblOff;
+        u32 entryOff = cprep36_read32(ewram, base + (frameIdx << 2), readMem8Fn, ctx);
+        u32 p = base + entryOff;
+        u32 bit = 0x80000000u;
+        u32 i;
+
+        for (i = 0u; i < 32u && bit != 0u; ++i) {
+            u8 b0 = cprep36_read8(ewram, p, readMem8Fn, ctx);
+            s32 dx, dy, px, py;
+            if (b0 == 0xFFu) {
+                break;
+            }
+            dx = (s32)(s8)cprep36_read8(ewram, p + 1u, readMem8Fn, ctx);
+            if (hFlip) {
+                dx = -dx;
+            }
+            px = sx + dx;
+            if (px >= xMin && px < xMax) {
+                dy = (s32)(s8)cprep36_read8(ewram, p + 2u, readMem8Fn, ctx);
+                if (vFlip) {
+                    dy = -dy;
+                }
+                py = curY + dy;
+                if (py >= -0x20 && py < (0xA0 + 0x21)) {
+                    mask |= bit;
+                }
+            }
+            curY = sy;
+            bit >>= 1;
+            p += 5u;
+        }
+    }
+
+    cprep36_apply_cull_flags(ewram, spriteAddr, mask);
+    return mask;
+}
+
+/* 0x080540BC (BM 0x080540C8): Menu sprite sub-OAM 240x160 culling pass.
+ * Tests each 5-byte sub-OAM entry against X in [-64, 240+65), Y in [-32, 160+33). */
+u32 RomMenuSpriteCullSubOams(u8 *ewram, u32 spriteAddr,
+                             RomGbaReadMem8Fn readMem8Fn, void *ctx) {
+    s32 sx, sy;
+    u8 f13, hFlip, vFlip;
+    u32 framePtr, frameIdx, hdrPtr, oamTblOff, base, entryOff, p;
+    u32 mask = 0u, bit = 0x80000000u, i;
+
+    if (!ewram || !ew_ok(spriteAddr, 0x2Cu, 4u)) {
+        return 0u;
+    }
+    sx = (s32)(s16)ew_r16(ewram, spriteAddr + 0x0Cu);
+    sy = (s32)(s16)ew_r16(ewram, spriteAddr + 0x0Eu);
+    f13 = ew_r8(ewram, spriteAddr + 0x13u);
+    hFlip = (f13 & 0x10u) != 0u ? 1u : 0u;
+    vFlip = (f13 & 0x20u) != 0u ? 1u : 0u;
+
+    framePtr = ew_r32(ewram, spriteAddr + 0x20u);
+    frameIdx = (u32)cprep36_read8(ewram, framePtr, readMem8Fn, ctx);
+    hdrPtr = ew_r32(ewram, spriteAddr + 0x1Cu);
+    oamTblOff = cprep36_read32(ewram, hdrPtr + 0x0Cu, readMem8Fn, ctx);
+    base = ew_r32(ewram, spriteAddr + 0x18u) + oamTblOff;
+    entryOff = cprep36_read32(ewram, base + (frameIdx << 2), readMem8Fn, ctx);
+    p = base + entryOff;
+
+    for (i = 0u; i < 32u && bit != 0u; ++i) {
+        u8 b0 = cprep36_read8(ewram, p, readMem8Fn, ctx);
+        s32 dx, dy, px, py;
+        if (b0 == 0xFFu) {
+            break;
+        }
+        dx = (s32)(s8)cprep36_read8(ewram, p + 1u, readMem8Fn, ctx);
+        if (hFlip) {
+            dx = -dx;
+        }
+        px = sx + dx;
+        if (px >= -0x40 && px < (0xF0 + 0x41)) {
+            dy = (s32)(s8)cprep36_read8(ewram, p + 2u, readMem8Fn, ctx);
+            if (vFlip) {
+                dy = -dy;
+            }
+            py = sy + dy;
+            if (py >= -0x20 && py < (0xA0 + 0x21)) {
+                mask |= bit;
+            }
+        }
+        bit >>= 1;
+        p += 5u;
+    }
+
+    cprep36_apply_cull_flags(ewram, spriteAddr, mask);
+    return mask;
+}
+
+/* 0x08053F68 (BM 0x08053F74): zeroes 0x840 B at 0x02008BB0 and sets 24 slots +2=0x20, +3=idx. */
+void RomMenuSpriteInitAll(u8 *ewram) {
+    u32 i;
+    if (!ewram || !ew_ok(0x02008BB0u, 0x840u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 0x840u; i += 4u) {
+        ew_w32(ewram, 0x02008BB0u + i, 0u);
+    }
+    for (i = 0u; i < 24u; ++i) {
+        u32 slot = 0x02008BB0u + i * 0x58u;
+        ew_w8(ewram, slot + 2u, 0x20u);
+        ew_w8(ewram, slot + 3u, (u8)i);
+    }
+}
+
+/* 0x08054056 (BM 0x08054062, BN4_MENU_SPRITE_SPAWN): initializes menu sprite slot. */
+u32 RomMenuSpriteSpawn(u8 *ewram, u8 typeId, u8 slotIdx, u32 paramWord) {
+    u32 slot = 0x02008BB0u + (u32)slotIdx * 0x58u;
+    if (!ewram || slotIdx >= 24u || !ew_ok(slot, 0x0Cu, 4u)) {
+        return 0u;
+    }
+    ew_w8(ewram, slot + 1u, typeId);
+    ew_w8(ewram, slot + 0u, 9u);
+    ew_w32(ewram, slot + 4u, paramWord);
+    ew_w32(ewram, slot + 8u, 0u);
+    return slot;
+}
+
+/* 0x08053F8C (BM 0x08053F98): spawns 4-byte 0xFF-terminated list of menu sprites (cap 64). */
+void RomMenuSpriteSpawnList(u8 *ewram, u32 listAddr, RomGbaReadMem8Fn readMem8Fn, void *ctx) {
+    u32 i;
+    if (!ewram) {
+        return;
+    }
+    for (i = 0u; i < 64u; ++i) {
+        u8 typeId = cprep36_read8(ewram, listAddr + 0u, readMem8Fn, ctx);
+        u8 slotIdx;
+        u16 param;
+        if (typeId == 0xFFu) {
+            break;
+        }
+        slotIdx = cprep36_read8(ewram, listAddr + 1u, readMem8Fn, ctx);
+        param = (u16)((u16)cprep36_read8(ewram, listAddr + 2u, readMem8Fn, ctx) |
+                      ((u16)cprep36_read8(ewram, listAddr + 3u, readMem8Fn, ctx) << 8));
+        (void)RomMenuSpriteSpawn(ewram, typeId, slotIdx, (u32)param);
+        listAddr += 4u;
+    }
+}
+
+/* 0x08053FA8 (BM 0x08053FB4): runs update callback for all active menu sprites (bit 0). */
+void RomMenuSpriteUpdateAll(u8 *ewram, RomGbaMenuSpriteTypeCbFn typeCb, void *ctx) {
+    u32 i;
+    if (!ewram || !ew_ok(0x02008BB0u, 0x840u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 24u; ++i) {
+        u32 slot = 0x02008BB0u + i * 0x58u;
+        if ((ew_r8(ewram, slot + 0u) & 1u) != 0u) {
+            if (typeCb) {
+                typeCb(ew_r8(ewram, slot + 1u), slot, ctx);
+            }
+        }
+    }
+}
+
+/* 0x08053FE4 (BM 0x08053FF0): culls and draws all visible menu sprites (bit 1). */
+void RomMenuSpriteRenderAll(u8 *ewram, RomGbaReadMem8Fn readMem8Fn,
+                            RomGbaMenuSpriteDrawCbFn drawCb, void *ctx) {
+    u32 i;
+    if (!ewram || !ew_ok(0x02008BB0u, 0x840u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 24u; ++i) {
+        u32 slot = 0x02008BB0u + i * 0x58u;
+        u8 f0 = ew_r8(ewram, slot + 0u);
+        if ((f0 & 2u) != 0u) {
+            (void)RomMenuSpriteCullSubOams(ewram, slot + 0x20u, readMem8Fn, ctx);
+            if (drawCb) {
+                drawCb(slot + 0x20u, f0, ctx);
+            }
+        }
+    }
+}
+
+/* 0x08054070 (BM 0x0805407C): clears menu sprite active byte and frees affine slot. */
+void RomMenuSpriteFree(u8 *ewram, u32 slotAddr, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx) {
+    if (!ewram || !ew_ok(slotAddr, 1u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, slotAddr + 0u, 0u);
+    if (freeAffineCb) {
+        freeAffineCb(slotAddr, ctx);
+    }
+}
+
+/* 0x0805407C (BM 0x08054088): frees menu sprite by slot index 0..23. */
+void RomMenuSpriteFreeByIndex(u8 *ewram, u8 slotIdx, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx) {
+    if (slotIdx >= 24u) {
+        return;
+    }
+    RomMenuSpriteFree(ewram, 0x02008BB0u + (u32)slotIdx * 0x58u, freeAffineCb, ctx);
+}
+
+/* 0x08054090 (BM 0x0805409C): frees all active menu sprites in 0x02008BB0. */
+void RomMenuSpriteFreeAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx) {
+    u32 i;
+    if (!ewram || !ew_ok(0x02008BB0u, 0x840u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 24u; ++i) {
+        u32 slot = 0x02008BB0u + i * 0x58u;
+        if (ew_r8(ewram, slot + 0u) != 0u) {
+            RomMenuSpriteFree(ewram, slot, freeAffineCb, ctx);
+        }
+    }
+}
+
+/* 0x0805404A (BM 0x08054056): frees all menu sprites then re-initializes pool. */
+void RomMenuSpriteResetAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx) {
+    RomMenuSpriteFreeAll(ewram, freeAffineCb, ctx);
+    RomMenuSpriteInitAll(ewram);
+}
+
+/* 0x080540AA (BM 0x080540B6): returns active byte of menu sprite slot index. */
+u8 RomMenuSpriteIsActive(const u8 *ewram, u8 slotIdx) {
+    u32 slot = 0x02008BB0u + (u32)slotIdx * 0x58u;
+    if (!ewram || slotIdx >= 24u || !ew_ok(slot, 1u, 1u)) {
+        return 0u;
+    }
+    return ew_r8(ewram, slot);
+}
+
+/* 0x0805064C (BM 0x08050658, ScriptCmd_positionTextCenter):
+ * Centers dialogue text box on 240x160 GBA viewport (cols*8 wide, rows*14 tall). */
+u32 RomScriptCmdPositionTextCenter(u8 *ewram, u32 textCtxAddr, u32 *ioScriptAddr,
+                                   RomGbaReadMem8Fn readMem8Fn, void *ctx) {
+    u32 pc, cols, rows, w, h, x0, y0;
+    if (!ewram || !ioScriptAddr || !ew_ok(textCtxAddr + 0x18u, 4u, 1u)) {
+        return 0u;
+    }
+    pc = *ioScriptAddr;
+    cols = (u32)cprep36_read8(ewram, pc + 2u, readMem8Fn, ctx);
+    w = cols * 8u;
+    x0 = (0xF0u - w) >> 1;
+    ew_w8(ewram, textCtxAddr + 0x18u, (u8)x0);
+    ew_w8(ewram, textCtxAddr + 0x1Au, (u8)(x0 + w));
+
+    rows = (u32)cprep36_read8(ewram, pc + 3u, readMem8Fn, ctx);
+    h = rows * 14u;
+    y0 = (0xA0u - h) >> 1;
+    ew_w8(ewram, textCtxAddr + 0x19u, (u8)y0);
+    ew_w8(ewram, textCtxAddr + 0x1Bu, (u8)(y0 + h));
+
+    *ioScriptAddr = pc + 4u;
+    return 1u;
+}
+
+/* 0x08026774 (BM 0x08026778): spawns one overworld NPC (ObjectKind2) and sets idx/scriptPtr. */
+u32 RomNpcSpawnEntry(u8 *ewram, u8 npcIdx, u32 scriptPtr,
+                     RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx) {
+    u32 objAddr;
+    if (!ewram || !spawnKind2Cb) {
+        return 0u;
+    }
+    objAddr = spawnKind2Cb(0u, ctx);
+    if (objAddr != 0u && ew_ok(objAddr + 0x10u, 1u, 1u) && ew_ok(objAddr + 0x60u, 4u, 4u)) {
+        ew_w8(ewram, objAddr + 0x10u, npcIdx);
+        ew_w32(ewram, objAddr + 0x60u, scriptPtr);
+    }
+    return objAddr;
+}
+
+/* 0x08026748 (BM 0x0802674C, NpcSpawnList): replaces active overworld NPCs from 0xFF-terminated
+ * u32 script pointer list (cap 64). */
+void RomNpcSpawnList(u8 *ewram, u32 slAddr, u32 listAddr,
+                     RomGbaReadMem8Fn readMem8Fn,
+                     RomGbaDeleteKindsCbFn deleteKindsCb,
+                     RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx) {
+    u32 ovw, i;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 4u, 4u)) {
+        return;
+    }
+    ovw = ew_r32(ewram, slAddr + 0x40u);
+    if (!ew_ok(ovw + 0x34u, 4u, 4u)) {
+        return;
+    }
+    if (ew_r32(ewram, ovw + 0x34u) == listAddr) {
+        return;
+    }
+    ew_w32(ewram, ovw + 0x34u, listAddr);
+    if (deleteKindsCb) {
+        deleteKindsCb(4u, ctx); /* ObjectKind2 mask */
+    }
+    for (i = 0u; i < 64u; ++i) {
+        u32 scriptPtr = cprep36_read32(ewram, listAddr + i * 4u, readMem8Fn, ctx);
+        if (scriptPtr == 0xFFu) {
+            break;
+        }
+        (void)RomNpcSpawnEntry(ewram, (u8)i, scriptPtr, spawnKind2Cb, ctx);
+    }
+}

@@ -1805,3 +1805,14 @@
 080100C0 080100C0 code   GEMINI       BattleSummonedAppearFlashOut     summoned appear sub-state 4: 30f white flash fade-out + sparkle FX 0x2E
 0801010E 0801010E code   GEMINI       BattleSummonedAppearDone         summoned appear sub-state 8: registers HP bar, clears guard -> state 1
 0801013A 0801013A code   GEMINI       BattleActorState1Idle            generic actor state 1: clears [actor+0]&4, transitions to state 6
+08026774 08026778 code   GEMINI       NpcSpawnEntry                    spawns one ObjectKind2 overworld NPC and stores idx [+0x10] and scriptPtr [+0x60]
+08053F68 08053F74 code   GEMINI       MenuSprite_InitAll               zeroes 0x840 B at BN4_MENU_SPRITES (0x02008BB0) and sets 24 slots +2=0x20, +3=idx
+08053F8C 08053F98 code   GEMINI       MenuSprite_SpawnList             spawns 4-byte 0xFF-terminated menu sprite descriptor list via BN4_MENU_SPRITE_SPAWN
+08053FA8 08053FB4 code   GEMINI       MenuSprite_UpdateAll             runs per-type update callbacks across 24 BN4_MENU_SPRITES slots with bit 0 set
+08053FE4 08053FF0 code   GEMINI       MenuSprite_RenderAll             culls and renders all BN4_MENU_SPRITES slots with bit 1 set
+0805404A 08054056 code   GEMINI       MenuSprite_ResetAll              frees all active menu sprites then re-initializes pool
+08054070 0805407C code   GEMINI       MenuSprite_Free                  clears menu sprite active byte and frees affine slot
+0805407C 08054088 code   GEMINI       MenuSprite_FreeByIndex           frees menu sprite at slot index 0..23
+08054090 0805409C code   GEMINI       MenuSprite_FreeAll               frees all active menu sprites in BN4_MENU_SPRITES
+080540AA 080540B6 code   GEMINI       MenuSprite_IsActive              returns active byte of menu sprite slot index
+080540BC 080540C8 code   GEMINI       MenuSprite_CullSubOams           240x160 sub-OAM visibility culling pass for menu sprites (X in [-64,305), Y in [-32,193))

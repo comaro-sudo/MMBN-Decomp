@@ -4132,6 +4132,46 @@ u32  RomGbaBattleSummonEnemy(u8 *ewram, const u8 *rom, u32 romSize,
                              RomStatusPlaySfxFn sfxFn,
                              void *ctx);
 
+/* --- core_camera_scroll_rom.c (cprep36: 16:9 Object, NPC & Menu-Sprite Culling) --- */
+typedef s32  (*RomGbaGroundHeightFn)(u32 posAddr, void *ctx);
+typedef u8   (*RomGbaReadMem8Fn)(u32 addr, void *ctx);
+typedef void (*RomGbaMenuSpriteSlotCbFn)(u32 slotAddr, void *ctx);
+typedef void (*RomGbaMenuSpriteTypeCbFn)(u8 typeId, u32 slotAddr, void *ctx);
+typedef void (*RomGbaMenuSpriteDrawCbFn)(u32 spriteAddr, u8 flags0, void *ctx);
+typedef void (*RomGbaDeleteKindsCbFn)(u32 kindMask, void *ctx);
+typedef u32  (*RomGbaSpawnKind2CbFn)(u8 subType, void *ctx);
+
+void RomIwramProjectWorldIso(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                             RomGbaGroundHeightFn groundHeightFn, void *ctx,
+                             s32 *outScreenX, s32 *outScreenY, s32 *outShadowY);
+void RomIwramProjectWorldOrtho(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAddr,
+                               u8 flipFlag,
+                               s32 *outScreenX, s32 *outScreenY, s32 *outShadowY);
+u32  RomIwramSpriteProjectAndCull(u8 *ewram, u32 slAddr, u32 posAddr, u32 objAddr,
+                                  RomGbaGroundHeightFn groundHeightFn,
+                                  RomGbaReadMem8Fn readMem8Fn, void *ctx);
+u32  RomMenuSpriteCullSubOams(u8 *ewram, u32 spriteAddr,
+                              RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomMenuSpriteInitAll(u8 *ewram);
+u32  RomMenuSpriteSpawn(u8 *ewram, u8 typeId, u8 slotIdx, u32 paramWord);
+void RomMenuSpriteSpawnList(u8 *ewram, u32 listAddr, RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomMenuSpriteUpdateAll(u8 *ewram, RomGbaMenuSpriteTypeCbFn typeCb, void *ctx);
+void RomMenuSpriteRenderAll(u8 *ewram, RomGbaReadMem8Fn readMem8Fn,
+                            RomGbaMenuSpriteDrawCbFn drawCb, void *ctx);
+void RomMenuSpriteFree(u8 *ewram, u32 slotAddr, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteFreeByIndex(u8 *ewram, u8 slotIdx, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteFreeAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+void RomMenuSpriteResetAll(u8 *ewram, RomGbaMenuSpriteSlotCbFn freeAffineCb, void *ctx);
+u8   RomMenuSpriteIsActive(const u8 *ewram, u8 slotIdx);
+u32  RomScriptCmdPositionTextCenter(u8 *ewram, u32 textCtxAddr, u32 *ioScriptAddr,
+                                    RomGbaReadMem8Fn readMem8Fn, void *ctx);
+u32  RomNpcSpawnEntry(u8 *ewram, u8 npcIdx, u32 scriptPtr,
+                      RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx);
+void RomNpcSpawnList(u8 *ewram, u32 slAddr, u32 listAddr,
+                     RomGbaReadMem8Fn readMem8Fn,
+                     RomGbaDeleteKindsCbFn deleteKindsCb,
+                     RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif
