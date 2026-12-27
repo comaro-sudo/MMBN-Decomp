@@ -353,8 +353,9 @@ static int hand_boost(Emu* emu, EmuCpu* c, void* user, BoostFn fn, uint32_t lr_q
     }
     for (uint32_t i = k; i < 6; ++i) hq.chips[i] = 0xFFFF;
     /* A full hand (cursor or terminator at slot 6): the ROM's sentinel sits right after chips[5], at +0x0E.
-     * The C walks to the sentinel with no slot limit (cprep14 B7), so without this it runs past the struct
-     * into the host stack (the round-2 fuzz crash, 2026-12-27). */
+     * Before cprep20 the C walked to the sentinel with no slot limit (cprep14 B7) and ran past the struct
+     * into the host stack (the round-2 fuzz crash, 2026-12-27). cprep20 bounds it to 6 slots; the sentinel
+     * stays so the C and the asm see the same memory. */
     if (k == 6) hq.pad0E[0] = hq.pad0E[1] = 0xFF;
     push3(emu, c->r[13], c->r[4], c->r[6], ret);
     fn(&hq, records, CHIP_IDS);
