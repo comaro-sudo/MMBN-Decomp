@@ -4054,6 +4054,12 @@ static void test_cprep25_panel_mark_cb(u32 r0, u32 r1, void *ctx) {
 
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
+/* cprep32: boss setAction callback */
+static void test_cprep32_set_act_cb(u8 actionId, u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    *(u8 *)ctx = actionId;
+}
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -7190,6 +7196,59 @@ int main(void) {
                     ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
                     RomGbaShrimpyAttackRecover(ngEwram, v31);
                     assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                }
+                /* cprep32: Soul Navi bosses group 1 (GutsMan, FireMan, AquaMan) */
+                {
+                    u32 b32 = 0x02006000u;
+                    u32 ai32 = 0x02006200u;
+                    u8 lastAct = 0u;
+                    u32 tier;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(b32 + 0x58u) - 0x02000000u] = (u8)(ai32 & 0xFFu);
+                    ngEwram[(b32 + 0x59u) - 0x02000000u] = (u8)((ai32 >> 8) & 0xFFu);
+                    ngEwram[(b32 + 0x5Au) - 0x02000000u] = (u8)((ai32 >> 16) & 0xFFu);
+                    ngEwram[(b32 + 0x5Bu) - 0x02000000u] = (u8)((ai32 >> 24) & 0xFFu);
+
+                    /* GutsMan: type/update/decision + per-tier MoveDelay, Shockwave, Hammer, Punch, Rocket */
+                    ngEwram[(b32 + 8u) - 0x02000000u] = 4u;
+                    assert(RomGbaGutsManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B7442u);
+                    ngEwram[(b32 + 9u) - 0x02000000u] = 6u;
+                    assert(RomGbaGutsManUpdateDispatch(ngEwram, b32, NULL, NULL) == 0x080B7484u);
+                    for (tier = 0u; tier < 4u; ++tier) {
+                        static const u8 kGutsDelay[4]  = { 50u, 42u, 36u, 30u };
+                        static const u16 kGutsHam[4]   = { 30u, 120u, 240u, 300u };
+                        static const u8 kGutsRocket[4] = { 5u, 15u, 30u, 50u };
+                        ngEwram[(b32 + 4u) - 0x02000000u] = (u8)tier;
+                        assert(RomGbaGutsManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == kGutsDelay[tier]);
+                        RomGbaGutsManHammerSetup(ngEwram, NULL, 0u, 0u, 0u, b32, test_cprep32_set_act_cb, &lastAct);
+                        assert(lastAct == 4u &&
+                               (u16)((u16)ngEwram[(ai32 + 0x78u) - 0x02000000u] |
+                                     ((u16)ngEwram[(ai32 + 0x79u) - 0x02000000u] << 8)) == kGutsHam[tier]);
+                        ngEwram[(ai32 + 0x70u + 0x1Au) - 0x02000000u] = 1u;
+                        assert(RomGbaGutsManRocketFire(ngEwram, NULL, 0u, 0u, b32, test_cprep32_set_act_cb, &lastAct) == 1u);
+                        assert(lastAct == 0x0Au && ngEwram[(ai32 + 0x78u) - 0x02000000u] == kGutsRocket[tier]);
+                    }
+                    assert(RomGbaGutsManPostMoveShockwave(ngEwram, NULL, 0u, 0u, b32, 1u, test_cprep32_set_act_cb, &lastAct) == 1u);
+                    assert(lastAct == 8u);
+
+                    /* FireMan: V1 (tier 0) vs Alpha+ (tier 1) phase-2 super unlock & companion guard */
+                    assert(RomGbaFireManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B7E3Eu);
+                    assert(RomGbaFireManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == 20u); /* tier 3 */
+                    ngEwram[(b32 + 0x24u) - 0x02000000u] = 100u; /* curHP=100 */
+                    ngEwram[(b32 + 0x26u) - 0x02000000u] = 0xE8u;
+                    ngEwram[(b32 + 0x27u) - 0x02000000u] = 0x03u; /* maxHP=1000 -> <=50% */
+                    ngEwram[(ai32 + 0x64u + 9u) - 0x02000000u] = 2u;
+                    assert(RomGbaFireManDecideAttack(ngEwram, b32, 0u) == 0x0Cu);
+                    assert(RomGbaFireManDismissCompanionGuard(ngEwram, b32, 0x0Bu, NULL, NULL) == 1u);
+
+                    /* AquaMan: type/update/delay + WaterBomb & PipeSetup */
+                    assert(RomGbaAquaManTypeRoutine(ngEwram, b32, NULL, NULL) == 0x080B8292u);
+                    assert(RomGbaAquaManMoveDelay(ngEwram, NULL, 0u, 0u, b32) == 30u); /* tier 3 */
+                    RomGbaAquaManWaterBombSetup(ngEwram, NULL, 0u, 0u, 0u, b32, 0u, test_cprep32_set_act_cb, &lastAct);
+                    assert(lastAct == 9u && ngEwram[(ai32 + 0x78u) - 0x02000000u] == 200u);
+                    RomGbaAquaManPipeSetup(ngEwram, NULL, 0u, 0u, 0u, b32, 15u, test_cprep32_set_act_cb, &lastAct);
+                    assert(lastAct == 0x0Au && ngEwram[(ai32 + 0x73u) - 0x02000000u] == 1u);
                 }
             }
         }

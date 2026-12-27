@@ -4339,6 +4339,70 @@ void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
                               RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
 
+/* cprep32: Soul Navi bosses group 1 — GutsMan, FireMan, AquaMan (core_navi_boss_rom.c) */
+typedef void (*RomGbaBossSetActionFn)(u8 actionId, u32 actorAddr, void *ctx);
+
+u32  RomGbaGutsManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaGutsManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaGutsManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManSub0Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaGutsManPostMoveShockwave(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 shockTableAddr, u32 actorAddr, u32 rngVal,
+                                    RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaGutsManHammerSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 dmgTableAddr, u32 flagTableAddr, u32 actorAddr,
+                              RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaGutsManToRocketState(u8 *ewram, u32 actorAddr);
+u32  RomGbaGutsManPunchDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaGutsManPunchMove(u8 *ewram, u32 actorAddr, u32 pickerAddr,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaGutsManPunchFire(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 dmgTableAddr, u32 flagTableAddr, u32 actorAddr,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaGutsManRocketFire(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 rocketDmgAddr, u32 actorAddr,
+                             RomGbaBossSetActionFn setActionFn, void *ctx);
+u32  RomGbaFireManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaFireManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaFireManDismissCompanionGuard(const u8 *ewram, u32 actorAddr, u32 guardOff,
+                                        RomGbaBattleActorCbFn dismissFn, void *ctx);
+u32  RomGbaFireManPostStep(const u8 *ewram, u32 actorAddr,
+                           RomGbaBattleActorCbFn dismissFn, void *ctx);
+u8   RomGbaFireManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaFireManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaFireManDecideAttack(u8 *ewram, u32 actorAddr, u32 rngVal);
+u32  RomGbaFireManSub4Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u8   RomGbaAquaManMoveDelay(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 tableAddr, u32 actorAddr);
+u32  RomGbaAquaManState6Dispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaAquaManSub4Dispatch(const u8 *ewram, u32 actorAddr,
+                               RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaAquaManWaterBombSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 dmgTableAddr, u32 countTableAddr,
+                                 u32 actorAddr, u32 isSpecialMode,
+                                 RomGbaBossSetActionFn setActionFn, void *ctx);
+void RomGbaAquaManPipeSetup(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 dmgTableAddr, u32 pick16Addr,
+                            u32 actorAddr, u32 rngVal,
+                            RomGbaBossSetActionFn setActionFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

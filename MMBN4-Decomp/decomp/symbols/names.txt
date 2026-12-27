@@ -1869,3 +1869,27 @@
 080BA390 080BA39C code   GEMINI       Shrimpy_State9_AttackDispatch    Shrimpy state 9 Bubble attack dispatcher (2 entries)
 080BA3AC 080BA3B8 code   GEMINI       Shrimpy_AttackSpawn              Shrimpy attack sub-state 0: spawns Bubble (0x080D2D58) with per-tier dmg (30..200)
 080BA3EE 080BA3FA code   GEMINI       Shrimpy_AttackRecover            Shrimpy attack sub-state 4: 12f cooldown -> state 6
+# cprep32
+080B7442 080B744E code   GEMINI       GutsMan_Update                   GutsMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_GUTSMAN_STATES)
+080B7484 080B7490 code   GEMINI       GutsMan_State6_Decision          GutsMan state 6 outer decision dispatcher ([ai+0x64])
+080B74AC 080B74B8 code   GEMINI       GutsMan_Sub0_Dispatch            GutsMan state 6 sub-0 dispatcher (4 entries)
+080B75BC 080B75C8 code   GEMINI       GutsMan_PostMoveShockwave        GutsMan 2-in-16 shockwave chance (action 8, dat_080B73BC)
+080B75F4 080B7600 code   GEMINI       GutsMan_HammerSetup              GutsMan GutsHammer action 4 setup (2*dat_080B73B0, dat_080B73B4)
+080B7624 080B7630 code   GEMINI       GutsMan_ToRocketState            GutsMan transition to Rocket Guts sub-state 8
+080B765C 080B7668 code   GEMINI       GutsMan_PunchDispatch            GutsMan GutsPunch sub-dispatcher (move vs fire)
+080B7678 080B7684 code   GEMINI       GutsMan_PunchMove                GutsMan GutsPunch step 0: move to front panel (action 7)
+080B768E 080B769A code   GEMINI       GutsMan_PunchFire                GutsMan GutsPunch step 4: fire action 9 on arrival
+080B76F2 080B76FE code   GEMINI       GutsMan_RocketFire               GutsMan Rocket Guts step 4: fire action 0xA (dat_080B73C4)
+080B7718 080B7724 code   GEMINI       GutsMan_MoveDelay                GutsMan move delay from BN4_GUTSMAN_TABLES (50/42/36/30)
+080B7E3E 080B7E4A code   GEMINI       FireMan_Update                   FireMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_FIREMAN_STATES) -> BN4_FIREMAN_POST
+080B7E8C 080B7E98 code   GEMINI       FireMan_State3_Flinch            FireMan state 3 flinch wrapper (dismisses companion [actor+0x74] then 0x08010E88)
+080B7EA0 080B7EAC code   GEMINI       FireMan_State4_Stun              FireMan state 4 stun wrapper (dismisses companion then 0x08010F08)
+080B7EB4 080B7EC0 code   GEMINI       FireMan_State5_Freeze            FireMan state 5 freeze wrapper (dismisses companion then 0x08010FAE)
+080B7EC8 080B7ED4 code   GEMINI       FireMan_State6_Decision          FireMan state 6 decision dispatcher (5 entries)
+080B7FC0 080B7FCC code   GEMINI       FireMan_Sub4_Dispatch            FireMan FireArm sub-dispatcher (7FDC/8010)
+080B81A0 080B81AC code   GEMINI       FireMan_MoveDelay                FireMan move delay (dat_080B81AC: 30/25/20/20)
+080B8292 080B829E code   GEMINI       AquaMan_Update                   AquaMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_AQUAMAN_STATES)
+080B82D4 080B82E0 code   GEMINI       AquaMan_State6_Decision          AquaMan state 6 decision dispatcher (3 entries)
+080B83A8 080B83B4 code   GEMINI       AquaMan_Sub4_Dispatch            AquaMan AquaHose sub-dispatcher (83C4/83F8)
+080B8468 080B8474 code   GEMINI       AquaMan_PipeSetup                AquaMan Pipe/Spout action 0xA setup (dat_080B8200, BN4_PICK16_ROWS)
+080B84E0 080B84EC code   GEMINI       AquaMan_MoveDelay                AquaMan move delay (dat_080B84EC: 60/50/40/30)
