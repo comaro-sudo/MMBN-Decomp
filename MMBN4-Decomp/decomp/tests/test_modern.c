@@ -4730,6 +4730,70 @@ int main(void) {
                 RomGbaNpcRestoreAfterTalk(ngEwram, npc11, NULL, NULL);
                 assert(ngEwram[(npc11 + 0x30u) - 0x02000000u] == 5u);
             }
+            /* cprep12: Parts A, B, C, D unit tests */
+            {
+                /* Part A3: DmaQueuePushList continues past 96 items */
+                struct RomDmaQueue dq12;
+                struct RomDmaListItem items12[4];
+                u32 visited12 = 0u;
+                u32 lastR3 = 0u;
+                u8 dummySrc12 = 1u, dummyDst12 = 2u;
+                RomDmaQueueClear(&dq12);
+                dq12.count = 95u;
+                items12[0].src = &dummySrc12; items12[0].dst = &dummyDst12; items12[0].sizeBytes = 4u;
+                items12[1].src = &dummySrc12; items12[1].dst = &dummyDst12; items12[1].sizeBytes = 4u;
+                items12[2].src = &dummySrc12; items12[2].dst = &dummyDst12; items12[2].sizeBytes = 4u;
+                items12[3].src = NULL; items12[3].dst = NULL; items12[3].sizeBytes = 0u;
+                assert(RomDmaQueuePushListEx(&dq12, items12, 0u, &visited12, &lastR3) == 1u);
+                assert(dq12.count == 96u);
+                assert(visited12 == 3u);
+                assert(lastR3 == 0x0200B134u);
+
+                /* Part B: code_06 table ops + movement op + 96/96 cutscene coverage */
+                {
+                    u32 sl12 = 0x0201E000u;
+                    u32 gs12 = 0x0201E100u;
+                    u32 pl12 = 0x0201E200u;
+                    u32 pc12 = 0x08006000u;
+                    u8 op3b[2] = { 0x3Bu, 16u }; /* idx 4 -> A6E40: [pl+0x17] = 1 */
+                    u8 op3c[4] = { 0x3Cu, 4u, 0xFFu, 3u }; /* idx 1 -> A6ED2: [pl+0x10] = 3 */
+                    u8 op42[4] = { 0x42u, 0u, 0x34u, 0x12u };
+                    memset(ngEwram + (sl12 - 0x02000000u), 0, 0x400u);
+                    ngEwram[(sl12 + 0x40u) - 0x02000000u] = (u8)(gs12 & 0xFFu);
+                    ngEwram[(sl12 + 0x41u) - 0x02000000u] = (u8)((gs12 >> 8) & 0xFFu);
+                    ngEwram[(sl12 + 0x42u) - 0x02000000u] = (u8)((gs12 >> 16) & 0xFFu);
+                    ngEwram[(sl12 + 0x43u) - 0x02000000u] = (u8)((gs12 >> 24) & 0xFFu);
+                    ngEwram[(gs12 + 0x28u) - 0x02000000u] = (u8)(pl12 & 0xFFu);
+                    ngEwram[(gs12 + 0x29u) - 0x02000000u] = (u8)((pl12 >> 8) & 0xFFu);
+                    ngEwram[(gs12 + 0x2Au) - 0x02000000u] = (u8)((pl12 >> 16) & 0xFFu);
+                    ngEwram[(gs12 + 0x2Bu) - 0x02000000u] = (u8)((pl12 >> 24) & 0xFFu);
+                    assert(RomGbaCsOp3B_NpcActionTable15Full(ngEwram, sl12, 0x02000180u, 0x080A58A4u, op3b, &pc12, NULL, NULL) == 1u);
+                    assert(ngEwram[(pl12 + 0x17u) - 0x02000000u] == 1u);
+                    assert(RomGbaCsOp3C_NpcParamTable4Full(ngEwram, sl12, NULL, op3c, &pc12, NULL, NULL) == 1u);
+                    assert(RomGbaCsPlayerGetFacing(ngEwram, sl12) == 3u);
+                    assert(RomGbaCsOp42_PlayerFlashTimer(ngEwram, op42, &pc12) == 1u);
+                    assert(ngEwram[0x02000896u - 0x02000000u] == 0x34u);
+                    assert(ngEwram[0x02000897u - 0x02000000u] == 0x12u);
+                }
+
+                /* Part C3 & D1 leaves: IwramHudRenderText + BattleHudSet/ClearFlags */
+                {
+                    u8 fakeRom12[0x200];
+                    u32 sl12 = 0x0201E000u;
+                    memset(fakeRom12, 0, sizeof(fakeRom12));
+                    fakeRom12[0x10] = 0x01u; /* glyph 1 */
+                    fakeRom12[0x11] = 0xE5u; /* end */
+                    fakeRom12[0x80 + 64] = 0x11u; /* glyph 1 first byte */
+                    assert(RomGbaIwramHudRenderText(ngEwram, fakeRom12, sizeof(fakeRom12), sl12,
+                                                    0x08000010u, 0x0201F000u, 0x06009380u,
+                                                    2u, 1u, 0x08000080u, 4u, NULL, NULL) == 1);
+                    assert(ngEwram[0x0201F000u - 0x02000000u] == 0x55u); /* 0x11 + 0x44 */
+                    RomBattleHudSetFlags(ngEwram, 0x2000u);
+                    assert((ngEwram[0x02036439u - 0x02000000u] & 0x20u) != 0u);
+                    RomBattleHudClearFlags(ngEwram, 0x2000u);
+                    assert((ngEwram[0x02036439u - 0x02000000u] & 0x20u) == 0u);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

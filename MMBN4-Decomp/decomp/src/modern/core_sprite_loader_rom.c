@@ -255,3 +255,189 @@ u32 RomGbaSpriteCacheLoadEnemyTemp(u8 *ewram,
     }
     return 1u;
 }
+
+/* ============================================================================
+ * cprep12 Part A1/A2: Bus-callback & rotated-ldr Ex variants
+ *
+ * Match ARM7TDMI unaligned ldr rotation and arbitrary GBA bus reads (not
+ * restricted to ROM) plus full 32-bit r0 enemyId for LoadEnemyTempEx.
+ * ============================================================================ */
+
+static u32 bus_ldr32_rot(RomGbaBusRead32Fn read32, u32 addr, void *ctx) {
+    u32 word = read32(addr & ~3u, ctx);
+    u32 rot = (addr & 3u) * 8u;
+    return rot ? ((word >> rot) | (word << (32u - rot))) : word;
+}
+
+/* 0x08002A4A (SpriteCache_LoadList) — full GBA bus + rotated ldr */
+u32 RomGbaSpriteCacheLoadListEx(u8 *ewram,
+                                u32 spriteListsTableAddr,
+                                u32 listAddr,
+                                RomGbaBusRead8Fn busRead8,
+                                RomGbaBusRead32Fn busRead32,
+                                RomLz77DecompFn lz77WramFn,
+                                void *ctx)
+{
+    u32 curDst;
+    if (!ewram || !busRead8 || !busRead32) {
+        return 0u;
+    }
+    curDst = ew_r32(ewram, SPRITE_CACHE_ADDR + 0x34u);
+
+    for (;;) {
+        u8 listOff = busRead8(listAddr, ctx);
+        u8 spriteIdx;
+        u32 subTableAddr;
+        u32 rawEntry;
+        u32 srcAddr;
+        u32 uncompSize;
+        u16 key;
+        u8 count;
+
+        if (listOff == 0xFFu) {
+            return 1u;
+        }
+        spriteIdx = busRead8(listAddr + 1u, ctx);
+        subTableAddr = bus_ldr32_rot(busRead32, spriteListsTableAddr + (u32)listOff, ctx);
+        rawEntry = bus_ldr32_rot(busRead32, subTableAddr + ((u32)spriteIdx << 2), ctx);
+        srcAddr = rawEntry & 0x7FFFFFFFu;
+        uncompSize = bus_ldr32_rot(busRead32, srcAddr, ctx) >> 8;
+
+        if ((s32)(curDst + uncompSize) >= (s32)0x02040000u) {
+            return 0u;
+        }
+        count = (u8)ew_r8(ewram, SPRITE_CACHE_ADDR);
+        if (count >= 8u) {
+            return 0u;
+        }
+
+        key = (u16)(((u16)listOff << 8) | (u16)spriteIdx);
+        ew_w16(ewram, SPRITE_CACHE_ADDR + 4u + ((u32)count << 1), key);
+        ew_w32(ewram, SPRITE_CACHE_ADDR + 0x14u + ((u32)count << 2), curDst + 4u);
+        ew_w8(ewram, SPRITE_CACHE_ADDR, (u32)(count + 1u));
+
+        if (lz77WramFn) {
+            lz77WramFn(srcAddr, curDst, ctx);
+        }
+        curDst += uncompSize;
+        ew_w32(ewram, SPRITE_CACHE_ADDR + 0x34u, curDst);
+        listAddr += 2u;
+    }
+}
+
+/* 0x08002AEC (BN4_SPRITE_PRELOAD) — full GBA bus + rotated ldr + u32 enemyId callback */
+u32 RomGbaSpriteCachePreloadEx(u8 *ewram,
+                               u32 spriteListsTableAddr,
+                               u32 formationAddr,
+                               RomGbaBusRead8Fn busRead8,
+                               RomGbaBusRead32Fn busRead32,
+                               RomEnemySpriteKeyExFn enemyKeyFn,
+                               RomLz77DecompFn lz77WramFn,
+                               void *ctx)
+{
+    u32 curDst;
+    if (!ewram || !busRead8 || !busRead32 || !enemyKeyFn) {
+        return 0u;
+    }
+    curDst = ew_r32(ewram, SPRITE_CACHE_ADDR + 0x34u);
+
+    for (;;) {
+        u8 enemyId = busRead8(formationAddr, ctx);
+        u8 active;
+        u8 listOff = 0u;
+        u8 spriteIdx = 0u;
+        u16 key;
+
+        if (enemyId == 0xFFu) {
+            return 1u;
+        }
+        active = busRead8(formationAddr + 3u, ctx);
+        if (active != 0u) {
+            enemyKeyFn((u32)enemyId, &listOff, &spriteIdx, ctx);
+            if (listOff == 0xFFu) {
+                spriteIdx = 0x7Fu;
+            }
+            key = (u16)(((u16)listOff << 8) | (u16)spriteIdx);
+            if (!cache_has_key(ewram, key)) {
+                u32 subTableAddr = bus_ldr32_rot(busRead32, spriteListsTableAddr + (u32)listOff, ctx);
+                u32 rawEntry = bus_ldr32_rot(busRead32, subTableAddr + ((u32)spriteIdx << 2), ctx);
+                if ((s32)rawEntry < 0) { /* bit 31 set = LZ77 compressed */
+                    u32 srcAddr = rawEntry & 0x7FFFFFFFu;
+                    u32 uncompSize = bus_ldr32_rot(busRead32, srcAddr, ctx) >> 8;
+                    u8 count;
+                    if ((s32)(curDst + uncompSize) >= (s32)0x02033000u) {
+                        return 0u;
+                    }
+                    count = (u8)ew_r8(ewram, SPRITE_CACHE_ADDR);
+                    if (count >= 8u) {
+                        return 0u;
+                    }
+                    ew_w16(ewram, SPRITE_CACHE_ADDR + 4u + ((u32)count << 1), key);
+                    ew_w32(ewram, SPRITE_CACHE_ADDR + 0x14u + ((u32)count << 2), curDst + 4u);
+                    ew_w8(ewram, SPRITE_CACHE_ADDR, (u32)(count + 1u));
+                    if (lz77WramFn) {
+                        lz77WramFn(srcAddr, curDst, ctx);
+                    }
+                    curDst += uncompSize;
+                    ew_w32(ewram, SPRITE_CACHE_ADDR + 0x34u, curDst);
+                }
+            }
+        }
+        formationAddr += 4u;
+    }
+}
+
+/* 0x08002BA6 (SpriteCache_LoadEnemyTemp) — full 32-bit r0 enemyId + GBA bus + rotated ldr */
+u32 RomGbaSpriteCacheLoadEnemyTempEx(u8 *ewram,
+                                     u32 spriteListsTableAddr,
+                                     u32 enemyId,
+                                     RomGbaBusRead32Fn busRead32,
+                                     RomEnemySpriteKeyExFn enemyKeyFn,
+                                     RomLz77DecompFn lz77WramFn,
+                                     void *ctx)
+{
+    u32 curDst;
+    u8 listOff = 0u;
+    u8 spriteIdx = 0u;
+    u16 key;
+    u32 subTableAddr;
+    u32 rawEntry;
+    u32 srcAddr;
+    u32 uncompSize;
+    u8 count;
+
+    if (!ewram || !busRead32 || !enemyKeyFn) {
+        return 0u;
+    }
+    RomGbaSpriteCacheClearNextSlot(ewram, SPRITE_CACHE_ADDR);
+    curDst = ew_r32(ewram, SPRITE_CACHE_ADDR + 0x34u);
+
+    enemyKeyFn(enemyId, &listOff, &spriteIdx, ctx);
+    if (listOff == 0xFFu) {
+        spriteIdx = 0x7Fu;
+    }
+    key = (u16)(((u16)listOff << 8) | (u16)spriteIdx);
+    if (cache_has_key(ewram, key)) {
+        return 0u;
+    }
+    subTableAddr = bus_ldr32_rot(busRead32, spriteListsTableAddr + (u32)listOff, ctx);
+    rawEntry = bus_ldr32_rot(busRead32, subTableAddr + ((u32)spriteIdx << 2), ctx);
+    if ((s32)rawEntry >= 0) {
+        return 0u;
+    }
+    srcAddr = rawEntry & 0x7FFFFFFFu;
+    uncompSize = bus_ldr32_rot(busRead32, srcAddr, ctx) >> 8;
+    if ((s32)(curDst + uncompSize) >= (s32)0x02033000u) {
+        return 0u;
+    }
+    count = (u8)ew_r8(ewram, SPRITE_CACHE_ADDR);
+    if (count >= 8u) {
+        return 0u;
+    }
+    ew_w16(ewram, SPRITE_CACHE_ADDR + 4u + ((u32)count << 1), key);
+    ew_w32(ewram, SPRITE_CACHE_ADDR + 0x14u + ((u32)count << 2), curDst + 4u);
+    if (lz77WramFn) {
+        lz77WramFn(srcAddr, curDst, ctx);
+    }
+    return 1u;
+}

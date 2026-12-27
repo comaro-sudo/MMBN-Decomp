@@ -96,7 +96,10 @@ u32 RomDmaQueuePush(struct RomDmaQueue *q, const void *src, void *dst,
     return 1u;
 }
 
-/* 0x080008C4 / 0x080008DC / 0x080008F4: DmaQueue_PushList{Dma3,Mode1,Mode2} */
+/* 0x080008C4 / 0x080008DC / 0x080008F4: DmaQueue_PushList{Dma3,Mode1,Mode2}
+ * Matches asm: does NOT stop when the queue is full (count >= 96); continues
+ * walking the list and calling DmaQueue_Push for every non-NULL src item until
+ * src == NULL. Returns the number of items actually pushed into the queue. */
 u32 RomDmaQueuePushList(struct RomDmaQueue *q,
                         const struct RomDmaListItem *list, u32 mode) {
     u32 pushed = 0u;
@@ -105,11 +108,40 @@ u32 RomDmaQueuePushList(struct RomDmaQueue *q,
         return 0u;
     }
     while (list->src != NULL) {
-        if (RomDmaQueuePush(q, list->src, list->dst, list->sizeBytes, mode) == 0u) {
-            break;
-        }
-        pushed += 1u;
+        pushed += RomDmaQueuePush(q, list->src, list->dst, list->sizeBytes, mode);
         list += 1;
+    }
+    return pushed;
+}
+
+/* Extended variant that also reports total list entries visited (including
+ * calls made while full) and the final r3 value left by the last DmaQueue_Push
+ * call (0x0200B134 when full, kDmaQueueModeControl[mode] when pushed). */
+u32 RomDmaQueuePushListEx(struct RomDmaQueue *q,
+                          const struct RomDmaListItem *list, u32 mode,
+                          u32 *outTotalVisited, u32 *outLastR3) {
+    u32 pushed = 0u;
+    u32 visited = 0u;
+    u32 lastR3 = 0u;
+
+    if (!q || !list || mode > 2u) {
+        if (outTotalVisited) {
+            *outTotalVisited = 0u;
+        }
+        return 0u;
+    }
+    while (list->src != NULL) {
+        u32 ok = RomDmaQueuePush(q, list->src, list->dst, list->sizeBytes, mode);
+        pushed += ok;
+        visited += 1u;
+        lastR3 = ok ? kDmaQueueModeControl[mode] : 0x0200B134u;
+        list += 1;
+    }
+    if (outTotalVisited) {
+        *outTotalVisited = visited;
+    }
+    if (outLastR3 && visited > 0u) {
+        *outLastR3 = lastR3;
     }
     return pushed;
 }
