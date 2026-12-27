@@ -72,6 +72,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c2-b5.md](tests/hle-c2-b5.md), [tests/hle-c2-b6.md](tests/hle-c2-b6.md) | Plan C-2 batches 5 and 6: save checksum and the LZ77 BIOS wrappers (4, with `svc` hooks, sliced charging of long calls, VRAM in check mode); the object list, object spawning and the sprite cache (17, new GBA-address C) |
 | [tests/hle-c2-lz77.md](tests/hle-c2-lz77.md) | Plan C-2: exact timing for the two LZ77 hooks (mGBA's bus accesses, its BIOS stall loop); both back in the run-mode `all` |
 | [tests/hle-c2-gate.md](tests/hle-c2-gate.md) | Plan C-2 exit gate: `--hle check` and `--diff` over the corpus plus the PET menu runs (inputs, saves, results); met with all 141 hooks after the LZ77 fix |
+| [tests/hle-c2-b7.md](tests/hle-c2-b7.md) | Plan C-2 batch 7 (N1): the 30 New Game+ backup/restore functions and the two event-flag pair entries |
 | [tests/hle-c3.md](tests/hle-c3.md) | Plan C-3 (battle engine): batch 1, 31 field-panel, battle-state, queue and actor-HP leaves; 6 C bugs fixed |
 | [tests/hle-c3-b4a.md](tests/hle-c3-b4a.md) | Plan C-3 batch 4a: 21 navi stat, emotion, mood and karma functions and the chip record address |
 | [tests/hle-c4.md](tests/hle-c4.md) | Plan C-4 (overworld, scripts, AI): batch 1, 20 camera-shake, appear-bit, BG tile and BG scroll functions |

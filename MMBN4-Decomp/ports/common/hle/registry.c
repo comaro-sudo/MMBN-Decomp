@@ -14,7 +14,8 @@
     X(battle_panels) \
     X(save_lz77) \
     X(navi_stats) \
-    X(map_script)
+    X(map_script) \
+    X(ngplus)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
