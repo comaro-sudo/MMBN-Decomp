@@ -4057,6 +4057,7 @@ static void test_cprep16_noop(void *ctx) { (void)ctx; }
 /* cprep39: mock GBA I/O bus for MultiSio tests */
 struct TestCprep39Io {
     u16 siocnt;
+    u16 mlt_send;
     u16 rcnt;
     u16 tm3l;
     u16 tm3h;
@@ -4067,6 +4068,7 @@ struct TestCprep39Io {
 static u16 test_cprep39_r16(u32 reg, void *ctx) {
     struct TestCprep39Io *io = (struct TestCprep39Io *)ctx;
     if (reg == 0x04000128u) return io->siocnt;
+    if (reg == 0x0400012Au) return io->mlt_send;
     if (reg == 0x04000134u) return io->rcnt;
     if (reg == 0x0400010Cu) return io->tm3l;
     if (reg == 0x0400010Eu) return io->tm3h;
@@ -4078,6 +4080,7 @@ static u16 test_cprep39_r16(u32 reg, void *ctx) {
 static void test_cprep39_w16(u32 reg, u16 val, void *ctx) {
     struct TestCprep39Io *io = (struct TestCprep39Io *)ctx;
     if (reg == 0x04000128u) io->siocnt = val;
+    else if (reg == 0x0400012Au) io->mlt_send = val;
     else if (reg == 0x04000134u) io->rcnt = val;
     else if (reg == 0x0400010Cu) io->tm3l = val;
     else if (reg == 0x0400010Eu) io->tm3h = val;
@@ -7278,6 +7281,96 @@ int main(void) {
                     assert(ngEwram[0x02010CFCu - 0x02000000u] == 9u);
                     assert(RomGbaMultiSioGetSendErrCount(ngEwram) == 6u);
                     assert(RomGbaMultiSioGetRecvErrCount(ngEwram) == 0u);
+                }
+
+                /* cprep40: 7 deferred MultiSio routines + 18 game comm layer routines */
+                {
+                    struct TestCprep39Io mio40;
+                    struct RomGbaSioIoCbs cbs40;
+                    u32 send40 = 0x0200F760u;
+                    u32 recv40 = 0x02009F10u;
+                    u32 comm40 = 0x0200A3D0u;
+                    u32 peerErr = 0u;
+                    u32 f;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&mio40, 0, sizeof(mio40));
+                    mio40.ime = 1u;
+                    cbs40.read16 = test_cprep39_r16;
+                    cbs40.write16 = test_cprep39_w16;
+                    cbs40.write32 = NULL;
+                    cbs40.ctx = &mio40;
+
+                    /* Part A1/A2: MultiSioSendCopy pushes 8 words & zeroes sendBuf; RecvCopy pops */
+                    RomGbaMultiSioInit(ngEwram, &cbs40);
+                    ngEwram[send40 - 0x02000000u] = 0x60u;
+                    ngEwram[send40 + 1u - 0x02000000u] = 0x00u;
+                    RomGbaMultiSioSendCopy(ngEwram, send40, &cbs40);
+                    assert(ngEwram[send40 - 0x02000000u] == 0u && ngEwram[0x02010D30u - 0x02000000u] == 0x60u);
+                    assert(ngEwram[0x02010CF0u - 0x02000000u] == 1u);
+                    ngEwram[0x02010D03u - 0x02000000u] = 2u; /* 2 players */
+                    RomGbaMultiSioRecvCopy(ngEwram, recv40, &cbs40);
+                    assert(ngEwram[0x02010D0Cu - 0x02000000u] == 1u); /* empty recv ring */
+
+                    /* Part A3: VBlankSyncKick child 7-frame timeout */
+                    ngEwram[0x02010D00u - 0x02000000u] = 0u; /* child */
+                    ngEwram[0x02010D01u - 0x02000000u] = 4u; /* active */
+                    for (f = 0u; f < 7u; ++f) RomGbaMultiSioVBlankSyncKick(ngEwram, &cbs40);
+                    assert(ngEwram[0x02010D15u - 0x02000000u] == 2u);
+
+                    /* Part A4/A5/A6/A7: SioIntr in state 2 (handshake) & state 4 (packet recv/send) */
+                    RomGbaMultiSioInit(ngEwram, &cbs40);
+                    ngEwram[0x02010D00u - 0x02000000u] = 8u; /* parent */
+                    ngEwram[0x02010D01u - 0x02000000u] = 2u; /* sync */
+                    ngEwram[0x02010D10u - 0x02000000u] = 1u; /* send 0x8FFF */
+                    RomGbaMultiSioSioIntr(ngEwram, &cbs40, NULL, NULL);
+                    assert(mio40.mlt_send == 0x8FFFu);
+                    ngEwram[0x02010D01u - 0x02000000u] = 4u; /* active */
+                    ngEwram[0x02010D03u - 0x02000000u] = 2u;
+                    ngEwram[0x02010D2Au - 0x02000000u] = 1u;
+                    ngEwram[0x02010D2Bu - 0x02000000u] = 1u;
+                    ngEwram[0x02010D28u - 0x02000000u] = 1u;
+                    RomGbaMultiSioSioIntr(ngEwram, &cbs40, NULL, NULL);
+                    assert(ngEwram[0x02010D29u - 0x02000000u] == 1u);
+
+                    /* Part B: Game comm layer (VBlankKick, PackSend, DecodeErrors, PeerWord, Debounce, WaitReady62) */
+                    RomGbaCommClearBuffers(ngEwram);
+                    RomGbaCommEnableVBlankKick(ngEwram);
+                    assert(ngEwram[0x0200A714u - 0x02000000u] == 1u);
+                    RomGbaCommVBlankKick(ngEwram, &cbs40);
+                    RomGbaCommDisableVBlankKick(ngEwram);
+                    assert(ngEwram[0x0200A714u - 0x02000000u] == 0u);
+
+                    assert(RomGbaCommDecodeStatusErrors(0x00000100u) == 0x80u);
+                    assert(RomGbaCommDecodeStatusErrors(0x00400000u) == 0x40u);
+
+                    /* PackSend mode 0 (0x0060) & mode 8 (0x0062) */
+                    ngEwram[comm40 - 0x02000000u] = 0u;
+                    RomGbaCommPackSend(ngEwram);
+                    assert(ngEwram[send40 - 0x02000000u] == 0x60u);
+                    ngEwram[comm40 - 0x02000000u] = 8u;
+                    RomGbaCommPackSend(ngEwram);
+                    assert(ngEwram[send40 - 0x02000000u] == 0x62u);
+
+                    /* MirrorRecvWord + ReadPeerWord + 8-frame Debounce */
+                    ngEwram[(comm40 + 0x48u) - 0x02000000u] = 0u; /* myId = 0 -> peer off 2 (P1) */
+                    assert(RomGbaCommGetMyId(ngEwram) == 0u && RomGbaCommIsChild(ngEwram) == 0u);
+                    RomGbaCommMirrorRecvWord(ngEwram, 0x1234u, 1u, 4u);
+                    assert(RomGbaCommReadPeerWord(ngEwram, 4u, &peerErr) == 0x1234u && peerErr == 0u);
+                    for (f = 0u; f < 9u; ++f) RomGbaCommDebouncePeerWord(ngEwram, comm40, 0x1234u);
+                    assert(ngEwram[(comm40 + 0x10u) - 0x02000000u] == 0x34u &&
+                           ngEwram[(comm40 + 0x11u) - 0x02000000u] == 0x12u);
+
+                    /* WaitReady62 & StepActive */
+                    ngEwram[0x02010D2Au - 0x02000000u] = 1u;
+                    ngEwram[0x02010D2Bu - 0x02000000u] = 1u;
+                    ngEwram[recv40 - 0x02000000u] = 0x62u;
+                    ngEwram[recv40 + 2u - 0x02000000u] = 0x62u;
+                    RomGbaCommWaitReady62(ngEwram, 2);
+                    assert(ngEwram[(comm40 + 8u) - 0x02000000u] == 1u);
+                    assert(RomGbaCommStepActive(ngEwram, 0x00000068u) == 2u);
+                    assert(RomGbaCommStepActive(ngEwram, 0x00010068u) == 4u);
+                    assert(RomGbaCommMainStep(ngEwram, &cbs40, NULL) == 0u);
                 }
             }
         }

@@ -4375,6 +4375,46 @@ u8   RomGbaMultiSioGetSendErrCount(const u8 *ewram);
 u8   RomGbaMultiSioGetRecvErrCount(const u8 *ewram);
 u32  RomGbaMultiSioHasLinkError(const u8 *ewram);
 
+/* cprep40 */
+typedef void (*RomGbaSioRecvMirrorFn)(u16 word, u8 playerIdx, u8 wordIdx, void *ctx);
+
+struct RomGbaCommCbs {
+    void *ctx;
+    u32  (*multi_sio_main)(void *ctx, u32 cmdAddr, u32 sendBufAddr, u32 recvBufAddr);
+    u32  (*get_link_state)(void *ctx);
+    u32  (*test_event_flag_118b)(void *ctx);
+    u32  (*rx_screen_handler)(void *ctx, u8 rxMode, u8 screenType, s32 nPlayers);
+};
+
+void RomGbaMultiSioSendCopy(u8 *ewram, u32 sendBufAddr, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioRecvCopy(u8 *ewram, u32 recvBufAddr, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioVBlankSyncKick(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaMultiSioSyncHandshake(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioPacketRecv(u8 *ewram, const struct RomGbaSioIoCbs *io,
+                              RomGbaSioRecvMirrorFn mirrorFn, void *mirrorCtx);
+void RomGbaMultiSioPacketSend(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioSioIntr(u8 *ewram, const struct RomGbaSioIoCbs *io,
+                           RomGbaSioRecvMirrorFn mirrorFn, void *mirrorCtx);
+
+void RomGbaCommMirrorRecvWord(u8 *ewram, u16 word, u8 playerIdx, u8 wordIdx);
+u32  RomGbaCommGetMyId(const u8 *ewram);
+u32  RomGbaCommIsChild(const u8 *ewram);
+void RomGbaCommEnableVBlankKick(u8 *ewram);
+void RomGbaCommDisableVBlankKick(u8 *ewram);
+void RomGbaCommVBlankKick(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaCommClearBuffers(u8 *ewram);
+void RomGbaCommResetDriver(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaCommDecodeStatusErrors(u32 sioStatus);
+u32  RomGbaCommIsPlayerActive(const u8 *ewram, u32 oneBasedIdx);
+u16  RomGbaCommReadPeerWord(const u8 *ewram, u32 wordIdx, u32 *outErr);
+void RomGbaCommDebouncePeerWord(u8 *ewram, u32 commAddr, u16 word);
+void RomGbaCommPackSend(u8 *ewram);
+u32  RomGbaCommDeinterleaveRecv(u8 *ewram);
+u32  RomGbaCommWaitReady62(u8 *ewram, s32 nPlayers);
+u32  RomGbaCommUnpackRecv(u8 *ewram, s32 nPlayers, const struct RomGbaCommCbs *cbs);
+u32  RomGbaCommStepActive(u8 *ewram, u32 sioStatus);
+u32  RomGbaCommMainStep(u8 *ewram, const struct RomGbaSioIoCbs *io, const struct RomGbaCommCbs *cbs);
+
 #ifdef __cplusplus
 }
 #endif

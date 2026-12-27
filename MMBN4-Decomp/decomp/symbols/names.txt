@@ -1890,3 +1890,28 @@
 08111838 0811184C code   GEMINI       MultiSio_GetSendErrCount         returns send error counter [0x02010CF0]
 08111844 08111858 code   GEMINI       MultiSio_GetRecvErrCount         returns recv error counter [0x02010CF4]
 08111850 08111864 code   GEMINI       MultiSio_HasLinkError            returns 1 if sendErr > 5 or recvErr > 5, else 0
+# cprep40
+08110F1C 08110F30 code   GEMINI       MultiSio_SendCopy                copies 8 u16 words from sendBuf into send ring (0x02010D30) & zeroes sendBuf
+08111004 08111018 code   GEMINI       MultiSio_RecvCopy                pops 1 slot (8 x connected u16) from recv ring (0x02010F14) into recvBuf
+08111118 0811112C code   GEMINI       MultiSio_VBlankSyncKick          VBlank sync kick & 7-frame disconnect timeout monitor ([0x020078B2] > 6)
+0811127C 08111290 code   GEMINI       MultiSio_SyncHandshake           exchanges 0xA3D0/0x8FFF/0xFFC6 across SIOMULTI0..3 until >=2 stable & P0==0x8FFF
+08111440 08111454 code   GEMINI       MultiSio_PacketRecv              receives 4 SIOMULTI words into recv ring, mirrors via 0x08034F60, checks checksum
+0811161C 08111630 code   GEMINI       MultiSio_PacketSend              stages next send-ring word (0..7) or checksum (8) into SIOMLT_SEND
+08034F60 08034F64 code   GEMINI       Comm_MirrorRecvWord              mirrors raw SIOMULTI word into 0x0200A340[wordIdx*8 + playerIdx*2]
+080481F0 080481F8 code   GEMINI       Comm_GetMyId                     returns local MultiSio ID ([0x0200A3D0+0x48] & 3)
+08048208 08048210 code   GEMINI       Comm_IsChild                     returns 1 if local MultiSio ID != 0 (child), else 0 (parent)
+080482A0 080482A8 code   GEMINI       Comm_EnableVBlankKick            sets [0x0200A714] = 1 to enable MultiSio_VBlankSyncKick
+080482AC 080482B4 code   GEMINI       Comm_DisableVBlankKick           clears [0x0200A714] = 0 to disable MultiSio_VBlankSyncKick
+080482B6 080482BE code   GEMINI       Comm_VBlankKick                  calls MultiSio_VBlankSyncKick (0x08111118) when [0x0200A714] != 0
+080482CC 080482D4 code   GEMINI       Comm_ClearBuffers                zeroes CommState (0x0200A3D0, 0x58B), SendBuf (0x0200F760), RecvBuf (0x02009F10)
+080482E8 080482F0 code   GEMINI       Comm_ResetDriver                 calls MultiSio_Reset (0x08110D70)
+080482F0 080482F8 code   GEMINI       Comm_MainStep                    per-frame comm state step (calls MultiSio_Main, PackSend, UnpackRecv)
+080483D4 080483DC code   GEMINI       Comm_DecodeStatusErrors          decodes MultiSio_Main status bits into 8-bit comm error flags
+08048440 08048448 code   GEMINI       Comm_StepActive                  packs send, checks errors, debounces peer word -> returns 2/4/8
+0804847C 08048484 code   GEMINI       Comm_PackSend                    4-mode 16B send packet packer (0x0060 header, raw copy, 0x0062 ready, delay)
+08048548 08048550 code   GEMINI       Comm_UnpackRecv                  3-mode receive packet unpacker (screen callbacks, deinterleave, 0x0062 wait)
+080485C4 080485CC code   GEMINI       Comm_DeinterleaveRecv            deinterleaves 2 active players' 64B recv packets into [comm+0x38/+0x3C]
+08048620 08048628 code   GEMINI       Comm_WaitReady62                 checks all active players sent 0x0062 & decrements [comm+0xC]
+08048728 08048730 code   GEMINI       Comm_IsPlayerActive              returns 1 iff MultiSio_GetPlayerStatus(idx-1) != 2 and != 0xFF
+08048740 08048748 code   GEMINI       Comm_ReadPeerWord                reads peer word from 0x0200A340 mirror using peer table dat_08048798
+0804879C 080487A4 code   GEMINI       Comm_DebouncePeerWord            8-frame stability debounce on peer word into CommState[+0x10..+0x18]
