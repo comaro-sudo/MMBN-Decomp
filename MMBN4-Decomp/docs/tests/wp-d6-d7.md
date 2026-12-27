@@ -2,14 +2,14 @@
 
 Date: 2026-12-27. Script: [`patch/test/navicust/ncp_test.py`](../../patch/test/navicust/ncp_test.py). Procedures: [`plan/stat-program.md`](../../plan/stat-program.md) §5 and [`plan/custom-ten.md`](../../plan/custom-ten.md) §7.
 
-**Result (2026-12-27): PASS on Red Sun and Blue Moon.** S3 found one patch bug: with Custom3 (10-chip hand), DarkChips were never shown ([below](#fixed-bug-darkchips-were-overwritten-by-the-10-chip-hand)). The main session fixed it the same day, and `-k dark` passes on both. Every other automated row passes on both, including the cursor over all 10 slots, picks from slots 8-9 and real Soul Unisons. The Duo grant for StatMAX and New Game+ are not covered (SKIP rows).
+**Result (2026-12-27): PASS on Red Sun and Blue Moon.** S3 found one patch bug: with Custom3 (10-chip hand), DarkChips were never shown ([below](#fixed-bug-darkchips-were-overwritten-by-the-10-chip-hand)). The main session fixed it the same day, and `-k dark` passes on both. Every other automated row passes on both, including the cursor over all 10 slots, picks from slots 8-9 and real Soul Unisons. S5 added the rows S3 left uncovered ([below](#rows-added-by-s5)): dark MegaMan, the Duo path, two recycled chips, all twelve Souls and the controls without Custom3, all PASS. The Duo grant for StatMAX and New Game+ are not covered (SKIP rows).
 
 Builds: patch and PC port from `232d92f` (`bn4_rs_overhaul.gba` SHA-1 `aebde1280c329d8e44ad7ce651838836a9cd1308`, `bn4_bm_overhaul.gba` `f2168174b21545e9eefe42cde046b8cdb7086138`), `pc-arm64`. S3 re-ran every row on `d31fc5c`: the same two ROM SHA-1s.
 
 ```
 python patch/build.py
 python ports/pc/build_pc.py
-python patch/test/navicust/ncp_test.py            # all rows; --ver rs|bm, -k grant|hand|clamp|statmax|cursor|unison|dark, --shots DIR
+python patch/test/navicust/ncp_test.py            # all rows; --ver rs|bm, -k grant|hand|clamp|statmax|cursor|unison|junk2|dark|evil|boss, --shots DIR
 ```
 
 ## Method
@@ -71,19 +71,43 @@ The values are the same on RS and BM unless a row says otherwise.
 
 **Cause (read from `decomp/asm/code_01.s`, `sub_0801DE90`):** the patched clamp at `0x0801DF08` is only on the path with `r4 == 3` (enemies `0xB4`-`0xB6`, turn 3 or later). A worried (emotion 1) or dark (5) MegaMan branches straight to `_0801DF26`, past it. `SpawnDarkChips` writes slots 8-9, then `DealHandFromDeck` fills all 10 slots over them. `verify_custom3` checks the bytes, not the path, so it passes.
 
-**Fix (main session, 2026-12-27, `patch/src/common/wp_d7_custom3.asm`):** no veneer was free, and none was needed. The clamp at `0x0801DF08` already cuts `[r5+0x11]` to 8 and ends in `b _0801DF26`. The worried and dark paths' `beq _0801DF26` now go to it instead: `0x0801DEEC` `1BD0` → `0CD0` (emotion 5), `0x0801DEF8` `15D0` → `06D0` (emotion 1), RS == BM. `sub_0801DF38` reads only `r0` and `r4`, and the clamp keeps `r4`. `verify_custom3` checks both branches. **Verified:** `-k dark` PASS on RS and BM, and the full `ncp_test.py` on both (see the result line). **Tentative:** the dark (emotion 5) branch is checked by reading only (row for S5).
+**Fix (main session, 2026-12-27, `patch/src/common/wp_d7_custom3.asm`):** no veneer was free, and none was needed. The clamp at `0x0801DF08` already cuts `[r5+0x11]` to 8 and ends in `b _0801DF26`. The worried and dark paths' `beq _0801DF26` now go to it instead: `0x0801DEEC` `1BD0` → `0CD0` (emotion 5), `0x0801DEF8` `15D0` → `06D0` (emotion 1), RS == BM. `sub_0801DF38` reads only `r0` and `r4`, and the clamp keeps `r4`. `verify_custom3` checks both branches. **Verified:** `-k dark` PASS on RS and BM, and the full `ncp_test.py` on both (see the result line). The dark (emotion 5) branch is checked in game by S5 (`-k evil`, below).
+
+## Rows added by S5
+
+2026-12-27, patch and PC port built from `ee1240e` (`bn4_rs_overhaul.gba` SHA-1 `63e9f0b5faefbb8acba30e15e631f085bdd778c5`, `bn4_bm_overhaul.gba` `f66a72642276bacd554da3300a8119ba876b1fc9`), `pc-arm64`. The whole script was run again with these rows: all PASS. "Control" is the same case without Custom3.
+
+| Step | RS | BM | Values seen (`[custom+…]`: `+0x0F` Soul, `+0x10` emotion, `+0x11` hand) |
+|---|---|---|---|
+| Dark MegaMan (emotion 5), turns 1 and 2 (`-k evil`) | PASS | PASS | mood 0, emotion 5, hand 8, slots 8-9 `2106 2108`; DarkChips `0xBF 0xC1`, `0xBD 0xBC`, `0xC0 0xBD`, `0xBE 0xBD` |
+| Dark MegaMan, control | PASS | PASS | the same with hand 5 |
+| Duo, turn 1 (`-k boss`) | PASS | PASS | battle mode `0x13`, emotion 0: no DarkChips, hand 10 (control 5) |
+| Duo, turn 2, MegaMan worried | PASS | PASS | emotion 1: Duo's DarkChips `0xBC 0xBC`, hand 8 (control, not worried: none, hand 5) |
+| Duo, turn 3, MegaMan worried | PASS | PASS | `0xBC 0xBC`, hand 8 (control 5) |
+| **Duo in a Soul** (RS RollSoul, BM AquaSoul), turns 2 and 3: the boss path alone | PASS | PASS | emotion 4. Turn 2: no DarkChips, hand 10. Turn 3: `0xBC 0xBC`, slots 8-9 `2106 2108`, hand 8 (control 5) |
+| JunkSoul, two recycled chips (`-k junk2`) | — | PASS | 2 chips to recycle (`[0x020364A8]`), slots 8-9 `1100 1102`, hand 8 (control 5, the same slots 8-9) |
+| Real Unison, next turn: Roll, Guts, Wind, Fire, Thunder | PASS | — | hand 10, slots 8-9 `0110 0112`; controls hand 5, slots 8-9 empty |
+| Real Unison, next turn: Proto, Number, Metal, Aqua, Wood | — | PASS | hand 10, slots 8-9 `0110 0112`; controls hand 5, **NumberSoul 10** (vanilla) |
+| Real Unison, next turn: SearchSoul | PASS | — | hand 8, SHUFFLE (`09`) in 8-9; control hand 5 with SHUFFLE |
+| Real Unison, next turn: JunkSoul, one recycled chip | — | PASS | hand 8, slot 8 `1100`; control hand 5 |
+
+How these states were reached. Nothing is forced in RAM.
+
+- **Dark MegaMan:** reached by play after a save edit. Karma (block `+0x2D66`, u16) is set to 400, together with its check word (block `+0x3CE8` = karma XOR a key; if they disagree the game puts karma back to 500). A battle starts with mood 0 when karma is under 470. A dark MegaMan's cursor starts on a DarkChip.
+- **Duo:** a test-only ROM copy whose `BN4_ENCOUNTER_CHECK` returns story battle record 6 (enemy `0xB4`; RS `0x080FA948`, BM `0x080FA954`), loaded on a save state from the field. Flag `0x0416` is set in the save (both saves already had it). Turns are played with OK, a 900-frame wait and R. A worried MegaMan reaches Duo's DarkChips through the emotion path (no turn check), so only the Soul rows prove the `r4 == 3` path by itself. Records for `0xB5`/`0xB6` were not used.
+- **Souls a save lacks:** the save edit sets the event flag and the pseudo-chip key ([`decomp/notes/soul-grant.md`](../../decomp/notes/soul-grant.md)). With the flag alone UNITE is offered but the next turn has no Soul.
+- **Chip keys:** a folder chip the save never obtained shows no art and offers no UNITE (the cause of S3's `0x85`/`0x86`). The `unison` and `junk2` rows write that chip's key (`[eToolkit +0x84][id]` = `[0x02000670 + id]` XOR `0x64` RS / `0x47` BM).
 
 ## How the Custom-screen rows work (S3)
 
 - A save state is made at the first Custom screen of a battle (BM: random battle; RS: forced battle), and every case continues from it with timed button presses.
-- **Edited:** besides Custom3, all three folders are filled with chips of the wanted kind (slot values are read back from the deck at `0x0203BE80`). SearchSoul uses 5 copies a folder of the Mega chip `0xE6` among `*` chips; its two Standard chips (`0x85`, `0x86`) showed no art and got no UNITE.
+- **Edited:** besides Custom3, all three folders are filled with chips of the wanted kind (slot values are read back from the deck at `0x0203BE80`). SearchSoul uses 5 copies a folder of the Mega chip `0xE6` among `*` chips; its two Standard chips (`0x85`, `0x86`) showed no art and got no UNITE (S5 found the cause: the save lacks their chip keys, below).
 - The cursor is `[+0x0A]` (column) and `[+0x0B]` (row); `[+2]` is the sub-state (4 hand, 8 OK, `0x0C` UNITE).
 
 ## Limits
 
 - **StatMAX is injected** into the inventory by the save edit; only its record, list entry and apply step are tested here.
 - **The "forced" Soul rows force the Soul byte** (`[0x02036440+0x0F]`) in a test-only ROM copy whose `CustomScreen_Init` gets constants instead of calling `BN4_EMOTION`. They test the clamp code only; the "real" rows play a Unison.
-- **Not covered:** Red Sun's other Souls and Blue Moon's Proto, Metal and Wood; a dark (emotion 5) MegaMan (same branch as worried); two recycled chips in slots 8 and 9.
 - **Bug effects in battle** (class 3 with Custom1, class 6 on the Command Line) were not observed, only the compiled counters.
 
 ## Notes for later save-editing tests
