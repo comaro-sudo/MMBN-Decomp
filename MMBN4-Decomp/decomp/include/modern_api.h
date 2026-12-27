@@ -4339,6 +4339,44 @@ void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
                               RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
 
+/* cprep44 */
+typedef void (*RomGbaDispInvokeFn)(u32 fnAddr, void *ctx);
+
+struct RomGbaDispIoCbs {
+    void *ctx;
+    void (*write16)(u32 regAddr, u16 val, void *ctx);
+    void (*write32)(u32 regAddr, u32 val, void *ctx);
+    u32  (*read32)(u32 regAddr, void *ctx);
+    void (*zero_fill)(u32 dstAddr, u32 sizeArg, void *ctx);
+    void (*dma_copy)(u32 srcAddr, u32 dstAddr, u32 sizeArg, void *ctx);
+};
+
+void RomGbaInitInterruptVectorTable(u8 *iwram, const u32 vectors[14],
+                                    const struct RomGbaDispIoCbs *io);
+void RomGbaSetInterruptCallback(u8 *iwram, u32 slotOff, u32 handlerAddr,
+                                const struct RomGbaDispIoCbs *io);
+void RomGbaInitToolkit(u8 *ewram);
+void RomGbaRenderCommitRegisters(const u8 *ewram, u32 slAddr,
+                                 const struct RomGbaDispIoCbs *io);
+void RomGbaClearBgCharBlocks(const struct RomGbaDispIoCbs *io);
+void RomGbaClearPaletteStaging(const struct RomGbaDispIoCbs *io);
+void RomGbaClearPaletteStagingAndHw(const struct RomGbaDispIoCbs *io);
+void RomGbaClearBlendRegs(u8 *ewram, u32 slAddr);
+void RomGbaFlushFadePaletteToHw(const struct RomGbaDispIoCbs *io);
+void RomGbaClearBgTileIdBlocks(const u8 *ewram, u8 *iwram, u32 slAddr,
+                               const struct RomGbaDispIoCbs *io);
+void RomGbaSetHBlankAndVBlankCbs(u8 *ewram, u8 *iwram,
+                                 u32 hblankPrepAddr, u32 fadeUpdateAddr, u32 hblankIrqAddr,
+                                 const struct RomGbaDispIoCbs *io);
+void RomGbaResetHBlankAndVBlankCbs(u8 *ewram, u8 *iwram, const struct RomGbaDispIoCbs *io);
+u32  RomGbaRunHBlankPrepCb(const u8 *ewram, RomGbaDispInvokeFn invokeFn, void *ctx);
+u32  RomGbaRunScreenFadeCb(const u8 *ewram, RomGbaDispInvokeFn invokeFn, void *ctx);
+void RomGbaHBlankDmaSet(u8 *ewram, u32 srcAddr, u32 dstReg, u8 count, u32 dmaControl);
+void RomGbaHBlankDmaStop(u8 *ewram);
+void RomGbaIwramVBlankHBlankDmaArm(u8 *ewram, const struct RomGbaDispIoCbs *io);
+void RomGbaIwramVBlankHandler(u8 *ewram, const struct RomGbaDispIoCbs *io,
+                              RomGbaDispInvokeFn commVBlankKickFn, void *commCtx);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1869,3 +1869,5 @@
 080BA390 080BA39C code   GEMINI       Shrimpy_State9_AttackDispatch    Shrimpy state 9 Bubble attack dispatcher (2 entries)
 080BA3AC 080BA3B8 code   GEMINI       Shrimpy_AttackSpawn              Shrimpy attack sub-state 0: spawns Bubble (0x080D2D58) with per-tier dmg (30..200)
 080BA3EE 080BA3FA code   GEMINI       Shrimpy_AttackRecover            Shrimpy attack sub-state 4: 12f cooldown -> state 6
+# cprep44
+080060BC 080060BC code   GEMINI       BN4_HBLANK_DMA_STOP              Sets [0x02008920] = 0x80 so VBlank stops DMA0 HBlank transfer

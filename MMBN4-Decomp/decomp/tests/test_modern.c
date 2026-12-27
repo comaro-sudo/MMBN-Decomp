@@ -4054,6 +4054,52 @@ static void test_cprep25_panel_mark_cb(u32 r0, u32 r1, void *ctx) {
 
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
+/* cprep44 */
+struct TestCprep44Io {
+    u32 writeCount;
+    u32 lastReg;
+    u32 firstReg;
+    u16 dispcnt;
+    u16 mosaic;
+    u16 bldcnt;
+    u16 bldy;
+    u16 ime;
+    u32 dma0sad;
+    u32 dma0dad;
+    u32 dma0cnt;
+    u32 zeroFills;
+    u32 dmaCopies;
+    u32 lastInvoked;
+};
+static void test_cprep44_w16(u32 reg, u16 val, void *ctx) {
+    struct TestCprep44Io *io = (struct TestCprep44Io *)ctx;
+    if (io->writeCount == 0u) io->firstReg = reg;
+    io->writeCount++;
+    io->lastReg = reg;
+    if (reg == 0x04000000u) io->dispcnt = val;
+    else if (reg == 0x0400004Cu) io->mosaic = val;
+    else if (reg == 0x04000050u) io->bldcnt = val;
+    else if (reg == 0x04000054u) io->bldy = val;
+    else if (reg == 0x04000208u) io->ime = val;
+}
+static void test_cprep44_w32(u32 reg, u32 val, void *ctx) {
+    struct TestCprep44Io *io = (struct TestCprep44Io *)ctx;
+    if (io->writeCount == 0u) io->firstReg = reg;
+    io->writeCount++;
+    io->lastReg = reg;
+    if (reg == 0x04000050u) io->bldcnt = (u16)(val & 0xFFFFu);
+    else if (reg == 0x040000B0u) io->dma0sad = val;
+    else if (reg == 0x040000B4u) io->dma0dad = val;
+    else if (reg == 0x040000B8u) io->dma0cnt = val;
+}
+static u32 test_cprep44_r32(u32 reg, void *ctx) {
+    struct TestCprep44Io *io = (struct TestCprep44Io *)ctx;
+    return (reg == 0x040000B8u) ? io->dma0cnt : 0u;
+}
+static void test_cprep44_zero(u32 dst, u32 sz, void *ctx) { (void)dst; (void)sz; ((struct TestCprep44Io *)ctx)->zeroFills++; }
+static void test_cprep44_copy(u32 s, u32 d, u32 sz, void *ctx) { (void)s; (void)d; (void)sz; ((struct TestCprep44Io *)ctx)->dmaCopies++; }
+static void test_cprep44_invoke(u32 fn, void *ctx) { ((struct TestCprep44Io *)ctx)->lastInvoked = fn; }
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -7190,6 +7236,72 @@ int main(void) {
                     ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
                     RomGbaShrimpyAttackRecover(ngEwram, v31);
                     assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                }
+
+                /* cprep44: display register shadows, commit order, HBlank/VBlank & DMA0 arm */
+                {
+                    static u8 iw44[0x8000];
+                    struct TestCprep44Io dio;
+                    struct RomGbaDispIoCbs dcbs;
+                    u32 vecs[14];
+                    u32 k;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(iw44, 0, sizeof(iw44));
+                    memset(&dio, 0, sizeof(dio));
+                    memset(&dcbs, 0, sizeof(dcbs));
+                    dcbs.ctx = &dio;
+                    dcbs.write16 = test_cprep44_w16;
+                    dcbs.write32 = test_cprep44_w32;
+                    dcbs.read32 = test_cprep44_r32;
+                    dcbs.zero_fill = test_cprep44_zero;
+                    dcbs.dma_copy = test_cprep44_copy;
+
+                    /* InitToolkit + Render_CommitRegisters order (MOSAIC first, DISPCNT last) */
+                    RomGbaInitToolkit(ngEwram);
+                    ngEwram[0x0200B150u - 0x02000000u] = 0x40u; /* DISPCNT = 0x1F40 */
+                    ngEwram[0x0200B151u - 0x02000000u] = 0x1Fu;
+                    ngEwram[0x0200B152u - 0x02000000u] = 0x22u; /* MOSAIC = 0x0022 */
+                    ngEwram[0x0200A220u - 0x02000000u] = 0xFFu; /* BLDCNT */
+                    ngEwram[0x0200A224u - 0x02000000u] = 0x08u; /* BLDY */
+                    RomGbaRenderCommitRegisters(ngEwram, 0x02009E70u, &dcbs);
+                    assert(dio.firstReg == 0x0400004Cu && dio.lastReg == 0x04000000u);
+                    assert(dio.dispcnt == 0x1F40u && dio.mosaic == 0x0022u && dio.bldy == 0x0008u);
+
+                    /* ClearBlendRegs, ClearBgCharBlocks, ClearPaletteStagingAndHw, FlushFadePaletteToHw, ClearBgTileIdBlocks */
+                    RomGbaClearBlendRegs(ngEwram, 0x02009E70u);
+                    assert(ngEwram[0x0200A220u - 0x02000000u] == 0u && ngEwram[0x0200A224u - 0x02000000u] == 0u);
+                    RomGbaClearBgCharBlocks(&dcbs);
+                    assert(dio.zeroFills == 4u);
+                    RomGbaClearPaletteStaging(&dcbs);
+                    RomGbaClearPaletteStagingAndHw(&dcbs);
+                    assert(dio.zeroFills == 7u);
+                    RomGbaFlushFadePaletteToHw(&dcbs);
+                    assert(dio.dmaCopies == 1u);
+                    iw44[0] = 0xAAu;
+                    RomGbaClearBgTileIdBlocks(ngEwram, iw44, 0x02009E70u, &dcbs);
+                    assert(iw44[0] == 0u);
+
+                    /* Interrupt vector table & HBlank/VBlank callback install/reset/run */
+                    for (k = 0u; k < 14u; ++k) vecs[k] = 0x0300593Du;
+                    vecs[0] = 0x0300593Fu;
+                    RomGbaInitInterruptVectorTable(iw44, vecs, &dcbs);
+                    assert(dio.ime == 1u && iw44[0x2000] == 0x3Fu);
+                    RomGbaSetHBlankAndVBlankCbs(ngEwram, iw44, 0x08001FB5u, 0x08001EEFu, 0x0300593Du, &dcbs);
+                    assert(RomGbaRunHBlankPrepCb(ngEwram, test_cprep44_invoke, &dio) == 0x08001FB5u);
+                    assert(RomGbaRunScreenFadeCb(ngEwram, test_cprep44_invoke, &dio) == 0x08001EEFu);
+                    RomGbaResetHBlankAndVBlankCbs(ngEwram, iw44, &dcbs);
+                    assert(RomGbaRunScreenFadeCb(ngEwram, NULL, NULL) == 0x08001FB5u);
+
+                    /* HBlank DMA set/arm/stop + IWRAM VBlank handler (comm kick callback + frame count++) */
+                    RomGbaHBlankDmaSet(ngEwram, 0x02009440u, 0x04000014u, 1u, 0xA2400000u);
+                    RomGbaIwramVBlankHandler(ngEwram, &dcbs, test_cprep44_invoke, &dio);
+                    assert(dio.lastInvoked == 0x080482B6u);
+                    assert(dio.dma0sad == 0x02009940u && dio.dma0dad == 0x04000014u && dio.dma0cnt == 0xA2400001u);
+                    assert(ngEwram[0x0200ACB0u - 0x02000000u] == 1u);
+                    RomGbaHBlankDmaStop(ngEwram);
+                    RomGbaIwramVBlankHBlankDmaArm(ngEwram, &dcbs);
+                    assert(ngEwram[0x02008920u - 0x02000000u] == 0u);
                 }
             }
         }
