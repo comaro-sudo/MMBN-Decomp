@@ -27,11 +27,13 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_battle_hp_rom.c
     ../../decomp/src/modern/core_battle_queue_rom.c
     ../../decomp/src/modern/core_battle_state_rom.c
+    ../../decomp/src/modern/core_chip_hist_rom.c
     ../../decomp/src/modern/core_bgscroll_rom.c
     ../../decomp/src/modern/core_camera_rom.c
     ../../decomp/src/modern/core_custom_pick_rom.c
     ../../decomp/src/modern/core_custom_screen_rom.c
     ../../decomp/src/modern/core_custom_unite_rom.c
+    ../../decomp/src/modern/core_enemy_ai_rom.c
     ../../decomp/src/modern/core_cutscene_vm_rom.c
     ../../decomp/src/modern/core_camera_scroll_rom.c
     ../../decomp/src/modern/core_damage_rom.c

@@ -22,7 +22,8 @@
     X(cutscene) \
     X(sprite_loader) \
     X(actor_status) \
-    X(soul_rules)
+    X(soul_rules) \
+    X(soul_battle)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
