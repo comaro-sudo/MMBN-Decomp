@@ -1755,3 +1755,14 @@
 08025FAC 08025FB0 code   GEMINI       FieldCamAddDeltaBg0              adds camera screen delta to BG0 shadow (+0x10/+0x12)
 08025FD4 08025FD8 code   GEMINI       FieldCamSetTargetPos             writes (r0, r1, r2) to [cam+0x2C/30/34]
 08026096 0802609A code   GEMINI       FieldCamApplyScrollByMode        dispatches absolute BG scroll writer (0x080260BC..0x08026122) by [cam+2]
+080261B0 080261B4 code   GEMINI       MapTileSetDefaultDims            sets default 32x32 map tile dimensions at 0x0200D8E0
+080262B4 080262B8 code   GEMINI       MapTileStreamStep                per-frame map tile streaming dispatcher (Left/Right/Up/Down)
+08026318 0802631C code   GEMINI       MapTileReadPair                  reads (bg1, bg2) tile pair from [0x0200D8EC] map buffer with OOB->(0,0) clamp
+0802635C 08026360 code   GEMINI       MapTileWriteBg12                 writes (bg1, bg2) tile pair to 32x32 shadow tilemap layers 1 & 2
+0802637A 0802637E code   GEMINI       MapTileWriteBg2                  writes tile to 32x32 shadow tilemap layer 2 only
+0802638E 08026392 code   GEMINI       MapTileWriteBg1                  writes tile to 32x32 shadow tilemap layer 1 only
+080263A2 080263A6 code   GEMINI       MapTileStreamLeft                streams delta tile columns on left scroll (or full redraw if delta >= 5)
+080263FC 08026400 code   GEMINI       MapTileStreamRight               streams delta tile columns on right scroll (+30 tile col offset)
+08026456 0802645A code   GEMINI       MapTileStreamUp                  streams delta tile rows on up scroll
+080264B0 080264B4 code   GEMINI       MapTileStreamDown                streams delta tile rows on down scroll (+20 tile row offset)
+0802650C 08026510 code   GEMINI       MapTileStreamFullRedraw          redraws full 32x32 shadow tilemap around camera tile coords

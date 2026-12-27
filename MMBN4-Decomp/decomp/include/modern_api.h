@@ -3962,6 +3962,26 @@ void RomFieldCamInitBoundsAndPos(u8 *ewram, u32 slAddr,
                                  s32 initX, s32 initY, s32 initZ, u8 camMode,
                                  RomFieldCamShakeFn shakeFn, void *ctx);
 
+/* --- cprep35: Map Tile Streaming & Metatile Layer Writers (core_camera_scroll_rom.c) --- */
+typedef void (*RomMapTileWriteFn)(u8 *ewram, u32 slAddr, u16 bg1Tile, u16 bg2Tile,
+                                  u32 col, u32 row, void *ctx);
+
+void RomMapTileSetDefaultDims(u8 *ewram);
+void RomMapTileReadPair(const u8 *ewram, s32 tx, s32 ty, u16 *outBg1, u16 *outBg2);
+void RomMapTileWriteBg12(u8 *ewram, u32 slAddr, u16 bg1Tile, u16 bg2Tile, u32 col, u32 row);
+void RomMapTileWriteBg2(u8 *ewram, u32 slAddr, u16 bg2Tile, u32 col, u32 row);
+void RomMapTileWriteBg1(u8 *ewram, u32 slAddr, u16 tile, u32 col, u32 row);
+void RomMapTileStreamFullRedraw(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamLeft(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamRight(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                           RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamUp(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                        RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamDown(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx);
+void RomMapTileStreamStep(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

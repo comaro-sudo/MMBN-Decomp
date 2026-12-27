@@ -390,3 +390,271 @@ void RomFieldCamInitBoundsAndPos(u8 *ewram, u32 slAddr,
     RomFieldCamApplyScrollByMode(ewram, slAddr);
     RomFieldCamSavePrevScreenPos(ewram, cam);
 }
+
+/* ============================================================================
+ * cprep35: Map Tile Streaming & Metatile Layer Writer (0x080261B0..0x0802656F)
+ *   (code_02.s, all BM = RS + 4)
+ *   mapState = 0x0200D8E0:
+ *     +0x00 (u8)  widthTiles     +0x01 (u8)  heightTiles
+ *     +0x04 (s16) prevTileX      +0x06 (s16) prevTileY
+ *     +0x0C (u32) decompMapAddr  (header: +4=layer1Off, +8=layer2Off; default 0x02014000)
+ *     +0x18 (u32) tileWriteFn    (0x0802635C / 0x0802637A / 0x0802638E)
+ *     +0x20 (u32) fullRedrawFn   (0x0802650C)
+ * ============================================================================ */
+
+/* 0x080261B0 (BM 0x080261B4): sets default 32x32 map dimensions at 0x0200D8E0. */
+void RomMapTileSetDefaultDims(u8 *ewram) {
+    if (!ewram || !ew_ok(0x0200D8E0u, 2u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, 0x0200D8E0u, 0x20u);
+    ew_w8(ewram, 0x0200D8E1u, 0x20u);
+}
+
+/* 0x08026318 (BM 0x0802631C): reads (layer1Tile, layer2Tile) at (tx, ty) from decompressed
+ * map buffer [0x0200D8EC], clamping OOB coordinates to (0, 0). */
+void RomMapTileReadPair(const u8 *ewram, s32 tx, s32 ty, u16 *outBg1, u16 *outBg2) {
+    u32 w, h, mapBase, stride, off1, off2, addr1, addr2;
+    u16 t1 = 0u, t2 = 0u;
+
+    if (!ewram || !ew_ok(0x0200D8E0u, 0x10u, 4u)) {
+        if (outBg1) { *outBg1 = 0u; }
+        if (outBg2) { *outBg2 = 0u; }
+        return;
+    }
+    w = (u32)ew_r8(ewram, 0x0200D8E0u);
+    h = (u32)ew_r8(ewram, 0x0200D8E1u);
+    if (tx < 0 || tx >= (s32)w || ty < 0 || ty >= (s32)h) {
+        tx = 0;
+        ty = 0;
+    }
+    mapBase = ew_r32(ewram, 0x0200D8ECu);
+    if (ew_ok(mapBase, 0x0Cu, 4u)) {
+        stride = w * 2u;
+        off1 = ew_r32(ewram, mapBase + 4u);
+        off2 = ew_r32(ewram, mapBase + 8u);
+        addr1 = mapBase + off1 + (u32)tx * 2u + (u32)ty * stride;
+        addr2 = mapBase + off2 + (u32)tx * 2u + (u32)ty * stride;
+        if (ew_ok(addr1, 2u, 2u)) { t1 = ew_r16(ewram, addr1); }
+        if (ew_ok(addr2, 2u, 2u)) { t2 = ew_r16(ewram, addr2); }
+    }
+    if (outBg1) { *outBg1 = t1; }
+    if (outBg2) { *outBg2 = t2; }
+}
+
+/* 0x0802635C (BM 0x08026360): writes (bg1Tile, bg2Tile) to shadow tilemap layers 1 & 2. */
+void RomMapTileWriteBg12(u8 *ewram, u32 slAddr, u16 bg1Tile, u16 bg2Tile, u32 col, u32 row) {
+    u32 base;
+    u32 off;
+    if (!ewram || !ew_ok(slAddr + 0x28u, 4u, 4u)) {
+        return;
+    }
+    base = ew_r32(ewram, slAddr + 0x28u);
+    off = ((col & 0x1Fu) << 1) + ((row & 0x1Fu) << 6);
+    if (ew_ok(base + 0x0800u + off, 2u, 2u)) {
+        ew_w16(ewram, base + 0x0800u + off, bg1Tile);
+    }
+    if (ew_ok(base + 0x1000u + off, 2u, 2u)) {
+        ew_w16(ewram, base + 0x1000u + off, bg2Tile);
+    }
+}
+
+/* 0x0802637A (BM 0x0802637E): writes bg2Tile to shadow tilemap layer 2 only. */
+void RomMapTileWriteBg2(u8 *ewram, u32 slAddr, u16 bg2Tile, u32 col, u32 row) {
+    u32 base;
+    u32 off;
+    if (!ewram || !ew_ok(slAddr + 0x28u, 4u, 4u)) {
+        return;
+    }
+    base = ew_r32(ewram, slAddr + 0x28u);
+    off = ((col & 0x1Fu) << 1) + ((row & 0x1Fu) << 6);
+    if (ew_ok(base + 0x1000u + off, 2u, 2u)) {
+        ew_w16(ewram, base + 0x1000u + off, bg2Tile);
+    }
+}
+
+/* 0x0802638E (BM 0x08026392): writes bg2Tile (r1) to shadow tilemap layer 1 only. */
+void RomMapTileWriteBg1(u8 *ewram, u32 slAddr, u16 tile, u32 col, u32 row) {
+    u32 base;
+    u32 off;
+    if (!ewram || !ew_ok(slAddr + 0x28u, 4u, 4u)) {
+        return;
+    }
+    base = ew_r32(ewram, slAddr + 0x28u);
+    off = ((col & 0x1Fu) << 1) + ((row & 0x1Fu) << 6);
+    if (ew_ok(base + 0x0800u + off, 2u, 2u)) {
+        ew_w16(ewram, base + 0x0800u + off, tile);
+    }
+}
+
+static void map_tile_write_dispatch(u8 *ewram, u32 slAddr,
+                                    u16 t1, u16 t2, u32 col, u32 row,
+                                    RomMapTileWriteFn writeFn, void *ctx) {
+    if (writeFn) {
+        writeFn(ewram, slAddr, t1, t2, col & 0x1Fu, row & 0x1Fu, ctx);
+    } else {
+        RomMapTileWriteBg12(ewram, slAddr, t1, t2, col & 0x1Fu, row & 0x1Fu);
+    }
+}
+
+/* 0x0802650C (BM 0x08026510): full 32x32 shadow tilemap redraw around camera (screenX>>3, screenY>>3). */
+void RomMapTileStreamFullRedraw(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx) {
+    u32 cam;
+    s32 baseTx, baseTy;
+    s32 halfW, halfH;
+    s32 iy, ix;
+
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u) || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam, 8u, 2u)) {
+        return;
+    }
+    baseTx = (s32)(s16)ew_r16(ewram, cam + 4u) >> 3;
+    baseTy = (s32)(s16)ew_r16(ewram, cam + 6u) >> 3;
+    ew_w16(ewram, 0x0200D8E4u, (u16)(s16)baseTx);
+    ew_w16(ewram, 0x0200D8E6u, (u16)(s16)baseTy);
+
+    halfW = (s32)(ew_r8(ewram, 0x0200D8E0u) >> 1);
+    halfH = (s32)(ew_r8(ewram, 0x0200D8E1u) >> 1);
+
+    for (iy = 0; iy < 32; ++iy) {
+        s32 curTy = baseTy + iy;
+        for (ix = 0; ix < 32; ++ix) {
+            s32 curTx = baseTx + ix;
+            u16 t1, t2;
+            RomMapTileReadPair(ewram, curTx - 15 + halfW, curTy - 10 + halfH, &t1, &t2);
+            map_tile_write_dispatch(ewram, slAddr, t1, t2, (u32)curTx, (u32)curTy, writeFn, ctx);
+        }
+    }
+}
+
+/* 0x080263A2 (BM 0x080263A6): stream `delta` columns on LEFT scroll (or full redraw if delta >= 5). */
+void RomMapTileStreamLeft(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx) {
+    s32 halfW, halfH, c, r;
+    if (!ewram || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, 0x0200D8E4u, (u16)(s16)tileX);
+    if (delta >= 5) {
+        RomMapTileStreamFullRedraw(ewram, slAddr, writeFn, ctx);
+        return;
+    }
+    halfW = (s32)(ew_r8(ewram, 0x0200D8E0u) >> 1);
+    halfH = (s32)(ew_r8(ewram, 0x0200D8E1u) >> 1);
+    for (c = 0; c < delta; ++c) {
+        s32 curX = tileX + c;
+        for (r = 0; r < 32; ++r) {
+            s32 curY = tileY + r;
+            u16 t1, t2;
+            RomMapTileReadPair(ewram, curX - 15 + halfW, curY - 10 + halfH, &t1, &t2);
+            map_tile_write_dispatch(ewram, slAddr, t1, t2, (u32)(curX - 32), (u32)curY, writeFn, ctx);
+        }
+    }
+}
+
+/* 0x080263FC (BM 0x08026400): stream `delta` columns on RIGHT scroll (col + 0x1E = +30 tiles). */
+void RomMapTileStreamRight(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                           RomMapTileWriteFn writeFn, void *ctx) {
+    s32 halfW, halfH, c, r;
+    if (!ewram || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, 0x0200D8E4u, (u16)(s16)tileX);
+    if (delta >= 5) {
+        RomMapTileStreamFullRedraw(ewram, slAddr, writeFn, ctx);
+        return;
+    }
+    halfW = (s32)(ew_r8(ewram, 0x0200D8E0u) >> 1);
+    halfH = (s32)(ew_r8(ewram, 0x0200D8E1u) >> 1);
+    for (c = 0; c < delta; ++c) {
+        s32 curX = tileX - c;
+        for (r = 0; r < 32; ++r) {
+            s32 curY = tileY + r;
+            u16 t1, t2;
+            RomMapTileReadPair(ewram, curX + 15 + halfW, curY - 10 + halfH, &t1, &t2);
+            map_tile_write_dispatch(ewram, slAddr, t1, t2, (u32)(curX + 30), (u32)curY, writeFn, ctx);
+        }
+    }
+}
+
+/* 0x08026456 (BM 0x0802645A): stream `delta` rows on UP scroll. */
+void RomMapTileStreamUp(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                        RomMapTileWriteFn writeFn, void *ctx) {
+    s32 halfW, halfH, r, c;
+    if (!ewram || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, 0x0200D8E6u, (u16)(s16)tileY);
+    if (delta >= 5) {
+        RomMapTileStreamFullRedraw(ewram, slAddr, writeFn, ctx);
+        return;
+    }
+    halfW = (s32)(ew_r8(ewram, 0x0200D8E0u) >> 1);
+    halfH = (s32)(ew_r8(ewram, 0x0200D8E1u) >> 1);
+    for (r = 0; r < delta; ++r) {
+        s32 curY = tileY + r;
+        for (c = 0; c < 32; ++c) {
+            s32 curX = tileX + c;
+            u16 t1, t2;
+            RomMapTileReadPair(ewram, curX - 15 + halfW, curY - 10 + halfH, &t1, &t2);
+            map_tile_write_dispatch(ewram, slAddr, t1, t2, (u32)curX, (u32)(curY - 32), writeFn, ctx);
+        }
+    }
+}
+
+/* 0x080264B0 (BM 0x080264B4): stream `delta` rows on DOWN scroll (row + 0x14 = +20 tiles). */
+void RomMapTileStreamDown(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta,
+                          RomMapTileWriteFn writeFn, void *ctx) {
+    s32 halfW, halfH, r, c;
+    if (!ewram || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, 0x0200D8E6u, (u16)(s16)tileY);
+    if (delta >= 5) {
+        RomMapTileStreamFullRedraw(ewram, slAddr, writeFn, ctx);
+        return;
+    }
+    halfW = (s32)(ew_r8(ewram, 0x0200D8E0u) >> 1);
+    halfH = (s32)(ew_r8(ewram, 0x0200D8E1u) >> 1);
+    for (r = 0; r < delta; ++r) {
+        s32 curY = tileY - r;
+        for (c = 0; c < 32; ++c) {
+            s32 curX = tileX + c;
+            u16 t1, t2;
+            RomMapTileReadPair(ewram, curX - 15 + halfW, curY + 10 + halfH, &t1, &t2);
+            map_tile_write_dispatch(ewram, slAddr, t1, t2, (u32)curX, (u32)(curY + 20), writeFn, ctx);
+        }
+    }
+}
+
+/* 0x080262B4 (BM 0x080262B8): per-frame map tile streaming step comparing camera tile coords
+ * against [0x0200D8E4/+6] and streaming newly exposed columns/rows. */
+void RomMapTileStreamStep(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx) {
+    u32 cam;
+    s32 tx, ty, prevX, prevY;
+
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u) || !ew_ok(0x0200D8E0u, 8u, 2u)) {
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam, 8u, 2u)) {
+        return;
+    }
+    tx = (s32)(s16)ew_r16(ewram, cam + 4u) >> 3;
+    ty = (s32)(s16)ew_r16(ewram, cam + 6u) >> 3;
+    prevX = (s32)(s16)ew_r16(ewram, 0x0200D8E4u);
+    if (tx < prevX) {
+        RomMapTileStreamLeft(ewram, slAddr, tx, ty, prevX - tx, writeFn, ctx);
+    } else if (tx > prevX) {
+        RomMapTileStreamRight(ewram, slAddr, tx, ty, tx - prevX, writeFn, ctx);
+    }
+    prevY = (s32)(s16)ew_r16(ewram, 0x0200D8E6u);
+    if (ty < prevY) {
+        RomMapTileStreamUp(ewram, slAddr, tx, ty, prevY - ty, writeFn, ctx);
+    } else if (ty > prevY) {
+        RomMapTileStreamDown(ewram, slAddr, tx, ty, ty - prevY, writeFn, ctx);
+    }
+}

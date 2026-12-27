@@ -6314,6 +6314,58 @@ int main(void) {
                     RomFieldCamUpdateTick(ngEwram, sl34, test_cprep34_shake_copy_cb, ngEwram);
                     assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 16u);
                 }
+                /* === cprep35: Map Tile Streaming & Metatile Layer Writers === */
+                {
+                    u32 sl35 = 0x02008000u;
+                    u32 cam35 = 0x02008100u;
+                    u32 tm35 = 0x02018000u;  /* shadow tilemap base ([sl+0x28]) */
+                    u32 map35 = 0x02014000u; /* decompressed map ([0x0200D8EC]) */
+                    u16 t1 = 0u, t2 = 0u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl35 + 0x0Cu) - 0x02000000u] = (u8)(cam35 & 0xFFu);
+                    ngEwram[(sl35 + 0x0Du) - 0x02000000u] = (u8)((cam35 >> 8) & 0xFFu);
+                    ngEwram[(sl35 + 0x0Eu) - 0x02000000u] = (u8)((cam35 >> 16) & 0xFFu);
+                    ngEwram[(sl35 + 0x0Fu) - 0x02000000u] = (u8)((cam35 >> 24) & 0xFFu);
+                    ngEwram[(sl35 + 0x28u) - 0x02000000u] = (u8)(tm35 & 0xFFu);
+                    ngEwram[(sl35 + 0x29u) - 0x02000000u] = (u8)((tm35 >> 8) & 0xFFu);
+                    ngEwram[(sl35 + 0x2Au) - 0x02000000u] = (u8)((tm35 >> 16) & 0xFFu);
+                    ngEwram[(sl35 + 0x2Bu) - 0x02000000u] = (u8)((tm35 >> 24) & 0xFFu);
+                    ngEwram[0x0200D8ECu - 0x02000000u] = (u8)(map35 & 0xFFu);
+                    ngEwram[0x0200D8EDu - 0x02000000u] = (u8)((map35 >> 8) & 0xFFu);
+                    ngEwram[0x0200D8EEu - 0x02000000u] = (u8)((map35 >> 16) & 0xFFu);
+                    ngEwram[0x0200D8EFu - 0x02000000u] = (u8)((map35 >> 24) & 0xFFu);
+
+                    RomMapTileSetDefaultDims(ngEwram);
+                    assert(ngEwram[0x0200D8E0u - 0x02000000u] == 32u && ngEwram[0x0200D8E1u - 0x02000000u] == 32u);
+
+                    /* Map header: layer1 at +0x10, layer2 at +0x900; put sentinel (0x1234, 0x5678) at (0,0) */
+                    ngEwram[(map35 + 4u) - 0x02000000u] = 0x10u;
+                    ngEwram[(map35 + 9u) - 0x02000000u] = 0x09u;
+                    ngEwram[(map35 + 0x10u) - 0x02000000u] = 0x34u;
+                    ngEwram[(map35 + 0x11u) - 0x02000000u] = 0x12u;
+                    ngEwram[(map35 + 0x900u) - 0x02000000u] = 0x78u;
+                    ngEwram[(map35 + 0x901u) - 0x02000000u] = 0x56u;
+
+                    /* OOB (-1, 0) clamps to (0, 0) */
+                    RomMapTileReadPair(ngEwram, -1, 0, &t1, &t2);
+                    assert(t1 == 0x1234u && t2 == 0x5678u);
+
+                    /* Full redraw + right scroll by 1 tile (screenX = 8 -> tileX = 1) */
+                    RomMapTileStreamFullRedraw(ngEwram, sl35, NULL, NULL);
+                    ngEwram[(cam35 + 4u) - 0x02000000u] = 8u;
+                    RomMapTileStreamStep(ngEwram, sl35, NULL, NULL);
+                    assert(ngEwram[0x0200D8E4u - 0x02000000u] == 1u);
+                    /* Shadow tilemap layer 1 & 2 at (col=31, row=0) received sentinel from OOB read */
+                    assert(ngEwram[(tm35 + 0x0800u + 31u * 2u) - 0x02000000u] == 0x34u);
+                    assert(ngEwram[(tm35 + 0x1000u + 31u * 2u) - 0x02000000u] == 0x78u);
+
+                    /* Single-layer writers */
+                    RomMapTileWriteBg1(ngEwram, sl35, 0xABCDu, 2u, 3u);
+                    RomMapTileWriteBg2(ngEwram, sl35, 0xEF01u, 2u, 3u);
+                    assert(ngEwram[(tm35 + 0x0800u + 3u * 64u + 4u) - 0x02000000u] == 0xCDu);
+                    assert(ngEwram[(tm35 + 0x1000u + 3u * 64u + 4u) - 0x02000000u] == 0x01u);
+                }
             }
         }
     }
