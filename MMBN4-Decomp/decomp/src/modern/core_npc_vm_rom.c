@@ -908,7 +908,9 @@ u32 RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *me
         return 1u;
     case 0x23u:
         if (!mem || !mem->ext || !mem->ext->spriteResumeAnim) { return 0u; }
-        NpcArmStr(ewram, npcAddr + 0x60u, (NpcArmLdr(ewram, npcAddr + 0x60u) | 0x80u) & ~0x100u);
+        /* cprep16 Part B: match asm's two ldr/orr/str + ldr/bic/str (rotates twice if unaligned) */
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x80u);
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x100u);
         mem->ext->spriteResumeAnim(mem->ext->ctx);
         *ioPc += 1u;
         return 1u;

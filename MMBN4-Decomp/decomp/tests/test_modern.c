@@ -3700,6 +3700,19 @@ static void test_nc15_dispatch(u32 handlerGbaAddr, u8 *ewram, u32 slAddr, u32 fl
     RomGbaNaviCustApplyHandlerByAddr(handlerGbaAddr, ewram, slAddr, flagsBaseAddr, 0u);
 }
 
+static u32 test_cprep16_r32(u32 alignedAddr, void *ctx) {
+    const u8 *buf = (const u8 *)ctx;
+    u32 o = alignedAddr & 0xFFFu;
+    return ((u32)buf[o]) | ((u32)buf[o + 1u] << 8) | ((u32)buf[o + 2u] << 16) | ((u32)buf[o + 3u] << 24);
+}
+
+static u8 test_cprep16_r8(u32 addr, void *ctx) {
+    const u8 *buf = (const u8 *)ctx;
+    return buf[addr & 0xFFFu];
+}
+
+static void test_cprep16_noop(void *ctx) { (void)ctx; }
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -4993,6 +5006,83 @@ int main(void) {
                 assert(ngEwram[(vr15 + 0x12u) - 0x02000000u] == 2u); /* cmd line dedupe (1) + pass 3 (1) = 2 */
                 assert(dctx.customHitAddr == 0x087F0001u);           /* ROM table entry 40 followed */
                 assert(dctx.callCount == 8u);
+            }
+            /* cprep16: Part B (unaligned NPC op 0x23 double-rotate) & Part C (4 NPC callees) */
+            {
+                /* Part B: unaligned npcAddr + 0x60 (offset +1): two ldr/orr/str + ldr/bic/str rotate twice! */
+                u32 npc16 = 0x0201D001u; /* unaligned (+1 mod 4) */
+                u32 aligned60 = (npc16 + 0x60u) & ~3u; /* 0x0201D060 */
+                u32 pc16 = 0x08007000u;
+                u8 op23[2] = { 0x23u, 0u };
+                struct RomNpcExtCallbacks ext16;
+                struct RomNpcVmMemView mem16;
+                memset(&ext16, 0, sizeof(ext16));
+                memset(&mem16, 0, sizeof(mem16));
+                ext16.spriteResumeAnim = test_cprep16_noop;
+                mem16.ext = &ext16;
+                /* Initial word at 0x0201D060 = 0x11223344:
+                 * Load 1 (ror 8): 0x44112233 -> | 0x80 = 0x441122B3 -> stored at 0x0201D060
+                 * Load 2 (ror 8): 0xB3441122 -> & ~0x100 = 0xB3441022 -> stored at 0x0201D060 */
+                ngEwram[(aligned60 + 0u) - 0x02000000u] = 0x44u;
+                ngEwram[(aligned60 + 1u) - 0x02000000u] = 0x33u;
+                ngEwram[(aligned60 + 2u) - 0x02000000u] = 0x22u;
+                ngEwram[(aligned60 + 3u) - 0x02000000u] = 0x11u;
+                assert(RomGbaNpcStepOpcode(ngEwram, npc16, &mem16, op23, &pc16) == 1u);
+                assert(ngEwram[(aligned60 + 0u) - 0x02000000u] == 0x22u);
+                assert(ngEwram[(aligned60 + 1u) - 0x02000000u] == 0x10u);
+                assert(ngEwram[(aligned60 + 2u) - 0x02000000u] == 0x44u);
+                assert(ngEwram[(aligned60 + 3u) - 0x02000000u] == 0xB3u);
+
+                /* Part C: SpriteObj_SetFlag3Bit2, IwramSpriteCall_632C_Obj, BN4_SPRITE_LOAD, ObjectKind2_Delete */
+                {
+                    static u8 fakeBus16[0x1000];
+                    u32 obj16 = 0x0201D200u;
+                    u32 sp16  = obj16 + 0x30u;
+                    memset(fakeBus16, 0, sizeof(fakeBus16));
+                    memset(ngEwram + (obj16 - 0x02000000u), 0, 0x100u);
+                    ngEwram[(obj16 + 0u) - 0x02000000u] = 0x09u;
+                    ngEwram[(obj16 + 2u) - 0x02000000u] = 0x30u; /* sprite sub-offset 0x30 */
+                    ngEwram[(obj16 + 3u) - 0x02000000u] = 2u;    /* slot 2 */
+
+                    /* 0x08002FE2 */
+                    ngEwram[(sp16 + 3u) - 0x02000000u] = 0x01u;
+                    RomGbaSpriteObjSetFlag3Bit2(ngEwram, obj16);
+                    assert(ngEwram[(sp16 + 3u) - 0x02000000u] == 0x04u);
+
+                    /* 0x0800287C (cache hit path -> 0x080028C4) */
+                    memset(ngEwram + (0x0200F720u - 0x02000000u), 0, 0x40u);
+                    ngEwram[(0x0200F720u + 4u) - 0x02000000u] = 0x05u; /* key = 0x0405 */
+                    ngEwram[(0x0200F720u + 5u) - 0x02000000u] = 0x04u;
+                    ngEwram[(0x0200F720u + 0x14u) - 0x02000000u] = 0x00u; /* ptr = 0x08000100 */
+                    ngEwram[(0x0200F720u + 0x15u) - 0x02000000u] = 0x01u;
+                    ngEwram[(0x0200F720u + 0x16u) - 0x02000000u] = 0x00u;
+                    ngEwram[(0x0200F720u + 0x17u) - 0x02000000u] = 0x08u;
+                    RomGbaSpriteLoad(ngEwram, obj16, 0x00u, 4u, 5u, 0x08000000u, 0x08000F00u, test_cprep16_r32, fakeBus16);
+                    assert((ngEwram[obj16 - 0x02000000u] & 8u) == 0u);
+                    assert(ngEwram[(sp16 + 0x18u) - 0x02000000u] == 0x04u); /* 0x08000104 */
+                    assert(ngEwram[(sp16 + 0x15u) - 0x02000000u] == 8u);
+
+                    /* 0x0800283C (IWRAM 0x0300632C): arch = 0x08000104, flags3 = 0 */
+                    fakeBus16[0x104] = 0x20u; /* r3 = arch + 0x20 = 0x08000124 */
+                    fakeBus16[0x124 + 8u] = 0x40u; /* r1 = arch + 0x40 = 0x08000144 */
+                    fakeBus16[0x144] = 0x10u; /* r1 = 0x08000144 + 0x10 = 0x08000154 */
+                    fakeBus16[0x154 + 1u] = 0x0Au; /* timer */
+                    fakeBus16[0x154 + 2u] = 0x03u; /* frame flags */
+                    RomGbaIwramSpriteInitFrameObj(ngEwram, obj16, test_cprep16_r8, test_cprep16_r32, fakeBus16);
+                    assert(ngEwram[(sp16 + 1u) - 0x02000000u] == 0x0Au);
+                    assert(ngEwram[(sp16 + 2u) - 0x02000000u] == 0x03u);
+
+                    /* 0x0800427A ObjectKind2_Delete -> 0x08002DBE -> 0x08025CC6 */
+                    ngEwram[(0x020015D0u + 3u) - 0x02000000u] = 0x20u; /* bit for slot 2 (0x20000000) */
+                    ngEwram[(0x0200A42Cu + 3u) - 0x02000000u] = 0x40u; /* bit for affine slot 1 (0x40000000) */
+                    ngEwram[(sp16 + 0x11u) - 0x02000000u] = 0x01u;
+                    ngEwram[(sp16 + 0x13u) - 0x02000000u] = 0x02u; /* affine slot 1 */
+                    RomGbaObjectKind2Delete(ngEwram, obj16);
+                    assert(ngEwram[obj16 - 0x02000000u] == 0u);
+                    assert(ngEwram[(0x020015D0u + 3u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(0x0200A42Cu + 3u) - 0x02000000u] == 0u);
+                    assert((ngEwram[(sp16 + 0x11u) - 0x02000000u] & 3u) == 0u);
+                }
             }
         }
     }

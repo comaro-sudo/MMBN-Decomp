@@ -3699,6 +3699,25 @@ void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
                             u8 isBlueMoon,
                             RomNaviCustDispatchAddrFn dispatchFn, void *ctx);
 
+/* --- cprep16: Part C prototypes (NPC op 0x03/0x21 callees in core_oam_rom.c) --- */
+void RomGbaSpriteObjSetFlag3Bit2(u8 *ewram, u32 objAddr);
+void RomGbaIwramSpriteInitFrame(u8 *ewram, u32 spAddr,
+                                RomGbaBusRead8Fn busRead8,
+                                RomGbaBusRead32Fn busRead32,
+                                void *ctx);
+void RomGbaIwramSpriteInitFrameObj(u8 *ewram, u32 objAddr,
+                                   RomGbaBusRead8Fn busRead8,
+                                   RomGbaBusRead32Fn busRead32,
+                                   void *ctx);
+void RomGbaSpriteObjInitFromData(u8 *ewram, u32 spAddr, u32 dataPtr);
+void RomGbaSpriteLoad(u8 *ewram, u32 objAddr, u8 flags0,
+                      u32 listOff, u32 spriteIdx,
+                      u32 spriteListsTableAddr, u32 fallbackCompressedPtr,
+                      RomGbaBusRead32Fn busRead32, void *ctx);
+void RomGbaOamAffinePoolFree(u8 *ewram, u32 slot);
+void RomGbaSpriteObjFreeAffine(u8 *ewram, u32 objAddr);
+void RomGbaObjectKind2Delete(u8 *ewram, u32 objAddr);
+
 #ifdef __cplusplus
 }
 #endif
