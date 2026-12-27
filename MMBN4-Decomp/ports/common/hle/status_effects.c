@@ -516,14 +516,15 @@ static void b_panel_bit_or(HleNest* n) {
     n->c.cpsr = nz(set_cv(n->c.cpsr, (int) (sum >> 30) & 1, v), n->c.r[1]);
 }
 
-/* 0x08012980: r0 = the old word (the C returns 1/0 instead), r1 = the new one,
+/* 0x08012980: r0 = the old word (the C returns it too since cprep23; Ex gives the was-set flag), r1 = the new one,
  * r2 = the mask, r3 = the address; Z = no bit was set */
 static void b_panel_bit_clear(HleNest* n) {
     if (!panel_bit_ok(n)) return;
     uint32_t col = n->c.r[0], row = n->c.r[1], coll = n->c.r[2];
     uint32_t at = 0x020360C0u + (((row << 3) + col) << 2);
     uint32_t old = rd32n(n, at), mask = rd32n(n, coll + 0x78u);
-    u32 was = RomStatusPanelBitClear(ewram(n->emu), col, row, coll);
+    u32 was = 0;
+    (void) RomStatusPanelBitClearEx(ewram(n->emu), col, row, coll, &was);
     n->c.r[0] = old;
     n->c.r[1] = rd32n(n, at);
     n->c.r[2] = mask;

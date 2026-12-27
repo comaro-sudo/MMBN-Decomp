@@ -1492,11 +1492,12 @@ static void s_63b4(Sim* s) {
     uint32_t id = c->r[0];
     const uint32_t w[8] = { c->r[1], c->r[2], c->r[3], c->r[4], c->r[5], c->r[6], c->r[7], c->r[14] };
     push(s, w, 8);
-    /* the key is the immediate of `movs r2, #key`; RomGbaWriteChipKey's
-     * isBlueMoon gives 0x64 when set, which is Red Sun's (see the report) */
+    /* the key is the immediate of `movs r2, #key`: 0x64 Red Sun, 0x47 Blue Moon.
+     * RomGbaWriteChipKey's isBlueMoon picks 0x47 since Gemini's cprep23 A1 fix
+     * (before it the C had the two keys swapped and this passed key == 0x64) */
     uint32_t key = rd8(e, 0x080063C0u);
     uint32_t byte = rd8(e, 0x02000670u + id);
-    RomGbaWriteChipKey(ewram(e), c->r[10], id, key == 0x64u);
+    RomGbaWriteChipKey(ewram(e), c->r[10], id, key == 0x47u);
     f_nz(s, byte ^ key);
     pop(s, 8);
 }
