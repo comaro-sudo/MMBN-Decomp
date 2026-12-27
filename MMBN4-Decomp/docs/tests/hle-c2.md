@@ -358,6 +358,33 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: PASS, 2,178,530 calls of 364 functions, 127 required, broken `GetRNG` caught |
 | PET menu check and `--diff`, RS and BM | check exit 0 in both; `--diff` converged: **RS 34 frames 6..5853** (was 29 frames 6..5064; same cause as the BM battle), BM 36 frames 6..5852. `emu_mgba.c` unchanged, so no Wii U build |
 
+## Round 3 prep (not merged)
+
+2026-12-27, branch `claude-agent/s2-r3prep` (from `claude/step0` `09aff2c`, so round 2 is in). Not on `main` or `claude/step0`.
+
+- **What:** `claude/rt1` (`c9cd774`, `make` uses `mmbn-split`), then `gemini/cprep18` (`9e0af53`) and `gemini/cprep20` (`0a65a75`, which brings cprep19). All three merged without conflicts.
+- **Port changes:** `HLE_MAX_DEFS` 512 → 1024. `hand_boost` (`soul_rules.c`) puts the `0xFFFF` sentinel at `+0x0E` on a full hand, the main session's fix for the round-2 `--hle-fuzz` crash at `SoulBoostHandWind10`. No CMake entry was needed: the PC build links as it is.
+- **Checks:**
+
+| Check | Result |
+|---|---|
+| `make modern-check`, `make modern-test` | OK (140 files), ALL PASSED |
+| `make -B compare`, RS and BM | both OK |
+| `python ports/pc/build_pc.py` (ARM64) | built |
+
+`--hle check` on the vanilla US ROMs, 421 rows in every run:
+
+| Run | Frames | Rows reached | Calls | ok | bad | declined |
+|---|---|---|---|---|---|---|
+| RS "souls" save, ACDC Town walk | 3,300 | 67 | 278,465 | 271,617 | 0 | 6,848 |
+| BM "souls" save, net walk into a random battle | 5,500 | 138 | 400,507 | 385,347 | 0 | 15,160 |
+| RS forced battle | 4,000 | 133 | 286,128 | 275,009 | 0 | 11,119 |
+| BM battle again, with `--hle-fuzz 200` | 5,500 | 421 | 1,174,067 | 616,359 | 0 | 557,708 |
+
+Every run exits 0. In the fuzz run every row has at least one checked call (no `ok=0`); about half of all calls are declined, so not checked.
+
+Not run here: the RS fuzz pass, `--diff`, the mutation check, the smoke test, the PET menu runs and the GCC syntax check. They are part of the full gate when this branch is merged.
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
@@ -373,7 +400,7 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 |---|---|---|
 | 8 return instructions per hooked function (`HLE_MAX_EXITS`; 4 before 2026-12-26) | `HleDef.exits[HLE_MAX_EXITS]` (`ports/common/hle/hle_util.h`) and its loops in `hle_core.c` | A function with more returns can't be hooked. `BN4_DIRECTION` (`0x0800AF90`) has 5, so batch N11 can hook it now. |
 | 1,024 written bytes logged per checked call | `CHECK_MAX_WRITES` (`hle_core.c`) | A call that writes more counts as declined, not checked. New Game+ copies reach 4,954 bytes: N1's fuzz keeps them under the limit, and a one-off run at 0x4000 found 0 mismatches ([hle-c2-b7.md](hle-c2-b7.md)). |
-| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 364 rows on `main` with N7; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
+| 1,024 table rows (512 before the round 3 prep) | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 421 rows with rounds 2 and 3 merged; `emu_mgba.c`'s `HLE_MAX` is also 1,024 and counts exit hooks too. |
 | 1,024 hooks per core | `HLE_MAX` (`emu_mgba.c`), 192 BKPT ids reused by address | Exit hooks count too. |
 | 900 s per `mmbn4.exe` run in the smoke test | `RUN_TIMEOUT` (`patch/test/smoke/smoke.py`), `RUN_TIMEOUT_S` (`mmbn-qa`) | Raised from 300 s on 2026-12-26: the `hle` check with 230 hooks and its fuzz passed 300 s while four agents loaded the machine. |
 | `smoke.py` runs the Rust tool when it is built | `MMBN_PY_TOOLS` (`smoke.py`) | For a real Python run, set `MMBN_PY_TOOLS=1`. Without it, a "Python and Rust identical" check compares Rust with Rust. |
