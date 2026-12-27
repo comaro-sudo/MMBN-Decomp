@@ -921,6 +921,18 @@ u32 RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *me
         return 1u;
     case 0x26u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) ^ 8u); *ioPc += 1u; return 1u;
     case 0x27u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x10u); *ioPc += 1u; return 1u;
+    case 0x2Au: /* 0x080A8A56 (BM +0xC, cprep10 C): pure leaf state 0x0C + yield */
+        NpcArmStr(ewram, npcAddr + 0x80u, (u32)code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0x0Cu);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 2u;
+        return 1u;
+    case 0x2Eu: /* 0x080A8A96 (BM +0xC, cprep10 C): pure leaf set facing + inverted shadow byte */
+        NpcArmStrb(ewram, npcAddr + 0x14u, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x15u, (u8)(~code[1]));
+        *ioPc += 2u;
+        return 1u;
     case 0x32u: NpcArmStr(ewram, npcAddr + 0x5Cu, RomNpcReadU32(code + 1u)); *ioPc += 5u; return 1u;
     case 0x33u:
         NpcArmStrb(ewram, npcAddr + 0x0Bu, 0u);
@@ -1017,6 +1029,12 @@ u32 RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *me
     }
     case 0x40u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x200u); *ioPc += 1u; return 1u;
     case 0x41u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x200u); *ioPc += 1u; return 1u;
+    case 0x44u: /* 0x080A8CB8 (BM +0xC, cprep10 C): pure leaf custom talk flag (0x400) + u32[+2] -> +0x80 */
+        NpcArmStrb(ewram, npcAddr + 0x1Cu, code[1]);
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x400u);
+        NpcArmStr(ewram, npcAddr + 0x80u, RomNpcReadU32(code + 2u));
+        *ioPc += 6u;
+        return 1u;
     case 0x45u:
         NpcArmStrb(ewram, npcAddr + 0x09u, 0x18u);
         NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
@@ -1081,4 +1099,35 @@ u32 RomGbaNpcRunSecondary(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *
         NpcArmStr(ewram, npcAddr + 0x5Cu, pc);
     }
     return steps;
+}
+
+/* 0x080A8DCA (BM +0xC, cprep10 C): NpcPushInteractCol [CALLS: CylinderCol_Push 0x0800366C] */
+void RomGbaNpcPushInteractCol(u8 *ewram, u32 npcAddr, RomNpcCylinderPushFn pushFn, void *ctx)
+{
+    if (!ewram) {
+        return;
+    }
+    if (pushFn) {
+        u32 x = NpcArmLdr(ewram, npcAddr + 0x30u) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x11u)) << 16);
+        u32 y = NpcArmLdr(ewram, npcAddr + 0x34u) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x12u)) << 16);
+        u32 z = NpcArmLdr(ewram, npcAddr + 0x38u) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x13u)) << 16);
+        u32 r5 = ~NpcArmLdr(ewram, npcAddr + 0x4Cu);
+        pushFn(x, y, z, 0x00001008u, 0u, r5, npcAddr + 0x58u, ctx);
+    }
+    NpcArmStr(ewram, npcAddr + 0x58u, 0u);
+}
+
+/* 0x080A8D2E (BM +0xC, cprep10 C): op 0x4A CameraShakeSet (pure EWRAM leaf) */
+u32 RomGbaNpcOp4A_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc)
+{
+    u32 cam;
+    if (ewram && ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        cam = ew_r32(ewram, slAddr + 0x0Cu);
+        if (ew_ok(cam, 0x10u, 4u)) {
+            ew_w16(ewram, cam + 0x0Eu, (u16)code[1]);
+            ew_w16(ewram, cam + 0x0Cu, RomNpcReadU16(code + 2u));
+        }
+    }
+    *ioPc += 4u;
+    return 1u;
 }

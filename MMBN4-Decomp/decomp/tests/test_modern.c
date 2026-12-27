@@ -4644,6 +4644,57 @@ int main(void) {
                 assert(ngEwram[(gs9 + 0x22u) - 0x02000000u] == 150u);
                 assert(ngEwram[(gs9 + 0x20u) - 0x02000000u] == 150u);
             }
+
+            /* cprep10: Parts D (Custom Screen), B (Mettaur 0x080B38B0), A (Cutscene), C (NPC) */
+            {
+                u32 c10 = 0x0201D000u;
+                u32 a10 = 0x0201D100u;
+                u32 col10 = 0x0201D200u;
+                u32 npc10 = 0x0201D300u;
+                u32 pc10 = 0x08004000u;
+
+                memset(ngEwram + (c10 - 0x02000000u), 0, 0x500u);
+                memset(ngEwram + (0x02037A10u - 0x02000000u), 0, 0x200u);
+
+                /* Part D: TryActivateUnitePhase */
+                ngEwram[(c10 + 0x0Du) - 0x02000000u] = 3u;
+                ngEwram[(c10 + 0x0Cu) - 0x02000000u] = 1u;
+                assert(RomCustomTryActivateUnitePhase(ngEwram, c10) == 0u);
+                assert(ngEwram[(c10 + 0x0Cu) - 0x02000000u] == 2u);
+                assert(RomCustomTryActivateUnitePhase(ngEwram, c10) == 1u);
+
+                /* Part B: PanelReserve/Unreserve + MettaurMoveStep cases 0->1->2->3 */
+                ngEwram[(a10 + 0x54u) - 0x02000000u] = (u8)(col10 & 0xFFu);
+                ngEwram[(a10 + 0x55u) - 0x02000000u] = (u8)((col10 >> 8) & 0xFFu);
+                ngEwram[(a10 + 0x56u) - 0x02000000u] = (u8)((col10 >> 16) & 0xFFu);
+                ngEwram[(a10 + 0x57u) - 0x02000000u] = (u8)((col10 >> 24) & 0xFFu);
+                ngEwram[(a10 + 0x84u) - 0x02000000u] = 4u;
+                ngEwram[(a10 + 0x85u) - 0x02000000u] = 2u;
+                RomEnemyMettaurMoveStep(ngEwram, a10, 1u, NULL, NULL);
+                assert(ngEwram[(a10 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(a10 + 0x20u) - 0x02000000u] == 3u);
+                assert(RomGbaPanelReserve(ngEwram, 4u, 2u, a10) == 0u); /* already reserved */
+                RomEnemyMettaurMoveStep(ngEwram, a10, 1u, NULL, NULL); /* 3->2 */
+                RomEnemyMettaurMoveStep(ngEwram, a10, 1u, NULL, NULL); /* 2->1 */
+                RomEnemyMettaurMoveStep(ngEwram, a10, 1u, NULL, NULL); /* 1->0 -> case 2 */
+                assert(ngEwram[(a10 + 0x0Au) - 0x02000000u] == 8u && ngEwram[(a10 + 0x12u) - 0x02000000u] == 4u);
+
+                /* Part A: DialogueSet/ClearFlags */
+                ngEwram[0x0200A600u - 0x02000000u] = 0u;
+                RomGbaDialogueSetFlags(ngEwram, 0x80u);
+                assert(RomGbaDialogueIsBusy(ngEwram, 0x80u) == 0x80u);
+                RomGbaDialogueClearFlags(ngEwram, 0x80u);
+                assert(RomGbaDialogueIsBusy(ngEwram, 0x80u) == 0u);
+
+                /* Part C: NPC pure leaves 0x2E (A8A96) and 0x44 (A8CB8) */
+                {
+                    const u8 op2E[2] = { 0x2Eu, 0x03u };
+                    const u8 op44[6] = { 0x44u, 0x07u, 0x11u, 0x22u, 0x33u, 0x44u };
+                    assert(RomGbaNpcStepOpcode(ngEwram, npc10, NULL, op2E, &pc10) == 1u);
+                    assert(ngEwram[(npc10 + 0x14u) - 0x02000000u] == 3u && ngEwram[(npc10 + 0x15u) - 0x02000000u] == 0xFCu);
+                    assert(RomGbaNpcStepOpcode(ngEwram, npc10, NULL, op44, &pc10) == 1u);
+                    assert(ngEwram[(npc10 + 0x1Cu) - 0x02000000u] == 7u && ngEwram[(npc10 + 0x61u) - 0x02000000u] == 4u);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

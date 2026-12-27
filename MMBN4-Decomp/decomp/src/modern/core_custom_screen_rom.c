@@ -657,3 +657,103 @@ void RomCustomPushPreviewAddDma(const u8 *ewram, u32 customAddr,
     count = (u32)ew_r8(ewram, customAddr + 0x1Au);
     dmaPushFn(digitTableAddr + (count << 6), 0x06009B80u, 0x0040u, ctx);
 }
+
+/* --- cprep10 Part D: missing Custom Screen leaf / hooked-callee functions (RS == BM) --- */
+
+/* 0x0801EDD4: draw main cursor OAM at fixed (0x38, 0x80) using dat_0801EDE8 */
+void RomCustomDrawCursorMainAt38_80(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                                    u32 customAddr) {
+    RomCustomPushCursorOam(ewram, iwram, rom, romSize, customAddr, 0x38u, 0x80u, 0x0801EDE8u);
+}
+
+/* 0x0801EE08: draw sub cursor OAM at (x, y) using dat_0801EE18 */
+void RomCustomDrawCursorSubAt(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                              u32 customAddr, u32 x, u32 y) {
+    RomCustomPushCursorOam(ewram, iwram, rom, romSize, customAddr, x, y, 0x0801EE18u);
+}
+
+/* 0x0801F580 (0/15/15 calls): gate chip via 0x080202D6 and push 0x80B icon DMA via 0x0801F58C */
+u32 RomCustomGateAndPushChipIconDma(const u8 *ewram, u32 slAddr, u32 customAddr,
+                                    u16 packedChip, u32 dstVramAddr,
+                                    const u8 *rom, u32 romSize,
+                                    u32 chipTableAddr, u32 blankIconAddr,
+                                    const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                    u8 isBlueMoon,
+                                    RomDmaPushFn dmaPushFn, void *ctx) {
+    u16 gated = RomGbaCustomIconGate(ewram, slAddr, customAddr, packedChip, chipTable, chipCount, isBlueMoon);
+    return RomCustomPushChipIconDma((u32)gated, dstVramAddr, rom, romSize, chipTableAddr, blankIconAddr, dmaPushFn, ctx);
+}
+
+/* 0x0801F5BC (0/8/8 calls): push 0x40B chip code tile DMA via 0x0801F5CC + DmaQueue_PushMode2 */
+u32 RomCustomPushChipCodeDma(s32 code, u32 dstVramAddr,
+                             u32 codeTableAddr, u32 darkTileAddr,
+                             RomDmaPushFn dmaPushFn, void *ctx) {
+    u32 src = RomCustomCodeTileAddr(code, codeTableAddr, darkTileAddr);
+    if (dmaPushFn) {
+        dmaPushFn(src, dstVramAddr, 0x40u, ctx);
+    }
+    return dstVramAddr + 0x40u;
+}
+
+/* 0x0801F728 (0/6/6 calls): push picked-slot chip icon DMA to 0x0600A340 + slotIdx*0x80 */
+void RomCustomPushPickedSlotIconDma(const u8 *ewram, u32 slAddr, u32 customAddr,
+                                    u16 packedChip, u32 slotIdx,
+                                    const u8 *rom, u32 romSize,
+                                    u32 chipTableAddr, u32 blankIconAddr,
+                                    const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                    u8 isBlueMoon,
+                                    RomDmaPushFn dmaPushFn, void *ctx) {
+    RomCustomGateAndPushChipIconDma(ewram, slAddr, customAddr, packedChip,
+                                    0x0600A340u + (slotIdx << 7),
+                                    rom, romSize, chipTableAddr, blankIconAddr,
+                                    chipTable, chipCount, isBlueMoon, dmaPushFn, ctx);
+}
+
+/* 0x0801F8BC: pure leaf — activate Soul Unison phase (2) if uniteSoul (+0x0D) != 0 and phase (+0x0C) != 2 */
+u32 RomCustomTryActivateUnitePhase(u8 *ewram, u32 customAddr) {
+    if (!ewram || !ew_ok(customAddr + 0x0Eu, 1u, 1u)) {
+        return 1u;
+    }
+    if (ew_r8(ewram, customAddr + 0x0Du) != 0u && ew_r8(ewram, customAddr + 0x0Cu) != 2u) {
+        ew_w8(ewram, customAddr + 0x0Cu, 2u);
+        return 0u;
+    }
+    return 1u;
+}
+
+/* 0x0801FDFE (0/20/0 calls): push preview frame DMA batch (0x0801FDEC + DmaQueue_PushMode2) */
+void RomCustomPushPreviewFrameDma(const u8 *ewram, u32 customAddr,
+                                  u32 blankTileAddr, u32 frameGfxEmptyAddr, u32 frameGfxPickedAddr,
+                                  u32 framePalAddr, u32 padTileAddr,
+                                  RomDmaPushFn dmaPushFn, void *ctx) {
+    u32 gfxSrc;
+    if (!ewram || !dmaPushFn || !ew_ok(customAddr + 0x13u, 1u, 1u)) {
+        return;
+    }
+    RomCustomPushDmaRepeat64(blankTileAddr, 0x06009380u, 8u, dmaPushFn, ctx);
+    gfxSrc = (ew_r8(ewram, customAddr + 0x12u) == 0u) ? frameGfxEmptyAddr : frameGfxPickedAddr;
+    dmaPushFn(gfxSrc, 0x06009580u, 0x0540u, ctx);
+    dmaPushFn(framePalAddr, 0x03002B90u, 0x0020u, ctx);
+    RomCustomPushDmaRepeat64(padTileAddr, 0x06009AC0u, 4u, dmaPushFn, ctx);
+}
+
+/* 0x08007ECA: pure EWRAM leaf — OR bits into [[sl+0x18]+0x11] */
+void RomBattleStateSetFlags11(u8 *ewram, u32 slAddr, u8 mask) {
+    u32 st;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        return;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    if (ew_ok(st + 0x11u, 1u, 1u)) {
+        ew_w8(ewram, st + 0x11u, (u8)(ew_r8(ewram, st + 0x11u) | mask));
+    }
+}
+
+/* 0x08020340 (0/1/1 calls): restore custom state [+2] from [+0x18] and set battle state [+0x11] |= 1 */
+void RomCustomExitRestoreState(u8 *ewram, u32 slAddr, u32 customAddr) {
+    if (!ewram || !ew_ok(customAddr + 0x19u, 1u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, customAddr + 2u, ew_r8(ewram, customAddr + 0x18u));
+    RomBattleStateSetFlags11(ewram, slAddr, 1u);
+}

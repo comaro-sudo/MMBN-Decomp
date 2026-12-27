@@ -1200,3 +1200,191 @@ u32 RomGbaCsOp56_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc)
     *ioPc += 4u;
     return 1u;
 }
+
+/* --- cprep10 Part A: remaining cutscene opcodes & leaf callees (BM = RS + 4) --- */
+
+/* 0x080538F8 (RS == BM, cprep10 A1): DialogueSetFlags (pure EWRAM leaf, [0x0200A600] |= mask) */
+void RomGbaDialogueSetFlags(u8 *ewram, u32 mask)
+{
+    if (ewram && ew_ok(0x0200A600u, 4u, 4u)) {
+        ew_w32(ewram, 0x0200A600u, ew_r32(ewram, 0x0200A600u) | mask);
+    }
+}
+
+/* 0x08053908 (RS == BM, cprep10 A1): DialogueClearFlags (pure EWRAM leaf, [0x0200A600] &= ~mask) */
+void RomGbaDialogueClearFlags(u8 *ewram, u32 mask)
+{
+    if (ewram && ew_ok(0x0200A600u, 4u, 4u)) {
+        ew_w32(ewram, 0x0200A600u, ew_r32(ewram, 0x0200A600u) & ~mask);
+    }
+}
+
+/* 0x0804E558 (cprep10 A1): DialogueClose (pure EWRAM leaf: *[[sl+0x2C]] = 0; ClearFlags(0xC8)) */
+void RomGbaDialogueClose(u8 *ewram, u32 slAddr)
+{
+    u32 dlg;
+    if (!ewram || !ew_ok(slAddr + 0x2Cu, 4u, 4u)) {
+        return;
+    }
+    dlg = ew_r32(ewram, slAddr + 0x2Cu);
+    if (ew_ok(dlg, 1u, 1u)) {
+        ew_w8(ewram, dlg, 0u);
+    }
+    RomGbaDialogueClearFlags(ewram, 0xC8u);
+}
+
+/* 0x0802C70C (BM +4, cprep10 A1): op 0x37 CloseDialogue (pure EWRAM leaf via RomGbaDialogueClose) */
+u32 RomGbaCsOp37_CloseDialogue(u8 *ewram, u32 slAddr, u32 *ioPc)
+{
+    RomGbaDialogueClose(ewram, slAddr);
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802C718 (BM +4, cprep10 A1): op 0x38 DialogueFlag (pure EWRAM leaf via 0x080538F8/0x08053908) */
+u32 RomGbaCsOp38_DialogueFlag(u8 *ewram, const u8 *code, u32 *ioPc)
+{
+    u32 mask = (u32)RomMapScriptReadU8(code, 2u);
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (mode == 1u) {
+        RomGbaDialogueClearFlags(ewram, mask);
+    } else {
+        RomGbaDialogueSetFlags(ewram, mask);
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x0802CC84 (BM +4, cprep10 A2): op 0x48 CallNative [CALLS UNHOOKED: indirect bx r4] */
+u32 RomCsOp48_CallNative(const u8 *code, u32 *ioPc, void (*callFn)(u32 fnAddr, void *ctx), void *ctx)
+{
+    u32 fnAddr = RomMapScriptReadU32(code, 1u);
+    if (callFn) {
+        callFn(fnAddr, ctx);
+    }
+    *ioPc += 5u;
+    return 1u;
+}
+
+/* 0x0802CDEE (BM +4, cprep10 A3): op 0x51 StoryBattle [CALLS UNHOOKED: 0x08007BEC, 0x08005544, 0x0802A4C8] */
+u32 RomCsOp51_StoryBattle(const u8 *code, u32 *ioPc,
+                          void (*storyBattleFn)(u32 battleId, u32 arg2, void *ctx), void *ctx)
+{
+    u32 id = (u32)RomMapScriptReadU8(code, 1u);
+    u32 a2 = (u32)RomMapScriptReadU8(code, 2u);
+    if (storyBattleFn) {
+        storyBattleFn(id, a2, ctx);
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x0802CE1E (BM +4, cprep10 A3): op 0x52 StartTournament [CALLS UNHOOKED: BN4_START_TOURNAMENT 0x08043FA0] */
+u32 RomCsOp52_StartTournament(const u8 *code, u32 *ioPc, void (*fn)(u32 tourId, void *ctx), void *ctx)
+{
+    if (fn) { fn((u32)RomMapScriptReadU8(code, 1u), ctx); }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802CE32 (BM +4, cprep10 A3): op 0x53 AdvanceRound [CALLS UNHOOKED: 0x08044640, 0x08044744] */
+u32 RomCsOp53_AdvanceRound(const u8 *code, u32 *ioPc, void (*fn)(u32 arg, void *ctx), void *ctx)
+{
+    if (fn) { fn((u32)RomMapScriptReadU8(code, 1u), ctx); }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802CE4A (BM +4, cprep10 A3): op 0x54 OpenBracket [CALLS UNHOOKED: BN4_OPEN_BRACKET 0x08005792] */
+u32 RomCsOp54_OpenBracket(const u8 *code, u32 *ioPc,
+                          void (*fn)(u32 a0, u32 a1, u32 a2, void *ctx), void *ctx)
+{
+    if (fn) {
+        fn((u32)RomMapScriptReadU8(code, 1u), (u32)RomMapScriptReadU8(code, 2u), (u32)RomMapScriptReadU8(code, 3u), ctx);
+    }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x080431B4 (cprep10 A4): pure EWRAM leaf — [[sl+0x40]+2] = 2 */
+void RomGbaGsSetState2(u8 *ewram, u32 slAddr)
+{
+    u32 gs;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 4u, 4u)) {
+        return;
+    }
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    if (ew_ok(gs + 2u, 1u, 1u)) {
+        ew_w8(ewram, gs + 2u, 2u);
+    }
+}
+
+/* 0x08043190 (cprep10 A4): pure EWRAM leaf — SetEventFlag(0x1165), gs[0x1C]=0xFF, gs[2]=2 */
+void RomGbaCutsceneSetFlag1165AndState2(u8 *ewram, u32 slAddr, u32 flagsBaseAddr)
+{
+    u32 gs;
+    u32 fb = (flagsBaseAddr != 0u) ? flagsBaseAddr : 0x02000180u;
+    if (!ewram) {
+        return;
+    }
+    RomGbaEventFlagSet(ewram, fb, 0x1165u);
+    if (ew_ok(slAddr + 0x40u, 4u, 4u)) {
+        gs = ew_r32(ewram, slAddr + 0x40u);
+        if (ew_ok(gs + 0x1Cu, 1u, 1u)) {
+            ew_w8(ewram, gs + 0x1Cu, 0xFFu);
+        }
+    }
+    RomGbaGsSetState2(ewram, slAddr);
+}
+
+/* 0x080431A8 (cprep10 A4): pure EWRAM leaf — ClearEventFlag(0x1165) */
+void RomGbaCutsceneClearFlag1165(u8 *ewram, u32 flagsBaseAddr)
+{
+    u32 fb = (flagsBaseAddr != 0u) ? flagsBaseAddr : 0x02000180u;
+    if (ewram) {
+        RomGbaEventFlagClear(ewram, fb, 0x1165u);
+    }
+}
+
+/* 0x0802CF10 (BM +4, cprep10 A4): op 0x58 (pure EWRAM leaf via 0x080431B4) */
+u32 RomGbaCsOp58_GsSetState2(u8 *ewram, u32 slAddr, u32 *ioPc)
+{
+    RomGbaGsSetState2(ewram, slAddr);
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802CF1C (BM +4, cprep10 A4): op 0x59 (pure EWRAM leaf via 0x08043190) */
+u32 RomGbaCsOp59_SetFlag1165(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 *ioPc)
+{
+    RomGbaCutsceneSetFlag1165AndState2(ewram, slAddr, flagsBaseAddr);
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802CF28 (BM +4, cprep10 A4): op 0x5A (pure EWRAM leaf via 0x080431A8) */
+u32 RomGbaCsOp5A_ClearFlag1165(u8 *ewram, u32 flagsBaseAddr, u32 *ioPc)
+{
+    RomGbaCutsceneClearFlag1165(ewram, flagsBaseAddr);
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802CF34 (BM +4, cprep10 A4): op 0x5B [CALLS: ResetHBlankAndVBlankCallbacks 0x08001E94] */
+u32 RomCsOp5B_ResetHBlankVBlank(u32 *ioPc, void (*resetFn)(void *ctx), void *ctx)
+{
+    if (resetFn) { resetFn(ctx); }
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802CF9A (BM +4, cprep10 A5): op 0x64 [CALLS: BattleSetSideTradedNavi 0x0800EB98] */
+u32 RomCsOp64_SetTradedNavi(const u8 *code, u32 *ioPc,
+                            void (*setTradedFn)(u32 side, u32 slot, u32 naviId, u32 ver, void *ctx), void *ctx)
+{
+    if (setTradedFn) {
+        setTradedFn(1u, 0u, (u32)RomMapScriptReadU8(code, 1u), (u32)RomMapScriptReadU8(code, 2u), ctx);
+    }
+    *ioPc += 3u;
+    return 1u;
+}
