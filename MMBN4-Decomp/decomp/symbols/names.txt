@@ -1786,3 +1786,16 @@
 080C118C 080C1198 code   GEMINI       DuoRecoilStep                    Duo recoil state dispatcher via [actor+0x7C] (Back/Return/Noop)
 080C11B0 080C11BC code   GEMINI       DuoRecoilBack                    Duo recoil back-step (8 frames, x -= facing*vx -> mode 2)
 080C11D0 080C11DC code   GEMINI       DuoRecoilReturn                  Duo recoil return-step (12 frames, x += facing*vx, snaps XY -> mode 2)
+08008BB6 08008BB6 code   GEMINI       BattleSpawnCounterChipFx         spawns dim-chip counter FX (kind 0x22) above side field center
+08009086 08009086 code   GEMINI       BattleCanCounterDimChip          checks dim-chip counter-interrupt eligibility in 0x0203BF90
+080090D2 080090D2 code   GEMINI       BattleRegisterDimChipObj         registers dim-chip object in 0x0203BF90 + side*0x50, retiring previous
+0800B0F6 0800B0F6 code   GEMINI       BattleCheckGuardHitFx            plays SFX 0x6E + spawns jittered guard FX (0x080E2140) on coll+0x54&0x20000
+0800B8B0 0800B8B0 code   GEMINI       BattleCheckSoulUniteReq          checks whether Soul Unison/form transform request is pending
+0800BB18 0800BB18 code   GEMINI       BattleDarkSoulBlueFlashStep      DarkSoul blue triangle-wave flash when 0 < [aux58+0x2C] <= 90
+0800BD88 0800BD88 code   GEMINI       BattleEnsureAttackAuraFx         spawns attack aura FX (0x080E228E) into [aux58+0x58] when +0x0A/+0x0B!=0
+0800C6A6 0800C6A6 code   GEMINI       BattleAngerRedFlashStep          red flash (0x000F) while Anger timer [aux58+0x2E] != 0
+0800C75C 0800C75C code   GEMINI       BattleAddSideDamageTaken         adds hit damage to AI [0x02035B20+side*0xC0+6], clamped at 0xFFFF
+08010C38 08010C38 code   GEMINI       BattleMegaManTimeStopStep        MegaMan time-stop step: dim-chip counter interrupt + time-stop hit jitter
+08013288 08013288 code   GEMINI       BattleAccumOppHits3A             adds [coll+0x3A] to opponent AI byte [0x02035B20+(side^1)*0xC0+0x13]
+080132E6 080132E6 code   GEMINI       BattleCheckHolyPanelBreak        breaks Holy panel (9 -> 2) under dark-karma actor (karma <= 499)
+0801335A 0801335A code   GEMINI       BattleCheckIcePanelSlide         sets ice-panel slide direction bits in [coll+0x0D] on Ice panel (7)

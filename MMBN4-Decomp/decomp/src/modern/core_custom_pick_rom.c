@@ -131,7 +131,7 @@ u32 RomCustomComputeRefillCount(u8 customHandSize, u8 deckRemaining, u8 pickedCo
 
 /* 0x080085F4 (RS == BM, D8): callee of BN4_PICK_GATE (0x08020306).
  * Pure EWRAM/ROM leaf combining sub_08007E46, sub_08022DB0/08007A8C, BN4_GET_CHIP,
- * RomGbaNaviStatGetU8 (0x0800D772), and sub_0800642C/080063C8 (SAVE_XOR_KEY_1: 0x47 RS / 0x64 BM).
+ * RomGbaNaviStatGetU8 (0x0800D772), and sub_0800642C/080063C8 (SAVE_XOR_KEY_1: 0x64 RS / 0x47 BM).
  * Returns r6 ((mode >= 0x46) | (u16[st+0x32] & 0x10)); sets *outGatePassed = 1 (CPSR Z=1) or 0 (Z=0). */
 u32 RomGbaPickGateCheck(const u8 *ewram,
                         u32 slAddr,
@@ -173,7 +173,7 @@ u32 RomGbaPickGateCheck(const u8 *ewram,
 
     if (passed != 0u) {
         u32 checkCode = (code == 0x1Bu || chipId >= 0x160u) ? 0xFFu : code;
-        u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+        u8 xorKey = (isBlueMoon != 0u) ? 0x47u : 0x64u;
         u32 keyBuf = (ewram && ew_ok(slAddr + 0x84u, 4u, 4u)) ? ew_r32(ewram, slAddr + 0x84u) : 0u;
         u8 b1 = (ewram && ew_ok(0x02000670u + chipId, 1u, 1u)) ? (u8)(ew_r8(ewram, 0x02000670u + chipId) ^ xorKey) : 0u;
         u8 b2 = (ewram && ew_ok(keyBuf + chipId, 1u, 1u)) ? ew_r8(ewram, keyBuf + chipId) : 0u;
@@ -235,7 +235,7 @@ u32 RomGbaPickGateCheckIcon(const u8 *ewram,
     }
 
     if (passed != 0u && chipId < 0x160u) {
-        u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+        u8 xorKey = (isBlueMoon != 0u) ? 0x47u : 0x64u;
         u32 keyBuf = (ewram && ew_ok(slAddr + 0x84u, 4u, 4u)) ? ew_r32(ewram, slAddr + 0x84u) : 0u;
         u8 b1 = (ewram && ew_ok(0x02000670u + chipId, 1u, 1u)) ? (u8)(ew_r8(ewram, 0x02000670u + chipId) ^ xorKey) : 0u;
         u8 b2 = (ewram && ew_ok(keyBuf + chipId, 1u, 1u)) ? ew_r8(ewram, keyBuf + chipId) : 0u;

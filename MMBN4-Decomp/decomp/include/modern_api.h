@@ -4015,6 +4015,70 @@ void RomGbaDuoRecoilBack(u8 *ewram, u32 actorAddr);
 void RomGbaDuoRecoilReturn(u8 *ewram, u32 actorAddr);
 void RomGbaDuoRecoilStep(u8 *ewram, u32 actorAddr);
 
+/* --- cprep23: Part A4 *Ex prototype + Part B deferred callers & callees --- */
+u8   RomGbaChipAttackResolveEx(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                               u8 useFlagR0,
+                               const struct RomChipRecord44 *chipTable, u32 chipCount,
+                               const struct RomChipAttackExtCallbacks *ext);
+
+typedef u32  (*RomGbaBattleSpawnObjRetFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleSetPanelTypeFn)(u8 col, u8 row, u8 type, void *ctx);
+typedef u32  (*RomGbaBattleDimChipCheckFn)(u16 chipId, u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaBattleDimChipRunFn)(u16 chipId, u32 actorAddr, void *ctx);
+
+struct RomGbaMegaManTimeStopCbs {
+    RomGbaBattleDimChipCheckFn canFireDimChipFn;
+    RomGbaBattleDimChipRunFn   runDimChipRoutineFn;
+    RomGbaBattleSpawnEffectFn  spawnEffectFn;
+    RomGbaBattleActorCbFn      afterDimChipB7ACFn;
+};
+
+struct RomGbaMegaManApplyHitCbs {
+    struct RomGbaBattleRunnerCbs     runner;
+    struct RomGbaMegaManTimeStopCbs  timeStop;
+    RomGbaBattleSpawnObjRetFn        checkDarkSoulAutoFn; /* 0x0800EBC8 */
+    RomGbaBattleActorCbFn            stepAngerModeFn;     /* 0x0800C560 */
+    RomGbaBattleSpawnObjRetFn        spawnAttackAuraFn;   /* 0x080E228E */
+};
+
+struct RomGbaNaviPrestepCbs {
+    RomGbaBattleActorCbFn      collScan129FCFn;
+    RomGbaBattleActorCbFn      panelDamage1309EFn;
+    RomGbaBattleActorCbFn      barrierStep12DF8Fn;
+    RomGbaBattleActorCbFn      poisonGrass12FF2Fn;
+    RomGbaBattleSetPanelTypeFn setPanelTypeFn;
+    RomGbaBattleActorCbFn      sumDamageAC3AFn;
+    RomGbaBattleActorCbFn      invisHitC110Fn;
+    RomStatusPlaySfxFn         sfxFn;
+    RomGbaBattleSpawnEffectFn  spawnGuardVfxFn;
+};
+
+void RomGbaBattleSpawnCounterChipFx(u32 side, RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx);
+u32  RomGbaBattleCanCounterDimChip(const u8 *ewram, u32 actorAddr);
+void RomGbaBattleRegisterDimChipObj(u8 *ewram, u32 actorAddr, u32 side, u8 flag2, u32 chipObjAddr);
+void RomGbaBattleAddSideDamageTaken(u8 *ewram, u32 actorAddr, u32 dmg);
+u32  RomGbaBattleCheckSoulUniteReq(u8 *ewram, u32 actorAddr);
+void RomGbaBattleAngerRedFlashStep(u8 *ewram, u32 actorAddr);
+void RomGbaBattleDarkSoulBlueFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleEnsureAttackAuraFx(u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleSpawnObjRetFn spawnAuraFxFn, void *ctx);
+u32  RomGbaBattleCheckGuardHitFx(u8 *ewram, u32 actorAddr,
+                                 RomStatusPlaySfxFn sfxFn,
+                                 RomGbaBattleSpawnEffectFn spawnGuardVfxFn,
+                                 void *ctx);
+void RomGbaBattleAccumOppHits3A(u8 *ewram, u32 actorAddr);
+u32  RomGbaBattleCheckHolyPanelBreak(u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleSetPanelTypeFn setPanelFn, void *ctx);
+u32  RomGbaBattleCheckIcePanelSlide(u8 *ewram, u32 actorAddr);
+void RomGbaBattleMegaManTimeStopStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                     const struct RomGbaMegaManTimeStopCbs *cbs, void *ctx);
+u32  RomGbaBattleMegaManApplyHit(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                 const struct RomGbaMegaManApplyHitCbs *cbs,
+                                 u8 *outTimedFxMask, void *ctx);
+void RomGbaBattleNaviPrestep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                             const struct RomGbaNaviPrestepCbs *cbs, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

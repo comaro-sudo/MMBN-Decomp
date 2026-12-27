@@ -532,8 +532,8 @@ void RomStatusStepAllTimed(u8 *ewram, u32 actorAddr, u8 *outSpawnFxMask) {
     }
 }
 
-/* 0x08012860 (RS == BM, cprep5 A3): normalize [coll+0x1E] hit-power flags:
- * clears top 2 bits (& 0x3FFF); bit 14 doubles power; bit 13 sets +0x0E=0x12, +0x0C=0. */
+/* 0x08012860 (RS == BM, cprep5 A3, fixed cprep23 A3): normalize [coll+0x1E] hit-power flags:
+ * clears top 2 bits (& 0x3FFF); bit 15 (0x8000) doubles power; bit 14 (0x4000) sets +0x0E=0x12, +0x0C=0. */
 void RomStatusNormalizeHitPower(u8 *ewram, u32 collAddr) {
     u16 raw;
     if (!ewram || !ew_ok(collAddr, 0x20u, 4u)) {
@@ -541,11 +541,11 @@ void RomStatusNormalizeHitPower(u8 *ewram, u32 collAddr) {
     }
     raw = ew_r16(ewram, collAddr + 0x1Eu);
     ew_w16(ewram, collAddr + 0x1Eu, (u16)(raw & 0x3FFFu));
-    if ((raw & 0x4000u) != 0u) {
+    if ((raw & 0x8000u) != 0u) {
         u16 v = ew_r16(ewram, collAddr + 0x1Eu);
         ew_w16(ewram, collAddr + 0x1Eu, (u16)(v + v));
     }
-    if ((raw & 0x2000u) != 0u) {
+    if ((raw & 0x4000u) != 0u) {
         ew_w8(ewram, collAddr + 0x0Eu, 0x12u);
         ew_w8(ewram, collAddr + 0x0Cu, 0u);
     }
@@ -3255,4 +3255,651 @@ void RomGbaDuoRecoilStep(u8 *ewram, u32 actorAddr)
     } else if (mode == 1u) {
         RomGbaDuoRecoilReturn(ewram, actorAddr);
     }
+}
+
+/* ============================================================================
+ * cprep23 Part B: Deferred Callers & Callees (code_00.s & code_01.s, all RS == BM)
+ *   0x08008BB6  RomGbaBattleSpawnCounterChipFx
+ *   0x08009086  RomGbaBattleCanCounterDimChip
+ *   0x080090D2  RomGbaBattleRegisterDimChipObj
+ *   0x0800C75C  RomGbaBattleAddSideDamageTaken
+ *   0x0800B8B0  RomGbaBattleCheckSoulUniteReq
+ *   0x0800C6A6  RomGbaBattleAngerRedFlashStep
+ *   0x0800BB18  RomGbaBattleDarkSoulBlueFlashStep
+ *   0x0800BD88  RomGbaBattleEnsureAttackAuraFx
+ *   0x0800B0F6  RomGbaBattleCheckGuardHitFx
+ *   0x08013288  RomGbaBattleAccumOppHits3A
+ *   0x080132E6  RomGbaBattleCheckHolyPanelBreak
+ *   0x0801335A  RomGbaBattleCheckIcePanelSlide
+ *   0x08010C38  RomGbaBattleMegaManTimeStopStep
+ *   0x08013A48  RomGbaBattleMegaManApplyHit     (BattleMegaManApplyHit)
+ *   0x080135A8  RomGbaBattleNaviPrestep         (BN4_NAVI_PRESTEP)
+ * ============================================================================ */
+
+/* 0x08008BB6 (RS == BM): spawns dim-chip counter FX (kind 0x22) above side's field center. */
+void RomGbaBattleSpawnCounterChipFx(u32 side, RomGbaBattleSpawnEffectFn spawnEffectFn, void *ctx)
+{
+    u32 col = (side ^ 1u) * 3u + 2u;
+    u32 wx = (u32)((s32)(s8)col * 0x28) * 0x10000u + 0xFF740000u;
+    u32 wy = (u32)(4 * 0x18) * 0x10000u + 0xFFEC0000u;
+    if (spawnEffectFn) {
+        spawnEffectFn(wx, wy, 0x00780000u, 0x22u, ctx);
+    }
+}
+
+/* 0x08009086 (RS == BM): checks dim-chip counter-interrupt eligibility in 0x0203BF90 (2 x 0x50 B). */
+u32 RomGbaBattleCanCounterDimChip(const u8 *ewram, u32 actorAddr)
+{
+    u32 side;
+    u32 myRec;
+    u32 oppRec;
+    u8 mySt;
+
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return 0u;
+    }
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    myRec = 0x0203BF90u + side * 0x50u;
+    oppRec = 0x0203BF90u + (side ^ 1u) * 0x50u;
+    if (!ew_ok(myRec, 4u, 1u) || !ew_ok(oppRec, 4u, 1u)) {
+        return 0u;
+    }
+    mySt = ew_r8(ewram, myRec + 1u);
+    if (mySt != 0u && mySt != 3u) {
+        return 0u;
+    }
+    if (ew_r8(ewram, oppRec + 2u) == 0u && ew_r8(ewram, oppRec + 1u) == 2u) {
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x080090D2 (RS == BM): registers dim-chip object in 0x0203BF90 + side*0x50, retiring any previous one. */
+void RomGbaBattleRegisterDimChipObj(u8 *ewram, u32 actorAddr, u32 side, u8 flag2, u32 chipObjAddr)
+{
+    u32 rec;
+    u32 oldObj;
+
+    if (!ewram || !ew_ok(0x0203BF90u, 0xA0u, 4u)) {
+        return;
+    }
+    /* 0x08008B74: stores `side` into byte 0 of both side records */
+    ew_w8(ewram, 0x0203BF90u, (u8)side);
+    ew_w8(ewram, 0x0203BF90u + 0x50u, (u8)side);
+
+    rec = 0x0203BF90u + side * 0x50u;
+    if (!ew_ok(rec, 0x10u, 4u)) {
+        return;
+    }
+    oldObj = ew_r32(ewram, rec + 8u);
+    if (oldObj != 0u && ew_ok(oldObj, 0x0Cu, 4u)) {
+        ew_w32(ewram, oldObj + 8u, 8u);
+        ew_w8(ewram, oldObj + 0x0Bu, 4u);
+    }
+    ew_w8(ewram, rec + 2u, flag2);
+    ew_w32(ewram, rec + 8u, chipObjAddr);
+    ew_w32(ewram, rec + 0x0Cu, actorAddr);
+    ew_w8(ewram, rec + 1u, 1u);
+}
+
+/* 0x0800C75C (RS == BM): adds hit damage to AI record [0x02035B20 + side*0xC0 + 6], clamped at 0xFFFF. */
+void RomGbaBattleAddSideDamageTaken(u8 *ewram, u32 actorAddr, u32 dmg)
+{
+    u32 aiAddr;
+    u32 total;
+
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return;
+    }
+    aiAddr = 0x02035B20u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0xC0u;
+    if (!ew_ok(aiAddr, 8u, 2u)) {
+        return;
+    }
+    total = (u32)ew_r16(ewram, aiAddr + 6u) + dmg;
+    if ((s32)total > 0xFFFF) {
+        total = 0xFFFFu;
+    }
+    ew_w16(ewram, aiAddr + 6u, (u16)total);
+}
+
+/* 0x0800B8B0 (RS == BM): checks whether Soul Unison / form transform should trigger this frame. */
+u32 RomGbaBattleCheckSoulUniteReq(u8 *ewram, u32 actorAddr)
+{
+    u32 aux;
+    u32 aiAddr;
+    u8 formReq;
+
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return 0u;
+    }
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x00010000u) != 0u) {
+        return 0u;
+    }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    aiAddr = 0x02035B20u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0xC0u;
+    if (!ew_ok(aux, 0x11u, 1u) || !ew_ok(aiAddr, 4u, 4u)) {
+        return 0u;
+    }
+    if ((ew_r32(ewram, aiAddr) & 0x1000u) != 0u) {
+        ew_w8(ewram, aux + 0x10u, 0x0Fu);
+        return 1u;
+    }
+    formReq = ew_r8(ewram, aux + 0x10u);
+    if (formReq == 0xFFu || formReq == 0u) {
+        return 0u;
+    }
+    return 1u;
+}
+
+/* 0x0800C6A6 (RS == BM): red flash (0x000F) while Anger timer [aux58+0x2E] != 0. */
+void RomGbaBattleAngerRedFlashStep(u8 *ewram, u32 actorAddr)
+{
+    u32 aux;
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return;
+    }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    if (ew_ok(aux, 0x30u, 2u) && ew_r16(ewram, aux + 0x2Eu) != 0u) {
+        cprep24_sprite_set_flash(ewram, actorAddr, 0x000Fu);
+    }
+}
+
+/* 0x0800BB18 (RS == BM): DarkSoul blue triangle-wave flash when 0 < s16[aux58+0x2C] <= 90. */
+void RomGbaBattleDarkSoulBlueFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr)
+{
+    static const u8 kWave[16] = {
+        0x04u, 0x08u, 0x0Cu, 0x10u, 0x14u, 0x18u, 0x1Cu, 0x1Fu,
+        0x1Fu, 0x1Cu, 0x18u, 0x14u, 0x10u, 0x0Cu, 0x08u, 0x04u
+    };
+    u32 aux;
+    s16 t;
+    u32 idx;
+
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return;
+    }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    if (!ew_ok(aux, 0x2Eu, 2u)) {
+        return;
+    }
+    t = (s16)ew_r16(ewram, aux + 0x2Cu);
+    if (t <= 0 || t > 0x5A) {
+        return;
+    }
+    idx = cprep24_frame_clock(ewram, slAddr) & 0x0Fu;
+    cprep24_sprite_set_flash(ewram, actorAddr, (u16)((u32)kWave[idx] << 10));
+}
+
+/* 0x0800BD88 (RS == BM): spawns attack aura FX via 0x080E228E into [aux58+0x58] when +0x0A or +0x0B != 0. */
+void RomGbaBattleEnsureAttackAuraFx(u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleSpawnObjRetFn spawnAuraFxFn, void *ctx)
+{
+    u32 aux;
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return;
+    }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    if (!ew_ok(aux, 0x5Cu, 4u)) {
+        return;
+    }
+    if (ew_r32(ewram, aux + 0x58u) != 0u) {
+        return;
+    }
+    if (ew_r8(ewram, aux + 0x0Au) != 0u || ew_r8(ewram, aux + 0x0Bu) != 0u) {
+        u32 fx = spawnAuraFxFn ? spawnAuraFxFn(actorAddr, ctx) : 0u;
+        ew_w32(ewram, aux + 0x58u, fx);
+    }
+}
+
+/* 0x0800B0F6 (RS == BM): guard/shield hit SFX 0x6E + jittered VFX spawn (0x080E2140, kind 8) when [coll+0x54]&0x20000. */
+u32 RomGbaBattleCheckGuardHitFx(u8 *ewram, u32 actorAddr,
+                                RomStatusPlaySfxFn sfxFn,
+                                RomGbaBattleSpawnEffectFn spawnGuardVfxFn,
+                                void *ctx)
+{
+    u32 coll;
+    u32 x, y, z, r;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return 0u;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (!ew_ok(coll, 0x58u, 4u)) {
+        return 0u;
+    }
+    if ((ew_r32(ewram, coll + 0x54u) & 0x00020000u) == 0u) {
+        return 0u;
+    }
+    if (sfxFn) {
+        sfxFn(0x6Eu, ctx);
+    }
+    x = ew_r32(ewram, actorAddr + 0x34u);
+    y = ew_r32(ewram, actorAddr + 0x38u);
+    z = ew_r32(ewram, actorAddr + 0x3Cu) + 0x00100000u;
+    r = cprep22_get_rng(ewram);
+    x += ((r & 0x0Fu) - 7u) << 16;
+    z += (((r >> 16) & 0x0Fu) - 7u) << 16;
+    if (spawnGuardVfxFn) {
+        spawnGuardVfxFn(x, y, z, 8u, ctx);
+    }
+    return 1u;
+}
+
+/* 0x08013288 (RS == BM): adds [coll+0x3A] to opponent AI byte [0x02035B20 + (side^1)*0xC0 + 0x13]. */
+void RomGbaBattleAccumOppHits3A(u8 *ewram, u32 actorAddr)
+{
+    u32 opp;
+    u32 aiAddr;
+    u32 coll;
+    u8 v;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    opp = (u32)(ew_r8(ewram, actorAddr + 0x16u) ^ 1u);
+    aiAddr = 0x02035B20u + opp * 0xC0u;
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (!ew_ok(aiAddr, 0x14u, 1u) || !ew_ok(coll, 0x3Cu, 2u)) {
+        return;
+    }
+    v = (u8)((u32)ew_r8(ewram, aiAddr + 0x13u) + (u32)ew_r16(ewram, coll + 0x3Au));
+    ew_w8(ewram, aiAddr + 0x13u, v);
+}
+
+/* 0x080132E6 (RS == BM): breaks Holy panel (9 -> 2) under dark-karma actor (karma <= 499, naviByte+0x26 != 2). */
+u32 RomGbaBattleCheckHolyPanelBreak(u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleSetPanelTypeFn setPanelFn, void *ctx)
+{
+    u8 side;
+    u32 naviAddr;
+    u8 col, row;
+    u32 pAddr;
+    u32 karmaAddr;
+    s32 karma;
+
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return 0u;
+    }
+    side = ew_r8(ewram, actorAddr + 0x16u);
+    naviAddr = 0x0203BEC0u + (u32)side * 0x40u;
+    if (!ew_ok(naviAddr, 0x27u, 1u) || ew_r8(ewram, naviAddr + 0x26u) == 2u) {
+        return 0u;
+    }
+    col = ew_r8(ewram, actorAddr + 0x12u);
+    row = ew_r8(ewram, actorAddr + 0x13u);
+    if (col < 1u || col > 6u || row < 1u || row > 3u) {
+        return 0u;
+    }
+    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    if (!ew_ok(pAddr, 1u, 1u) || ew_r8(ewram, pAddr) != 9u) {
+        return 0u;
+    }
+    /* 0x0800F5A6: karma at 0x0203BEC0 + side*0x40 + 0x02 (u16) */
+    karmaAddr = 0x0203BEC0u + (u32)side * 0x40u + 2u;
+    karma = ew_ok(karmaAddr, 2u, 2u) ? (s32)ew_r16(ewram, karmaAddr) : 0;
+    if (karma > 0x1F3) {
+        return 0u;
+    }
+    if (setPanelFn) {
+        setPanelFn(col, row, 2u, ctx);
+    } else {
+        ew_w8(ewram, pAddr, 2u);
+    }
+    return 1u;
+}
+
+/* 0x0801335A (RS == BM): triggers ice-panel slide direction bits in [coll+0x0D] when landing on Ice panel (7). */
+u32 RomGbaBattleCheckIcePanelSlide(u8 *ewram, u32 actorAddr)
+{
+    static const u8 kSlideTbl[2][6] = {
+        { 0x00u, 0x40u, 0x80u, 0x20u, 0x10u, 0x00u },
+        { 0x40u, 0x80u, 0x10u, 0x20u, 0x00u, 0x00u }
+    };
+    u32 coll;
+    u32 st;
+    u8 col, row, side, dir, bits;
+    u32 pAddr;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return 0u;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (!ew_ok(coll, 0x6Cu, 4u)) {
+        return 0u;
+    }
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x00080000u) == 0u) {
+        return 0u;
+    }
+    RomStatusClearBits(ewram, actorAddr, 0x00080000u);
+    col = ew_r8(ewram, coll + 8u);
+    row = ew_r8(ewram, coll + 9u);
+    if (col < 1u || col > 6u || row < 1u || row > 3u) {
+        return 0u;
+    }
+    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    if (!ew_ok(pAddr, 1u, 1u) || ew_r8(ewram, pAddr) != 7u) {
+        return 0u;
+    }
+    if (ew_r8(ewram, coll + 2u) == 2u) { /* Aqua immune */
+        return 0u;
+    }
+    st = RomStatusGetBits(ewram, actorAddr);
+    if ((st & 0x24u) != 0u || (st & 0x02000000u) == 0u) {
+        return 0u;
+    }
+    side = ew_r8(ewram, actorAddr + 0x16u);
+    dir = ew_r8(ewram, coll + 0x0Au);
+    /* asm computes side*5 + dir into dat_080133B4 (12-byte table) */
+    {
+        u32 idx = (u32)side * 5u + (u32)dir;
+        bits = (idx < 12u) ? kSlideTbl[idx / 6u][idx % 6u] : 0u;
+    }
+    ew_w8(ewram, coll + 0x0Du, (u8)(ew_r8(ewram, coll + 0x0Du) | bits));
+    return 1u;
+}
+
+/* 0x08010C38 (RS == BM, 122 lines): MegaMan time-stop step — checks counter-dim chip interrupt
+ * (mode >= 0x46, AI req 0x800, dim-chip counter eligible), invokes chip routine via callback,
+ * then runs time-stop hit-jitter (identical to 0x080104DC). */
+void RomGbaBattleMegaManTimeStopStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                     const struct RomGbaMegaManTimeStopCbs *cbs, void *ctx)
+{
+    u32 bs;
+    u8 mode;
+    u32 side;
+    u32 aiAddr;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    bs = cprep22_battle_state(ewram, slAddr);
+    mode = ew_ok(bs, 0x10u, 1u) ? ew_r8(ewram, bs + 0x0Fu) : 0u;
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    aiAddr = 0x02035B20u + side * 0xC0u;
+
+    if ((s32)(u32)mode >= 0x46 && ew_ok(aiAddr, 4u, 4u) && (ew_r32(ewram, aiAddr) & 0x800u) != 0u) {
+        if (RomGbaBattleCanCounterDimChip(ewram, actorAddr) != 0u) {
+            u32 handAddr = 0x02035CB0u + side * 0x50u;
+            u32 cur = ew_ok(handAddr, 1u, 1u) ? (u32)ew_r8(ewram, handAddr) : 0u;
+            u16 chipId = ew_ok(handAddr + 2u + (cur << 1), 2u, 2u)
+                             ? ew_r16(ewram, handAddr + 2u + (cur << 1))
+                             : 0xFFFFu;
+            if (chipId != 0xFFFFu && cbs && cbs->canFireDimChipFn &&
+                cbs->canFireDimChipFn(chipId, actorAddr, ctx) != 0u) {
+                u32 chipObj = cbs->runDimChipRoutineFn ? cbs->runDimChipRoutineFn(chipId, actorAddr, ctx) : 0u;
+                RomGbaBattleRegisterDimChipObj(ewram, actorAddr, side, 0u, chipObj);
+                RomGbaBattleSpawnCounterChipFx(side, cbs->spawnEffectFn, ctx);
+                if (cbs->afterDimChipB7ACFn) {
+                    cbs->afterDimChipB7ACFn(actorAddr, ctx);
+                }
+            }
+        }
+        ew_w32(ewram, aiAddr, ew_r32(ewram, aiAddr) & ~0x800u);
+    }
+
+    RomGbaBattleActorTimeStopJitterOnly(ewram, actorAddr);
+}
+
+/* 0x08013A48 (RS == BM, 227 lines, BattleMegaManApplyHit): MegaMan's main per-frame hit-apply & runner.
+ * Returns 0 if stateTable[state] ran, 3 if 0x08010C38 time-stop step ran instead. */
+u32 RomGbaBattleMegaManApplyHit(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                const struct RomGbaMegaManApplyHitCbs *cbs,
+                                u8 *outTimedFxMask, void *ctx)
+{
+    u32 coll;
+    u32 aux;
+    u32 dmg;
+    u32 markDead = 0u;
+    u32 skipToPost = 0u;
+    RomStatusPlaySfxFn sfxFn = cbs ? cbs->runner.sfxFn : 0;
+
+    if (outTimedFxMask) {
+        *outTimedFxMask = 0u;
+    }
+    if (!ewram || !ew_ok(actorAddr, 0x60u, 4u)) {
+        return 0u;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    aux  = ew_r32(ewram, actorAddr + 0x58u);
+    if (!ew_ok(coll, 0x80u, 4u) || !ew_ok(aux, 0x78u, 4u)) {
+        return 0u;
+    }
+
+    /* 1. Weakness VFX & Counter-hit banner */
+    RomStatusSpawnAilmentVfx(ewram, actorAddr, cbs ? cbs->runner.ailmentVfxFn : 0, ctx);
+    RomStatusCheckCounterHit(ewram, actorAddr, cbs ? cbs->runner.counterBannerFn : 0, sfxFn, ctx);
+
+    /* 2. Pending hit damage ([coll+0x28]) with UnderShirt (status 0x40000) clamp */
+    dmg = (u32)ew_r16(ewram, coll + 0x28u);
+    if (dmg != 0u) {
+        u16 curHp;
+        u16 rem;
+        RomGbaBattleAddSideDamageTaken(ewram, actorAddr, dmg);
+        curHp = ew_r16(ewram, actorAddr + 0x24u);
+        if (curHp != 1u && (RomStatusGetBits(ewram, actorAddr) & 0x00040000u) != 0u && (s32)curHp <= (s32)dmg) {
+            dmg = (u32)curHp - 1u;
+        }
+        rem = cprep22_actor_sub_hp(ewram, actorAddr, dmg);
+        if (rem == 0u) {
+            markDead = 1u;
+        } else {
+            u32 naviAddr = 0x0203BEC0u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0x40u;
+            u8 sfxByte = ew_ok(naviAddr, 0x27u, 1u) ? ew_r8(ewram, naviAddr + 0x26u) : 0u;
+            cprep22_sprite_set_pal_max(ewram, actorAddr);
+            if (sfxFn) {
+                sfxFn((sfxByte == 1u) ? 0x6Du : 0x6Bu, ctx);
+            }
+            RomGbaBattleRecordHitPanelPos(ewram, actorAddr);
+        }
+    }
+    if (!markDead) {
+        u16 dot = ew_r16(ewram, coll + 0x34u);
+        cprep22_actor_sub_hp(ewram, actorAddr, (u32)dot);
+        if (ew_r16(ewram, actorAddr + 0x24u) == 0u) {
+            markDead = 1u;
+        }
+    }
+    if (markDead) {
+        if (cbs && cbs->checkDarkSoulAutoFn && cbs->checkDarkSoulAutoFn(actorAddr, ctx) != 0u) {
+            u32 aiAddr = 0x02035B20u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0xC0u;
+            if (ew_ok(aiAddr, 4u, 4u)) {
+                ew_w32(ewram, aiAddr, ew_r32(ewram, aiAddr) | 0x1000u);
+            }
+            ew_w16(ewram, actorAddr + 0x24u, 1u);
+        } else {
+            RomStatusSetAilmentBits(ewram, actorAddr, 1u);
+        }
+    }
+
+    /* 3. Hit mood delta */
+    RomStatusApplyMoodDamage(ewram, slAddr,
+                             cbs ? cbs->runner.flagsBaseAddr : 0u,
+                             actorAddr,
+                             cbs ? cbs->runner.moodHitFn : 0,
+                             cbs ? cbs->runner.moodDmgFn : 0,
+                             ctx);
+
+    /* 4. Death / transform / time-stop gate */
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x100u) != 0u) {
+        skipToPost = 1u;
+    } else if ((RomStatusGetAilmentBits(ewram, actorAddr) & 1u) != 0u) {
+        RomStatusClearAilmentBits(ewram, actorAddr, 1u);
+        RomStatusSetBits(ewram, actorAddr, 0x100u);
+        ew_w8(ewram, actorAddr + 9u, 2u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        ew_w16(ewram, aux + 0x70u, 0u);
+        skipToPost = 1u;
+    } else if ((RomStatusGetBits(ewram, actorAddr) & 0x00010000u) != 0u) {
+        if (cbs && cbs->runner.runStateFn) {
+            cbs->runner.runStateFn(stateTableAddr, ew_r8(ewram, actorAddr + 9u), actorAddr, ctx);
+        }
+        return 0u;
+    } else if (cprep22_time_stop(ewram, slAddr) != 0u) {
+        skipToPost = 1u;
+    }
+
+    /* 5. Active frame */
+    if (!skipToPost) {
+        ew_w8(ewram, actorAddr + 0x18u, 0u);
+        if (RomGbaBattleCheckSoulUniteReq(ewram, actorAddr) != 0u) {
+            ew_w8(ewram, aux + 0x75u, 2u);
+            ew_w8(ewram, actorAddr + 9u, 0x0Du);
+            ew_w16(ewram, actorAddr + 0x0Au, 0u);
+            ew_w16(ewram, aux + 0x70u, 0u);
+            if (cbs && cbs->runner.runStateFn) {
+                cbs->runner.runStateFn(stateTableAddr, ew_r8(ewram, actorAddr + 9u), actorAddr, ctx);
+            }
+            return 0u;
+        }
+        if (RomStatusStepShadowTimer(ewram, actorAddr) != 0u && sfxFn) {
+            sfxFn(0xB0u, ctx);
+        }
+        if ((RomStatusGetAilmentBits(ewram, actorAddr) & 0x10u) != 0u) {
+            RomStatusClearAilmentBits(ewram, actorAddr, 0x10u);
+            RomGbaBattleActorKnockbackDispatch(ewram, actorAddr,
+                                               cbs ? cbs->runner.knockbackDispatchFn : 0, ctx);
+        } else if ((RomStatusGetBits(ewram, actorAddr) & 0x1000u) != 0u) {
+            RomGbaBattleActorKnockbackDispatch(ewram, actorAddr,
+                                               cbs ? cbs->runner.knockbackDispatchFn : 0, ctx);
+        } else {
+            ew_w8(ewram, actorAddr + 0x1Fu, 0u);
+        }
+
+        if ((RomStatusGetAilmentBits(ewram, actorAddr) & 0x100u) != 0u) {
+            RomStatusClearAilmentBits(ewram, actorAddr, 0x100u);
+            if (ew_r32(ewram, actorAddr + 0x5Cu) == 0u) {
+                ew_w32(ewram, actorAddr + 0x5Cu, ew_r32(ewram, actorAddr + 8u));
+            }
+            if ((RomStatusGetAilmentBits(ewram, actorAddr) & 0x8000u) == 0u) {
+                RomStatusClearStunAilment(ewram, actorAddr);
+            }
+            RomStatusClearAilmentBits(ewram, actorAddr, 0x8000u);
+            ew_w8(ewram, actorAddr + 9u, 5u);
+            ew_w8(ewram, actorAddr + 0x0Au, 0u);
+            ew_w8(ewram, actorAddr + 0x0Du, 0u);
+        } else if ((RomStatusGetBits(ewram, actorAddr) & 0x00100000u) != 0u) {
+            ew_w8(ewram, actorAddr + 9u, 5u);
+        } else {
+            ew_w8(ewram, actorAddr + 0x0Du, 0u);
+            if ((RomStatusGetAilmentBits(ewram, actorAddr) & 4u) != 0u) {
+                RomStatusClearAilmentBits(ewram, actorAddr, 4u);
+                if ((RomStatusGetAilmentBits(ewram, actorAddr) & 0x8000u) == 0u) {
+                    RomStatusClearStunAilment(ewram, actorAddr);
+                }
+                RomStatusClearAilmentBits(ewram, actorAddr, 0x8000u);
+                ew_w8(ewram, actorAddr + 9u, 3u);
+                ew_w16(ewram, actorAddr + 0x0Au, 0u);
+                ew_w16(ewram, aux + 0x70u, 0u);
+            }
+            RomStatusStepAllTimed(ewram, actorAddr, outTimedFxMask);
+            cprep24_invisible_step(ewram, actorAddr, sfxFn, ctx);
+            if (cbs && cbs->stepAngerModeFn) {
+                cbs->stepAngerModeFn(actorAddr, ctx);
+            }
+        }
+    }
+
+    /* 6. Post-step flashes, aura & hide */
+    cprep22_sprite_clear_flash(ewram, actorAddr);
+    RomStatusClearAilmentBits(ewram, actorAddr, 0x8000u);
+    RomGbaBattleAngerRedFlashStep(ewram, actorAddr);
+    RomGbaBattleActorPoisonFlashStep(ewram, slAddr, actorAddr);
+    RomGbaBattleActorStunFlashStep(ewram, slAddr, actorAddr);
+    RomGbaBattleActorUpdateVisAndBlind(ewram, slAddr, actorAddr,
+                                       cbs ? cbs->runner.blindClearFn : 0,
+                                       cbs ? cbs->runner.blindSetFn : 0,
+                                       ctx);
+    RomGbaBattleActorCounterFlashStep(ewram, slAddr, actorAddr);
+    RomGbaBattleDarkSoulBlueFlashStep(ewram, slAddr, actorAddr);
+    RomGbaBattleEnsureAttackAuraFx(ewram, actorAddr, cbs ? cbs->spawnAttackAuraFn : 0, ctx);
+    RomGbaBattleHideStep(ewram, actorAddr, cbs ? cbs->runner.spawnObj4Fn : 0, ctx);
+
+    /* 7. Dispatch stateTable[state] or time-stop step 0x08010C38 */
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x100u) != 0u ||
+        cprep22_time_stop(ewram, slAddr) == 0u) {
+        if (cbs && cbs->runner.runStateFn) {
+            cbs->runner.runStateFn(stateTableAddr, ew_r8(ewram, actorAddr + 9u), actorAddr, ctx);
+        }
+        return 0u;
+    }
+    RomGbaBattleMegaManTimeStopStep(ewram, slAddr, actorAddr, cbs ? &cbs->timeStop : 0, ctx);
+    return 3u;
+}
+
+/* 0x080135A8 (RS == BM, 77 lines, BN4_NAVI_PRESTEP): Navi pre-frame collision, panel & status prep. */
+void RomGbaBattleNaviPrestep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                             const struct RomGbaNaviPrestepCbs *cbs, void *ctx)
+{
+    u32 bs;
+    u32 coll;
+    u8 hitFlags0D;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    bs = cprep22_battle_state(ewram, slAddr);
+    if (!ew_ok(bs, 0x34u, 2u) || (ew_r16(ewram, bs + 0x32u) & 1u) == 0u) {
+        return;
+    }
+    /* 0x08002E44: SpriteObj_ClearPaletteBank */
+    {
+        u32 sp = actorAddr + ((u32)ew_r8(ewram, actorAddr + 2u) & 0xF0u);
+        if (ew_ok(sp, 0x16u, 1u)) {
+            ew_w8(ewram, sp + 0x15u, (u8)(ew_r8(ewram, sp + 0x15u) & 0x0Fu));
+        }
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (!ew_ok(coll, 0x6Cu, 4u)) {
+        return;
+    }
+    if (cbs && cbs->collScan129FCFn) {
+        cbs->collScan129FCFn(actorAddr, ctx);
+    }
+    if (cprep24_battle_not_active(ewram, slAddr) != 0u) {
+        return;
+    }
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x100u) != 0u) {
+        return;
+    }
+    if (cbs && cbs->panelDamage1309EFn) { cbs->panelDamage1309EFn(actorAddr, ctx); }
+    if (cbs && cbs->barrierStep12DF8Fn) { cbs->barrierStep12DF8Fn(actorAddr, ctx); }
+    if (cbs && cbs->poisonGrass12FF2Fn) { cbs->poisonGrass12FF2Fn(actorAddr, ctx); }
+    RomGbaBattleCheckHolyPanelBreak(ewram, actorAddr, cbs ? cbs->setPanelTypeFn : 0, ctx);
+    RomGbaBattleCheckIcePanelSlide(ewram, actorAddr);
+
+    hitFlags0D = ew_r8(ewram, coll + 0x0Du);
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x00020000u) == 0u && (hitFlags0D & 1u) != 0u) {
+        RomStatusSetAilmentBits(ewram, actorAddr, 4u);
+    }
+    if ((hitFlags0D & 2u) != 0u) {
+        RomStatusSetAilmentBits(ewram, actorAddr, 2u);
+    }
+    if ((hitFlags0D & 0xFCu) != 0u) {
+        if ((hitFlags0D & 1u) != 0u) {
+            RomStatusSetAilmentBits(ewram, actorAddr, 0x100u);
+            RomStatusClearAilmentBits(ewram, actorAddr, 4u);
+        } else if ((RomStatusGetBits(ewram, actorAddr) & 0x00100040u) == 0u) {
+            RomStatusSetAilmentBits(ewram, actorAddr, 0x10u);
+        }
+    }
+
+    /* 0x0800B08E: counter-hit stun setup ([coll+0x54]&0x40 -> +0x0F=0x12, ailment|=0x8000, &=~6) */
+    if ((ew_r32(ewram, coll + 0x54u) & 0x40u) != 0u) {
+        ew_w8(ewram, coll + 0x0Fu, 0x12u);
+        RomStatusSetAilmentBits(ewram, actorAddr, 0x8000u);
+        RomStatusClearAilmentBits(ewram, actorAddr, 6u);
+    }
+
+    RomStatusApplyPendingAilment(ewram, actorAddr);
+    RomStatusCheckHitStop(ewram, actorAddr);
+    RomGbaBattleAccumOppHits3A(ewram, actorAddr);
+    if (cbs && cbs->sumDamageAC3AFn) { cbs->sumDamageAC3AFn(actorAddr, ctx); }
+    RomStatusDecFlinchTimer(ewram, actorAddr);
+    /* 0x0800C110: BN4_INVISIBLE_HIT ([coll+0x54]&0x8000? clears +0x1A if [coll+0x54]&mask) */
+    if (cbs && cbs->invisHitC110Fn) { cbs->invisHitC110Fn(actorAddr, ctx); }
+    RomStatusCancelShadowOnHit(ewram, actorAddr);
+    RomGbaBattleCheckGuardHitFx(ewram, actorAddr,
+                                cbs ? cbs->sfxFn : 0,
+                                cbs ? cbs->spawnGuardVfxFn : 0,
+                                ctx);
 }

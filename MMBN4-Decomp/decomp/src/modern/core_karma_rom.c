@@ -217,13 +217,14 @@ u32 RomGbaNaviCustBugLevel(const u8 *ewram, u32 slAddr, u32 bugId)
     return ((s32)(u32)val > 3) ? 3u : (u32)val;
 }
 
-/* 0x0802D4D4 (BM +4, cprep9 C3): RecalcMaxHp (pure EWRAM leaf; unblocks karma 0x0800F6C4) */
+/* 0x0802D4D4 (BM +4, cprep9 C3, fixed cprep23 A5): RecalcMaxHp (pure EWRAM leaf;
+ * keeps 32-bit width across maxHp + naviCust before signed compare, matching ARM7TDMI). */
 void RomGbaRecalcMaxHp(u8 *ewram, u32 slAddr)
 {
     u32 prog;
     u32 gs;
     u32 nc;
-    u16 maxHp;
+    u32 maxHp;
     if (!ewram || !ew_ok(slAddr + 0x6Cu, 4u, 4u)) {
         return;
     }
@@ -233,18 +234,18 @@ void RomGbaRecalcMaxHp(u8 *ewram, u32 slAddr)
     if (!ew_ok(prog + 0x14u, 4u, 2u) || !ew_ok(gs + 0x20u, 4u, 2u) || !ew_ok(nc, 2u, 2u)) {
         return;
     }
-    maxHp = ew_r16(ewram, prog + 0x16u);
+    maxHp = (u32)ew_r16(ewram, prog + 0x16u);
     if (RomGbaNaviCustBugLevel(ewram, slAddr, 0x0Au) != 0u) {
-        maxHp = (u16)(maxHp >> 1);
+        maxHp >>= 1;
         if (maxHp == 0u) {
             maxHp = 1u;
         }
     }
-    maxHp = (u16)(maxHp + ew_r16(ewram, nc));
-    ew_w16(ewram, gs + 0x22u, maxHp);
-    if ((s32)(u32)maxHp < (s32)(u32)ew_r16(ewram, gs + 0x20u)) {
-        ew_w16(ewram, gs + 0x20u, maxHp);
-        ew_w16(ewram, prog + 0x14u, maxHp);
+    maxHp += (u32)ew_r16(ewram, nc);
+    ew_w16(ewram, gs + 0x22u, (u16)maxHp);
+    if ((s32)maxHp < (s32)(u32)ew_r16(ewram, gs + 0x20u)) {
+        ew_w16(ewram, gs + 0x20u, (u16)maxHp);
+        ew_w16(ewram, prog + 0x14u, (u16)maxHp);
     }
 }
 
