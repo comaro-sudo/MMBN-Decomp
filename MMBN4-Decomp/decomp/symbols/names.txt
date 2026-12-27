@@ -1890,3 +1890,26 @@
 080BABD8 080BABE4 code   GEMINI       Lark_SlideStep                   Lark slide sub-state 4: integrate Y vel & snap on arrival
 080BAC48 080BAC54 code   GEMINI       Lark_State9_AttackDispatch       Lark state 9 Boomerang attack dispatcher (3 entries)
 080BAC68 080BAC74 code   GEMINI       Lark_AttackFire                  Lark attack sub-state 0: spawns BN4_BOOMER_SPAWN (0x080D3430, dmg 15..200)
+
+# cprep31c
+080B8C3E 080B8C4A code   GEMINI       Melody_Update                    Melody state-4 update: BN4_PRESTEP -> hit-hide check -> BN4_STATE_RUNNER(BN4_MELODY_STATES)
+080B8C98 080B8CA4 code   GEMINI       Melody_State6Decision            Melody state 6 AI decision dispatcher (init wait, move, multi-hop attack)
+080B8EBE 080B8ECA code   GEMINI       Melody_State7Wait                Melody state 7 wait timer + counter-window flash
+080B8F04 080B8F10 code   GEMINI       Melody_State8Move                Melody state 8 hop-move state (JumpStart / JumpStep + panel reserve)
+080B8F62 080B8F6E code   GEMINI       Melody_JumpStart                 Melody jump initializer: sets 0x40 status, arc velocities, start panel
+080B8FA8 080B8FB4 code   GEMINI       Melody_JumpStep                  Melody jump parabolic stepper and landing handler
+080B90B2 080B90BE code   GEMINI       Melody_State9Attack              Melody state 9 hop-attack state (JumpStart / JumpStep + hole recovery)
+080B916C 080B9178 code   GEMINI       Melody_CalcJumpArc               Melody parabolic jump velocity/gravity calculator (normal 40f vs attack 28f)
+080B91D6 080B91E2 code   GEMINI       Melody_UpdateAirCollision        Melody airborne collision hide/show toggle (z < 0x18)
+080B9232 080B923E code   GEMINI       Melody_PickRandomEnemyPanel      Melody blind/confused random enemy panel picker
+080B9274 080B9280 code   GEMINI       Melody_FlashTargetPanel          Melody landing-target panel warning flasher
+080B6284 080B6290 code   GEMINI       VolGear_Update                   VolGear state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER(BN4_VOLGEAR_STATES)
+080B62C8 080B62D4 code   GEMINI       VolGear_State6Decision           VolGear state 6 AI decision dispatcher (ally check, held chip, MagmaShot vs Volcano)
+080B63AA 080B63B6 code   GEMINI       VolGear_CheckHeldChip            VolGear held-chip gate (calls shared BN4_METTAUR_HELD_OTHER 0x080B3C1A on chip 0x85)
+080B642C 080B6438 code   GEMINI       VolGear_PickMoveAway             VolGear column move picker avoiding opponent row
+080B649E 080B64AA code   GEMINI       VolGear_PickMoveAny              VolGear blind/confused column move picker
+080B64FC 080B6508 code   GEMINI       VolGear_Pick3VolcanoPanels       VolGear EX 3-panel Volcano target picker (player panel + 2 shuffled)
+080B6594 080B65A0 code   GEMINI       VolGear_State7Wait               VolGear state 7 wait timer to state 6
+080B65A8 080B65B4 code   GEMINI       VolGear_State8Warp               VolGear state 8 5-substate warp movement
+080B66E2 080B66EE code   GEMINI       VolGear_State10Volcano           VolGear state 10 EX-tier 3-panel Volcano attack (0x080D00B8)
+080B67F8 080B6804 code   GEMINI       VolGear_State9MagmaShot          VolGear state 9 even-tier MagmaShot attack (0x080D02DA)

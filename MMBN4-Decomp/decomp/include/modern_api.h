@@ -4389,6 +4389,84 @@ void RomGbaLarkAttackFire(u8 *ewram, u32 actorAddr,
                            RomGbaDuoSpawnAttackFn spawnBoomerFn,
                            RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 
+/* cprep31c — Shared Helpers + Melody (#6) & VolGear (#7) */
+struct RomGbaVirusC31cCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*virus_present)(void *ctx, u32 actorAddr);
+    void (*prestep)(void *ctx, u32 actorAddr);
+    void (*hit_effect)(void *ctx, u32 actorAddr);
+    void (*state_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    void (*hide_collision)(void *ctx, u32 actorAddr);
+    void (*show_collision)(void *ctx, u32 actorAddr, u32 mode);
+    void (*coll_region_set)(void *ctx, u32 actorAddr, u8 a, u8 b, u8 c);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    s32  (*facing_dir)(void *ctx, u32 actorAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*anim_status)(void *ctx, u32 actorAddr);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*highlight_panel)(void *ctx, u8 col, u8 row);
+    u32  (*panel_flags)(void *ctx, u8 col, u8 row);
+    u32  (*check_panel)(void *ctx, u8 col, u8 row, u32 want, u32 refuse);
+    u32  (*free_panels_col)(void *ctx, u8 col, u32 want, u32 refuse, u8 *outBuf);
+    u32  (*free_panels_all)(void *ctx, u32 want, u32 refuse, u8 *outBuf);
+    void (*shuffle_buf)(void *ctx, u8 *buf, u32 count);
+    u8   (*enemy_player_row)(void *ctx, u32 actorAddr);
+    void (*enemy_player_panel)(void *ctx, u32 actorAddr, u8 *outCol, u8 *outRow);
+    void (*pick_move_panel)(void *ctx, u32 actorAddr, u8 *outCol, u8 *outRow);
+    void (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*pos_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    void (*spawn_fx)(void *ctx, u32 actorAddr, u8 fxType);
+    u32  (*spawn_held_chip)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 delay, u16 chip);
+    void (*register_battle_obj)(void *ctx, u8 side, u8 kind, u32 objAddr);
+    void (*spawn_volgear_atk)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                              u8 col, u8 row, u32 dmgWord, u32 param, u32 targetOrFlag);
+};
+
+void RomGbaVirusHeldChipThrow(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+u32  RomGbaVirusFindByNameRange(const u8 *ewram, u32 battleStateAddr,
+                                u8 minId, u8 maxId, u32 *outAddrs);
+u32  RomGbaMelodyTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyFlashTargetPanel(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyCalcJumpArc(u8 *ewram, u32 actorAddr);
+void RomGbaMelodyUpdateAirCollision(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+u8   RomGbaMelodyPickRandomEnemyPanel(const u8 *ewram, u32 actorAddr,
+                                      const struct RomGbaVirusC31cCbs *cbs,
+                                      u8 *outCol, u8 *outRow);
+u32  RomGbaMelodyJumpStart(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+u32  RomGbaMelodyJumpStep(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyState8Move(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyState9Attack(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyState7Wait(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaMelodyState6Decision(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                                const struct RomGbaVirusC31cCbs *cbs);
+u32  RomGbaVolGearTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+u32  RomGbaVolGearCheckHeldChip(u8 *ewram, u32 actorAddr, u32 battleFrames,
+                                const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearPickMoveAway(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs,
+                               u8 *outCol, u8 *outRow);
+void RomGbaVolGearPickMoveAny(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs,
+                              u8 *outCol, u8 *outRow);
+u32  RomGbaVolGearPick3VolcanoPanels(const u8 *ewram, u32 actorAddr,
+                                     const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearState6Decision(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                                 u32 battleFrames, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaVolGearState8Warp(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearState9MagmaShot(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                                  const struct RomGbaVirusC31cCbs *cbs);
+void RomGbaVolGearState10Volcano(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31cCbs *cbs);
+
 #ifdef __cplusplus
 }
 #endif
