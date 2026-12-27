@@ -21,6 +21,7 @@ New decomp C: `core_tilemap_iwram_rom.c` (the shadow map is in IWRAM, which `cor
 |---|---|
 | any composite | sp outside IWRAM `0x03000200`..`0x03008000`; a callee declines (RAM is restored for the rows that write before calling) |
 | `BattleCheckChipIcon` and the rows that call it | Mega/Giga limit exceeded (the C refuses the chip, the asm passes it) |
+| `BattleCheckChipIcon`, `BattleCheckChipPickWithCode` and the rows that call them | the C's verdict differs from the asm's: on this base the C has the two games' chip keys swapped (0x64 is Red Sun, 0x47 Blue Moon; fixed in Gemini's cprep23), so **most real calls run the asm** until that C is merged. Part 1's commit passed the key the other way round; part 2 removes that |
 | `ZeroFillByHalfword` | inputs outside the C's range (2 calls per run) |
 | `StatusSpawnAilmentVfx`, `StatusCheckCounterHit` | the paths through optional callbacks |
 | `IwramBgCopyTilemap1`, `BgFillRect` | width or height outside 1..64, layer above 3, position outside -64..127, map outside IWRAM, odd source |
@@ -44,3 +45,34 @@ Rows marked `required` are those both battle runs reach; the walk reaches only t
 ### Not done (follow-up)
 
 `0x0805397C` (glyph renderer) and `0x0801FC40`, so `0x0801FC00`'s chip path; `0x0801EA1E`, `F034`, `F226`, `F242`, `F29A`, `F674`, `F73C`, `F8D6`; `0x0801F548` (calls the unhooked `F390`); `0x0800AB88`, `0x0800BFFE`; `0x0801E96C` (blocked). N2's `0x08013568`/`3588` wrappers still zero their frame inline (same result as the `ZeroFillByHalfword` hook).
+
+## 2026-12-27, part 2: the Custom Screen's input paths
+
+**Result:** 4 more functions (413 rows on this branch), all in `custom_screen.c`.
+
+| Function | Address | Hooked |
+|---|---|---|
+| `CustomHandleInput` | `0x08020350` | no key, SELECT, Up/Down that find no slot; `--hle probe` median 144 cycles, about 3,500 calls per battle |
+| `CustomRedrawChipWindow` | `0x0801FC00` | the OK, ADD and frame previews |
+| `CustomCursorNameBank` | `0x0801FDA4` | all (`0x080205C6`'s helper) |
+| `CustomOpenSubmenuState` | `0x080205B8` | all |
+
+### Declined inputs
+
+| Function | Declined | Why |
+|---|---|---|
+| `CustomHandleInput` | A, B, R, L, START; a D-pad move that lands on a slot; Left/Right | these reach `PlaySoundEffect`, `OpenCustomDialogue` or the shuffle |
+| `CustomRedrawChipWindow` | the chip preview (phase 4 with no Unite) | `0x0801FC40` and the glyph renderer `0x0805397C` have no hook |
+
+### Gate
+
+| Check | Result |
+|---|---|
+| `--hle check` fuzz (300 per function), Red Sun walk and Blue Moon battle | 413 functions, 0 bad (the whole branch, part 1 included) |
+| One mutation per new function | 4/4 caught; the 7 pick-gate rows of part 1 again after the key change, all caught |
+| Corpus check: RS walk, BM battle, RS forced | 413 functions, 0 bad in each |
+| `--diff --hle all` | converged in all three: 6..2185, 6..1727, 6..802 (the base's own ranges) |
+| `gcc -Wall -Wextra` syntax, `ports/common/hle/*.c` | no warnings |
+| Smoke `-k hle`, Python and Rust | PASS, identical line: 2,501,424 calls of 413 functions, the 161 required reached |
+
+No decomp C changed in part 2.

@@ -14,7 +14,8 @@ Existing decomp C was not edited. The hooks work around or decline each differen
 2. `RomGbaPickGateCheck` / `RomGbaPickGateCheckIcon` (core_custom_pick_rom.c): the chip key is
    swapped. ROM byte at `0x080063D4` is **0x64 in Red Sun and 0x47 in Blue Moon**; the C uses
    `isBlueMoon ? 0x64 : 0x47`. Callers that pass the real game (core_custom_screen_rom.c) get the
-   wrong key. The hooks pass "key is 0x64" as `isBlueMoon`.
+   wrong key. **Already fixed in your cprep23 (74de722).** The hooks pass the real game and decline
+   where the C disagrees with the asm, so they start accepting once the fix is merged.
 3. `RomGbaPickGateCheckIcon`: over the Mega/Giga limit the asm branches to `cmp r0, r0` (Z = 1, the
    chip passes); the C returns refused. Hook declines.
 4. `RomStatusPanelBitClear` returns 1/0; the asm leaves r0 = the old word.
