@@ -845,11 +845,11 @@ void RomIwramProjectWorldOrtho(u8 *ewram, u32 slAddr, u32 posAddr, u32 spriteAdd
 
 /* IWRAM 0x03005DC0 (ROM 0x08212CC0, RS == BM; called by ObjectKind0..5_RenderAll & 0x08002D72):
  * Projects object/NPC world position to screen and computes the 32-bit sub-OAM visibility mask
- * against the GBA 240x160 viewport (X in [xOff-64, xOff+240+65), Y in [-32, 160+33)). */
+ * against the GBA 240x160 viewport (0x0200A3C8 is the 0/1 mirror-flip flag; S7 cprep38). */
 u32 RomIwramSpriteProjectAndCull(u8 *ewram, u32 slAddr, u32 posAddr, u32 objAddr,
                                  RomGbaGroundHeightFn groundHeightFn,
                                  RomGbaReadMem8Fn readMem8Fn, void *ctx) {
-    u8 objFlags0, flipFlag, xOffByte, mainMode = 0u;
+    u8 objFlags0, flipFlag, mirrorFlag, mainMode = 0u;
     u32 spriteAddr, mainPtr, mask = 0u;
     s32 sx = 0, sy = 0, shY = 0;
     s32 xMin, xMax;
@@ -875,9 +875,9 @@ u32 RomIwramSpriteProjectAndCull(u8 *ewram, u32 slAddr, u32 posAddr, u32 objAddr
         RomIwramProjectWorldIso(ewram, slAddr, posAddr, spriteAddr, groundHeightFn, ctx, &sx, &sy, &shY);
     }
 
-    xOffByte = ew_r8(ewram, 0x0200A3C8u);
-    xMin = (s32)xOffByte - 0x40;
-    xMax = (s32)xOffByte + 0xF0 + 0x41;
+    mirrorFlag = ew_r8(ewram, 0x0200A3C8u);
+    xMin = (s32)mirrorFlag - 0x40;
+    xMax = (s32)mirrorFlag + 0xF0 + 0x41;
 
     if ((objFlags0 & 0x08u) != 0u) {
         if (sx >= xMin && sx < xMax && sy >= -0x20 && sy < (0xA0 + 0x21)) {

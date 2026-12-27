@@ -1742,7 +1742,7 @@
 080C0ABC 080C0AC8 code   GEMINI       DuoMoveLandWait                  Duo move sub-state 0x10: land wait, clears 0x40, sets 0x80000, returns to state 6
 08025D6C 08025D70 code   GEMINI       FieldCamDiv256ByStep             computes floor(256 / r3) via repeated subtraction
 08025D88 08025D8C code   GEMINI       FieldCamClearAuxBuffers          zeroes 0x0200A42C and 0x180 B at 0x0200AB30
-08025DA8 08025DAC code   GEMINI       FieldCamInitBoundsAndPos         init field camera [sl+0x0C] bounds from 0x0200D8E0 (w-30, h-20) and mode
+08025DA8 08025DAC code   GEMINI       FieldCamInitBoundsAndPos         init field camera [sl+0x0C] bounds (w-30, h-20; clamp only used in mode 0x0C group>=0xF0; normal maps unclamped iso 0/4/8/16)
 08025E40 08025E44 code   GEMINI       FieldCamUpdateTick               per-frame field camera: follow -> shake -> project -> BG delta -> savePrev
 08025EA0 08025EA4 code   GEMINI       FieldCamProjectByMode            dispatches Iso (0x08025EC8) vs OrthoClamp (0x08025EF8) by [cam+2]
 08025EC8 08025ECC code   GEMINI       FieldCamProjectIso               isometric world-to-screen projection of [cam+0x38/3C/40] -> [cam+4/+6]
