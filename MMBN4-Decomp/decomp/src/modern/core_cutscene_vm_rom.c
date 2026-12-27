@@ -1,4 +1,5 @@
 #include "core_ewram_rom.h"
+#include <string.h>
 
 /*
  * core_cutscene_vm_rom.c
@@ -1513,6 +1514,579 @@ u32 RomCsOp4A_Warp(const u8 *code, u32 *ioPc,
 u32 RomCsOp57_Call080430AC(const u8 *code, u32 *ioPc, void (*fn)(u32 arg, void *ctx), void *ctx)
 {
     if (fn) { fn((u32)RomMapScriptReadU8(code, 1u), ctx); }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* ============================================================================
+ * cprep12 Part B: code_06 table entries (B1), 9 movement opcodes (B2),
+ *                 and 0x080430AC preset folder loader (B3) — 96 of 96 coverage!
+ * ============================================================================ */
+
+static u32 cs_player_obj(const u8 *ewram, u32 slAddr)
+{
+    u32 gs;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 4u, 4u)) { return 0u; }
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    if (!ew_ok(gs + 0x28u, 4u, 4u)) { return 0u; }
+    return ew_r32(ewram, gs + 0x28u);
+}
+
+static u32 cs_sprite_sub(const u8 *ewram, u32 objAddr)
+{
+    if (!ewram || !ew_ok(objAddr + 2u, 1u, 1u)) { return 0u; }
+    return objAddr + ((u32)(ew_r8(ewram, objAddr + 2u) >> 4) << 4);
+}
+
+/* 0x080A6CDA (BM +0xC): SetEventFlag(0x1174) */
+void RomGbaCsNpcFlag1174Set(u8 *ewram, u32 flagsBaseAddr)
+{
+    if (ewram) { RomGbaEventFlagSet(ewram, flagsBaseAddr ? flagsBaseAddr : 0x02000180u, 0x1174u); }
+}
+
+/* 0x080A6CE6 (BM +0xC): ClearEventFlag(0x1174) */
+void RomGbaCsNpcFlag1174Clear(u8 *ewram, u32 flagsBaseAddr)
+{
+    if (ewram) { RomGbaEventFlagClear(ewram, flagsBaseAddr ? flagsBaseAddr : 0x02000180u, 0x1174u); }
+}
+
+/* 0x080A6CF2 (BM +0xC, dat_0802C794[0]): [0x0200B1F0]=1, SetFlag(0x1179), ClearFlag(0x1174) */
+void RomGbaCsNpcEnterCutsceneMode(u8 *ewram, u32 flagsBaseAddr)
+{
+    u32 fb = flagsBaseAddr ? flagsBaseAddr : 0x02000180u;
+    if (!ewram || !ew_ok(0x0200B1F0u, 1u, 1u)) { return; }
+    ew_w8(ewram, 0x0200B1F0u, 1u);
+    RomGbaEventFlagSet(ewram, fb, 0x1179u);
+    RomGbaCsNpcFlag1174Clear(ewram, fb);
+}
+
+/* 0x080A6D62 (BM +0xC, dat_0802C794[1]): [0x0200B1F0]=0, SetFlag(0x1174), ClearFlag(0x117A) */
+void RomGbaCsNpcExitCutsceneMode(u8 *ewram, u32 flagsBaseAddr)
+{
+    u32 fb = flagsBaseAddr ? flagsBaseAddr : 0x02000180u;
+    if (!ewram || !ew_ok(0x0200B1F0u, 1u, 1u)) { return; }
+    ew_w8(ewram, 0x0200B1F0u, 0u);
+    RomGbaCsNpcFlag1174Set(ewram, fb);
+    RomGbaEventFlagClear(ewram, fb, 0x117Au);
+}
+
+/* 0x080A6D3E (BM +0xC, dat_0802C794[2]): enable 8-dir move table (dat_080A58A4 RS / +0xC BM) */
+void RomGbaCsNpcEnableMoveSteps(u8 *ewram, u32 moveStepsTableAddr)
+{
+    if (!ewram || !ew_ok(0x0200B1F0u, 0x24u, 4u)) { return; }
+    ew_w8(ewram, 0x0200B1F0u + 0x15u, 1u);
+    ew_w32(ewram, 0x0200B1F0u + 0x18u, 0u);
+    ew_w32(ewram, 0x0200B1F0u + 0x20u, moveStepsTableAddr);
+}
+
+/* 0x080A6D54 (BM +0xC, dat_0802C794[3]): disable 8-dir move table */
+void RomGbaCsNpcDisableMoveSteps(u8 *ewram)
+{
+    if (!ewram || !ew_ok(0x0200B1F0u, 0x24u, 4u)) { return; }
+    ew_w8(ewram, 0x0200B1F0u + 0x15u, 0u);
+    ew_w32(ewram, 0x0200B1F0u + 0x18u, 0u);
+    ew_w32(ewram, 0x0200B1F0u + 0x20u, 0u);
+}
+
+/* 0x080A6E40 / A6E4C / A6E58 / A6E64 / A6E7A / A6E70 / A6ED2 / A6EDC / A6F5A / A6F6A */
+void RomGbaCsPlayerSetFieldU8(u8 *ewram, u32 slAddr, u32 off, u8 val)
+{
+    u32 pl = cs_player_obj(ewram, slAddr);
+    if (pl && ew_ok(pl + off, 1u, 1u)) { ew_w8(ewram, pl + off, val); }
+}
+
+u8 RomGbaCsPlayerGetFacing(const u8 *ewram, u32 slAddr)
+{
+    u32 pl = cs_player_obj(ewram, slAddr);
+    return (pl && ew_ok(pl + 0x10u, 1u, 1u)) ? (u8)ew_r8(ewram, pl + 0x10u) : 0u;
+}
+
+/* 0x080A6E86 / A6E94 / A6EA2 / A6EB0 / A7000 / A700E: SpriteObj wrappers on player obj */
+void RomGbaCsPlayerSpriteAction(u8 *ewram, u32 slAddr, u32 actionKind, u8 arg)
+{
+    u32 pl = cs_player_obj(ewram, slAddr);
+    u32 sp = cs_sprite_sub(ewram, pl);
+    if (!sp || !ew_ok(sp, 0x18u, 1u)) { return; }
+    switch (actionKind) {
+    case 0u: /* 0x080A6E86 -> 0x08002FE2 SpriteObj_SetFlag3Bit2 */
+        ew_w8(ewram, sp + 3u, (u32)((ew_r8(ewram, sp + 3u) | 4u) & ~1u));
+        break;
+    case 1u: /* 0x080A6E94 -> 0x08002E96 SpriteObj_PauseAnim */
+        ew_w8(ewram, sp + 1u, (u32)(ew_r8(ewram, sp + 1u) | 0x40u));
+        break;
+    case 2u: /* 0x080A6EA2 -> 0x08002EAC SpriteObj_ResumeAnim */
+        ew_w8(ewram, sp + 1u, (u32)(ew_r8(ewram, sp + 1u) & ~0x40u));
+        break;
+    case 3u: /* 0x080A6EB0 -> 0x08002DEC BN4_SPRITE_PALETTE_SET */
+        ew_w8(ewram, sp + 6u, arg);
+        break;
+    case 4u: /* 0x080A7000 -> 0x08002CE6 SpriteObj_EnableAlphaBlend */
+        ew_w8(ewram, sp + 0x11u, (u32)((ew_r8(ewram, sp + 0x11u) & ~0x0Cu) | 4u));
+        if (ew_ok(slAddr + 0x20u, 4u, 4u)) {
+            u32 bld = ew_r32(ewram, slAddr + 0x20u);
+            if (ew_ok(bld, 4u, 1u)) {
+                ew_w8(ewram, bld + 2u, arg);
+                ew_w8(ewram, bld + 3u, (u8)(0x10u - arg));
+                ew_w8(ewram, bld + 0u, 0u);
+                ew_w8(ewram, bld + 1u, 0x3Fu);
+            }
+        }
+        break;
+    case 5u: /* 0x080A700E -> 0x08002D3A SpriteObj_DisableAlphaBlend */
+        ew_w8(ewram, sp + 0x11u, (u32)(ew_r8(ewram, sp + 0x11u) & ~0x0Cu));
+        break;
+    default:
+        break;
+    }
+}
+
+/* 0x0802C778 (BM +4, cprep12 B1): full op 0x3B dispatcher over all 15 dat_0802C794 entries */
+u32 RomGbaCsOp3B_NpcActionTable15Full(u8 *ewram, u32 slAddr, u32 flagsBaseAddr,
+                                      u32 moveStepsTableAddr, const u8 *code, u32 *ioPc,
+                                      void (*overrideDispatchFn)(u32 tableByteOff, void *ctx), void *ctx)
+{
+    u32 idx = (u32)RomMapScriptReadU8(code, 1u);
+    if (overrideDispatchFn) {
+        overrideDispatchFn(idx, ctx);
+        *ioPc += 2u;
+        return 1u;
+    }
+    switch (idx >> 2) {
+    case 0u:  RomGbaCsNpcEnterCutsceneMode(ewram, flagsBaseAddr); break;
+    case 1u:  RomGbaCsNpcExitCutsceneMode(ewram, flagsBaseAddr); break;
+    case 2u:  RomGbaCsNpcEnableMoveSteps(ewram, moveStepsTableAddr); break;
+    case 3u:  RomGbaCsNpcDisableMoveSteps(ewram); break;
+    case 4u:  RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x17u, 1u); break;
+    case 5u:  RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x17u, 0u); break;
+    case 6u:  RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x0Cu, 1u); break;
+    case 7u:  RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x0Cu, 0u); break;
+    case 8u:  RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x16u, 0u); break;
+    case 9u:  RomGbaCsPlayerSpriteAction(ewram, slAddr, 0u, 0u); break;
+    case 10u: RomGbaCsPlayerSpriteAction(ewram, slAddr, 1u, 0u); break;
+    case 11u: RomGbaCsPlayerSpriteAction(ewram, slAddr, 2u, 0u); break;
+    case 12u: {
+        u32 pl = cs_player_obj(ewram, slAddr);
+        if (pl && ew_ok(pl, 1u, 1u)) { ew_w8(ewram, pl, (u32)(ew_r8(ewram, pl) | 2u)); }
+        break;
+    }
+    case 13u: {
+        u32 pl = cs_player_obj(ewram, slAddr);
+        if (pl && ew_ok(pl, 1u, 1u)) { ew_w8(ewram, pl, (u32)(ew_r8(ewram, pl) & ~2u)); }
+        break;
+    }
+    case 14u: RomGbaCsPlayerSpriteAction(ewram, slAddr, 5u, 0u); break;
+    default: break;
+    }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802C7D0 (BM +4, cprep12 B1): full op 0x3C dispatcher over all 4 dat_0802C800 entries */
+u32 RomGbaCsOp3C_NpcParamTable4Full(u8 *ewram, u32 slAddr, const struct RomCutsceneVmRam *vm,
+                                    const u8 *code, u32 *ioPc,
+                                    void (*overrideDispatchFn)(u32 tableByteOff, u32 arg, void *ctx), void *ctx)
+{
+    u32 idx = (u32)RomMapScriptReadU8(code, 1u);
+    u8 regOff = RomMapScriptReadU8(code, 2u);
+    u8 arg = (regOff == 0xFFu) ? RomMapScriptReadU8(code, 3u) : (vm ? vm->raw[regOff] : 0u);
+    if (overrideDispatchFn) {
+        overrideDispatchFn(idx, (u32)arg, ctx);
+        *ioPc += 4u;
+        return 1u;
+    }
+    switch (idx >> 2) {
+    case 0u: RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x16u, arg); break;
+    case 1u: RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x10u, arg); break;
+    case 2u: RomGbaCsPlayerSpriteAction(ewram, slAddr, 3u, arg); break;
+    case 3u: RomGbaCsPlayerSpriteAction(ewram, slAddr, 4u, arg); break;
+    default: break;
+    }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* --- cprep12 Part B2: code_06 movement leaves & 9 remaining cutscene opcodes --- */
+
+/* 0x080A6D7C: set [0x0200B1F0+2] = dir, SetEventFlag(0x117A) */
+void RomGbaCsNpcSetFacingFlag(u8 *ewram, u32 flagsBaseAddr, u8 dir)
+{
+    if (!ewram || !ew_ok(0x0200B1F0u + 2u, 1u, 1u)) { return; }
+    ew_w8(ewram, 0x0200B1F0u + 2u, dir);
+    RomGbaEventFlagSet(ewram, flagsBaseAddr ? flagsBaseAddr : 0x02000180u, 0x117Au);
+}
+
+/* 0x080A6DD0: set [0x0200B1F0 + 8/C/10] = (x, y, z) */
+void RomGbaCsNpcSetTargetPos(u8 *ewram, u32 x, u32 y, u32 z)
+{
+    if (!ewram || !ew_ok(0x0200B1F0u, 0x14u, 4u)) { return; }
+    ew_w32(ewram, 0x0200B1F0u + 8u, x);
+    ew_w32(ewram, 0x0200B1F0u + 0x0Cu, y);
+    ew_w32(ewram, 0x0200B1F0u + 0x10u, z);
+}
+
+/* 0x080A6DB4: set player pos (and prev pos +0x30..+0x38) AND target pos (0x080A6DD0) */
+void RomGbaCsNpcSetPlayerAndTargetPos(u8 *ewram, u32 slAddr, u32 x, u32 y, u32 z)
+{
+    u32 pl = cs_player_obj(ewram, slAddr);
+    if (pl && ew_ok(pl, 0x3Cu, 4u)) {
+        ew_w32(ewram, pl + 0x30u, ew_r32(ewram, pl + 0x24u));
+        ew_w32(ewram, pl + 0x34u, ew_r32(ewram, pl + 0x28u));
+        ew_w32(ewram, pl + 0x38u, ew_r32(ewram, pl + 0x2Cu));
+        ew_w32(ewram, pl + 0x24u, x);
+        ew_w32(ewram, pl + 0x28u, y);
+        ew_w32(ewram, pl + 0x2Cu, z);
+    }
+    RomGbaCsNpcSetTargetPos(ewram, x, y, z);
+}
+
+/* 0x080A6E0A: add (dx, dy, dz) to [0x0200B1F0 + 8/C/10] */
+void RomGbaCsNpcAddTargetPos(u8 *ewram, u32 dx, u32 dy, u32 dz)
+{
+    if (!ewram || !ew_ok(0x0200B1F0u, 0x14u, 4u)) { return; }
+    ew_w32(ewram, 0x0200B1F0u + 8u, ew_r32(ewram, 0x0200B1F0u + 8u) + dx);
+    ew_w32(ewram, 0x0200B1F0u + 0x0Cu, ew_r32(ewram, 0x0200B1F0u + 0x0Cu) + dy);
+    ew_w32(ewram, 0x0200B1F0u + 0x10u, ew_r32(ewram, 0x0200B1F0u + 0x10u) + dz);
+}
+
+/* 0x080A6DE8: add (dx, dy, dz) to player pos (saving prev) AND target pos (0x080A6E0A) */
+void RomGbaCsNpcAddPlayerAndTargetPos(u8 *ewram, u32 slAddr, u32 dx, u32 dy, u32 dz)
+{
+    u32 pl = cs_player_obj(ewram, slAddr);
+    if (pl && ew_ok(pl, 0x3Cu, 4u)) {
+        u32 px = ew_r32(ewram, pl + 0x24u);
+        u32 py = ew_r32(ewram, pl + 0x28u);
+        u32 pz = ew_r32(ewram, pl + 0x2Cu);
+        ew_w32(ewram, pl + 0x30u, px); ew_w32(ewram, pl + 0x24u, px + dx);
+        ew_w32(ewram, pl + 0x34u, py); ew_w32(ewram, pl + 0x28u, py + dy);
+        ew_w32(ewram, pl + 0x38u, pz); ew_w32(ewram, pl + 0x2Cu, pz + dz);
+    }
+    RomGbaCsNpcAddTargetPos(ewram, dx, dy, dz);
+}
+
+/* 0x0802C810 (BM +4): op 0x3D MoveOrSetPos (4-entry dat_0802C890: A6DD0/A6DB4/A6E0A/A6DE8) */
+u32 RomGbaCsOp3D_MoveOrSetPos(struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
+                              const u8 *code, u32 *ioPc)
+{
+    u8 sub = RomMapScriptReadU8(code, 1u);
+    u32 x, y, z;
+    s8 rem;
+    if (!vm || !ewram) { return 0u; }
+    if ((s8)sub >= 8 && vm->raw[0x12] == 0u) {
+        return 0u;
+    }
+    if (RomCutsceneTestWaitBit(vm, 8u) == 0u) {
+        u8 regOff = RomMapScriptReadU8(code, 2u);
+        RomCutsceneSetWaitBit(vm, 8u);
+        vm->raw[0x10] = (regOff == 0xFFu) ? RomMapScriptReadU8(code, 3u) : vm->raw[regOff];
+    }
+    x = (u32)((s32)(s16)RomMapScriptReadU16(code, 4u) << 12);
+    y = (u32)((s32)(s16)RomMapScriptReadU16(code, 6u) << 12);
+    z = (u32)((s32)(s16)RomMapScriptReadU16(code, 8u) << 12);
+    switch (sub >> 2) {
+    case 0u: RomGbaCsNpcSetTargetPos(ewram, x, y, z); break;
+    case 1u: RomGbaCsNpcSetPlayerAndTargetPos(ewram, slAddr, x, y, z); break;
+    case 2u: RomGbaCsNpcAddTargetPos(ewram, x, y, z); break;
+    case 3u: RomGbaCsNpcAddPlayerAndTargetPos(ewram, slAddr, x, y, z); break;
+    default: break;
+    }
+    rem = (s8)(vm->raw[0x10] - 1u);
+    vm->raw[0x10] = (u8)rem;
+    if (rem > 0) {
+        return 0u;
+    }
+    RomCutsceneClearWaitBit(vm, 8u);
+    *ioPc += 0x0Au;
+    return 1u;
+}
+
+/* 0x0802C8A0 (BM +4): op 0x3E MoveAlongFacing (uses dat_0802C910 8-dir velocity table) */
+u32 RomGbaCsOp3E_MoveAlongFacing(struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
+                                 const u8 *code, u32 *ioPc)
+{
+    static const s8 s_dirOff[16] = {
+        0x10, -0x10, 0x10, 0x00, 0x08, 0x08, 0x00, 0x10,
+        -0x10, 0x10, -0x10, 0x00, -0x08, -0x08, 0x00, -0x10
+    };
+    u32 dir;
+    u32 speed;
+    s8 rem;
+    if (!vm || !ewram || vm->raw[0x12] == 0u) {
+        return 0u;
+    }
+    dir = (u32)RomGbaCsPlayerGetFacing(ewram, slAddr);
+    if (RomCutsceneTestWaitBit(vm, 8u) == 0u) {
+        u8 regOff = RomMapScriptReadU8(code, 1u);
+        RomCutsceneSetWaitBit(vm, 8u);
+        vm->raw[0x10] = (regOff == 0xFFu) ? RomMapScriptReadU8(code, 2u) : vm->raw[regOff];
+    }
+    speed = (u32)RomMapScriptReadU16(code, 3u) << 8;
+    RomGbaCsNpcAddTargetPos(ewram,
+                            (u32)((s32)s_dirOff[(dir << 1) & 0x0Fu] * (s32)speed),
+                            (u32)((s32)s_dirOff[((dir << 1) + 1u) & 0x0Fu] * (s32)speed),
+                            0u);
+    rem = (s8)(vm->raw[0x10] - 1u);
+    vm->raw[0x10] = (u8)rem;
+    if (rem > 0) {
+        return 0u;
+    }
+    RomCutsceneClearWaitBit(vm, 8u);
+    *ioPc += 5u;
+    return 1u;
+}
+
+/* 0x0802C920 (BM +4): op 0x3F SetMoveStepsSpeed (0x080A6E28) */
+u32 RomGbaCsOp3F_SetMoveStepsSpeed(const struct RomCutsceneVmRam *vm, u8 *ewram,
+                                   const u8 *code, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u16 val = (regOff == 0xFFu) ? (u16)RomMapScriptReadU8(code, 2u) : (vm ? (u16)vm->raw[regOff] : 0u);
+    if (ewram && ew_ok(0x0200B1F0u, 0x1Cu, 2u) && ew_r8(ewram, 0x0200B1F0u + 0x15u) != 0u) {
+        ew_w16(ewram, 0x0200B1F0u + 0x1Au, val);
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x0802C940 (BM +4): op 0x40 SetMoveStepsPtr (0x080A6FF4) */
+u32 RomGbaCsOp40_SetMoveStepsPtr(u8 *ewram, const u8 *code, u32 *ioPc)
+{
+    if (ewram && ew_ok(0x0200B1F0u + 0x20u, 4u, 4u)) {
+        ew_w32(ewram, 0x0200B1F0u + 0x20u, RomMapScriptReadU32(code, 1u));
+    }
+    *ioPc += 5u;
+    return 1u;
+}
+
+/* 0x0802C954 (BM +4): op 0x41 PlayerScaleAffine (0x080A6EEC / A6EE6 / A6F00 on 0x02000890) */
+u32 RomGbaCsOp41_PlayerScaleAffine(struct RomCutsceneVmRam *vm, u8 *ewram,
+                                   const u8 *code, u32 *ioPc)
+{
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (!ewram || !ew_ok(0x02000890u, 8u, 1u)) { return 0u; }
+    if (mode == 0u) {
+        ew_w8(ewram, 0x02000890u, RomMapScriptReadU8(code, 2u));
+        ew_w8(ewram, 0x02000891u, RomMapScriptReadU8(code, 3u));
+        ew_w8(ewram, 0x02000892u, RomMapScriptReadU8(code, 4u));
+        *ioPc += 5u;
+        return 1u;
+    }
+    if (mode == 1u) {
+        ew_w8(ewram, 0x02000890u, 0x40u);
+        ew_w8(ewram, 0x02000891u, 0x40u);
+        ew_w8(ewram, 0x02000892u, 0u);
+        *ioPc += 2u;
+        return 1u;
+    }
+    if (!vm) { return 0u; }
+    if (RomCutsceneTestWaitBit(vm, 9u) == 0u) {
+        RomCutsceneSetWaitBit(vm, 9u);
+        vm->raw[0x11] = RomMapScriptReadU8(code, 2u);
+    }
+    ew_w8(ewram, 0x02000890u, (u8)(ew_r8(ewram, 0x02000890u) + (u32)(s32)(s8)RomMapScriptReadU8(code, 3u)));
+    ew_w8(ewram, 0x02000891u, (u8)(ew_r8(ewram, 0x02000891u) + (u32)(s32)(s8)RomMapScriptReadU8(code, 4u)));
+    ew_w8(ewram, 0x02000892u, (u8)(ew_r8(ewram, 0x02000892u) + (u32)(s32)(s8)RomMapScriptReadU8(code, 5u)));
+    {
+        s8 rem = (s8)(vm->raw[0x11] - 1u);
+        vm->raw[0x11] = (u8)rem;
+        if (rem > 0) { return 0u; }
+    }
+    RomCutsceneClearWaitBit(vm, 9u);
+    *ioPc += 6u;
+    return 1u;
+}
+
+/* 0x0802C9DC (BM +4): op 0x42 PlayerFlashTimer (0x080A6F1A / A6F18 on [0x02000890+6]) */
+u32 RomGbaCsOp42_PlayerFlashTimer(u8 *ewram, const u8 *code, u32 *ioPc)
+{
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (mode == 1u) {
+        if (ewram && ew_ok(0x02000896u, 2u, 2u)) { ew_w16(ewram, 0x02000896u, 0u); }
+        *ioPc += 2u;
+        return 1u;
+    }
+    if (ewram && ew_ok(0x02000896u, 2u, 2u)) { ew_w16(ewram, 0x02000896u, RomMapScriptReadU16(code, 2u)); }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802CA08 (BM +4): op 0x43b SetOrAddPlayerFacing (0x080A6EDC + 0x080A6D7C) */
+u32 RomGbaCsOp_SetPlayerFacing(const struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
+                               u32 flagsBaseAddr, const u8 *code, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 2u);
+    u32 dir = (regOff == 0xFFu) ? (u32)RomMapScriptReadU8(code, 3u) : (vm ? (u32)vm->raw[regOff] : 0u);
+    if (RomMapScriptReadU8(code, 1u) != 0u) {
+        dir += (u32)RomGbaCsPlayerGetFacing(ewram, slAddr);
+    }
+    RomGbaCsNpcSetFacingFlag(ewram, flagsBaseAddr, (u8)dir);
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802CA3C (BM +4): op 0x43c CopyNpcPosToPlayer (reads 0x02006140 + slot*0xD8, calls A6DD0/A6D7C/A6ED2) */
+u32 RomGbaCsOp_CopyNpcPosToPlayer(u8 *ewram, u32 slAddr, u32 flagsBaseAddr,
+                                  const u8 *code, u32 *ioPc)
+{
+    u32 slot = (u32)RomMapScriptReadU8(code, 1u);
+    u32 npcAddr = 0x02006140u + slot * 0xD8u;
+    if (ewram && ew_ok(npcAddr, 0x30u, 4u)) {
+        RomGbaCsNpcSetTargetPos(ewram, ew_r32(ewram, npcAddr + 0x24u),
+                                ew_r32(ewram, npcAddr + 0x28u), ew_r32(ewram, npcAddr + 0x2Cu));
+        RomGbaCsNpcSetFacingFlag(ewram, flagsBaseAddr, (u8)ew_r8(ewram, npcAddr + 0x14u));
+    }
+    RomGbaCsPlayerSetFieldU8(ewram, slAddr, 0x10u, RomMapScriptReadU8(code, 2u));
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x0802CA74 (BM +4): op 0x43d ObjKind5Table5 (dispatches high nibble >> 4 to 2CAA8/2CAF2/2CB56/2CBCA/2CBEC) */
+u32 RomCsOp_ObjKind5Dispatch(const u8 *code, u32 *ioPc,
+                             void (*spawnFn)(u32 kind, u32 x, u32 y, u32 z, u32 param, void *ctx),
+                             void (*spawnRelFn)(u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx),
+                             void (*spawnSlotFn)(u32 slot, u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx),
+                             void (*delFn)(u32 slot, void *ctx),
+                             void (*delAllFn)(void *ctx), void *ctx)
+{
+    u32 sub = (u32)(RomMapScriptReadU8(code, 1u) >> 4);
+    switch (sub) {
+    case 0u: return RomCsOp43_SpawnObjKind5(code, ioPc, spawnFn, ctx);
+    case 1u: return RomCsOp44_SpawnObjKind5Rel(code, ioPc, spawnRelFn, ctx);
+    case 2u: return RomCsOp45_SpawnObjKind5AtSlot(code, ioPc, spawnSlotFn, ctx);
+    case 3u: return RomCsOp46_DeleteObjKind5(code, ioPc, delFn, ctx);
+    case 4u: return RomCsOp47_DeleteObjKind5All(ioPc, delAllFn, ctx);
+    default: return 1u;
+    }
+}
+
+/* --- cprep12 Part B3: 0x080430AC (RomGbaLoadPresetFolder) + direct op 0x57 --- */
+
+static void cs_dec_folder_pack_counts(u8 *ewram, u32 slAddr, u32 folderSlot,
+                                      const struct RomChipRecord44 *chipTable, u32 chipCount)
+{
+    u32 foldersBase, packBase, i;
+    if (!ewram || !chipTable || !ew_ok(slAddr + 0x4Cu, 8u, 4u)) { return; }
+    foldersBase = ew_r32(ewram, slAddr + 0x4Cu) + folderSlot * 0x3Cu;
+    packBase = ew_r32(ewram, slAddr + 0x50u);
+    if (!ew_ok(foldersBase, 0x3Cu, 2u)) { return; }
+    for (i = 0u; i < 0x3Cu; i += 2u) {
+        u16 packed = ew_r16(ewram, foldersBase + i);
+        u16 cid = (u16)(packed & 0x01FFu);
+        u8 code = (u8)(packed >> 9);
+        const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, cid);
+        u32 slot = 0u;
+        if (rec) {
+            u32 k;
+            for (k = 0u; k < 4u; k++) {
+                if (rec->codes[k] == code) { slot = k; break; }
+            }
+        }
+        if (ew_ok(packBase + (u32)cid * 0x0Cu + slot, 1u, 1u)) {
+            ew_w8(ewram, packBase + (u32)cid * 0x0Cu + slot,
+                  (u8)(ew_r8(ewram, packBase + (u32)cid * 0x0Cu + slot) - 1u));
+        }
+    }
+}
+
+static void cs_copy_folder_slot(u8 *ewram, u32 slAddr, u32 srcSlot, u32 dstSlot)
+{
+    u32 base;
+    if (!ewram || !ew_ok(slAddr + 0x4Cu, 4u, 4u)) { return; }
+    base = ew_r32(ewram, slAddr + 0x4Cu);
+    if (ew_ok(base + srcSlot * 0x3Cu, 0x3Cu, 4u) && ew_ok(base + dstSlot * 0x3Cu, 0x3Cu, 4u)) {
+        memcpy(ewram + (base + dstSlot * 0x3Cu - EW_BASE),
+               ewram + (base + srcSlot * 0x3Cu - EW_BASE), 0x3Cu);
+    }
+}
+
+static void cs_load_preset_into_slot(u8 *ewram, const u8 *rom, u32 romSize,
+                                     u32 slAddr, u32 presetFoldersAddr, u8 presetArg,
+                                     const struct RomChipRecord44 *chipTable, u32 chipCount)
+{
+    u32 presetIdx = (u32)(presetArg & 0x0Fu);
+    u32 dstSlot = (u32)(presetArg >> 4);
+    u32 srcAddr = presetFoldersAddr + presetIdx * 0x3Cu;
+    u32 foldersBase, packBase, i;
+    if (!ewram || !rom || !ew_ok(slAddr + 0x4Cu, 8u, 4u)) { return; }
+    if (srcAddr < 0x08000000u || (srcAddr - 0x08000000u) + 0x3Cu > romSize) { return; }
+    foldersBase = ew_r32(ewram, slAddr + 0x4Cu) + dstSlot * 0x3Cu;
+    packBase = ew_r32(ewram, slAddr + 0x50u);
+    if (!ew_ok(foldersBase, 0x3Cu, 2u)) { return; }
+    memcpy(ewram + (foldersBase - EW_BASE), rom + (srcAddr - 0x08000000u), 0x3Cu);
+    if (!chipTable) { return; }
+    for (i = 0u; i < 0x3Cu; i += 2u) {
+        u16 packed = ew_r16(ewram, foldersBase + i);
+        u16 cid = (u16)(packed & 0x01FFu);
+        u8 code = (u8)(packed >> 9);
+        const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, cid);
+        u32 slot = 0u;
+        if (rec) {
+            u32 k;
+            for (k = 0u; k < 4u; k++) {
+                if (rec->codes[k] == code) { slot = k; break; }
+            }
+        }
+        if (ew_ok(packBase + (u32)cid * 0x0Cu + slot, 1u, 1u)) {
+            u8 cnt = (u8)ew_r8(ewram, packBase + (u32)cid * 0x0Cu + slot);
+            if (cnt < 99u) { ew_w8(ewram, packBase + (u32)cid * 0x0Cu + slot, (u32)(cnt + 1u)); }
+        }
+    }
+}
+
+/* 0x080430AC: load preset folder into slot table [0x02001E9C] (3 slots) */
+void RomGbaLoadPresetFolder(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 presetFoldersAddr, u8 presetArg,
+                            const struct RomChipRecord44 *chipTable, u32 chipCount)
+{
+    u32 group = (u32)(presetArg >> 4);
+    u32 emptySlot = 0xFFu;
+    u32 i;
+    if (!ewram || !ew_ok(0x02001E9Cu, 3u, 1u)) { return; }
+    for (i = 0u; i < 3u; i++) {
+        u8 cur = (u8)ew_r8(ewram, 0x02001E9Cu + i);
+        if (cur == 0xFFu && emptySlot == 0xFFu) {
+            emptySlot = i;
+        }
+        if ((u32)(cur >> 4) == group) {
+            cs_dec_folder_pack_counts(ewram, slAddr, group, chipTable, chipCount);
+            ew_w8(ewram, 0x02001E9Cu + i, presetArg);
+            cs_load_preset_into_slot(ewram, rom, romSize, slAddr, presetFoldersAddr, presetArg, chipTable, chipCount);
+            if (group != i) {
+                cs_copy_folder_slot(ewram, slAddr, group, i);
+            }
+            return;
+        }
+    }
+    if (emptySlot == 0xFFu) { return; }
+    if (group == 1u) {
+        u8 prev1 = (u8)ew_r8(ewram, 0x02001E9Cu + 1u);
+        ew_w8(ewram, 0x02001E9Cu + 1u, presetArg);
+        if (emptySlot != 1u) {
+            ew_w8(ewram, 0x02001E9Cu + emptySlot, prev1);
+        }
+        emptySlot = 1u;
+    } else {
+        ew_w8(ewram, 0x02001E9Cu + emptySlot, presetArg);
+    }
+    cs_load_preset_into_slot(ewram, rom, romSize, slAddr, presetFoldersAddr, presetArg, chipTable, chipCount);
+    if (group != emptySlot) {
+        cs_copy_folder_slot(ewram, slAddr, group, emptySlot);
+    }
+    if (ew_ok(slAddr + 0x44u, 4u, 4u)) {
+        u32 pData = ew_r32(ewram, slAddr + 0x44u);
+        if (ew_ok(pData + 6u, 1u, 1u)) {
+            ew_w8(ewram, pData + 6u, (u8)(ew_r8(ewram, pData + 6u) + 1u));
+        }
+    }
+}
+
+/* 0x0802CEFC (BM +4, cprep12 B3): op 0x57 calling RomGbaLoadPresetFolder directly (no callback) */
+u32 RomGbaCsOp57_LoadPresetFolder(u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 slAddr, u32 presetFoldersAddr,
+                                  const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                  const u8 *code, u32 *ioPc)
+{
+    RomGbaLoadPresetFolder(ewram, rom, romSize, slAddr, presetFoldersAddr,
+                           RomMapScriptReadU8(code, 1u), chipTable, chipCount);
     *ioPc += 2u;
     return 1u;
 }
