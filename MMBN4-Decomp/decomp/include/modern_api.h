@@ -3007,6 +3007,46 @@ u16  RomCustomReadHandOrSpecialChip(const u8 *customRam,
 /* --- core_karma_record_rom.c (ROM-traced: 0x0800F480; adopted from N3 in cprep4) --- */
 void RomEmotionRecordArm(u8 *rec, u16 value, u32 word);
 
+/* --- cprep5 A1-A3 & B1-B3 additions --- */
+typedef void (*RomDmaPushFn)(u32 srcAddr, u32 dstAddr, u32 size, void *ctx);
+
+/* core_custom_screen_rom.c (0x080078A8, 0x0801ED74, 0x0801EDA4, 0x0801EE38, 0x0801EECC, 0x0801EF00, 0x0801F58C, 0x0801F59C, 0x0801FDEC) */
+void RomGbaDrawCmdQueuePush(u8 *iwram, u32 w0, u32 w1, u32 w2, u32 w3);
+void RomCustomPushCursorOam(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                            u32 customAddr, u32 x, u32 y, u32 tableRomAddr);
+void RomCustomDrawCursorMain(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                             u32 customAddr, u32 x, u32 y);
+void RomCustomDrawCursorSub(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                            u32 customAddr, u32 x, u32 y);
+void RomCustomDrawGaugeScroll(const u8 *ewram, u8 *iwram, u32 slAddr);
+void RomCustomDrawOkButton(const u8 *ewram, u8 *iwram, u32 customAddr,
+                           u32 gfxSrcAddr, RomDmaPushFn dmaPushFn, void *ctx);
+void RomCustomPushDmaRepeat64(u32 srcAddr, u32 dstAddr, u32 count,
+                              RomDmaPushFn dmaPushFn, void *ctx);
+u32  RomCustomGetChipIconAddr(u32 chipIdRaw, const u8 *rom, u32 romSize,
+                              u32 chipTableAddr, u32 blankIconAddr);
+u32  RomCustomPushChipIconDma(u32 chipIdRaw, u32 dstVramAddr, const u8 *rom, u32 romSize,
+                              u32 chipTableAddr, u32 blankIconAddr,
+                              RomDmaPushFn dmaPushFn, void *ctx);
+
+/* core_status_effects_rom.c (0x08012860, 0x08012ED0, 0x08012EF6) */
+void RomStatusNormalizeHitPower(u8 *ewram, u32 collAddr);
+u32  RomStatusGetCollMask(const u8 *rom, u32 romSize, u32 masksTableAddr, u32 side, u32 region);
+void RomStatusCollRegionSet(u8 *ewram, const u8 *rom, u32 romSize, u32 masksTableAddr,
+                            u32 actorAddr, u32 region1, u32 region2, u8 field0C);
+
+/* core_navi_stats_rom.c (0x0800DA9A) */
+void RomBattleApplySoulPassives02(struct RomNaviBattleStatsTable *tbl, u32 side,
+                                  struct RomNaviPassiveOut *out);
+void RomGbaApplySoulPassives02(u8 *ewram, u32 actorAddr);
+
+/* core_karma_rom.c (0x0800F5A6, 0x0800F5B0) */
+u16  RomBattleGetSideKarma(const u8 *ewram, u32 side);
+void RomBattleSetSideKarma(u8 *ewram, u32 side, u16 karma);
+
+/* core_side_tick_rom.c (0x08022D68, BM 0x08022D6C) */
+u16  RomGbaSideRecordSubHp28(u8 *ewram, u32 side, s32 amount);
+
 #ifdef __cplusplus
 }
 #endif

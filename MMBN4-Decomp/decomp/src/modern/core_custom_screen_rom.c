@@ -441,3 +441,157 @@ u16 RomCustomReadHandOrSpecialChip(const u8 *customRam,
     }
     return RomCustomSlotReadChip(customRam, slotOff, deck, darkPool, extraPool, outFromDarkPool);
 }
+
+/* --- cprep5 A1/A2 additions --- */
+#define IW_BASE 0x03000000u
+#define IW_LEN  0x00008000u
+#define DRAW_CMD_QUEUE_ADDR 0x03003260u
+#define DRAW_CMD_COUNT_ADDR 0x03002038u
+
+static int iw_ok(u32 addr, u32 len) {
+    return addr >= IW_BASE && len <= IW_LEN && (addr - IW_BASE) <= (IW_LEN - len);
+}
+
+static u32 iw_r32(const u8 *iw, u32 addr) {
+    u32 o = addr - IW_BASE;
+    return (u32)iw[o] | ((u32)iw[o + 1u] << 8) | ((u32)iw[o + 2u] << 16) | ((u32)iw[o + 3u] << 24);
+}
+
+static void iw_w32(u8 *iw, u32 addr, u32 v) {
+    u32 o = addr - IW_BASE;
+    iw[o]      = (u8)(v & 0xFFu);
+    iw[o + 1u] = (u8)((v >> 8) & 0xFFu);
+    iw[o + 2u] = (u8)((v >> 16) & 0xFFu);
+    iw[o + 3u] = (u8)((v >> 24) & 0xFFu);
+}
+
+static u32 cs_rom_r32(const u8 *rom, u32 romSize, u32 addr) {
+    u32 o;
+    if (!rom || addr < 0x08000000u) return 0u;
+    o = addr - 0x08000000u;
+    if (o + 4u > romSize) return 0u;
+    return (u32)rom[o] | ((u32)rom[o + 1u] << 8) | ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+}
+
+/* 0x080078A8 (RS == BM): push 4-word draw command to IWRAM queue 0x03003260 (count at 0x03002038) */
+void RomGbaDrawCmdQueuePush(u8 *iwram, u32 w0, u32 w1, u32 w2, u32 w3) {
+    u32 count, dst;
+    if (!iwram || !iw_ok(DRAW_CMD_COUNT_ADDR, 4u)) {
+        return;
+    }
+    count = iw_r32(iwram, DRAW_CMD_COUNT_ADDR);
+    dst = DRAW_CMD_QUEUE_ADDR + (count << 4);
+    if (!iw_ok(dst, 16u)) {
+        return;
+    }
+    iw_w32(iwram, dst + 0u,  w0);
+    iw_w32(iwram, dst + 4u,  w1);
+    iw_w32(iwram, dst + 8u,  w2);
+    iw_w32(iwram, dst + 12u, w3);
+    iw_w32(iwram, DRAW_CMD_COUNT_ADDR, count + 1u);
+}
+
+/* 0x0801EE38 (RS == BM): push 4 cursor OAM entries from 2x4-word ROM table */
+void RomCustomPushCursorOam(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                            u32 customAddr, u32 x, u32 y, u32 tableRomAddr) {
+    u32 frame;
+    u32 baseXY;
+    u32 attr1;
+    u32 tbl;
+    s32 off;
+
+    if (!ewram || !iwram || !ew_ok(customAddr + 0x40u, 4u, 4u)) {
+        return;
+    }
+    frame = (ew_r32(ewram, customAddr + 0x40u) >> 3) & 1u;
+    baseXY = (((x - 3u) << 16) + (y - 3u));
+    attr1 = 0x0000D360u + frame;
+    tbl = tableRomAddr + (frame << 4);
+    for (off = 12; off >= 0; off -= 4) {
+        u32 entry = cs_rom_r32(rom, romSize, tbl + (u32)off);
+        RomGbaDrawCmdQueuePush(iwram, entry + baseXY, attr1, 0u, 0u);
+    }
+}
+
+/* 0x0801ED74 (RS == BM): push main cursor OAM (uses dat_0801ED84) */
+void RomCustomDrawCursorMain(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                             u32 customAddr, u32 x, u32 y) {
+    RomCustomPushCursorOam(ewram, iwram, rom, romSize, customAddr, x, y, 0x0801ED84u);
+}
+
+/* 0x0801EDA4 (RS == BM): push sub cursor OAM (uses dat_0801EDB4) */
+void RomCustomDrawCursorSub(const u8 *ewram, u8 *iwram, const u8 *rom, u32 romSize,
+                            u32 customAddr, u32 x, u32 y) {
+    RomCustomPushCursorOam(ewram, iwram, rom, romSize, customAddr, x, y, 0x0801EDB4u);
+}
+
+/* 0x0801EECC (RS == BM): push Custom Screen gauge-scroll OAM when [[sl+8]+0x18] <= 0x28 */
+void RomCustomDrawGaugeScroll(const u8 *ewram, u8 *iwram, u32 slAddr) {
+    u32 p8;
+    s32 v;
+    if (!ewram || !iwram || !ew_ok(slAddr + 8u, 4u, 4u)) {
+        return;
+    }
+    p8 = ew_r32(ewram, slAddr + 8u);
+    if (!ew_ok(p8 + 0x18u, 2u, 2u)) {
+        return;
+    }
+    v = (s32)ew_r16(ewram, p8 + 0x18u);
+    if (v <= 0x28) {
+        u32 w0 = (((u32)(0x18 - v) & 0x01FFu) << 16) + 0x40000050u;
+        RomGbaDrawCmdQueuePush(iwram, w0, 0x0000B372u, 0u, 0u);
+    }
+}
+
+/* 0x0801EF00 (RS == BM): Custom Screen OK/ADD button blink DMA + OAM push */
+void RomCustomDrawOkButton(const u8 *ewram, u8 *iwram, u32 customAddr,
+                           u32 gfxSrcAddr, RomDmaPushFn dmaPushFn, void *ctx) {
+    u8 state;
+    u32 tick;
+    if (!ewram || !iwram || !ew_ok(customAddr, 0x44u, 4u)) {
+        return;
+    }
+    state = ew_r8(ewram, customAddr + 2u);
+    if (state == 0x18u || state == 0x1Cu) {
+        return;
+    }
+    tick = ew_r32(ewram, customAddr + 0x40u);
+    if ((tick & 7u) == 1u && dmaPushFn) {
+        u32 off = (tick & 8u) << 6;
+        dmaPushFn(gfxSrcAddr + off, 0x06016C40u, 0x200u, ctx);
+    }
+    RomGbaDrawCmdQueuePush(iwram, 0x80010064u, 0x0000D362u, 0u, 0u);
+}
+
+/* 0x0801FDEC (RS == BM): push `count` consecutive 0x40-byte DMAs (do-while) */
+void RomCustomPushDmaRepeat64(u32 srcAddr, u32 dstAddr, u32 count,
+                              RomDmaPushFn dmaPushFn, void *ctx) {
+    if (!dmaPushFn) {
+        return;
+    }
+    do {
+        dmaPushFn(srcAddr, dstAddr, 0x40u, ctx);
+        dstAddr += 0x40u;
+    } while (--count != 0u);
+}
+
+/* 0x0801F59C (RS == BM): chipIdRaw & 0x1FF -> icon ROM addr (0x1FF -> blankIconAddr) */
+u32 RomCustomGetChipIconAddr(u32 chipIdRaw, const u8 *rom, u32 romSize,
+                             u32 chipTableAddr, u32 blankIconAddr) {
+    u32 id = chipIdRaw & 0x01FFu;
+    if (id == 0x01FFu) {
+        return blankIconAddr;
+    }
+    return cs_rom_r32(rom, romSize, chipTableAddr + id * 0x2Cu + 0x20u);
+}
+
+/* 0x0801F58C (RS == BM): push 0x80-byte chip icon DMA, return dstVramAddr + 0x80 */
+u32 RomCustomPushChipIconDma(u32 chipIdRaw, u32 dstVramAddr, const u8 *rom, u32 romSize,
+                             u32 chipTableAddr, u32 blankIconAddr,
+                             RomDmaPushFn dmaPushFn, void *ctx) {
+    u32 src = RomCustomGetChipIconAddr(chipIdRaw, rom, romSize, chipTableAddr, blankIconAddr);
+    if (dmaPushFn) {
+        dmaPushFn(src, dstVramAddr, 0x80u, ctx);
+    }
+    return dstVramAddr + 0x80u;
+}

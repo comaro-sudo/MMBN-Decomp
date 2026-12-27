@@ -15,7 +15,7 @@
  *   0 CPSR flag-branch callers across all 12 functions in 0x0800F480..0x0800F6C4.
  */
 
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x0800F49C: BN4_EMOTION */
 u32 RomBattleGetEmotion(u8 moodByte, u8 formId, u16 angerTimer) {
@@ -85,6 +85,24 @@ u8 RomMoodSubClamped1(u8 curMood, u32 delta, u8 locked) {
         v = 1;
     }
     return (u8)v;
+}
+
+/* 0x0800F5A6 (RS == BM, cprep5 B2): read side's battle karma u16 at [0x0203BEC0 + side*0x40 + 0x36] */
+u16 RomBattleGetSideKarma(const u8 *ewram, u32 side) {
+    u32 addr = 0x0203BEC0u + side * 0x40u + 0x36u;
+    if (!ewram || !ew_ok(addr, 2u, 2u)) {
+        return 0u;
+    }
+    return ew_r16(ewram, addr);
+}
+
+/* 0x0800F5B0 (RS == BM, cprep5 B2): write side's battle karma u16 at [0x0203BEC0 + side*0x40 + 0x36] */
+void RomBattleSetSideKarma(u8 *ewram, u32 side, u16 karma) {
+    u32 addr = 0x0203BEC0u + side * 0x40u + 0x36u;
+    if (!ewram || !ew_ok(addr, 2u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, addr, karma);
 }
 
 /* 0x0800F56A: KarmaToInitialMood */

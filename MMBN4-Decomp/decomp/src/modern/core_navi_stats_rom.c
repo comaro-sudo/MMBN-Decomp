@@ -195,6 +195,34 @@ u32 RomBattleStepFullSynchroAndUndershirt(struct RomNaviBattleStatsTable *tbl, u
     return aura;
 }
 
+/* 0x0800DA9A (RS == BM, cprep5 B1): standalone GutsSoul passive (SuperArmor + StatusGuard) */
+void RomBattleApplySoulPassives02(struct RomNaviBattleStatsTable *tbl, u32 side,
+                                  struct RomNaviPassiveOut *out) {
+    u8 *s;
+    if (!tbl || !out || side >= 2u) {
+        return;
+    }
+    s = tbl->side[side];
+    out->statusBits |= 0x00060000u;
+    s[0x01u] = 1u;
+    s[0x04u] = 1u;
+}
+
+/* 0x0800DA9A (GBA-EWRAM form, cprep5 B1): sets [coll+0x64] |= 0x60000 and NaviStat[side][1,4] = 1 */
+void RomGbaApplySoulPassives02(u8 *ewram, u32 actorAddr) {
+    u32 coll, side;
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll + 0x64u, 4u, 4u)) {
+        ew_w32(ewram, coll + 0x64u, ew_r32(ewram, coll + 0x64u) | 0x00060000u);
+    }
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    RomGbaNaviStatSetU8(ewram, 0x0203BEC0u, side, 1u, 1u);
+    RomGbaNaviStatSetU8(ewram, 0x0203BEC0u, side, 4u, 1u);
+}
+
 /* 0x0800DA26..0x0800DAF4: BattleApplySoulPassives (jump table 0x0800DA48) */
 void RomBattleApplySoulPassives(struct RomNaviBattleStatsTable *tbl, u32 side,
                                 struct RomNaviPassiveOut *out) {
@@ -215,9 +243,7 @@ void RomBattleApplySoulPassives(struct RomNaviBattleStatsTable *tbl, u32 side,
             s[0x02u] = 1u;
             break;
         case 2u: /* 0x0800DA9A: SuperArmor + StatusGuard */
-            out->statusBits |= 0x00060000u;
-            s[0x01u] = 1u;
-            s[0x04u] = 1u;
+            RomBattleApplySoulPassives02(tbl, side, out);
             break;
         case 3u: /* 0x0800DAB4: AirShoes + FloatShoes */
             out->statusBits |= 0x00000030u;

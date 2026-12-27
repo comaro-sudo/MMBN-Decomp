@@ -4242,6 +4242,62 @@ int main(void) {
                 assert(rec16[0] == 0u && rec16[1] == 0u && rec16[2] == 0xAAu && rec16[3] == 0u);
                 assert(rec16[4] == 0x34u && rec16[5] == 0x12u && rec16[8] == 0xEFu && rec16[11] == 0xDEu);
             }
+
+            /* cprep5: A1-A3 (Custom Screen OAM/DMA, Status CollRegion) & B1-B3 */
+            {
+                static u8 iw5[0x8000];
+                u8 fakeRom5[128];
+                u32 cAddr = 0x02017000u;
+                u32 sl5   = 0x02017200u;
+                u32 p8    = 0x02017300u;
+                u32 act5  = 0x02017400u;
+                u32 col5  = 0x02017500u;
+
+                memset(iw5, 0, sizeof(iw5));
+                memset(fakeRom5, 0, sizeof(fakeRom5));
+                memset(ngEwram + (cAddr - 0x02000000u), 0, 0x600u);
+
+                /* 0x0801EECC: [[sl+8]+0x18] = 0x10 (<= 0x28) -> pushes 1 draw cmd */
+                ngEwram[(sl5 + 8u) - 0x02000000u] = (u8)(p8 & 0xFFu);
+                ngEwram[(sl5 + 9u) - 0x02000000u] = (u8)((p8 >> 8) & 0xFFu);
+                ngEwram[(sl5 + 10u) - 0x02000000u] = (u8)((p8 >> 16) & 0xFFu);
+                ngEwram[(sl5 + 11u) - 0x02000000u] = (u8)((p8 >> 24) & 0xFFu);
+                ngEwram[(p8 + 0x18u) - 0x02000000u] = 0x10u;
+                RomCustomDrawGaugeScroll(ngEwram, iw5, sl5);
+                assert(iw5[0x2038] == 1u);
+
+                /* 0x0801EF00: state=4 (not 0x18/0x1C) -> pushes 1 more draw cmd */
+                ngEwram[(cAddr + 2u) - 0x02000000u] = 4u;
+                RomCustomDrawOkButton(ngEwram, iw5, cAddr, 0x08707820u, NULL, NULL);
+                assert(iw5[0x2038] == 2u);
+
+                /* 0x0801F59C: 0x1FF -> blankIconAddr */
+                assert(RomCustomGetChipIconAddr(0x01FFu, fakeRom5, sizeof(fakeRom5), 0x08000000u, 0x0870CAC0u) == 0x0870CAC0u);
+
+                /* 0x08012ED0 / 0x08012860: CollRegionSet + NormalizeHitPower (bit 14 doubles, bit 13 sets +0x0E=0x12) */
+                ngEwram[(act5 + 0x54u) - 0x02000000u] = (u8)(col5 & 0xFFu);
+                ngEwram[(act5 + 0x55u) - 0x02000000u] = (u8)((col5 >> 8) & 0xFFu);
+                ngEwram[(act5 + 0x56u) - 0x02000000u] = (u8)((col5 >> 16) & 0xFFu);
+                ngEwram[(act5 + 0x57u) - 0x02000000u] = (u8)((col5 >> 24) & 0xFFu);
+                ngEwram[(act5 + 0x2Cu) - 0x02000000u] = 0x32u;
+                ngEwram[(act5 + 0x2Du) - 0x02000000u] = 0x60u; /* bit 14 + bit 13 + 0x0032 */
+                fakeRom5[8] = 0x55u; /* region=1, side=0 */
+                RomStatusCollRegionSet(ngEwram, fakeRom5, sizeof(fakeRom5), 0x08000000u, act5, 1u, 2u, 7u);
+                assert(ngEwram[(col5 + 0x58u) - 0x02000000u] == 0x55u);
+                assert(ngEwram[(col5 + 0x0Eu) - 0x02000000u] == 0x12u && ngEwram[(col5 + 0x0Cu) - 0x02000000u] == 0u);
+                assert(ngEwram[(col5 + 0x1Eu) - 0x02000000u] == 0x64u); /* (0x2032 << 1) = 0x4064 low byte 0x64 */
+
+                /* B1: 0x0800DA9A, B2: 0x0800F5A6/F5B0, B3: 0x08022D68 */
+                RomGbaApplySoulPassives02(ngEwram, act5);
+                assert(RomGbaNaviStatGetU8(ngEwram, 0x0203BEC0u, 0u, 1u) == 1u);
+                assert(RomGbaNaviStatGetU8(ngEwram, 0x0203BEC0u, 0u, 4u) == 1u);
+                RomBattleSetSideKarma(ngEwram, 0u, 520u);
+                assert(RomBattleGetSideKarma(ngEwram, 0u) == 520u);
+                ngEwram[(0x020374B0u + 0x28u) - 0x02000000u] = 50u;
+                ngEwram[(0x020374B0u + 0x29u) - 0x02000000u] = 0u;
+                assert(RomGbaSideRecordSubHp28(ngEwram, 0u, 30) == 20u);
+                assert(RomGbaSideRecordSubHp28(ngEwram, 0u, 100) == 0u);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

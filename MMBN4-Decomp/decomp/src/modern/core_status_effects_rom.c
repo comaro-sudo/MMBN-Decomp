@@ -531,3 +531,62 @@ void RomStatusStepAllTimed(u8 *ewram, u32 actorAddr, u8 *outSpawnFxMask) {
         *outSpawnFxMask = fxMask;
     }
 }
+
+/* 0x08012860 (RS == BM, cprep5 A3): normalize [coll+0x1E] hit-power flags:
+ * clears top 2 bits (& 0x3FFF); bit 14 doubles power; bit 13 sets +0x0E=0x12, +0x0C=0. */
+void RomStatusNormalizeHitPower(u8 *ewram, u32 collAddr) {
+    u16 raw;
+    if (!ewram || !ew_ok(collAddr, 0x20u, 4u)) {
+        return;
+    }
+    raw = ew_r16(ewram, collAddr + 0x1Eu);
+    ew_w16(ewram, collAddr + 0x1Eu, (u16)(raw & 0x3FFFu));
+    if ((raw & 0x4000u) != 0u) {
+        u16 v = ew_r16(ewram, collAddr + 0x1Eu);
+        ew_w16(ewram, collAddr + 0x1Eu, (u16)(v + v));
+    }
+    if ((raw & 0x2000u) != 0u) {
+        ew_w8(ewram, collAddr + 0x0Eu, 0x12u);
+        ew_w8(ewram, collAddr + 0x0Cu, 0u);
+    }
+}
+
+/* 0x08012EF6 (RS == BM, cprep5 A3): BN4_COLL_MASKS[region*2 + side] (table at dat_08012660) */
+u32 RomStatusGetCollMask(const u8 *rom, u32 romSize, u32 masksTableAddr, u32 side, u32 region) {
+    u32 addr = masksTableAddr + (region << 3) + (side << 2);
+    u32 o;
+    if (!rom || addr < 0x08000000u) {
+        return 0u;
+    }
+    o = addr - 0x08000000u;
+    if (o + 4u > romSize) {
+        return 0u;
+    }
+    return (u32)rom[o] | ((u32)rom[o + 1u] << 8) | ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+}
+
+/* 0x08012ED0 (BN4_COLL_REGION_SET, RS == BM, cprep5 A3; unblocks 6 Soul passive functions):
+ * Sets [coll+0x0C]=field0C, [coll+0x1E]=[actor+0x2C], [coll+0x58]=mask(side, region1),
+ * preserves ROM quirk `str r0, [r4, #0x5c]` (r4=region2; ignored when not in EWRAM),
+ * then calls RomStatusNormalizeHitPower(coll). */
+void RomStatusCollRegionSet(u8 *ewram, const u8 *rom, u32 romSize, u32 masksTableAddr,
+                            u32 actorAddr, u32 region1, u32 region2, u8 field0C) {
+    u32 coll = actor_coll(ewram, actorAddr);
+    u32 side;
+    u32 m1, m2;
+
+    if (!ew_ok(coll, 0x60u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, coll + 0x0Cu, field0C);
+    ew_w16(ewram, coll + 0x1Eu, ew_r16(ewram, actorAddr + 0x2Cu));
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    m1 = RomStatusGetCollMask(rom, romSize, masksTableAddr, side, region1);
+    ew_w32(ewram, coll + 0x58u, m1);
+    m2 = RomStatusGetCollMask(rom, romSize, masksTableAddr, side, region2);
+    /* ROM quirk at 0x08012EE8: `str r0, [r4, #0x5c]` uses r4 (= region2), not r7 (= coll). */
+    if (ew_ok(region2 + 0x5Cu, 4u, 4u)) {
+        ew_w32(ewram, region2 + 0x5Cu, m2);
+    }
+    RomStatusNormalizeHitPower(ewram, coll);
+}
