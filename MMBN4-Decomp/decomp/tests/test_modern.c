@@ -7696,6 +7696,110 @@ int main(void) {
                         assert(fseek(rf, 0x0C3ACCL, SEEK_SET) == 0 && fread(rbuf, 1, 8, rf) == 8 && memcmp(rbuf, kThunDmg, 8) == 0);
                         fclose(rf);
                     }
+
+                    {
+                        /* cprep33b: shared 0x080EE752 + SearchMan, ProtoMan, NumberMan */
+                        struct RomGbaNaviAtkCbs atkCbs;
+                        u32 coll = 0x02006700u;
+                        FILE *rf33b;
+
+                        memset(&atkCbs, 0, sizeof(atkCbs));
+                        memset(ngEwram + 0x6700u, 0, 0x80u);
+                        ngEwram[(act + 0x54u) - 0x02000000u] = (u8)(coll & 0xFFu);
+                        ngEwram[(act + 0x55u) - 0x02000000u] = (u8)((coll >> 8) & 0xFFu);
+                        ngEwram[(act + 0x56u) - 0x02000000u] = (u8)((coll >> 16) & 0xFFu);
+                        ngEwram[(act + 0x57u) - 0x02000000u] = (u8)((coll >> 24) & 0xFFu);
+
+                        /* 0) Shared 0x080EE752 (Navi_WaitChipEnd) */
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        ngEwram[(r7 + 0x10u) - 0x02000000u] = 2u;
+                        RomGbaNaviWaitChipEnd(ngEwram, act, &atkCbs);
+                        assert(ngEwram[(r7 + 1u) - 0x02000000u] == 4u && ngEwram[(r7 + 0x10u) - 0x02000000u] == 1u);
+
+                        /* 1) SearchMan */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaSearchManTypeRoutine(ngEwram, act, &cbs) == 0x080C1276u);
+                        RomGbaSearchManUpdate(ngEwram, act, &cbs);
+                        assert(tc.runnerTable == 0x080C128Cu);
+                        ngEwram[(act + 4u) - 0x02000000u] = 3u;
+                        RomGbaSearchManSetupAttackDmg(ngEwram, act, 8u, NULL, 0u);
+                        assert(ngEwram[(r7 + 8u) - 0x02000000u] == 0xC8u && ngEwram[(r7 + 0x0Au) - 0x02000000u] == 0x28u);
+                        assert(RomGbaSearchManPickBackPanel(ngEwram, act, &cbs) == 1u);
+                        assert(RomGbaSearchManPickFrontPanel(ngEwram, act, &cbs, &col, &row) == 4u);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaSearchManExecMove(ngEwram, act, &cbs);
+                        RomGbaSearchManExecGrenade(ngEwram, act, &cbs);
+                        RomGbaSearchManExecScopeGun(ngEwram, act, &cbs);
+                        RomGbaSearchManExecSearchEye(ngEwram, act, &cbs);
+                        ngEwram[(act + 0x74u) - 0x02000000u] = 0u;
+                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 4u;
+                        RomGbaSearchManDecision(ngEwram, act, NULL, 0u, &cbs);
+                        assert(tc.lastAction == 0x0Au);
+
+                        /* 2) ProtoMan (incl. bit-0 x2 dmg encoding 0x97->300 & CounterPoll) */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaProtoManTypeRoutine(ngEwram, act, &cbs) == 0x080C5C02u);
+                        RomGbaProtoManState1(ngEwram, act, NULL, 0u, &cbs);
+                        assert(ngEwram[(act + 0x64u) - 0x02000000u] == 3u);
+                        RomGbaProtoManSetupAttackDmg(ngEwram, act, 0x0Cu, NULL, 0u);
+                        assert((u16)(ngEwram[(r7 + 8u) - 0x02000000u] | ((u16)ngEwram[(r7 + 9u) - 0x02000000u] << 8)) == 300u);
+                        ngEwram[(act + 0x68u) - 0x02000000u] = 2u;
+                        ngEwram[(coll + 0x0Du) - 0x02000000u] = 1u;
+                        RomGbaProtoManCounterPoll(ngEwram, act, 0u, &cbs);
+                        assert(ngEwram[(act + 0x6Cu) - 0x02000000u] == 2u && tc.dispatchTarget == 0x08013568u);
+                        RomGbaProtoManUpdate(ngEwram, act, 0u, &cbs);
+                        assert(tc.runnerTable == 0x080C5C24u);
+                        RomGbaProtoManSetupGuardTimers(ngEwram, act, NULL, 0u, &cbs);
+                        assert(RomGbaProtoManPickMovePanel(ngEwram, act, &cbs) == 1u);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaProtoManExecMoveGuard(ngEwram, act, &cbs);
+                        RomGbaProtoManExecWideSword(ngEwram, act, &cbs);
+                        RomGbaProtoManExecStepSword(ngEwram, act, &cbs);
+                        RomGbaProtoManExecStepCross(ngEwram, act, &cbs);
+                        RomGbaProtoManExecDeltaRay(ngEwram, act, &cbs);
+                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 3u;
+                        ngEwram[(act + 0x24u) - 0x02000000u] = 100u; ngEwram[(act + 0x26u) - 0x02000000u] = 200u;
+                        RomGbaProtoManDecision(ngEwram, act, 500u, NULL, 0u, &cbs);
+                        assert(tc.lastAction == 0x0Bu); /* DeltaRay when HP<=50% & karma>=500 */
+
+                        /* 3) NumberMan (primary GetRNG dice face table) */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaNumberManTypeRoutine(ngEwram, act, &cbs) == 0x080B3CCEu);
+                        RomGbaNumberManUpdate(ngEwram, act, &cbs);
+                        assert(tc.runnerTable == 0x080B3CE4u);
+                        assert(RomGbaNumberManMoveDelay(ngEwram, act, NULL, 0u) == 0x10u);
+                        memset(ngEwram + (r6 - 0x02000000u), 0, 0x40u);
+                        ngEwram[(r6 + 0u) - 0x02000000u] = 0x10u;
+                        RomGbaNumberManDecision(ngEwram, act, NULL, 0u, &cbs);
+                        assert(tc.lastAction == 7u);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaNumberManExecTimeBomb(ngEwram, act, &cbs);
+                        RomGbaNumberManExecNumberBall(ngEwram, act, &cbs);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        ngEwram[(r7 + 1u) - 0x02000000u] = 4u;
+                        ngEwram[(r7 + 0x10u) - 0x02000000u] = 0x0Bu;
+                        tc.rngVal = 0x0Fu; /* face 6 */
+                        RomGbaNumberManExecDice(ngEwram, act, NULL, 0u, &cbs);
+                        assert(tc.lastSpawner == 0x080CDCB8u);
+
+                        /* 4) ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
+                        rf33b = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf33b != NULL) {
+                            static const u8 kSrchDelay[4] = { 0x1A, 0x18, 0x16, 0x14 };
+                            static const u8 kSrchDmg[12]  = { 0x1E,0x3C,0x78,0xC8, 0x0A,0x14,0x28,0x3C, 0x1E,0x3C,0x78,0xC8 };
+                            static const u8 kProtoDmg[20] = { 0x28,0x50,0x78,0xC8, 0x28,0x50,0x78,0xC8, 0x28,0x50,0x78,0xC8, 0x50,0xA0,0xC8,0x97, 0x50,0xA0,0xC8,0x97 };
+                            static const u8 kNumDelay[4]  = { 0x1E, 0x1A, 0x16, 0x10 };
+                            static const u8 kDieFace[16]  = { 1,1,2,2,2,3,3,3,3,4,4,4,4,5,5,6 };
+                            u8 rbuf[20];
+                            assert(fseek(rf33b, 0x0C13F0L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33b) == 4 && memcmp(rbuf, kSrchDelay, 4) == 0);
+                            assert(fseek(rf33b, 0x0C141CL, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf33b) == 12 && memcmp(rbuf, kSrchDmg, 12) == 0);
+                            assert(fseek(rf33b, 0x0C5FDCL, SEEK_SET) == 0 && fread(rbuf, 1, 20, rf33b) == 20 && memcmp(rbuf, kProtoDmg, 20) == 0);
+                            assert(fseek(rf33b, 0x0B40ACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33b) == 4 && memcmp(rbuf, kNumDelay, 4) == 0);
+                            assert(fseek(rf33b, 0x0F3350L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf33b) == 16 && memcmp(rbuf, kDieFace, 16) == 0);
+                            fclose(rf33b);
+                        }
+                    } /* cprep33b */
+
                 }
             }
         }
