@@ -78,6 +78,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c3-b3a.md](tests/hle-c3-b3a.md) | Plan C-3 batch 3a (N2): 27 status-bit, ailment-timer, barrier and shadow-timer functions |
 | [tests/hle-c3-b2.md](tests/hle-c3-b2.md) | Plan C-3 batch 2: 28 Custom Screen hand, deck and selection functions, the Program Advance matchers and `CopyHalfwords` |
 | [tests/hle-c3-b4a.md](tests/hle-c3-b4a.md) | Plan C-3 batch 4a: 21 navi stat, emotion, mood and karma functions and the chip record address |
+| [tests/hle-c3-b4c.md](tests/hle-c3-b4c.md) | Plan C-3 batch 4c: 30 Soul passive, battle karma, Program Advance check and BN4_CHIP_ATTACK functions |
 | [tests/hle-c4.md](tests/hle-c4.md) | Plan C-4 (overworld, scripts, AI): batch 1, 20 camera-shake, appear-bit, BG tile and BG scroll functions |
 | [tests/hle-c4-b2a.md](tests/hle-c4-b2a.md) | Plan C-4 batch 2a: the map script VM operand readers and 28 opcodes, and the 3 event flag range helpers (36 hooks) |
 | [tests/hle-c4-b2b.md](tests/hle-c4-b2b.md) | Plan C-4 batch 2b: the NPC script VM helpers and opcodes 0x00..0x20 (38 hooks) |

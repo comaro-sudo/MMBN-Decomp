@@ -20,7 +20,8 @@
     X(custom_screen) \
     X(npc_vm) \
     X(cutscene) \
-    X(sprite_loader)
+    X(sprite_loader) \
+    X(soul_battle)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
