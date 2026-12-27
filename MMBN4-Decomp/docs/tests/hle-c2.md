@@ -358,6 +358,22 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: PASS, 2,178,530 calls of 364 functions, 127 required, broken `GetRNG` caught |
 | PET menu check and `--diff`, RS and BM | check exit 0 in both; `--diff` converged: **RS 34 frames 6..5853** (was 29 frames 6..5064; same cause as the BM battle), BM 36 frames 6..5852. `emu_mgba.c` unchanged, so no Wii U build |
 
+## Merge of N11, N8, N9 and gemini/cprep12-15 (2026-12-27): gate PASS on the rerun, after a wrapper fix; merged
+
+- **What:** batches N11 (actor status and damage, 13 hooks, [hle-c3-b3b.md](hle-c3-b3b.md)), N8 (Soul rules and bonuses, 16, [hle-c3-b4b.md](hle-c3-b4b.md)) and N9 (NPC opcodes and dispatchers, 28, [hle-c4-b2c.md](hle-c4-b2c.md)), cherry-picked onto `e036d70` in that order; then `claude/n13-base` (Gemini's cprep12 `1e04e3b`, merged onto `d038fa0`) and Gemini's cprep15 `9ad6696` (with cprep14, cprep13 and b12). 421 rows.
+- **Conflicts:** only the lists both sides add to: the `HLE_AREAS` rows, the CMake source list and the docs index; each kept both sides. No duplicate CMake entries.
+- **Gemini's C fixes in this merge** (cprep13, cprep14) change no signature a wrapper uses: the fixed functions keep their names, the 32-bit variants are new `*Ex` functions, and `struct RomBattleHandQueueDmg` gets its ROM layout (N8's wrapper fills it by field name, so it is unaffected). The wrappers still decline the inputs those fixes cover; dropping the declines is a later relax batch.
+- **Gate:**
+
+| Check | Result |
+|---|---|
+| Fuzz RS and BM, 300 calls per function; corpus RS walk, BM battle, RS forced | Corpus: 421 rows each in RS walk, BM battle and RS forced, 0 bad. **First run:** the fuzz output files were empty, the run crashed (see the smoke row). **Rerun after the fix:** fuzz RS and BM 421 rows each, 0 bad. (The first gate summary showed 364 rows because the script counted the previous round's folder; fixed) |
+| `--diff --hle all` | Converged, the same ranges as before: RS walk 6..2185, BM battle 6..1727, RS forced 6..802 |
+| GCC `-Wall -Wextra` | Clean |
+| `modern-check`, `modern-test`, `compare` RS and BM | `modern-check` OK (140 files), `modern-test` ALL PASSED, RS and BM compare OK |
+| Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | **First run FAIL:** `--hle check --hle-fuzz 200` exited with an access violation (`0xC0000005`). `MMBN_HLE_FUZZ_TRACE=1` (new: prints each function's name before its fuzz) put it in `SoulBoostHandWind10`, the 417th of 421: the `hand_boost` wrapper (`soul_rules.c`) left no `0xFFFF` terminator for a full 6-chip hand, and the C walks to the terminator with no slot limit, off the struct into the host stack. **Fix:** the wrapper writes the ROM's sentinel at `+0x0E` for a full hand (Gemini's cprep20 also bounds the C to 6 slots; that comes with round 3). **Rerun PASS**, Python and Rust the same line: 2,233,810 calls of 421 functions match the asm, the 134 required reached, a broken GetRNG caught |
+| PET menu check and `--diff`, RS and BM | Check OK in RS and BM; diff converged (RS 6..5853, BM 6..5852) |
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
@@ -373,7 +389,7 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 |---|---|---|
 | 8 return instructions per hooked function (`HLE_MAX_EXITS`; 4 before 2026-12-26) | `HleDef.exits[HLE_MAX_EXITS]` (`ports/common/hle/hle_util.h`) and its loops in `hle_core.c` | A function with more returns can't be hooked. `BN4_DIRECTION` (`0x0800AF90`) has 5, so batch N11 can hook it now. |
 | 1,024 written bytes logged per checked call | `CHECK_MAX_WRITES` (`hle_core.c`) | A call that writes more counts as declined, not checked. New Game+ copies reach 4,954 bytes: N1's fuzz keeps them under the limit, and a one-off run at 0x4000 found 0 mismatches ([hle-c2-b7.md](hle-c2-b7.md)). |
-| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 364 rows on `main` with N7; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
+| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 421 rows on `main` after round 2 (2026-12-27); N12-N14 add about 85, so raise the limit before merging them; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
 | 1,024 hooks per core | `HLE_MAX` (`emu_mgba.c`), 192 BKPT ids reused by address | Exit hooks count too. |
 | 900 s per `mmbn4.exe` run in the smoke test | `RUN_TIMEOUT` (`patch/test/smoke/smoke.py`), `RUN_TIMEOUT_S` (`mmbn-qa`) | Raised from 300 s on 2026-12-26: the `hle` check with 230 hooks and its fuzz passed 300 s while four agents loaded the machine. |
 | `smoke.py` runs the Rust tool when it is built | `MMBN_PY_TOOLS` (`smoke.py`) | For a real Python run, set `MMBN_PY_TOOLS=1`. Without it, a "Python and Rust identical" check compares Rust with Rust. |
