@@ -156,6 +156,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tasks-claude-agent-2026-11-29.md](tasks-claude-agent-2026-11-29.md) | Task list, batch 6 (20 agents) | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-29b.md](tasks-claude-agent-2026-11-29b.md) | Batch 7: decode opaque tables (12 agents, 89.0% to 91.0%) | Historical (done and merged) |
 | [tasks-claude-agent-2026-12-27.md](tasks-claude-agent-2026-12-27.md) | Two side agents while N12-N14 run: S1 in-game tests for StatMAX and Custom3, S2 round-3 merge prep and player docs | Done (S1, S2 merged) |
-| [tasks-claude-agent-2026-12-27b.md](tasks-claude-agent-2026-12-27b.md) | S3 the Custom3 checks S1 left manual, S4 RT-3 `mmbn-qa gate` in Rust; later N15 (cprep21-23 hooks) and N17 (runners, cprep24/26) | Current (2026-12-27) |
+| [tasks-claude-agent-2026-12-27b.md](tasks-claude-agent-2026-12-27b.md) | S3 the Custom3 checks S1 left manual, S4 RT-3 `mmbn-qa gate` in Rust; later N15 (cprep21-23 hooks) and N17 (runners, cprep24/26) | S3, S4 done (2026-12-27) |
+| [tasks-claude-agent-2026-12-27c.md](tasks-claude-agent-2026-12-27c.md) | S5 the Custom3 rows S3 left uncovered, S6 sleep-safe smoke deadlines, S7 the widescreen field design; later N15, N17, N22 | Current (2026-12-27) |
 | [tasks-claude-agent-2026-12-25.md](tasks-claude-agent-2026-12-25.md) | Batch 10: five agents (b10-2..6), one decode family each, with span lists in `re/batch10-spans/` | Done and merged |
 | [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments (12 agents, 91.5% to 93.3%; re-baselined to the reproducible 93.3% on 2026-12-14) | Done and merged |
