@@ -7410,6 +7410,112 @@ int main(void) {
                             fclose(rf31b);
                         }
                     }
+
+                    {
+                        /* cprep31c: shared 0x080B3C1A & 0x080B6568, Melody (#6), VolGear (#7) */
+                        struct RomGbaVirusC31cCbs cbs;
+                        u32 bSt = 0x02006800u;
+                        u32 allies[4];
+                        u8 mc = 0u, mr = 0u;
+                        FILE *rf31c;
+
+                        memset(&cbs, 0, sizeof(cbs));
+                        memset(ngEwram + 0x6000u, 0, 0xA00u);
+
+                        /* Shared 0x080B3C1A (BN4_METTAUR_HELD_OTHER): clears [actor+0x2A] to 0xFFFF */
+                        ngEwram[(v31 + 0x2Au) - 0x02000000u] = 0x85u;
+                        RomGbaVirusHeldChipThrow(ngEwram, v31, &cbs);
+                        assert(ngEwram[(v31 + 0x2Au) - 0x02000000u] == 0xFFu &&
+                               ngEwram[(v31 + 0x2Bu) - 0x02000000u] == 0xFFu);
+
+                        /* Shared 0x080B6568 (BN4_BY_NAME_RANGE): finds Melody/VolGear in [bSt+0x48..57] */
+                        ngEwram[(bSt + 0x48u) - 0x02000000u] = (u8)(v31 & 0xFFu);
+                        ngEwram[(bSt + 0x49u) - 0x02000000u] = (u8)((v31 >> 8) & 0xFFu);
+                        ngEwram[(bSt + 0x4Au) - 0x02000000u] = (u8)((v31 >> 16) & 0xFFu);
+                        ngEwram[(bSt + 0x4Bu) - 0x02000000u] = (u8)((v31 >> 24) & 0xFFu);
+                        ngEwram[(v31 + 0x0Fu) - 0x02000000u] = 0x38u;
+                        assert(RomGbaVirusFindByNameRange(ngEwram, bSt, 0x37u, 0x3Cu, allies) == 1u && allies[0] == v31);
+
+                        /* Melody (#6): Type, Update, CalcJumpArc, JumpStart/Step, State6/7/8/9, Flash */
+                        ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaMelodyTypeRoutine(ngEwram, v31, &cbs) == 0x080B8C3Eu);
+                        RomGbaMelodyUpdate(ngEwram, v31, &cbs);
+                        ngEwram[(v31 + 0x12u) - 0x02000000u] = 5u; ngEwram[(v31 + 0x13u) - 0x02000000u] = 2u;
+                        ngEwram[(v31 + 0x84u) - 0x02000000u] = 4u; ngEwram[(v31 + 0x85u) - 0x02000000u] = 1u;
+                        RomGbaMelodyCalcJumpArc(ngEwram, v31);
+                        assert(ngEwram[(v31 + 0x4Au) - 0x02000000u] == 7u); /* 0x00070000 */
+                        ngEwram[(v31 + 0x6Cu) - 0x02000000u] = 1u;
+                        assert(RomGbaMelodyJumpStart(ngEwram, v31, &cbs) == 1u);
+                        ngEwram[(v31 + 0x3Cu) - 0x02000000u] = 0u;
+                        ngEwram[(v31 + 0x4Bu) - 0x02000000u] = 0xFFu; /* negative z-vel -> land */
+                        assert(RomGbaMelodyJumpStep(ngEwram, v31, &cbs) == 1u && ngEwram[(v31 + 9u) - 0x02000000u] == 7u);
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 0u;
+                        RomGbaMelodyState7Wait(ngEwram, v31, &cbs);
+                        assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                        RomGbaMelodyState6Decision(ngEwram, v31, bSt, &cbs);
+                        assert(ngEwram[(v31 + 9u) - 0x02000000u] == 7u && ngEwram[(v31 + 0x81u) - 0x02000000u] == 4u);
+                        ngEwram[(v31 + 0x22u) - 0x02000000u] = 0u;
+                        RomGbaMelodyFlashTargetPanel(ngEwram, v31, &cbs);
+                        assert(ngEwram[(v31 + 0x22u) - 0x02000000u] == 0x0Au);
+                        RomGbaMelodyState8Move(ngEwram, v31, &cbs);
+                        RomGbaMelodyState9Attack(ngEwram, v31, &cbs);
+                        RomGbaMelodyUpdateAirCollision(ngEwram, v31, &cbs);
+                        assert(RomGbaMelodyPickRandomEnemyPanel(ngEwram, v31, &cbs, &mc, &mr) == 0u);
+
+                        /* VolGear (#7): Type, Update, CheckHeldChip, PickMove, State6/7/8/9/10 */
+                        ngEwram[(v31 + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaVolGearTypeRoutine(ngEwram, v31, &cbs) == 0x080B6284u);
+                        RomGbaVolGearUpdate(ngEwram, v31, &cbs);
+                        ngEwram[(v31 + 0x2Au) - 0x02000000u] = 0x85u; ngEwram[(v31 + 0x2Bu) - 0x02000000u] = 0u;
+                        assert(RomGbaVolGearCheckHeldChip(ngEwram, v31, 0x12Cu, &cbs) == 1u &&
+                               ngEwram[(v31 + 0x2Au) - 0x02000000u] == 0xFFu);
+                        RomGbaVolGearPickMoveAway(ngEwram, v31, &cbs, &mc, &mr);
+                        RomGbaVolGearPickMoveAny(ngEwram, v31, &cbs, &mc, &mr);
+                        assert(RomGbaVolGearPick3VolcanoPanels(ngEwram, v31, &cbs) == 0x11u);
+                        ngEwram[(v31 + 0x80u) - 0x02000000u] = 0u;
+                        ngEwram[(v31 + 0x89u) - 0x02000000u] = 8u;
+                        ngEwram[(v31 + 4u) - 0x02000000u] = 1u; /* odd/EX tier -> state 10 Volcano */
+                        RomGbaVolGearState6Decision(ngEwram, v31, bSt, 0u, &cbs);
+                        assert(ngEwram[(v31 + 9u) - 0x02000000u] == 0x0Au);
+                        ngEwram[(v31 + 0x20u) - 0x02000000u] = 0u;
+                        RomGbaVolGearState7Wait(ngEwram, v31);
+                        assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                        ngEwram[(v31 + 0x0Au) - 0x02000000u] = 0u;
+                        RomGbaVolGearState8Warp(ngEwram, v31, &cbs);
+                        assert(ngEwram[(v31 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(v31 + 0x20u) - 0x02000000u] == 0x0Fu);
+                        ngEwram[(v31 + 0x0Au) - 0x02000000u] = 0u;
+                        RomGbaVolGearState9MagmaShot(ngEwram, v31, bSt, &cbs);
+                        assert(ngEwram[(v31 + 0x0Au) - 0x02000000u] == 4u && ngEwram[(v31 + 0x10u) - 0x02000000u] == 3u);
+                        ngEwram[(v31 + 0x0Au) - 0x02000000u] = 0u;
+                        RomGbaVolGearState10Volcano(ngEwram, v31, &cbs);
+                        assert(ngEwram[(v31 + 0x0Au) - 0x02000000u] == 4u);
+
+                        /* ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
+                        rf31c = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf31c != NULL) {
+                            static const u8 kMel2E[6]       = { 0x1E,0x1E,0x1E,0x1E,0x1E,0x1E };
+                            static const u8 kMelInitWait[6] = { 0x0A,0x14,0x1E,0x28,0x32,0x3C };
+                            static const u8 kMelDecMove[6]  = { 3,2,1,2,1,1 };
+                            static const u8 kMelHopCnt[6]   = { 1,2,2,3,3,4 };
+                            static const u8 kMelMoveW[6]    = { 0x14,0x10,0x10,0x0C,0x0C,0x08 };
+                            static const u8 kMelLandW[6]    = { 8,8,4,4,4,4 };
+                            static const u8 kVolPreW[6]     = { 0x0F,0x0F,0x0C,0x0C,8,8 };
+                            static const u8 kVolPostW[6]    = { 0x14,0x14,0x10,0x10,0x0C,0x0C };
+                            static const u8 kVolDmg[6]      = { 0x14,0x32,0x64,0x96,0xC8,0xFA };
+                            u8 rbuf[6];
+                            assert(fseek(rf31c, 0x0B8C38L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMel2E, 6) == 0);
+                            assert(fseek(rf31c, 0x0B8D10L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMelInitWait, 6) == 0);
+                            assert(fseek(rf31c, 0x0B8EACL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMelDecMove, 6) == 0);
+                            assert(fseek(rf31c, 0x0B8EB8L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMelHopCnt, 6) == 0);
+                            assert(fseek(rf31c, 0x0B8F5CL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMelMoveW, 6) == 0);
+                            assert(fseek(rf31c, 0x0B915CL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kMelLandW, 6) == 0);
+                            assert(fseek(rf31c, 0x0B65E4L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kVolPreW, 6) == 0);
+                            assert(fseek(rf31c, 0x0B66C8L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kVolPostW, 6) == 0);
+                            assert(fseek(rf31c, 0x0B68A4L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31c) == 6 && memcmp(rbuf, kVolDmg, 6) == 0);
+                            fclose(rf31c);
+                        }
+                    } /* cprep31c */
+
                 }
                 /* cprep32: Soul Navi bosses group 1 (GutsMan, FireMan, AquaMan) */
                 {
