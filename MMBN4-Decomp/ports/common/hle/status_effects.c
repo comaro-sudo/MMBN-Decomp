@@ -463,6 +463,385 @@ static int hle_step_all_timed(Emu* emu, EmuCpu* c, void* user) {
     return 398;
 }
 
+/* ---- N13 (C3-B2b): the status step's callers and the leaves they need.
+ * Composite bodies are written call by call over HleNest (hle_util.h). ---- */
+
+static bool ew4(uint32_t a, uint32_t len) { return in_ewram(a, len); }  /* aligned EWRAM */
+static uint32_t rd8n(HleNest* n, uint32_t a) { return emu_read8(n->emu, a) & 0xFFu; }
+static uint32_t rd16n(HleNest* n, uint32_t a) { return emu_read16(n->emu, a) & 0xFFFFu; }
+static uint32_t rd32n(HleNest* n, uint32_t a) { return emu_read32(n->emu, a); }
+/* Blue Moon's extra offset of a code_03 routine (8 bytes there) */
+static uint32_t bm_off(HleNest* n, uint32_t d) {
+    char code[16];
+    emu_game_code(n->emu, code);
+    return strcmp(code, "AGB-B4BE") ? 0 : d;
+}
+
+/* 0x08000918 ZeroFillByHalfword(r0 = dst, r1 = bytes): push {r0-r3, lr}; a zero
+ * word; BIOS CpuSet. All of r0-r3 come back. */
+static void b_zero_fill(HleNest* n) {
+    uint32_t dst = n->c.r[0], len = n->c.r[1], count = len >> 1, at = dst & ~1u;
+    if (len > 0x20000u || (count && !(at >= 0x02000000u && at - 0x02000000u <= 0x40000u - 2 * count))) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 0x0Fu, true);
+    emu_write32(n->emu, n->c.r[13] - 4, 0);
+    RomGbaZeroFillByHalfword(ewram(n->emu), dst, len);
+    n->c.r[13] += 20;
+    n->c.r[14] = 0x0800092Fu;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, 0), 0, 0);
+    n->cyc += (int) count * 2;
+}
+
+/* 0x08012968 / 0x08012980 (r0 = col, r1 = row, r2 = coll): the cell's word at
+ * 0x020360C0 gets the bits of coll+0x78 set or cleared. Leaves. */
+static bool panel_bit_ok(HleNest* n) {
+    uint32_t at = 0x020360C0u + (((n->c.r[1] << 3) + n->c.r[0]) << 2);
+    if (ew4(at, 4) && ew4(n->c.r[2] + 0x78u, 4)) return true;
+    n->fail = true;
+    return false;
+}
+
+static void b_panel_bit_or(HleNest* n) {
+    if (!panel_bit_ok(n)) return;
+    uint32_t col = n->c.r[0], row = n->c.r[1], coll = n->c.r[2];
+    uint32_t sum = (row << 3) + col, off = sum << 2, at = 0x020360C0u + off;
+    int v = !!((~(col ^ (row << 3)) & (col ^ sum)) >> 31);
+    RomStatusPanelBitOr(ewram(n->emu), col, row, coll);
+    n->c.r[0] = off;
+    n->c.r[1] = rd32n(n, at);
+    n->c.r[2] = rd32n(n, coll + 0x78u);
+    n->c.r[3] = 0x020360C0u;
+    n->c.cpsr = nz(set_cv(n->c.cpsr, (int) (sum >> 30) & 1, v), n->c.r[1]);
+}
+
+/* 0x08012980: r0 = the old word (the C returns 1/0 instead), r1 = the new one,
+ * r2 = the mask, r3 = the address; Z = no bit was set */
+static void b_panel_bit_clear(HleNest* n) {
+    if (!panel_bit_ok(n)) return;
+    uint32_t col = n->c.r[0], row = n->c.r[1], coll = n->c.r[2];
+    uint32_t at = 0x020360C0u + (((row << 3) + col) << 2);
+    uint32_t old = rd32n(n, at), mask = rd32n(n, coll + 0x78u);
+    u32 was = RomStatusPanelBitClear(ewram(n->emu), col, row, coll);
+    n->c.r[0] = old;
+    n->c.r[1] = rd32n(n, at);
+    n->c.r[2] = mask;
+    n->c.r[3] = at;
+    n->c.cpsr = set_cv(n->c.cpsr, 0, 0);
+    hle_nz(n, was);
+    n->c.cpsr = (n->c.cpsr & ~EMU_CPSR_N) | ((old & mask) & 0x80000000u ? EMU_CPSR_N : 0);
+}
+
+/* 0x08007A12: r0 = 1 when [[sl+0x18] + 0x12, +0x13] has a zero or +0x0B is set; r1 = the last byte read */
+static void b_blocked(HleNest* n) {
+    uint32_t sl = n->c.r[10];
+    if (!ew4(sl + 0x18u, 4) || !ew4(rd32n(n, sl + 0x18u), 0x14)) {
+        n->fail = true;
+        return;
+    }
+    uint32_t st = rd32n(n, sl + 0x18u);
+    u32 r = RomBattleIsBlockedByState(ewram(n->emu), sl);
+    uint32_t a = rd8n(n, st + 0x12u), b = rd8n(n, st + 0x13u), d = rd8n(n, st + 0x0Bu);
+    n->c.r[1] = !a ? a : !b ? b : d;
+    n->c.r[3] = st;
+    n->c.r[0] = r;
+    hle_nz(n, r ? n->c.r[1] : 0);
+}
+
+/* 0x080406A4 (BM 0x080406AC): TestEventFlagHL(0x11, 0x87); Z clear = flag set */
+static void b_demo_flag(HleNest* n) {
+    uint32_t sl = n->c.r[10];
+    if (!ew4(sl + 0x48u, 4)) {
+        n->fail = true;
+        return;
+    }
+    uint32_t flags = rd32n(n, sl + 0x48u);
+    if (!ew4(flags, 0x240)) {
+        n->fail = true;
+        return;
+    }
+    u32 set = RomBattleIsDemoOrLockedFlag(ewram(n->emu), flags);
+    hle_push(n, 0, true);
+    n->c.r[0] = 0x11;
+    n->c.r[1] = 0x87;
+    hle_call(n, "TestEventFlagHL", 0x080406AAu + bm_off(n, 8));
+    n->c.cpsr = (n->c.cpsr & ~EMU_CPSR_Z) | (set ? 0 : EMU_CPSR_Z);
+    hle_pop(n, 0, true);
+}
+
+/* 0x08007E4E: r0 = 1 when no demo flag, [st+0x0F] >= 0x46 and [st+8] >= 0x0F */
+static void b_add_button(HleNest* n) {
+    uint32_t sl = n->c.r[10];
+    if (!ew4(sl + 0x18u, 4) || !ew4(rd32n(n, sl + 0x18u), 0x10) || !ew4(sl + 0x48u, 4)) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 0, true);
+    hle_call(n, "BattleIsDemoOrLockedFlag", 0x08007E50u);
+    if (n->fail) return;
+    u32 r = RomBattleCanShowAddButton(ewram(n->emu), sl, rd32n(n, sl + 0x48u));
+    if (!(n->c.cpsr & EMU_CPSR_Z)) {
+        n->c.r[0] = r;
+        hle_nz(n, 0);
+    } else {
+        uint32_t st = rd32n(n, sl + 0x18u);
+        n->c.r[3] = st;
+        n->c.r[1] = rd8n(n, st + 0x0Fu);
+        hle_cmp(n, n->c.r[1], 0x46);
+        if (n->c.r[1] >= 0x46u) {
+            n->c.r[1] = rd8n(n, st + 8u);
+            hle_cmp(n, n->c.r[1], 0x0F);
+        }
+        n->c.r[0] = r;
+        hle_nz(n, r);
+    }
+    hle_pop(n, 0, true);
+}
+
+/* ---- 0x08012894 ApplyPanelShape(r0 = coll) ---- */
+
+typedef struct { HleNest* n; bool masked; uint32_t m0, m1; } ShapeCtx;
+
+/* bl 0x08009ADC: push {lr}; bx PanelUpdateFlags with lr = 0x08009AE4 */
+static void shape_update(HleNest* n, uint32_t bl_addr) {
+    if (n->fail) return;
+    n->c.r[14] = (bl_addr + 4) | 1u;
+    uint32_t col = n->c.r[0], row = n->c.r[1];
+    if (col - 1 < 6u && row - 1 < 3u && rd8n(n, 0x0203AC70u + ((row << 3) + col) * 0x20) >= 12) {
+        n->fail = true;  /* past the flag table: PanelUpdateFlags declines it */
+        return;
+    }
+    hle_push(n, 0, true);
+    n->c.r[2] = 0x0800A369u;
+    EmuHleFn fn = hle_callee("PanelUpdateFlags");
+    uint32_t pc = n->c.r[15];
+    n->c.r[14] = 0x08009AE4u;
+    int cyc = fn(n->emu, &n->c, NULL);
+    n->c.r[15] = pc;
+    if (cyc < 0) n->fail = true;
+    else n->cyc += cyc + 12;
+    hle_pop(n, 0, true);
+}
+
+static u32 shape_check(u32 col, u32 row, u32 m0, u32 m1, void* ctx) {
+    ShapeCtx* s = ctx;
+    HleNest* n = s->n;
+    if (n->fail) return 0;
+    n->c.r[2] = m0, n->c.r[3] = m1;
+    hle_push(n, 0x0Cu, false);
+    n->c.r[0] = col, n->c.r[1] = row;
+    n->c.r[6] = col, n->c.r[7] = row;
+    hle_call(n, "PanelMatchesMasks", 0x080128F4u);
+    uint32_t r = n->c.r[0];
+    hle_nz(n, r);
+    if (!r) hle_pop(n, 0x0Cu, false);
+    return n->fail ? 0 : r;
+}
+
+static void shape_mark(u32 col, u32 row, void* ctx) {
+    ShapeCtx* s = ctx;
+    HleNest* n = s->n;
+    if (n->fail) return;
+    if (s->masked) {
+        /* the asm passes r0 = the row and r1 = r8 (the caller's), not (col, row) */
+        n->c.r[3] = 0x020360C0u;
+        n->c.r[0] = row;
+        n->c.r[1] = n->c.r[8];
+        n->c.cpsr = set_cv(nz(n->c.cpsr, row), 0, 0);
+        shape_update(n, 0x0801290Au);
+        hle_pop(n, 0x0Cu, false);
+        return;
+    }
+    n->c.r[7] = col;
+    n->c.r[8] = row;
+    n->c.r[3] = 0x020360C0u;
+    n->c.r[0] = col;
+    n->c.r[1] = row;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, col), 0, 0);
+    shape_update(n, 0x080128D6u);
+    n->c.r[4] += 2;
+}
+
+static void b_panel_shape(HleNest* n) {
+    uint32_t coll = n->c.r[0];
+    if (!ew4(coll, 0x7C)) {
+        n->fail = true;
+        return;
+    }
+    uint32_t patterns = rd32n(n, 0x08012924u), masks = rd32n(n, 0x08012928u), shape = rd8n(n, coll + 1);
+    const uint8_t* rom = hle_rom(n->emu);
+    hle_push(n, 0xF0u, true);
+    n->c.r[3] = n->c.r[8];
+    hle_push(n, 0x01u, false);
+    n->c.r[5] = coll;
+    n->c.r[1] = shape;
+    n->c.r[2] = 0x80;
+    hle_nz(n, shape & 0x80u);
+    ShapeCtx s = { n, (shape & 0x80u) != 0, 0, 0 };
+    if (!s.masked) {
+        uint32_t pat = rd32n(n, patterns + 4 * shape);
+        /* the walk ends at dx 0x7F; the C's direction is +-1 */
+        uint32_t i = 0;
+        while (pat >= 0x08000000u && pat < 0x087FFF00u && i < 32 && rd8n(n, pat + 2 * i) != 0x7F) ++i;
+        if (!(pat >= 0x08000000u && pat < 0x087FFF00u) || i == 32 || rd8n(n, coll + 3) > 1) {
+            n->fail = true;
+            return;
+        }
+        n->c.r[1] = shape << 2;
+        n->c.r[2] = patterns;
+        n->c.r[4] = pat;
+        n->c.r[0] = rd8n(n, coll + 3);
+        hle_call(n, "BattleSideFacingDir", 0x080128ACu);
+        n->c.r[6] = n->c.r[0];
+    } else {
+        n->c.r[1] = (shape & 0x7Fu) << 3;
+        n->c.r[0] = masks + n->c.r[1];
+        n->c.r[2] = rd32n(n, n->c.r[0]);
+        n->c.r[3] = rd32n(n, n->c.r[0] + 4);
+    }
+    RomStatusApplyPanelShape(ewram(n->emu), rom, HLE_ROM_SIZE, patterns, masks, coll, shape_check, shape_mark, &s);
+    if (n->fail) return;
+    if (!s.masked) {
+        n->c.r[0] = 0x7F;
+        hle_cmp(n, 0x7F, 0x7F);
+    } else {
+        n->c.r[6] = 7, n->c.r[7] = 4;
+        hle_cmp(n, 4, 3);
+    }
+    hle_pop(n, 0x01u, false);
+    n->c.r[8] = n->c.r[0];
+    hle_pop(n, 0xF0u, true);
+}
+
+/* ---- 0x08012D62 BeginStep(r5 = actor) ---- */
+static void b_begin_step(HleNest* n) {
+    uint32_t actor = n->c.r[5], coll = coll_of(n->emu, actor);
+    if (!coll || !ew4(coll, 0x84)) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 1u << 4, true);
+    n->c.r[4] = coll;
+    n->c.r[1] = rd32n(n, coll + 0x54);
+    n->c.r[2] = 0x80;
+    n->c.r[0] = rd32n(n, coll + 0x80) | n->c.r[1];
+    hle_nz(n, n->c.r[0]);
+    hle_call(n, "BattleIsTimeStop", 0x08012D70u);
+    if (n->fail) return;
+    uint32_t stop = n->c.r[0];
+    hle_nz(n, stop);
+    RomStatusBeginStep(ewram(n->emu), NULL, 0, actor, stop, 0, 0, NULL, NULL, NULL);
+    /* ZeroFillByHalfword(coll + 0x28, 0x30): the C did it; its frame is
+     * overwritten by ApplyPanelShape's */
+    n->c.r[0] = coll + 0x28;
+    n->c.r[1] = 0x30;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, 0), 0, 0);
+    n->c.r[14] = 0x0800092Fu;
+    n->c.r[0] = coll;
+    hle_call(n, "StatusApplyPanelShape", 0x08012D94u);
+    hle_pop(n, 1u << 4, true);
+}
+
+/* ---- 0x080131E4 ApplyMoodDamage(r5 = actor) ---- */
+typedef struct { HleNest* n; } MoodCtx;
+
+static void mood_hit(u32 side, u32 amount, void* ctx) {
+    HleNest* n = ((MoodCtx*) ctx)->n;
+    n->c.r[1] = amount;
+    n->c.r[2] = 1;
+    n->c.r[0] = side;
+    hle_nz(n, side);
+    hle_call(n, "MoodAddClampedFF", 0x08013202u);
+}
+static void mood_dmg(u32 side, u32 amount, void* ctx) {
+    HleNest* n = ((MoodCtx*) ctx)->n;
+    if (n->fail) return;
+    n->c.r[1] = amount;
+    n->c.r[0] = side;
+    hle_call(n, "MoodSubClamped1", 0x0801320Cu);
+}
+
+static void b_mood_damage(HleNest* n) {
+    uint32_t actor = n->c.r[5], coll = coll_of(n->emu, actor), sl = n->c.r[10];
+    if (!coll || rd8n(n, actor + 0x16) > 1) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 1u << 4, true);
+    hle_call(n, "BattleIsBlockedByState", 0x080131E6u);
+    if (n->fail) return;
+    hle_nz(n, n->c.r[0]);
+    if (!n->c.r[0]) {
+        hle_call(n, "BattleIsDemoOrLockedFlag", 0x080131EEu);
+        if (n->fail) return;
+        if (n->c.cpsr & EMU_CPSR_Z) {
+            MoodCtx m = { n };
+            n->c.r[4] = coll;
+            n->c.r[1] = rd16n(n, coll + 0x38);
+            hle_nz(n, n->c.r[1]);
+            RomStatusApplyMoodDamage(ewram(n->emu), sl, rd32n(n, sl + 0x48u), actor, mood_hit, mood_dmg, &m);
+        }
+    }
+    hle_pop(n, 1u << 4, true);
+}
+
+/* ---- 0x080133CE SpawnAilmentVfx(r5 = actor): the early outs; a spawn
+ * (sub_080E9988) is not modelled ---- */
+static void b_ailment_vfx(HleNest* n) {
+    uint32_t actor = n->c.r[5], coll = coll_of(n->emu, actor);
+    if (!coll || rd8n(n, coll + 2) >= 8u) {
+        n->fail = true;
+        return;
+    }
+    uint32_t elem = rd8n(n, coll + 2), off = rd8n(n, 0x08013408u + elem);
+    if (off != 0xFFu && ((off & 1u) || off >= COLL_LEN || rd16n(n, coll + off))) {
+        n->fail = true;
+        return;
+    }
+    if (RomStatusSpawnAilmentVfx(ewram(n->emu), actor, NULL, NULL)) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 1u << 4, true);
+    n->c.r[0] = coll;
+    n->c.r[1] = off;
+    n->c.r[2] = 0x08013408u;
+    hle_cmp(n, off, 0xFF);
+    if (off != 0xFFu) {
+        n->c.r[2] = 0;
+        hle_nz(n, 0);
+    }
+    hle_pop(n, 1u << 4, true);
+}
+
+/* ---- 0x08013410 CheckCounterHit(r5 = actor): only without status bit 0x40
+ * (else a HUD banner and SFX) ---- */
+static void b_counter_hit(HleNest* n) {
+    uint32_t actor = n->c.r[5], coll = coll_of(n->emu, actor);
+    if (!coll || (rd32n(n, coll + 0x54) & 0x40u) ||
+        RomStatusCheckCounterHit(ewram(n->emu), actor, NULL, NULL, NULL)) {
+        n->fail = true;
+        return;
+    }
+    hle_push(n, 1u << 4 | 1u << 6, true);
+    n->c.r[2] = 0x40;
+    hle_nz(n, 0);
+    hle_pop(n, 1u << 4 | 1u << 6, true);
+}
+
+HLE_FIXED(hle_zero_fill, b_zero_fill, 343, false)
+HLE_FIXED(hle_panel_bit_or, b_panel_bit_or, 29, false)
+HLE_BODY(hle_panel_bit_clear, b_panel_bit_clear, 26, false)
+HLE_FIXED(hle_blocked, b_blocked, 26, false)
+HLE_FIXED(hle_demo_flag, b_demo_flag, 49, false)
+HLE_FIXED(hle_add_button, b_add_button, 89, false)
+HLE_FIXED(hle_panel_shape, b_panel_shape, 478, true)
+HLE_FIXED(hle_begin_step, b_begin_step, 955, true)
+HLE_FIXED(hle_mood_damage, b_mood_damage, 290, true)
+HLE_FIXED(hle_ailment_vfx, b_ailment_vfx, 41, false)
+HLE_FIXED(hle_counter_hit, b_counter_hit, 20, false)
+
 const HleDef hle_defs_status_effects[] = {
     { "StatusStepAllTimed", 0x0800AE58u, 0, 0xB081B5D0u, hle_step_all_timed, { 0x0800AF8Eu }, false, true },
     { "StatusCollSyncPanel", 0x08012DB2u, 0, 0x6D6AB510u, hle_coll_sync_panel, { 0x08012DBEu }, false, false },
@@ -491,14 +870,77 @@ const HleDef hle_defs_status_effects[] = {
     { "StatusClearShadowTimer", 0x08013560u, 0, 0x20006D6Bu, hle_clear_shadow, { 0x08013566u }, false, false },
     { "StatusResetHitFrameState", 0x08013568u, 0, 0x6D6CB510u, hle_reset_hit_frame, { 0x08013586u }, true, false },
     { "StatusZeroHitDamageSlots", 0x08013588u, 0, 0x6D68B510u, hle_zero_damage_slots, { 0x08013594u }, true, false },
+    { "ZeroFillByHalfword", 0x08000918u, 0, 0x4A06B50Fu, hle_zero_fill, { 0x08000930u }, true, true },
+    { "StatusPanelBitOr", 0x08012968u, 0, 0x00C94B04u, hle_panel_bit_or, { 0x08012978u }, false, true },
+    { "StatusPanelBitClear", 0x08012980u, 0, 0x00C94B05u, hle_panel_bit_clear, { 0x08012996u }, false, false },
+    { "BattleIsBlockedByState", 0x08007A12u, 0, 0x46532001u, hle_blocked, { 0x08007A2Cu }, false, true },
+    { "BattleIsDemoOrLockedFlag", 0x080406A4u, 8, 0x2011B500u, hle_demo_flag, { 0x080406AEu }, false, true },
+    { "BattleCanShowAddButton", 0x08007E4Eu, 0, 0xF038B500u, hle_add_button, { 0x08007E68u, 0x08007E6Cu }, false, true },
+    { "StatusApplyPanelShape", 0x08012894u, 0, 0x4643B5F0u, hle_panel_shape, { 0x08012920u }, false, true },
+    { "StatusBeginStep", 0x08012D62u, 0, 0x6D6CB510u, hle_begin_step, { 0x08012D98u }, true, true },
+    { "StatusApplyMoodDamage", 0x080131E4u, 0, 0xF7F4B510u, hle_mood_damage, { 0x08013210u }, false, true },
+    { "StatusSpawnAilmentVfx", 0x080133CEu, 0, 0x6D68B510u, hle_ailment_vfx, { 0x08013402u }, false, true },
+    { "StatusCheckCounterHit", 0x08013410u, 0, 0x6D6CB550u, hle_counter_hit, { 0x08013442u }, false, true },
 };
 const int hle_n_status_effects = (int) (sizeof hle_defs_status_effects / sizeof hle_defs_status_effects[0]);
+
+/* --hle-fuzz inputs of N13's rows, in 0x02024C00..0x02024CFF (zero in the corpus runs) */
+#define N13_STATUS_SCRATCH 0x02024C00u
+
+static bool fuzz_n13_status(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
+    static const char* const names[] = { "ZeroFillByHalfword", "StatusPanelBitOr", "StatusPanelBitClear",
+        "BattleIsBlockedByState", "BattleIsDemoOrLockedFlag", "BattleCanShowAddButton", "StatusApplyPanelShape",
+        "StatusBeginStep", "StatusApplyMoodDamage", "StatusSpawnAilmentVfx", "StatusCheckCounterHit" };
+    bool mine = false;
+    for (uint32_t i = 0; i < sizeof names / sizeof names[0]; ++i) mine |= !strcmp(n, names[i]);
+    if (!mine) return false;
+    const uint32_t actor = N13_STATUS_SCRATCH, coll = N13_STATUS_SCRATCH + 0x60;
+    for (uint32_t k = 0; k < 0x100; k += 4) emu_write32(emu, N13_STATUS_SCRATCH + k, frand());
+    emu_write32(emu, actor + 0x54, coll);
+    emu_write8(emu, actor + 0x16, (uint8_t) (frand() % 2));
+    uint32_t st = emu_read32(emu, sl + 0x18u), flags = emu_read32(emu, sl + 0x48u);
+    static const uint32_t off[5] = { 0x0B, 0x12, 0x13, 0x0F, 0x08 };
+    for (uint32_t k = 0; k < 3; ++k) emu_write8(emu, st + off[k], (uint8_t) (k ? frand() % 4 : frand() % 8 == 0));
+    emu_write8(emu, st + 0x0F, (uint8_t) (0x44 + frand() % 5));
+    emu_write8(emu, st + 0x08, (uint8_t) (0x0D + frand() % 5));
+    emu_write16(emu, st + 0x32, (uint16_t) frand());
+    emu_write8(emu, flags + 0x230u, (uint8_t) (frand() % 4 ? 0 : 0x01));
+    emu_write8(emu, coll + 1, (uint8_t) (frand() % 2 ? frand() % 26 : 0x80 | frand() % 9));
+    emu_write8(emu, coll + 2, (uint8_t) (frand() % 9));
+    emu_write8(emu, coll + 3, (uint8_t) (frand() % 2));
+    emu_write8(emu, coll + 8, (uint8_t) (1 + frand() % 6));
+    emu_write8(emu, coll + 9, (uint8_t) (1 + frand() % 3));
+    emu_write32(emu, coll + 0x78, 1u << (frand() % 32));
+    for (uint32_t i = 0; i < 40; ++i) {
+        emu_write8(emu, 0x0203AC70u + 0x20 * i, (uint8_t) (frand() % 12));
+        emu_write32(emu, 0x0203AC70u + 0x20 * i + 0x14, frand() % 4 ? 0 : frand());
+        emu_write32(emu, 0x020360C0u + 4 * i, frand() % 3 ? 0 : 0x80000000u >> (frand() % 32));
+    }
+    c->r[5] = actor;
+    if (!strcmp(n, "ZeroFillByHalfword")) {
+        c->r[0] = N13_STATUS_SCRATCH + 0x80 + frand() % 32;
+        c->r[1] = frand() % 0x60;
+    } else if (!strncmp(n, "StatusPanelBit", 14)) {
+        c->r[0] = frand() % 8, c->r[1] = frand() % 5, c->r[2] = coll;
+    } else if (!strcmp(n, "StatusApplyPanelShape")) {
+        c->r[0] = coll;
+    } else if (!strcmp(n, "StatusApplyMoodDamage")) {
+        emu_write16(emu, coll + 0x36, (uint16_t) (frand() % 0x100));
+        emu_write16(emu, coll + 0x38, (uint16_t) (frand() % 2 ? 0 : frand() % 0x100));
+    } else if (!strcmp(n, "StatusSpawnAilmentVfx")) {
+        for (uint32_t k = 0x28; k < 0x34; k += 2) emu_write16(emu, coll + k, (uint16_t) (frand() % 4 ? 0 : frand()));
+        if (frand() % 2) emu_write16(emu, coll, 0);
+    } else if (!strcmp(n, "StatusCheckCounterHit")) {
+        if (frand() % 8) emu_write32(emu, coll + 0x54, emu_read32(emu, coll + 0x54) & ~0x40u);
+    }
+    return true;
+}
 
 /* --hle-fuzz: two actors and their status structs in 0x02022400..0x020227FF */
 #define N2_SCRATCH 0x02022400u
 
 void hle_fuzz_status_effects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
-    (void) sl;
+    if (fuzz_n13_status(emu, n, c, sl)) return;
     const uint32_t actor = N2_SCRATCH, coll = N2_SCRATCH + 0x100, other = N2_SCRATCH + 0x200, other_coll = N2_SCRATCH + 0x300;
     for (uint32_t k = 0; k < 0x400; k += 4) emu_write32(emu, N2_SCRATCH + k, frand());
     emu_write32(emu, actor + 0x54, coll);

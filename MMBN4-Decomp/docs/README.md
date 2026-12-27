@@ -83,6 +83,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c3-b3a.md](tests/hle-c3-b3a.md) | Plan C-3 batch 3a (N2): 27 status-bit, ailment-timer, barrier and shadow-timer functions |
 | [tests/hle-c3-b2.md](tests/hle-c3-b2.md) | Plan C-3 batch 2: 28 Custom Screen hand, deck and selection functions, the Program Advance matchers and `CopyHalfwords` |
 | [tests/hle-c3-b3b.md](tests/hle-c3-b3b.md) | Plan C-3 batch 3b (N11): 13 actor status and damage functions (HP, CanMove, direction, invisibility, weakness and bonus lookups) |
+| [tests/hle-c3-b2b.md](tests/hle-c3-b2b.md) | Plan C-3 batch 2b (N13): status steps and the Custom Screen draw and input paths |
 | [tests/hle-c3-b4a.md](tests/hle-c3-b4a.md) | Plan C-3 batch 4a: 21 navi stat, emotion, mood and karma functions and the chip record address |
 | [tests/hle-c3-b4b.md](tests/hle-c3-b4b.md) | Plan C-3 batch 4b (N8): 16 Soul rule, Soul bonus and karma-getter functions |
 | [tests/hle-c3-b4c.md](tests/hle-c3-b4c.md) | Plan C-3 batch 4c: 30 Soul passive, battle karma, Program Advance check and BN4_CHIP_ATTACK functions |
