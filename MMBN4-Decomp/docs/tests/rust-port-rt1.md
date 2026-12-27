@@ -42,4 +42,21 @@ fresh binary is used and a stale one falls back to Python. `modern-check` (140 f
 
 ## Timings
 
-Not measured yet.
+`docs/tests/rust-port-rt1-bench.sh`, 2026-12-26 22:28-22:32, WSL Ubuntu-24.04, tree on `/mnt/c`,
+3 warm-up runs and 20 runs, no other heavy job seen (sampled every 10 s). hyperfine 2.0 printed
+means, not medians.
+
+| Step | Python (mean ± σ) | Rust (mean ± σ) | Rust is |
+|---|---|---|---|
+| `split rs` | lost (see below) | lost (see below) | 4.0x faster |
+| `split bm` | 2.149 ± 0.363 s | 0.510 ± 0.096 s | 4.2x faster |
+| `c_to_inc --old-agbcc src/m4a_body.c` | 237.0 ± 22.9 ms | 146.3 ± 39.1 ms | 1.6x faster |
+| `c_to_inc --agbcc src/m4a_cmds.c` | 217.3 ± 28.4 ms | 100.3 ± 8.8 ms | 2.2x faster |
+| `c_to_inc src/bios_swi.c` (gcc) | 230.2 ± 144.8 ms | 64.3 ± 20.3 ms | 3.6x faster |
+
+**Not measured:** a whole `make -B compare VERSION=rs` both ways. The script passed hyperfine a
+command starting with `MMBN_PY_TOOLS=1` (fixed: `env MMBN_PY_TOOLS=1 make ...`), and the machine
+was busy afterwards. The top of the log, with the two `split rs` means, was overwritten; only its
+ratio survived.
+
+**Decision:** Rust is the default: identical output and faster in every step measured.

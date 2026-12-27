@@ -23,4 +23,4 @@ for c in "--old-agbcc src/m4a_body.c" "--agbcc src/m4a_cmds.c" "src/bios_swi.c";
         "python3 tools/c_to_inc.py $c $OUT/py.s" "$BIN c-to-inc $c $OUT/rs.s"
 done
 hyperfine --warmup 1 --runs 10 --export-markdown "$OUT/make-rs.md" \
-    "MMBN_PY_TOOLS=1 make -B compare VERSION=rs" "make -B compare VERSION=rs"
+    "env MMBN_PY_TOOLS=1 make -B compare VERSION=rs" "make -B compare VERSION=rs"
