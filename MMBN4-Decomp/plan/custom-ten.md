@@ -1,6 +1,6 @@
 # WP-D7: a NaviCust program for a 10-chip Custom screen (plan)
 
-Status: **built, both versions (2026-12-27); in-game test pending (§7).** Written 2026-12-27. Source: `patch/src/common/wp_d7_custom3.asm`.
+Status: **built, both versions (2026-12-27); automated in-game test PASS on RS and BM (2026-12-27); a few manual checks left (§7).** Written 2026-12-27. Source: `patch/src/common/wp_d7_custom3.asm`.
 
 **Owner decisions (2026-12-27):**
 - A new program, **Custom3**, **Yellow**, **2×2** (a solid program, so it must touch the Command Line).
@@ -98,7 +98,7 @@ Gemini's cprep17 Part C audit (`decomp/notes/handoff-gemini-to-claude-2026-12-27
 
 **Checks done:** `build.py` builds both versions and `verify_custom3` passes. It checks the record, the shapes, the unused variants, the handler, the four caps, the three `bl`s and the DarkChips bytes. `verify_stat_program` now skips record `0x84` and handler 33. `--check` passes. The RS code was disassembled and matches the source.
 
-**In-game test (pending):**
+**In-game test:** automated part **PASS** on RS and BM, 2026-12-27 ([`docs/tests/wp-d6-d7.md`](../docs/tests/wp-d6-d7.md), `patch/test/navicust/ncp_test.py`): the grant (and none at 149/59, once only), 10 chips with Custom3 alone, the bug with Custom1, the clamp to 8 with the Soul byte forced to SearchSoul/JunkSoul. **Still manual:** a real Soul Unison and JunkSoul's recycled chips, DarkChips offered with a hand over 8, the cursor over all 10 chips and OK/UNITE with 10. The original procedure:
 1. **Grant:** on a save with the Standard and Mega Libraries complete, open the Navi Customizer. Custom3 (Yellow) is in the list, and flag `0x0E74` is set. Open it again: still one copy.
 2. **10 chips:** place Custom3 alone on the Command Line and Run. The first Custom screen deals 10 chips, the cursor reaches all 10, and OK and UNITE work.
 3. **Bug:** add Custom1 (or Custom2). Run reports a bug, and the hand stays 10.
