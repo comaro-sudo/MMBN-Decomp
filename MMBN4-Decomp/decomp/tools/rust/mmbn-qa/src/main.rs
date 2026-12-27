@@ -11,16 +11,19 @@
 //! Like the Python test, it drives `mmbn4.exe --test N --input SCRIPT --dump FILE [--shot BMP]` on temporary
 //! copies of the saves in a temp folder that is deleted at the end. Nothing is written into the repo.
 
+mod deadline;
 mod gate;
+
+use deadline::Deadline;
 
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::io::Read;
 use std::process::{Command, ExitCode, Stdio};
-use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 
 const SRAM_USED: usize = 0x73D2;
 const KEY_AT: usize = 0x1554;
@@ -221,24 +224,51 @@ struct Out {
 }
 
 fn run_exe(cmd: &mut Command) -> Result<Out, String> {
-    let child = cmd
+    let start = Instant::now();
+    run_exe_with(cmd, RUN_TIMEOUT_S, move || (start.elapsed(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default()))
+}
+
+fn drain(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<std::io::Result<Vec<u8>>> {
+    thread::spawn(move || {
+        let mut v = vec![];
+        match pipe {
+            Some(mut p) => p.read_to_end(&mut v).map(|_| v),
+            None => Ok(v),
+        }
+    })
+}
+
+/// `clock` gives (monotonic, wall) time; the deadline restarts after the machine slept (src/deadline.rs).
+fn run_exe_with(cmd: &mut Command, timeout_s: u64, mut clock: impl FnMut() -> (Duration, Duration)) -> Result<Out, String> {
+    let mut child = cmd
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
-    let (tx, rx) = mpsc::channel();
-    thread::spawn(move || {
-        let _ = tx.send(child.wait_with_output());
-    });
-    match rx.recv_timeout(Duration::from_secs(RUN_TIMEOUT_S)) {
-        Ok(Ok(o)) => Ok(Out {
-            code: o.status.code().unwrap_or(-1),
-            stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
-        }),
-        Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err(format!("timeout after {RUN_TIMEOUT_S} s")),
-    }
+    let out = drain(child.stdout.take());
+    let err = drain(child.stderr.take());
+    let (mono, wall) = clock();
+    let mut deadline = Deadline::new(Duration::from_secs(timeout_s), mono, wall);
+    let status = loop {
+        if let Some(st) = child.try_wait().map_err(|e| e.to_string())? {
+            break st;
+        }
+        thread::sleep(Duration::from_millis(20));
+        let (mono, wall) = clock();
+        if deadline.expired(mono, wall) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("timeout after {timeout_s} s"));
+        }
+    };
+    let join = |h: thread::JoinHandle<std::io::Result<Vec<u8>>>| {
+        h.join().map_err(|_| "output reader panicked".to_string())?.map_err(|e| e.to_string())
+    };
+    Ok(Out {
+        code: status.code().unwrap_or(-1),
+        stdout: String::from_utf8_lossy(&join(out)?).into_owned(),
+        stderr: String::from_utf8_lossy(&join(err)?).into_owned(),
+    })
 }
 
 impl Smoke {
@@ -912,5 +942,42 @@ fn main() -> ExitCode {
             eprintln!("Usage: mmbn-qa smoke [--list] [-k NAME] [--exe PATH] [--root DIR]\n       mmbn-qa gate <WORKTREE> [--out DIR] [--steps ..] [--base REF] [--ref FILE]");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod run_tests {
+    use super::*;
+
+    /// A command that runs for about a second.
+    fn ping(count: &str) -> Command {
+        let mut c = Command::new("ping");
+        c.args(["-n", count, "127.0.0.1"]);
+        c
+    }
+
+    #[test]
+    fn run_survives_a_sleep() {
+        let mut t = 0;
+        // the machine sleeps 6 h right after the start; the child is still running at the first check
+        let r = run_exe_with(&mut ping("2"), 900, move || {
+            t = if t == 0 { 1 } else { 21_600 };
+            (Duration::from_secs(t), Duration::from_secs(t))
+        })
+        .unwrap();
+        assert_eq!(r.code, 0);
+        assert!(r.stdout.contains("127.0.0.1"));
+    }
+
+    #[test]
+    fn hung_run_is_killed() {
+        let mut t = 0;
+        let start = Instant::now();
+        let r = run_exe_with(&mut ping("30"), 100, move || {
+            t += 30;
+            (Duration::from_secs(t), Duration::from_secs(t))
+        });
+        assert_eq!(r.err(), Some("timeout after 100 s".to_string()));
+        assert!(start.elapsed() < Duration::from_secs(20));
     }
 }

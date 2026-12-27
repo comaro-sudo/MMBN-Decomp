@@ -32,3 +32,12 @@ For Z-Saver (Undernet 1, map `94,00`, MD at (-282, 56), flag `0x0E04`) and GP Po
 4. Check the taken flag: set in the patched ROM, clear in the patched ROM without the walk, clear in the vanilla ROM (where the Mystery Data does not exist).
 
 It does not check that the chip reaches the pack (the pack layout is not decoded here). The inputs are frame-timed like the other checks.
+
+## Timeouts and a sleeping machine
+
+Each `mmbn4.exe` run has a 900 s timeout that restarts when the machine slept (a pause of more than 60 s between two checks), in `smoke.py` (`Deadline`) and in `mmbn-qa smoke` (`src/deadline.rs`). Both are tested with a fake clock:
+
+```
+python patch/test/smoke/test_deadline.py
+cargo test --release -p mmbn-qa        (from decomp/tools/rust)
+```
