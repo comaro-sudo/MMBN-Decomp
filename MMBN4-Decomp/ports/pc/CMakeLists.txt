@@ -49,6 +49,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_records_rom.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
     ../../decomp/src/modern/core_sram_save_rom.c
+    ../../decomp/src/modern/core_status_effects_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c
     ../../decomp/src/modern/core_util_rom.c
     ../common/pet_model.c

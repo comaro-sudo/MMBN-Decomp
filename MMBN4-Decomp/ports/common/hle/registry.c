@@ -15,7 +15,8 @@
     X(save_lz77) \
     X(navi_stats) \
     X(map_script) \
-    X(ngplus)
+    X(ngplus) \
+    X(status_effects)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
