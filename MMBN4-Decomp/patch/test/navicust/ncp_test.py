@@ -14,8 +14,12 @@ driven with timed button presses (START > MegaMan > NaviCust). Values are read f
 Two kinds of test-only ROM copies (never written to the repo):
 - forced battle (Red Sun): the smoke test's encounter patch, loaded on top of a save state made with the normal
   patched ROM, because the Red Sun net save has no random battles;
-- forced Soul: `bl BN4_EMOTION` in CustomScreen_Init replaced by constants, so the first Custom screen sees
+- forced Soul (the `clamp` group only): `bl BN4_EMOTION` in CustomScreen_Init replaced by constants, so the first Custom screen sees
   SearchSoul, JunkSoul or NumberSoul. This exercises the hand clamp, not a real Soul Unison.
+
+The `cursor`, `unison` and `dark` groups force nothing in RAM: they play the battle's Custom screens (cursor,
+picks, UNITE, a second turn) from a save state made at the first one. Only the save is edited: the folder is
+filled with chips of the wanted kind, so UNITE is offered.
 """
 import argparse
 import shutil
@@ -36,6 +40,9 @@ INV, GRID, PLACED, PLACED_END, COLOURS, COLOUR_COUNT = 0x14B8, 0x2410, 0x2434, 0
 ITEM_CHECK, ITEM_CHECK_TABLE = 0x3638, 0x240           # block offset / absolute save offset
 TOOLKIT = 0x9E70                                       # eToolkit, EWRAM offset
 HAND_SIZE, SOUL_STATE, CUSTOM_STATE = 0x36451, 0x3644F, 0x36440
+DECK, HAND_QUEUE, BATTLE_PHASE, MOOD = 0x3BE80, 0x33000, 0x35811, 0x3BEC0
+FOLDER = 0x4FC                                         # block offset: 3 folders of 30 u16 (id | code << 9)
+STAR = 26
 
 # menu path, then helpers. "wN" waits N frames, anything else is a key tapped for 6 frames (20 frames apart).
 T0 = 1300
@@ -47,9 +54,9 @@ RUN = "START w20 A w200 A w80 A w80 A w80 A w80"       # Run!, then dismiss the 
 ENCOUNTER_WALK = " ".join(["HOLD:RIGHT:180 HOLD:LEFT:180"] * 3)
 
 
-def timeline(tokens):
+def timeline(tokens, t0=T0, boot=True):
     """(input script, frame after the last token). `HOLD:KEY:N` holds a key for N frames."""
-    t, ev = T0, []
+    t, ev = t0, []
     for k in tokens.split():
         if k[0] == "w":
             t += int(k[1:])
@@ -60,7 +67,7 @@ def timeline(tokens):
         else:
             ev += [f"{t}={k}", f"{t + 6}="]
             t += 20
-    return ",".join([smoke.BOOT] + ev), t
+    return ",".join([smoke.BOOT] * boot + ev), t
 
 
 # ---------- save ----------
@@ -126,6 +133,17 @@ class Save:
         """Position of `item` in the Navi Customizer list (nothing placed): the owned ids below it."""
         return sum(1 for i in range(0xC4, item) if self.inv(i) or i in also)
 
+    def folder(self, chips):
+        """Fill all three folders, repeating `chips` = [(id, code)]."""
+        for k in range(90):
+            cid, code = chips[k % len(chips)]
+            for b, v in enumerate(struct.pack("<H", cid | code << 9)):
+                self.bytes[FOLDER + 2 * k + b] = v
+
+    def first_code(self, cid):
+        rom = (ROOT / "roms" / f"bn4_{self.ver}_us.gba").read_bytes()
+        return rom[savetool.CHIP_TABLE + cid * savetool.CHIP_SIZE]
+
     def write(self, path):
         path.write_bytes(smoke.edit_save(self.sram, self.flags_on, self.bytes.items(), self.flags_off))
         return path
@@ -167,6 +185,25 @@ class Ram:
 
     def in_battle(self):
         return any(self.d[CUSTOM_STATE:CUSTOM_STATE + 0x68])
+
+    def cs(self, off):                                 # a byte of the Custom screen state
+        return self.d[CUSTOM_STATE + off]
+
+    def cursor(self):                                  # (sub-state, row, col): 4 hand, 8 OK, 0xC UNITE
+        return self.cs(2), self.cs(0xB), self.cs(0xA)
+
+    def slots(self):                                   # 10 u16: flags << 8 | deck byte offset
+        return struct.unpack_from("<10H", self.d, CUSTOM_STATE + 0x20)
+
+    def slot_chip(self, i):
+        return struct.unpack_from("<H", self.d, DECK + (self.slots()[i] & 0xFF))[0] & 0x1FF
+
+    def dark_chips(self):                              # the ids SpawnDarkChips chose (0 = none)
+        return [v & 0x1FF for v in struct.unpack_from("<2H", self.d, CUSTOM_STATE + 6)]
+
+    def turn(self):
+        return (f"Soul {self.cs(0xF)}, emotion {self.cs(0x10)}, mood {self.d[MOOD]:#x}, hand {self.cs(0x11)}, "
+                f"slots 8-9 {self.slots()[8]:04x} {self.slots()[9]:04x}")
 
 
 # ---------- emulator ----------
@@ -355,13 +392,122 @@ def c_statmax(e, ver):
     yield ("5 on the Command Line: bug class 6", menu.placed() == [0xA0] and menu.bugs()[6] >= 1, vals(menu, fight))
 
 
-CASES = [("grant", c_grant), ("hand", c_hand), ("clamp", c_clamp), ("statmax", c_statmax)]
+# ---------- the battle's Custom screens ----------
+def first_screen(e, ver, save, name, custom3=True):
+    """Play to the first Custom screen of a battle and keep a save state there. Returns (RAM, play): `play(tokens)`
+    continues from that state (cursor first moved to slot 0) and returns the RAM."""
+    steps = place(save, CUSTOM3) if custom3 else ""
+    menu = f"{OPEN_NCP} {steps} {RUN} {QUIT_NCP} {CLOSE_MENU}"
+    state = e.work / f"{name}.state"
+    if ver == "bm":
+        rom = e.rom(ver)
+        first = e.play(rom, save, f"{menu} {ENCOUNTER_WALK}", name, tail=300, state_out=state)
+        sav = e.work / f"{name}.sav"
+    else:
+        field = e.work / f"{name}_field.state"
+        e.play(e.rom(ver), save, menu, name + "_field", state_out=field)
+        rom = smoke.forced_battle_rom(e.rom(ver), e.work / f"{name}_forced.gba")
+        sav = e.work / f"{name}_field.sav"
+        first = e.run(rom, sav, None, 900, name, state_in=field, state_out=state)
+    if first.cursor()[:2] != (4, 0):
+        raise RuntimeError(f"no Custom screen: cursor {first.cursor()}, phase {first.d[BATTLE_PHASE]:#x}")
+    home = "LEFT " * first.cs(0xA)                     # the Blue Moon walk keys also move the cursor
+
+    def play(tokens, label, tail=250):
+        inp, end = timeline(f"{home} {tokens}", t0=60, boot=False)
+        return e.run(rom, sav, inp, end + tail, f"{name}_{label}", state_in=state)
+
+    return first, play
+
+
+SLOT_PATHS = ["", "RIGHT", "RIGHT RIGHT", "RIGHT RIGHT RIGHT", "RIGHT RIGHT RIGHT RIGHT", "DOWN", "DOWN RIGHT",
+              "DOWN RIGHT RIGHT", "DOWN RIGHT RIGHT RIGHT", "DOWN RIGHT RIGHT RIGHT RIGHT"]
+
+
+def c_cursor(e, ver):
+    """Cursor over all 10 slots; pick slots 8 and 9; OK."""
+    s = ncp_save(ver)
+    s.folder([(cid, STAR) for cid in (1, 4, 5, 7)])    # four different `*` chips: any two can be picked
+    first, play = first_screen(e, ver, s, "cur")
+    seen = [play(path, f"slot{i}", tail=30).cursor() for i, path in enumerate(SLOT_PATHS)]
+    want = [(4, i // 5, i % 5) for i in range(10)]
+    yield ("3 cursor reaches all 10 slots", first.cs(0x11) == 10 and seen == want,
+           f"hand {first.cs(0x11)}; (sub-state, row, col) = {seen}")
+
+    pick = "DOWN RIGHT RIGHT RIGHT A RIGHT A"
+    r = play(pick, "pick", tail=60)
+    ids = [r.slot_chip(8), r.slot_chip(9)]
+    flags = [r.slots()[i] >> 8 for i in (8, 9)]
+    yield ("3 pick the chips in slots 8 and 9", r.cs(0x12) == 2 and all(f & 2 for f in flags),
+           f"picked {r.cs(0x12)}, slots 8-9 {r.slots()[8]:04x} {r.slots()[9]:04x}, chips {[hex(i) for i in ids]}")
+    ok = play(f"{pick} START w20 A", "ok", tail=400)
+    queue = struct.unpack_from("<3H", ok.d, HAND_QUEUE)
+    yield ("3 OK: slots 8 and 9 arrive in the battle hand",
+           ok.d[BATTLE_PHASE] == 0x0C and list(queue) == ids + [0xFFFF],
+           f"phase {ok.d[BATTLE_PHASE]:#x}, hand queue {[hex(i) for i in queue]}")
+
+
+# (version, Soul, Soul state, chip of that Soul's kind, hand it must deal)
+UNISONS = (("rs", "RollSoul", 1, 0x6B, 10), ("rs", "SearchSoul", 4, 0xE6, 8),
+           ("bm", "NumberSoul", 8, 0x7F, 10), ("bm", "AquaSoul", 11, 0x05, 10), ("bm", "JunkSoul", 10, 0x07, 8))
+
+
+def c_unison(e, ver):
+    """A real Soul Unison with the 10-chip hand, then the next Custom screen in that Soul."""
+    for v, soul, state, chip, want in UNISONS:
+        if v != ver:
+            continue
+        s = ncp_save(ver)
+        # SearchSoul's two Standard chips (0x85, 0x86) show no art and get no UNITE: use a Mega one, 5 a folder.
+        mix = [(1, STAR)] * 5 if soul == "SearchSoul" else []
+        s.folder([(chip, s.first_code(chip))] + mix)
+        first, play = first_screen(e, ver, s, soul.lower())
+        # slot 0 holds the regular chip, which can't unite. JunkSoul also picks a chip to use in battle, so
+        # that there is one to recycle on the next turn.
+        junk = soul == "JunkSoul"
+        i = next((i for i in range(1, 10) if first.slot_chip(i) == chip), None)
+        if i is None:
+            raise RuntimeError(f"{soul}: chip {chip:#x} is not in the first hand")
+        unite = "DOWN " * (i // 5) + "RIGHT " * (i % 5) + ("A RIGHT A" if junk else "A") + " START w20 DOWN A w120"
+        r = play(unite, "unite", tail=60)
+        yield (f"3 UNITE with a 10-chip hand ({soul})", r.cs(0x11) == 10 and r.cs(0xC) == 2 and r.cs(0x48) == state,
+               f"hand {r.cs(0x11)}, UNITE state {r.cs(0xC)}, picked entry {r.cs(0x48):#x}")
+        use = "w400 A w500" if junk else "w900"
+        r = play(f"{unite} START w20 A {use} R", "turn2")
+        high = [x >> 8 for x in r.slots()]
+        ok = (r.cs(0xF) == state and r.cursor()[0] == 4 and r.cs(0x11) == want and all(h & 1 for h in high[:8]))
+        if soul == "SearchSoul":
+            ok &= high[8] == high[9] == 0x09           # the SHUFFLE button
+        elif junk:
+            ok &= high[8] == 0x11 and all(h != 0x11 for h in high[:8])      # recycled chips
+        else:
+            ok &= all(h == 1 for h in high)
+        yield (f"4 real {soul} Unison, next turn: hand {want}", ok, r.turn())
+
+
+def c_dark(e, ver):
+    """DarkChips offered to a worried MegaMan: hit for a while, then the next Custom screen."""
+    for label, custom3, name in (("control, no Custom3", False, "dark_ctl"), ("hand of 10", True, "dark")):
+        s = ncp_save(ver)
+        s.folder([(1, STAR)])
+        _, play = first_screen(e, ver, s, name, custom3=custom3)
+        r = play("START w20 A w1500 R", "turn2")
+        offered = r.cs(0x10) in (1, 5) and all(r.dark_chips())
+        in_slots = [x >> 8 for x in r.slots()[8:]] == [0x21, 0x21]
+        hand = 8 if custom3 else 5
+        yield (f"4 DarkChips, {label}: offered in slots 8-9, hand {hand}",
+               offered and in_slots and r.cs(0x11) == hand,
+               f"{r.turn()}, DarkChips chosen {[hex(i) for i in r.dark_chips()]}")
+
+
+CASES = [("grant", c_grant), ("hand", c_hand), ("clamp", c_clamp), ("statmax", c_statmax), ("cursor", c_cursor),
+         ("unison", c_unison), ("dark", c_dark)]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ver", choices=("rs", "bm"))
-    ap.add_argument("-k", default="", help="only case groups whose name contains this (grant, hand, clamp, statmax)")
+    ap.add_argument("-k", default="", help="only case groups whose name contains this: " + ", ".join(n for n, _ in CASES))
     ap.add_argument("--shots", type=Path, help="keep a screenshot of every run here")
     ap.add_argument("--exe", type=Path)
     a = ap.parse_args()

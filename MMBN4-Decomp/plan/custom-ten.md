@@ -1,6 +1,6 @@
 # WP-D7: a NaviCust program for a 10-chip Custom screen (plan)
 
-Status: **built, both versions (2026-12-27); automated in-game test PASS on RS and BM (2026-12-27); a few manual checks left (§7).** Written 2026-12-27. Source: `patch/src/common/wp_d7_custom3.asm`.
+Status: **built, both versions (2026-12-27); in-game tests PASS on RS and BM (2026-12-27), with every manual row automated (S3) and its DarkChip bug fixed (§7).** Written 2026-12-27. Source: `patch/src/common/wp_d7_custom3.asm`.
 
 **Owner decisions (2026-12-27):**
 - A new program, **Custom3**, **Yellow**, **2×2** (a solid program, so it must touch the Command Line).
@@ -86,7 +86,7 @@ Gemini's cprep17 Part C audit (`decomp/notes/handoff-gemini-to-claude-2026-12-27
 | Caps 8 → 10 | Custom1/HubBatc `0x08041B18`, Custom2 `0x08041B30`, ModCard +2 `0x08042134`, ModCard +3 `0x080429D8` (BM +8), at +0xA and +0xE | so none can cut 10 back to 8. Side effect: HubBatc (always a bug) + Custom1 + Custom2 now gives 9 instead of 8 |
 | Bug rule | `NaviCustCompileBugs`' last `bl` (RS `0x0804737A` / BM `0x08047382`) → veneer `0x0800BA50` → `custom3_bug_rule` | runs the original rule 5, then: Custom3 placed with Custom1 or Custom2 → bug class 3 + 1 |
 | Hand clamp | `CustomScreen_Init` `bl BN4_NAVI_BYTE_SIDE` at `0x0801DCAE` (RS == BM) → veneer `0x0800BA58` → `custom3_hand_size` | hand over 8 is cut to 8 in SearchSoul (state 4) and JunkSoul (0x0A) |
-| DarkChips | `CustomScreen_CheckDarkChips` at `0x0801DF08` (RS == BM) | `ldrb r0,[r5,#0xF]; cmp #8; bne` → `ldrb r0,[r5,#0x11]; cmp #8; ble`: any hand over 8 is cut to 8 when DarkChips spawn (was NumberSoul only) |
+| DarkChips | `CustomScreen_CheckDarkChips` at `0x0801DF08` (RS == BM) | `ldrb r0,[r5,#0xF]; cmp #8; bne` → `ldrb r0,[r5,#0x11]; cmp #8; ble`: any hand over 8 is cut to 8 (was NumberSoul only). That clamp is on the boss path (`r4 == 3`) only, so the worried (emotion 1) and dark (5) paths' `beq` to the spawn, at `0x0801DEEC` and `0x0801DEF8`, now go through it (fix of 2026-12-27; before it the 10-chip deal overwrote the DarkChips) |
 | Grant | NaviCust menu init `bl NaviCustLoadToWorkBuf` (RS `0x080353D0` / BM `0x080353D8`) → veneer `0x0800179C` → `custom3_menu_hook` | flag `0x0E74` clear and `GetLibraryCountStandard` ≥ 150 and `GetLibraryCountMega` ≥ 60 → set the flag, `InventoryAddNaviCust(0x144, Yellow, 1)`; then the original load |
 | Text | `navicust_names.tpl` / `navicust_descs.tpl` script 33 | "Custom3", "Custom+5 / No Cust1/2" |
 | Space | `FS_CUSTOM3` `0x087FCFA0`, `0x160` B (code ends at `0x087FD07B`); `FS_TEXT` moved from `0x087FD000` to `0x087FD100` | |
@@ -98,7 +98,7 @@ Gemini's cprep17 Part C audit (`decomp/notes/handoff-gemini-to-claude-2026-12-27
 
 **Checks done:** `build.py` builds both versions and `verify_custom3` passes. It checks the record, the shapes, the unused variants, the handler, the four caps, the three `bl`s and the DarkChips bytes. `verify_stat_program` now skips record `0x84` and handler 33. `--check` passes. The RS code was disassembled and matches the source.
 
-**In-game test:** automated part **PASS** on RS and BM, 2026-12-27 ([`docs/tests/wp-d6-d7.md`](../docs/tests/wp-d6-d7.md), `patch/test/navicust/ncp_test.py`): the grant (and none at 149/59, once only), 10 chips with Custom3 alone, the bug with Custom1, the clamp to 8 with the Soul byte forced to SearchSoul/JunkSoul. **Still manual:** a real Soul Unison and JunkSoul's recycled chips, DarkChips offered with a hand over 8, the cursor over all 10 chips and OK/UNITE with 10. The original procedure:
+**In-game test:** automated part **PASS** on RS and BM, 2026-12-27 ([`docs/tests/wp-d6-d7.md`](../docs/tests/wp-d6-d7.md), `patch/test/navicust/ncp_test.py`): the grant (and none at 149/59, once only), 10 chips with Custom3 alone, the bug with Custom1, the clamp to 8 with the Soul byte forced to SearchSoul/JunkSoul. **Manual rows, automated by S3 (2026-12-27):** a real Soul Unison and JunkSoul's recycled chips, DarkChips offered with a hand over 8 (FAIL, then fixed and PASS), the cursor over all 10 chips and OK/UNITE with 10, all PASS on both versions. The original procedure:
 1. **Grant:** on a save with the Standard and Mega Libraries complete, open the Navi Customizer. Custom3 (Yellow) is in the list, and flag `0x0E74` is set. Open it again: still one copy.
 2. **10 chips:** place Custom3 alone on the Command Line and Run. The first Custom screen deals 10 chips, the cursor reaches all 10, and OK and UNITE work.
 3. **Bug:** add Custom1 (or Custom2). Run reports a bug, and the hand stays 10.
