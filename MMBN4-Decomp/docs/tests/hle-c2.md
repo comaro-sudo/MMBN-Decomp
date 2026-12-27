@@ -340,7 +340,7 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 |---|---|---|
 | 4 return instructions per hooked function | `HleDef.exits[4]` (`ports/common/hle/hle_util.h`), `e < 4` loops in `hle_core.c` | A function with more returns can't be hooked. `BN4_DIRECTION` (`0x0800AF90`) has 5; raising the limit to 8 is planned. |
 | 1,024 written bytes logged per checked call | `CHECK_MAX_WRITES` (`hle_core.c`) | A call that writes more counts as declined, not checked. New Game+ copies reach 4,954 bytes: N1's fuzz keeps them under the limit, and a one-off run at 0x4000 found 0 mismatches ([hle-c2-b7.md](hle-c2-b7.md)). |
-| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 230 rows on `main` with N1; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
+| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 257 rows on `main` with N2; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
 | 1,024 hooks per core | `HLE_MAX` (`emu_mgba.c`), 192 BKPT ids reused by address | Exit hooks count too. |
 | 900 s per `mmbn4.exe` run in the smoke test | `RUN_TIMEOUT` (`patch/test/smoke/smoke.py`), `RUN_TIMEOUT_S` (`mmbn-qa`) | Raised from 300 s on 2026-12-26: the `hle` check with 230 hooks and its fuzz passed 300 s while four agents loaded the machine. |
 | `smoke.py` runs the Rust tool when it is built | `MMBN_PY_TOOLS` (`smoke.py`) | For a real Python run, set `MMBN_PY_TOOLS=1`. Without it, a "Python and Rust identical" check compares Rust with Rust. |

@@ -87,17 +87,17 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | done 2026-12-26 |
 | C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | merged 2026-12-26 (17 hooks) |
 | C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | met 2026-12-26 with all 141 hooks ([hle-c2-gate.md](../../docs/tests/hle-c2-gate.md)) |
-| N1 (C2-B7) | New Game+ backup/restore, flag pairs | `core_ngplus_rom.c` | cprep2 | N2-N4 | done (32 hooks, [hle-c2-b7.md](../../docs/tests/hle-c2-b7.md)); merge gate 2026-12-26 |
-| N2 (C3-B3a) | Status bits, ailment timers, barrier, shadow timer | `core_status_effects_rom.c` | cprep2, cprep3 | N1, N3, N4 | done (27 hooks, `claude/n2`); merge queued with cprep4/5 |
+| N1 (C2-B7) | New Game+ backup/restore, flag pairs | `core_ngplus_rom.c` | cprep2 | N2-N4 | done (32 hooks, [hle-c2-b7.md](../../docs/tests/hle-c2-b7.md)); merged 2026-12-26 |
+| N2 (C3-B3a) | Status bits, ailment timers, barrier, shadow timer | `core_status_effects_rom.c` | cprep2, cprep3 | N1, N3, N4 | merged 2026-12-26 (27 hooks, [hle-c3-b3a.md](../../docs/tests/hle-c3-b3a.md)) |
 | N3 (C3-B4a) | Navi stats, emotion, mood, karma, chip record | `core_navi_stats_rom.c`, `core_karma_rom.c`, `core_records_rom.c` | — | N1, N2, N4 | merged 2026-12-26 (21 hooks, [hle-c3-b4a.md](../../docs/tests/hle-c3-b4a.md)) |
 | N4 (C4-B2a) | Map script operand readers, 28 opcodes, flag ranges | `core_map_script_vm_rom.c`, `core_number_trader_rom.c` | — | N1-N3 | merged 2026-12-26 (36 hooks, [hle-c4-b2a.md](../../docs/tests/hle-c4-b2a.md)) |
 | N5 (C3-B2) | Custom Screen hand, deck, selection | `core_custom_*_rom.c`, `core_battle_queue_rom.c`, `core_pa_rom.c` | cprep2, N3 | N6, N10 | running |
 | N6 (C4-B2b) | NPC VM helpers, opcodes `0x00..0x20` | `core_npc_vm_rom.c` | — | N5, N10 | running |
 | N7 (C2-B8) | Sprite loaders, camera scroll writers, GFX queue | `core_sprite_loader_rom.c`, `core_camera_scroll_rom.c`, `core_queues_rom.c` | cprep2 | any | open |
-| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N11 | next after N2 merges |
+| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N11 | next |
 | N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6 | — | open |
 | N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | running |
-| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` | N8 | after N2 merges, when a slot opens |
+| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` | N8 | next, when a slot opens |
 | N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8 | — | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | N2, N3, N5, N8, N11 | any | open |
 | C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | merged 2026-12-26 (20 hooks) |

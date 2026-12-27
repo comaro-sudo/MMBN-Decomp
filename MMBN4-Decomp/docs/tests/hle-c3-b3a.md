@@ -55,3 +55,21 @@ Fuzz scratch: `0x02022400..0x020227FF`.
 | `StatusStepAllTimed` | 0 | 254 | 467 |
 | `StatusStepShadowTimer` | 0 | 84 | 116 |
 | `StatusSetBits` | 0 | 7 | 7 |
+
+## Merge (2026-12-26)
+
+Merged into `main` with Gemini's C prep rounds 4, 5 and 6 (`4cf90e0`, `0305b27`, `2092a5b`, one merge of `gemini/cprep6`), so one gate covers all four. 257 hooks.
+
+| Check | Result |
+|---|---|
+| Fuzz RS/BM and the three corpus `--hle check` runs | 257 rows each, 0 bad |
+| `--diff --hle all` | converged: RS walk 6..2185, BM battle 6..848, RS forced 6..802 |
+| PET menu runs, 6,000 frames (check and diff, RS and BM) | 0 bad; converged 6..4942 (RS), 6..5852 (BM) |
+| `make modern-check` / `modern-test` | OK (140 files) / all passed |
+| `make -B compare` RS and BM | OK |
+| Smoke `-k hle`, Python (346 s) and Rust (324 s) | identical: PASS, 1,977,970 calls of 257 functions, 93 required |
+
+One wrapper change: the two side-address functions now take `u32`, so `side_address` in `navi_stats.c` takes that type (GCC warned about the old one). It still declines a side above `0xFF`. The check outputs after the change are byte-identical to the gate's.
+
+The widened C that the `navi_stats.c` and `map_script.c` wrappers call needed nothing else: they zero-initialize `RomMapScriptMemView`, so the new `ext` callbacks are NULL, and they call one opcode function each, not `RomMapScriptRunAt`.
+
