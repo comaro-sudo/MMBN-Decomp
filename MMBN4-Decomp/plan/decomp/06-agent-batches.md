@@ -97,7 +97,7 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N11 | next |
 | N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6 | — | open |
 | N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | running |
-| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` | N8 | next, when a slot opens |
+| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N8 | next, when a slot opens |
 | N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8 | — | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | N2, N3, N5, N8, N11 | any | open |
 | C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | merged 2026-12-26 (20 hooks) |
