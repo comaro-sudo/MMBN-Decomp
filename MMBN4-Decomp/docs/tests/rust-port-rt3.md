@@ -84,3 +84,5 @@ The PowerShell originals are not committed; `-Ref` points at them (default: the 
 **Then timing** (owner's rule, only after the outputs match). The script prints one wall time per side; run it
 again with `-RustFirst` to swap the order, at least 3 runs each way, and record the medians here. Both sides run
 the same processes one after another, so the expected result is a tie within noise, which keeps Rust.
+
+**Durable copy of the PowerShell originals (2026-12-27):** the session scratchpad can be cleared, so the scripts and inputs are also in `.claude/worktrees/custom3/MMBN4-Decomp/build/gate-ps-ref/` (gitignored, local only: `s4-gate-ref/` and `hle/`). Pass `-Ref <that>\s4-gate-ref` to `rust-port-rt3-ab.ps1` if the scratchpad is gone. The scripts inside still name the scratchpad for their own work files.
