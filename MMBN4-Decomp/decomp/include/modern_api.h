@@ -3679,6 +3679,26 @@ void *RomBattleFindPlayerEx(u32 side,
 u32   RomSoulChipSpecialBonusEx(u8 chipSubKind07, u32 soulId);
 u32   RomSoulProtoSwordBonusEx(u8 chipSubKind07, u8 chipFlags09, u32 soulId);
 
+/* --- cprep15: Part B NaviCust apply step prototypes (core_navicust_rom.c) --- */
+typedef void (*RomNaviCustDispatchAddrFn)(u32 handlerGbaAddr, u8 *ewram, u32 slAddr,
+                                          u32 flagsBaseAddr, void *ctx);
+
+u32  RomGbaNaviCustCmdLineListAddr(void);
+u32  RomGbaNaviCustPass2ListAddr(void);
+u32  RomGbaNaviCustPass3ListAddr(void);
+void RomGbaNaviCustApplyGroupHandler(u32 group, u8 *ewram, u32 slAddr, u32 flagsBaseAddr);
+u32  RomGbaNaviCustApplyHandlerByAddr(u32 handlerGbaAddr, u8 *ewram, u32 slAddr,
+                                      u32 flagsBaseAddr, u8 isBlueMoon);
+void RomGbaNaviCustApplyHpBonus(u8 *ewram, u32 slAddr);
+void RomGbaNaviCustValidateRegChipMb(u8 *ewram, u32 slAddr,
+                                     const struct RomChipRecord44 *chipTable, u32 chipCount);
+void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 flagsBaseAddr,
+                            u32 handlerTableAddr, u32 progTableAddr,
+                            const struct RomChipRecord44 *chipTable, u32 chipCount,
+                            u8 isBlueMoon,
+                            RomNaviCustDispatchAddrFn dispatchFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

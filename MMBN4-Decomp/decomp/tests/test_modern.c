@@ -3685,6 +3685,21 @@ static u32 t_r32(const u8 *ew, u32 a) {
     return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
 }
 
+struct TestNc15Ctx {
+    u32 customHitAddr;
+    u32 callCount;
+};
+
+static void test_nc15_dispatch(u32 handlerGbaAddr, u8 *ewram, u32 slAddr, u32 flagsBaseAddr, void *ctx) {
+    struct TestNc15Ctx *c = (struct TestNc15Ctx *)ctx;
+    c->callCount++;
+    if (handlerGbaAddr == 0x087F0001u) {
+        c->customHitAddr = handlerGbaAddr;
+        return;
+    }
+    RomGbaNaviCustApplyHandlerByAddr(handlerGbaAddr, ewram, slAddr, flagsBaseAddr, 0u);
+}
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -4891,6 +4906,93 @@ int main(void) {
                     assert(RomSoulProtoSwordBonusEx(2u, 0x02u, 0x1FFu) == 0u);
                     assert(RomSoulProtoSwordBonusEx(2u, 0x02u, 6u) == 0x4000u);
                 }
+            }
+            /* cprep15: Part B NaviCust apply step tests (all 4 required cases) */
+            {
+                static u8 fakeRom15[0x4000];
+                u32 sl15 = 0x0201C000u;
+                u32 gs15 = 0x0201C100u;
+                u32 pd15 = 0x0201C200u;
+                u32 pl15 = 0x0201C300u;
+                u32 hp15 = 0x0201C500u;
+                u32 vr15 = 0x0201C600u;
+                u32 hTabAddr = 0x08000100u;
+                u32 pTabAddr = 0x08000400u;
+                struct RomChipRecord44 ctab15[2];
+                struct TestNc15Ctx dctx;
+                /* Stock RS handler addresses for groups 1, 2, 34, 37, 40, 41, 46 */
+                static const struct { u32 g; u32 a; } kMap[] = {
+                    { 1u, 0x08041B0Du }, { 2u, 0x08041B19u }, { 34u, 0x08041D5Du },
+                    { 37u, 0x08041DA5u }, { 40u, 0x08041DC9u }, { 41u, 0x08041DE1u }, { 46u, 0x08041E39u }
+                };
+                u32 k;
+                memset(fakeRom15, 0, sizeof(fakeRom15));
+                memset(ctab15, 0, sizeof(ctab15));
+                memset(ngEwram + (sl15 - 0x02000000u), 0, 0x800u);
+                memset(ngEwram + (0x02007800u - 0x02000000u), 0, 0x90u);
+                for (k = 0u; k < sizeof(kMap)/sizeof(kMap[0]); k++) {
+                    u32 o = 0x100u + (kMap[k].g << 2);
+                    fakeRom15[o] = (u8)(kMap[k].a & 0xFFu);
+                    fakeRom15[o + 1u] = (u8)((kMap[k].a >> 8) & 0xFFu);
+                    fakeRom15[o + 2u] = (u8)((kMap[k].a >> 16) & 0xFFu);
+                    fakeRom15[o + 3u] = (u8)((kMap[k].a >> 24) & 0xFFu);
+                }
+                /* Wire toolkit pointers at sl15: +0x40 gs, +0x44 pData, +0x60 placed, +0x6C hpBonus, +0x78 vars */
+                {
+                    const struct { u32 off; u32 val; } tks[] = {
+                        { 0x40u, gs15 }, { 0x44u, pd15 }, { 0x60u, pl15 }, { 0x6Cu, hp15 }, { 0x78u, vr15 }
+                    };
+                    for (k = 0u; k < 5u; k++) {
+                        u32 o = (sl15 + tks[k].off) - 0x02000000u;
+                        ngEwram[o] = (u8)(tks[k].val & 0xFFu);
+                        ngEwram[o + 1u] = (u8)((tks[k].val >> 8) & 0xFFu);
+                        ngEwram[o + 2u] = (u8)((tks[k].val >> 16) & 0xFFu);
+                        ngEwram[o + 3u] = (u8)((tks[k].val >> 24) & 0xFFu);
+                    }
+                }
+                ngEwram[(gs15 + 0x1Du) - 0x02000000u] = 0xFFu; /* no RegChip */
+                ngEwram[(pd15 + 0x16u) - 0x02000000u] = 100u;  /* base HP = 100 */
+
+                /* Test 1 & 2: Attack+1 x2 (group 34 -> progIdx 136), AttckMAX (group 37 -> 148),
+                 *             HP+50 (group 41 -> 164), HP+500 (group 46 -> 184) in Pass 2 */
+                ngEwram[(pl15 + 0u * 8u) - 0x02000000u] = 34u * 4u;
+                ngEwram[(pl15 + 1u * 8u) - 0x02000000u] = 34u * 4u;
+                ngEwram[(pl15 + 2u * 8u) - 0x02000000u] = 37u * 4u;
+                ngEwram[(pl15 + 3u * 8u) - 0x02000000u] = 41u * 4u;
+                ngEwram[(pl15 + 4u * 8u) - 0x02000000u] = 46u * 4u;
+                ngEwram[(0x02007838u + 0u) - 0x02000000u] = 1u;
+                ngEwram[(0x02007838u + 1u) - 0x02000000u] = 2u;
+                ngEwram[(0x02007838u + 2u) - 0x02000000u] = 3u;
+                ngEwram[(0x02007838u + 3u) - 0x02000000u] = 4u;
+                ngEwram[(0x02007838u + 4u) - 0x02000000u] = 5u;
+
+                /* Test 3: Same exclusivity-group program (group 2 Custom1, excl=7) twice on Command Line
+                 * (deduped -> +1 only) + once in Pass 3 (+1 more -> total var[0x12] == 2) */
+                fakeRom15[0x400u + (2u * 4u) * 16u] = 7u; /* excl group = 7 */
+                ngEwram[(pl15 + 5u * 8u) - 0x02000000u] = 2u * 4u;
+                ngEwram[(0x02007878u + 1u) - 0x02000000u] = 6u; /* cmd line idx 1 */
+                ngEwram[(0x02007878u + 3u) - 0x02000000u] = 6u; /* cmd line idx 3 (dedupes idx 1!) */
+                ngEwram[(0x02007858u + 0u) - 0x02000000u] = 6u; /* pass 3 (outside cmd line) */
+
+                /* Test 4: Swap entry 40 in ROM table to custom handler 0x087F0001 and verify it's called */
+                fakeRom15[0x100u + 40u * 4u + 0u] = 0x01u;
+                fakeRom15[0x100u + 40u * 4u + 1u] = 0x00u;
+                fakeRom15[0x100u + 40u * 4u + 2u] = 0x7Fu;
+                fakeRom15[0x100u + 40u * 4u + 3u] = 0x08u;
+                ngEwram[(pl15 + 6u * 8u) - 0x02000000u] = 40u * 4u;
+                ngEwram[(0x02007858u + 1u) - 0x02000000u] = 7u;
+
+                dctx.customHitAddr = 0u;
+                dctx.callCount = 0u;
+                RomGbaNaviCustApplyAll(ngEwram, fakeRom15, sizeof(fakeRom15),
+                                       sl15, 0x02000180u, hTabAddr, pTabAddr,
+                                       ctab15, 2u, 0u, test_nc15_dispatch, &dctx);
+                assert(ngEwram[(vr15 + 5u) - 0x02000000u] == 4u);    /* Attack+1 x2 + AttckMAX -> 4 */
+                assert((u16)((u16)ngEwram[hp15 - 0x02000000u] | ((u16)ngEwram[hp15 + 1u - 0x02000000u] << 8)) == 550u);
+                assert((u16)((u16)ngEwram[(gs15 + 0x22u) - 0x02000000u] | ((u16)ngEwram[(gs15 + 0x23u) - 0x02000000u] << 8)) == 650u);
+                assert(ngEwram[(vr15 + 0x12u) - 0x02000000u] == 2u); /* cmd line dedupe (1) + pass 3 (1) = 2 */
+                assert(dctx.customHitAddr == 0x087F0001u);           /* ROM table entry 40 followed */
+                assert(dctx.callCount == 8u);
             }
         }
     }
