@@ -11,6 +11,7 @@ Plans the decompilation of Mega Man Battle Network 4 (US Red Sun first, Blue Moo
 | [05-milestones-and-risks.md](05-milestones-and-risks.md) | Milestones DC-0 to DC-7, gates, effort, risks, first actions |
 | [06-agent-batches.md](06-agent-batches.md) | How Stage C hook batches are split across parallel agents: collisions, roles, assignment rules, the batch queue, per-batch protocol |
 | [07-batch-survey.md](07-batch-survey.md) | Scope lists for the next hook batches: addresses, first words, returns, C functions, corpus reach, batches, fuzz scratch |
+| [08-coverage-remainder.md](08-coverage-remainder.md) | What is left of the code region after 95.3%: `incrom` bytes per file, the audio tail that stays `incrom`, and the size of a possible batch 12 |
 
 ## The plan in five lines
 

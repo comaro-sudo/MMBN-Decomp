@@ -91,14 +91,18 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | N2 (C3-B3a) | Status bits, ailment timers, barrier, shadow timer | `core_status_effects_rom.c` | cprep2, cprep3 | N1, N3, N4 | merged 2026-12-26 (27 hooks, [hle-c3-b3a.md](../../docs/tests/hle-c3-b3a.md)) |
 | N3 (C3-B4a) | Navi stats, emotion, mood, karma, chip record | `core_navi_stats_rom.c`, `core_karma_rom.c`, `core_records_rom.c` | — | N1, N2, N4 | merged 2026-12-26 (21 hooks, [hle-c3-b4a.md](../../docs/tests/hle-c3-b4a.md)) |
 | N4 (C4-B2a) | Map script operand readers, 28 opcodes, flag ranges | `core_map_script_vm_rom.c`, `core_number_trader_rom.c` | — | N1-N3 | merged 2026-12-26 (36 hooks, [hle-c4-b2a.md](../../docs/tests/hle-c4-b2a.md)) |
-| N5 (C3-B2) | Custom Screen hand, deck, selection | `core_custom_*_rom.c`, `core_battle_queue_rom.c`, `core_pa_rom.c` | cprep2, N3 | N6, N10 | running |
-| N6 (C4-B2b) | NPC VM helpers, opcodes `0x00..0x20` | `core_npc_vm_rom.c` | — | N5, N10 | running |
-| N7 (C2-B8) | Sprite loaders, camera scroll writers, GFX queue | `core_sprite_loader_rom.c`, `core_camera_scroll_rom.c`, `core_queues_rom.c` | cprep2 | any | open |
-| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N11 | next |
-| N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6 | — | open |
-| N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | running |
-| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N8 | next, when a slot opens |
-| N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8 | — | open |
+| N5 (C3-B2) | Custom Screen hand, deck, selection | `core_custom_*_rom.c`, `core_battle_queue_rom.c`, `core_pa_rom.c` | cprep2, N3 | N6, N10 | done (28 hooks, [hle-c3-b2.md](../../docs/tests/hle-c3-b2.md)); merged 2026-12-26 with N6, N10, cprep7/8 (345 hooks) |
+| N6 (C4-B2b) | NPC VM helpers, opcodes `0x00..0x20` | `core_npc_vm_rom.c` | — | N5, N10 | done (38 hooks, [hle-c4-b2b.md](../../docs/tests/hle-c4-b2b.md)); merged 2026-12-26 |
+| N7 (C2-B8) | Sprite loaders, camera scroll writers, GFX queue | `core_sprite_loader_rom.c`, `core_camera_scroll_rom.c`, `core_queues_rom.c` | cprep2 | any | running (agent from `0e616fa`) |
+| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N7, N11 | running (agent from `7ae20ea`) |
+| N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6, cprep7 (B) | N12-N14 | open: after the N6 merge; also hooks cprep7's ops `0x03`, `0x17`, `0x21..0x23` and the dispatchers |
+| N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | done (22 hooks, [hle-c4-b2d.md](../../docs/tests/hle-c4-b2d.md)); merged 2026-12-26 |
+| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N7, N8 | running (agent from `7ae20ea`) |
+| N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8, cprep8 (B1); cprep10 (B) if merged | N9, N13, N14 | open: after N8; use `core_navi_pal_rom.c` copies (cprep9 D2) |
+| N13 (C3-B2b) | The callers cprep6 unblocked (status `0x08012D62`, `131E4`, `133CE`, `13410`; Custom Screen `1EE6C`, `20350`, `1FC00`), their callees, N5's pick gate `0x08020306` with `0x080085F4`, and seven functions with C but no hook | existing status and Custom Screen area files | N5, cprep6, cprep8 (B5) | N9, N12, N14 | open: after the N5 merge |
+| N14 (C3-B4c) | Soul passives with `0x08012ED0`, Karma/PA leaves, `0x0800C08E`, `0x08007F6A`, `BN4_CHIP_ATTACK` with its callees and `BN4_CHIP_POWER` | `core_soul_rules_rom.c`, `core_karma_rom.c`, `core_pa_rom.c`, `core_battle_state_rom.c`, `core_enemy_ai_rom.c` | cprep8, cprep9 | N9, N12, N13 | open: after the cprep9 merge |
+| Relax N3/N4 | Drop the declines cprep4 made unnecessary in `navi_stats.c` and `map_script.c` | — | cprep4 (merged) | any | open |
+| Relax N5/N6/N10 | Drop the declines cprep7 made unnecessary; hook the cutscene frame stepper `0x0802CFF2` (cprep9's camera sub-VM); move wrappers to the canonical C copies (cprep9 D2) | — | cprep7, cprep9, the N5/N6/N10 merge | any | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | N2, N3, N5, N8, N11 | any | open |
 | C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | merged 2026-12-26 (20 hooks) |
 
