@@ -2073,3 +2073,33 @@
 080B65A8 080B65B4 code   GEMINI       VolGear_State8Warp               VolGear state 8 5-substate warp movement
 080B66E2 080B66EE code   GEMINI       VolGear_State10Volcano           VolGear state 10 EX-tier 3-panel Volcano attack (0x080D00B8)
 080B67F8 080B6804 code   GEMINI       VolGear_State9MagmaShot          VolGear state 9 even-tier MagmaShot attack (0x080D02DA)
+
+# cprep33b
+080EE752 080EE75E code   GEMINI       Navi_WaitChipEnd                 Shared Navi wait executor (NumberMan state 7, WoodMan state 7; ends with BN4_CHIP_ATTACK_END)
+080C1276 080C1282 code   GEMINI       SearchMan_Update                 SearchMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(0x080C128C)
+080C12C0 080C12CC code   GEMINI       SearchMan_Decision               SearchMan state 6 AI decision dispatcher (Move / Grenade / ScopeGun / SearchEye)
+080C13F4 080C1400 code   GEMINI       SearchMan_SetupAttackDmg         Loads per-level damage and timer into [r7+8] for SearchMan attacks
+080C1430 080C143C code   GEMINI       SearchMan_PickBackPanel          Picks free back-column panel (col 6 or 1) and reserves it
+080C148C 080C1498 code   GEMINI       SearchMan_PickFrontPanel         Picks free front-area panel for SearchMan ScopeGun
+080F0F64 080F0F70 code   GEMINI       SearchMan_ExecMove               SearchMan state 7 teleport move executor (3 substates)
+080F1030 080F103C code   GEMINI       SearchMan_ExecGrenade            SearchMan state 8 hide + multi-grenade executor (5 substates)
+080F12E6 080F12F2 code   GEMINI       SearchMan_ExecScopeGun           SearchMan state 9 ScopeGun 3-shot burst executor (5 substates)
+080F1448 080F1454 code   GEMINI       SearchMan_ExecSearchEye          SearchMan state 10 hide + BN4_SCOPE_SPAWN executor (5 substates)
+080C5C02 080C5C0E code   GEMINI       ProtoMan_Update                  ProtoMan state-4 update: BN4_NAVI_PRESTEP -> CounterPoll (a/b/O) -> BN4_NAVI_RUNNER
+080C5C54 080C5C60 code   GEMINI       ProtoMan_State1                  ProtoMan state 1 wrapper: caches level at +0x64 and counter dmg at +0x60
+080C5C74 080C5C80 code   GEMINI       ProtoMan_Decision                ProtoMan state 6 AI decision dispatcher (MoveGuard / WideSword / StepSword / StepCross / DeltaRay)
+080C5D74 080C5D80 code   GEMINI       ProtoMan_PickMovePanel           Picks free panel in cols 5..6 on another row and reserves it
+080C5E28 080C5E34 code   GEMINI       ProtoMan_SetupGuardTimers        Sets ProtoMan shield guard duration/delay [r7+0xC..D] from dat_080C5E5C
+080C5FA4 080C5FB0 code   GEMINI       ProtoMan_SetupAttackDmg          Loads per-level damage (bit-0 x2 encoding: 0x97->300) into [r7+8]
+080C5FFC 080C6008 code   GEMINI       ProtoMan_CounterPoll             Polls [coll+0x0D]&1 when armed ([actor+0x68]!=0), cancels hit via 0x08013568, sets [actor+0x6C]=2
+080F250C 080F2518 code   GEMINI       ProtoMan_ExecMoveGuard           ProtoMan state 7 move + shield guard (status bit 1) executor
+080F2670 080F267C code   GEMINI       ProtoMan_ExecWideSword           ProtoMan state 8 WideSword + counter-arm + StepSword counter executor
+080F2A40 080F2A4C code   GEMINI       ProtoMan_ExecStepSword           ProtoMan state 9 StepSword + counter-arm executor
+080F2B74 080F2B80 code   GEMINI       ProtoMan_ExecStepCross           ProtoMan state 10 aerial jump + X-highlight + StepCross executor
+080F2D42 080F2D4E code   GEMINI       ProtoMan_ExecDeltaRay            ProtoMan state 11 3-slash DeltaRay executor (HP<=50% & karma>=500)
+080B3CCE 080B3CDA code   GEMINI       NumberMan_Update                 NumberMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(0x080B3CE4)
+080B3D14 080B3D20 code   GEMINI       NumberMan_Decision               NumberMan state 6 AI decision dispatcher (7 phases; primary RNG 0x02001790)
+080B40A0 080B40AC code   GEMINI       NumberMan_MoveDelay              Returns NumberMan per-level move delay (30/26/22/16) from dat_080B40AC
+080F30EC 080F30F8 code   GEMINI       NumberMan_ExecTimeBomb           NumberMan state 9 3x TimeBomb (0x080CEA44) executor
+080F31E6 080F31F2 code   GEMINI       NumberMan_ExecNumberBall         NumberMan state 10 NumberBall (0x080CEE94) executor
+080F32B0 080F32BC code   GEMINI       NumberMan_ExecDice               NumberMan state 11 Dice (0x080CDCB8) executor using primary GetRNG + dat_080F3350

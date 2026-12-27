@@ -1795,3 +1795,1227 @@ void RomGbaThunderManDecision(u8 *ewram, u32 actorAddr,
         RomGbaThunderManExecMove(ewram, actorAddr, cbs);
     }
 }
+
+/* ============================================================================
+ * cprep33b — SearchMan, ProtoMan, and NumberMan (30 functions, BM = RS + 0x0C)
+ * ============================================================================ */
+
+/* --- 4. SearchMan (T1 0x2B, IDs 0x8C..0x8F, HP 900/1200/1500/1800) --- */
+
+/* RS 0x080C11F8 / BM 0x080C1204 — BN4_SEARCHMAN type routine. */
+u32 RomGbaSearchManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                               const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u32 kTable[3] = { 0x080C121Cu, 0x080C1276u, 0x08010F60u };
+    u8 st;
+    u32 target = 0u;
+    if (!ewram || !ew_ok(actorAddr, 0x0Cu, 1u)) return 0u;
+    st = ew_r8(ewram, actorAddr + 8u);
+    if ((st & 3u) == 0u && (u32)(st >> 2) < 3u) {
+        target = kTable[st >> 2];
+        if (cbs && cbs->dispatch) cbs->dispatch(cbs->ctx, target, actorAddr);
+    }
+    if (cbs && cbs->after_step) cbs->after_step(cbs->ctx, actorAddr);
+    return target;
+}
+
+/* RS 0x080C1276 / BM 0x080C1282 — SearchMan_Update (state table 0x080C128C). */
+void RomGbaSearchManUpdate(u8 *ewram, u32 actorAddr,
+                           const struct RomGbaNaviBoss2Cbs *cbs) {
+    (void)ewram;
+    if (cbs && cbs->navi_prestep) cbs->navi_prestep(cbs->ctx, actorAddr);
+    if (cbs && cbs->navi_runner) cbs->navi_runner(cbs->ctx, actorAddr, 0x080C128Cu);
+    if (cbs && cbs->collision_present) cbs->collision_present(cbs->ctx, actorAddr);
+}
+
+/* RS 0x080C13F4 / BM 0x080C1400 — SearchMan_SetupAttackDmg (0=Grenade, 4=ScopeGun, 8=SearchEye). */
+void RomGbaSearchManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff,
+                                   const u8 *rom, u32 romSize) {
+    static const u8 kDmg[12] = {
+        0x1Eu, 0x3Cu, 0x78u, 0xC8u,
+        0x0Au, 0x14u, 0x28u, 0x3Cu,
+        0x1Eu, 0x3Cu, 0x78u, 0xC8u
+    };
+    static const u8 kTmr[3] = { 0x1Eu, 0x0Au, 0x28u };
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 lvl = ew_r8(ewram, actorAddr + 4u);
+    u8 dmg = b2_rom_u8(rom, romSize, 0x080C141Cu, attackOff + lvl, kDmg, 12u);
+    u8 tmr = b2_rom_u8(rom, romSize, 0x080C142Cu, attackOff >> 2, kTmr, 3u);
+    ew_w32(ewram, r7 + 8u, ((u32)tmr << 16) | (u32)dmg);
+}
+
+/* RS 0x080C1430 / BM 0x080C143C — SearchMan_PickBackPanel (col 6 or 1, reserves panel). */
+u32 RomGbaSearchManPickBackPanel(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u32 kMasks[2][2] = {
+        { 0x00000010u, 0x0F8800A0u },
+        { 0x00000030u, 0x0F880080u }
+    };
+    u8 side, col, buf[24];
+    u32 cnt;
+    if (!ewram || !cbs || !cbs->can_move || !cbs->can_move(cbs->ctx, actorAddr)) return 0u;
+    side = ew_r8(ewram, actorAddr + 0x16u);
+    col = (side != 0u) ? 6u : 1u;
+    if (!cbs->free_panels_row) return 0u;
+    cnt = cbs->free_panels_row(cbs->ctx, col, kMasks[side & 1u][0], kMasks[side & 1u][1], buf);
+    if (cnt == 0u) return 0u;
+    {
+        u32 rng = cbs->rng ? cbs->rng(cbs->ctx) : 0u;
+        u8 packed = buf[rng % cnt];
+        u8 c = (u8)(packed & 7u), r = (u8)(packed >> 4);
+        ew_w8(ewram, actorAddr + 0x14u, c);
+        ew_w8(ewram, actorAddr + 0x15u, r);
+        if (cbs->reserve_panel) cbs->reserve_panel(cbs->ctx, actorAddr, c, r);
+        return 1u;
+    }
+}
+
+/* RS 0x080C148C / BM 0x080C1498 — SearchMan_PickFrontPanel. */
+u8 RomGbaSearchManPickFrontPanel(const u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs,
+                                 u8 *outCol, u8 *outRow) {
+    static const u32 kMasks[2][2] = {
+        { 0x00000010u, 0x0F8800A0u },
+        { 0x00000030u, 0x0F880080u }
+    };
+    u8 side, buf[24];
+    u32 cnt = 0u;
+    if (outCol) *outCol = 0u;
+    if (outRow) *outRow = 0u;
+    if (!ewram || !cbs || !cbs->can_move_kin || !cbs->can_move_kin(cbs->ctx, actorAddr)) return 0u;
+    side = ew_r8(ewram, actorAddr + 0x16u);
+    if (cbs->free_panels_all) {
+        cnt = cbs->free_panels_all(cbs->ctx, kMasks[side & 1u][0], kMasks[side & 1u][1], buf);
+    }
+    if (cnt == 0u) {
+        u8 c = ew_r8(ewram, actorAddr + 0x12u), r = ew_r8(ewram, actorAddr + 0x13u);
+        if (outCol) *outCol = c;
+        if (outRow) *outRow = r;
+        return c;
+    }
+    {
+        u32 rng = cbs->rng ? cbs->rng(cbs->ctx) : 0u;
+        u8 packed = buf[rng % cnt];
+        u8 c = (u8)(packed & 7u), r = (u8)(packed >> 4);
+        if (outCol) *outCol = c;
+        if (outRow) *outRow = r;
+        return c;
+    }
+}
+
+/* RS 0x080F0F64 / BM 0x080F0F70 — SearchMan state 7 executor (Move, 3 substates). */
+void RomGbaSearchManExecMove(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 4u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) ew_w16(ewram, r7 + 0u, 4u);
+        }
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u8 c = ew_r8(ewram, actorAddr + 0x14u), r = ew_r8(ewram, actorAddr + 0x15u);
+            ew_w8(ewram, actorAddr + 0x12u, c);
+            ew_w8(ewram, actorAddr + 0x13u, r);
+            if (cbs && cbs->unreserve_panel) cbs->unreserve_panel(cbs->ctx, actorAddr, c, r);
+            if (cbs && cbs->snap_to_panel) cbs->snap_to_panel(cbs->ctx, actorAddr);
+            if (cbs && cbs->update_occupant) cbs->update_occupant(cbs->ctx, actorAddr);
+            ew_w8(ewram, actorAddr + 0x10u, 3u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+                ew_w16(ewram, r7 + 0u, 8u);
+            }
+        }
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u32 st = (cbs && cbs->get_status) ? cbs->get_status(cbs->ctx, actorAddr) : 0u;
+            u16 w = ew_r16(ewram, r7 + 0x18u);
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            if ((st & (1u << 0x0E)) != 0u) w = 0x3Cu;
+            if ((st & 0x0000A000u) != 0u) w = (u16)(w + 0x1Eu);
+            ew_w16(ewram, r7 + 0x10u, w);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0 && cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+        }
+    }
+}
+
+/* RS 0x080F1030 / BM 0x080F103C — SearchMan state 8 executor (Hide + Grenades, 5 substates). */
+void RomGbaSearchManExecGrenade(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 4u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+            ew_w8(ewram, r7 + 0x0Eu, 1u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) ew_w16(ewram, r7 + 0u, 4u);
+        }
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u8 c = ew_r8(ewram, actorAddr + 0x14u), r = ew_r8(ewram, actorAddr + 0x15u);
+            ew_w8(ewram, actorAddr + 0x12u, c);
+            ew_w8(ewram, actorAddr + 0x13u, r);
+            if (cbs && cbs->unreserve_panel) cbs->unreserve_panel(cbs->ctx, actorAddr, c, r);
+            if (cbs && cbs->snap_to_panel) cbs->snap_to_panel(cbs->ctx, actorAddr);
+            if (cbs && cbs->update_occupant) cbs->update_occupant(cbs->ctx, actorAddr);
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            if (cbs && cbs->hide_collision) cbs->hide_collision(cbs->ctx, actorAddr);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0x109u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                ew_w8(ewram, r7 + 0x0Eu, 0u);
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+                ew_w16(ewram, r7 + 0u, 8u);
+                ew_w8(ewram, r7 + 0x0Cu, 0u);
+            }
+        }
+    } else if (sub == 8u) {
+        u8 step = ew_r8(ewram, r7 + 1u);
+        if (step == 0u) {
+            if (ew_r8(ewram, r7 + 0x0Cu) == 0u) {
+                ew_w16(ewram, r7 + 0x10u, 0x1Eu);
+                ew_w8(ewram, r7 + 0x0Cu, 1u);
+            }
+            if (ew_r16(ewram, r7 + 0x10u) == 0x14u && cbs && cbs->set_counter_window) {
+                cbs->set_counter_window(cbs->ctx, actorAddr, 0x14u);
+            }
+            {
+                s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t <= 0) {
+                    ew_w32(ewram, r7 + 0x1Cu, 0u);
+                    ew_w8(ewram, r7 + 1u, 4u);
+                    ew_w8(ewram, r7 + 0x0Cu, 0u);
+                }
+            }
+        } else if (step == 4u) {
+            int fire = 0;
+            if (ew_r8(ewram, r7 + 0x0Cu) == 0u) {
+                fire = 1;
+            } else {
+                s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t <= 0) {
+                    u8 rem = (u8)(ew_r8(ewram, r7 + 0x0Du) - 1u);
+                    ew_w8(ewram, r7 + 0x0Du, rem);
+                    if (rem != 0u) fire = 1;
+                    else { ew_w8(ewram, r7 + 1u, 8u); ew_w8(ewram, r7 + 0x0Cu, 0u); }
+                }
+            }
+            if (fire) {
+                u8 tc = 2u, tr = 2u;
+                ew_w16(ewram, r7 + 0x10u, 0x28u);
+                if (cbs && cbs->enemy_player_panel) cbs->enemy_player_panel(cbs->ctx, actorAddr, &tc, &tr);
+                if (cbs && cbs->spawn_obj) {
+                    cbs->spawn_obj(cbs->ctx, 0x080D7D70u, actorAddr,
+                                   ew_r8(ewram, actorAddr + 0x12u), ew_r8(ewram, actorAddr + 0x13u),
+                                   ((u32)tr << 8) | (u32)tc, ew_r32(ewram, r7 + 8u), 0u);
+                }
+                if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0x90u);
+                ew_w8(ewram, r7 + 0x0Cu, 1u);
+            }
+        } else if (step == 8u) {
+            if (ew_r8(ewram, r7 + 0x0Cu) == 0u) {
+                ew_w16(ewram, r7 + 0x10u, 0x1Eu);
+                ew_w8(ewram, r7 + 0x0Cu, 0x1Eu);
+            }
+            {
+                s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t <= 0) ew_w16(ewram, r7 + 0u, 0x0Cu);
+            }
+        }
+    } else if (sub == 0x0Cu) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 2u);
+            ew_w8(ewram, r7 + 1u, 2u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+                if (cbs && cbs->show_collision) cbs->show_collision(cbs->ctx, actorAddr, 1u);
+                ew_w8(ewram, r7 + 0x0Eu, 1u);
+                ew_w16(ewram, r7 + 0u, 0x10u);
+            }
+        }
+    } else if (sub == 0x10u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 3u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+                if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+            }
+        }
+    }
+}
+
+/* RS 0x080F12E6 / BM 0x080F12F2 — SearchMan state 9 executor (ScopeGun 3-shot, 5 substates). */
+void RomGbaSearchManExecScopeGun(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u || sub == 4u) {
+        RomGbaSearchManExecMove(ewram, actorAddr, cbs);
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u8 tc = 2u, tr = 2u;
+            ew_w8(ewram, actorAddr + 0x10u, 0x0Fu);
+            if (cbs && cbs->set_counter_window) cbs->set_counter_window(cbs->ctx, actorAddr, 0x14u);
+            ew_w16(ewram, r7 + 0x10u, 0x14u);
+            ew_w8(ewram, r7 + 1u, 4u);
+            if (cbs && cbs->enemy_player_panel) cbs->enemy_player_panel(cbs->ctx, actorAddr, &tc, &tr);
+            ew_w8(ewram, r7 + 0x16u, tc);
+            ew_w8(ewram, r7 + 0x17u, tr);
+            if (cbs && cbs->spawn_obj) cbs->spawn_obj(cbs->ctx, 0x080E5B34u, actorAddr, tc, tr, 0x000A0000u, 0u, 0u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) { ew_w8(ewram, r7 + 0x0Du, 3u); ew_w16(ewram, r7 + 0u, 0x0Cu); }
+        }
+    } else if (sub == 0x0Cu) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0x0Au);
+            ew_w8(ewram, actorAddr + 0x11u, 0x0Bu);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0xBBu);
+            ew_w16(ewram, r7 + 0x10u, 0x0Au);
+            ew_w8(ewram, r7 + 0x0Eu, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t;
+            if (ew_r16(ewram, r7 + 0x10u) == 7u && ew_r8(ewram, r7 + 0x0Eu) == 0u && cbs && cbs->spawn_obj) {
+                cbs->spawn_obj(cbs->ctx, 0x080D8854u, actorAddr,
+                               ew_r8(ewram, r7 + 0x16u), ew_r8(ewram, r7 + 0x17u),
+                               0x19u, ew_r32(ewram, r7 + 8u), 0u);
+            }
+            t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                s32 rem = (s32)(u32)ew_r8(ewram, r7 + 0x0Du) - 1;
+                ew_w8(ewram, r7 + 0x0Du, (u8)rem);
+                if (rem > 0) ew_w8(ewram, r7 + 1u, 0u);
+                else ew_w16(ewram, r7 + 0u, 0x10u);
+            }
+        }
+    } else if (sub == 0x10u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 0x1Eu);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0 && cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+        }
+    }
+}
+
+/* RS 0x080F1448 / BM 0x080F1454 — SearchMan state 10 executor (SearchEye Scope, 5 substates). */
+void RomGbaSearchManExecSearchEye(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        RomGbaSearchManExecGrenade(ewram, actorAddr, cbs);
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u8 c = ew_r8(ewram, actorAddr + 0x14u), r = ew_r8(ewram, actorAddr + 0x15u);
+            ew_w8(ewram, actorAddr + 0x12u, c);
+            ew_w8(ewram, actorAddr + 0x13u, r);
+            if (cbs && cbs->unreserve_panel) cbs->unreserve_panel(cbs->ctx, actorAddr, c, r);
+            if (cbs && cbs->snap_to_panel) cbs->snap_to_panel(cbs->ctx, actorAddr);
+            if (cbs && cbs->update_occupant) cbs->update_occupant(cbs->ctx, actorAddr);
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0x109u);
+            if (cbs && cbs->hide_collision) cbs->hide_collision(cbs->ctx, actorAddr);
+            ew_w8(ewram, r7 + 0x0Eu, 0u);
+            if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+            ew_w16(ewram, r7 + 0x10u, 0x14u);
+            ew_w8(ewram, r7 + 1u, 0x14u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->spawn_obj) {
+                    cbs->spawn_obj(cbs->ctx, 0x080E5728u, actorAddr,
+                                   ew_r8(ewram, r7 + 0x0Du), ew_r32(ewram, r7 + 8u), 0u, 0u, 0u);
+                }
+                ew_w8(ewram, r7 + 0x0Cu, 0u);
+                ew_w16(ewram, r7 + 0u, 8u);
+            }
+        }
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 0xF0u);
+            ew_w8(ewram, r7 + 1u, 0xF0u);
+        } else {
+            u8 flag = ew_r8(ewram, r7 + 0x0Cu);
+            if (flag == 0u) {
+                s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t > 0) return;
+            }
+            ew_w16(ewram, r7 + 0u, (flag == 1u) ? 0x0Cu : 0x10u);
+        }
+    } else if (sub == 0x0Cu || sub == 0x10u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 3u);
+            if (cbs && cbs->show_collision) cbs->show_collision(cbs->ctx, actorAddr, 1u);
+            ew_w8(ewram, r7 + 0x0Eu, 1u);
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+                if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+            }
+        }
+    }
+}
+
+/* RS 0x080C12C0 / BM 0x080C12CC — SearchMan_Decision (dispatches sub_080C12DC). */
+void RomGbaSearchManDecision(u8 *ewram, u32 actorAddr,
+                             const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u8 kDelay[4] = { 0x1Au, 0x18u, 0x16u, 0x14u };
+    u32 r6 = actorAddr + 0x74u;
+    u32 r7;
+    u32 st;
+    if (!ewram || !ew_ok(r6, 0x0Cu, 1u)) return;
+    if (ew_r8(ewram, r6 + 0u) != 0u) return;
+    r7 = b2_ai_r7(ewram, actorAddr);
+    st = (cbs && cbs->get_status) ? cbs->get_status(cbs->ctx, actorAddr) : 0u;
+
+    if ((s32)(u32)ew_r8(ewram, r6 + 8u) >= 4 && (st & (1u << 0x0E)) == 0u &&
+        RomGbaSearchManPickBackPanel(ewram, actorAddr, cbs)) {
+        ew_w8(ewram, r6 + 8u, 0u);
+        ew_w8(ewram, r7 + 0x0Du, ew_r8(ewram, actorAddr + 4u));
+        RomGbaSearchManSetupAttackDmg(ewram, actorAddr, 8u, rom, romSize);
+        if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 0x0Au);
+        RomGbaSearchManExecSearchEye(ewram, actorAddr, cbs);
+        return;
+    }
+    if ((s32)(u32)ew_r8(ewram, r6 + 9u) >= 2) {
+        u8 c = 0u, r = 0u;
+        if (RomGbaSearchManPickFrontPanel(ewram, actorAddr, cbs, &c, &r)) {
+            ew_w8(ewram, actorAddr + 0x14u, c);
+            ew_w8(ewram, actorAddr + 0x15u, r);
+            if (cbs && cbs->reserve_panel) cbs->reserve_panel(cbs->ctx, actorAddr, c, r);
+            ew_w8(ewram, r6 + 8u, (u8)(ew_r8(ewram, r6 + 8u) + 1u));
+            ew_w8(ewram, r6 + 9u, 0u);
+            RomGbaSearchManSetupAttackDmg(ewram, actorAddr, 4u, rom, romSize);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 9u);
+            RomGbaSearchManExecScopeGun(ewram, actorAddr, cbs);
+            return;
+        }
+    }
+    if ((s32)(u32)ew_r8(ewram, r6 + 0x0Au) >= 6 && (st & (1u << 0x0E)) == 0u &&
+        RomGbaSearchManPickBackPanel(ewram, actorAddr, cbs)) {
+        ew_w8(ewram, r6 + 9u, (u8)(ew_r8(ewram, r6 + 9u) + 1u));
+        ew_w8(ewram, r6 + 0x0Au, 0u);
+        ew_w8(ewram, r7 + 0x0Du, (ew_r8(ewram, actorAddr + 4u) == 0u) ? 2u : 3u);
+        RomGbaSearchManSetupAttackDmg(ewram, actorAddr, 0u, rom, romSize);
+        if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+        RomGbaSearchManExecGrenade(ewram, actorAddr, cbs);
+        return;
+    }
+    {
+        u8 c = 0u, r = 0u;
+        if (cbs && cbs->pick_panel) cbs->pick_panel(cbs->ctx, 0x080F15F2u, actorAddr, &c, &r);
+        if (c != 0u) {
+            u8 lvl = ew_r8(ewram, actorAddr + 4u);
+            ew_w8(ewram, actorAddr + 0x14u, c);
+            ew_w8(ewram, actorAddr + 0x15u, r);
+            if (cbs && cbs->reserve_panel) cbs->reserve_panel(cbs->ctx, actorAddr, c, r);
+            if ((st & 0x0000A000u) == 0u || ((cbs && cbs->rng) ? (cbs->rng(cbs->ctx) & 1u) : 0u) == 0u) {
+                u8 c10 = ew_r8(ewram, r6 + 0x0Au);
+                if ((s32)(u32)c10 < 6) ew_w8(ewram, r6 + 0x0Au, (u8)(c10 + 1u));
+            }
+            ew_w16(ewram, r7 + 0x18u, b2_rom_u8(rom, romSize, 0x080C13F0u, lvl, kDelay, 4u));
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 7u);
+            RomGbaSearchManExecMove(ewram, actorAddr, cbs);
+        }
+    }
+}
+
+/* --- 5. ProtoMan (T1 0x38, IDs 0x98..0x9B, HP 1000/1300/1600/1800) --- */
+
+/* RS 0x080C5B84 / BM 0x080C5B90 — BN4_PROTOMAN type routine. */
+u32 RomGbaProtoManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                              const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u32 kTable[3] = { 0x080C5BA8u, 0x080C5C02u, 0x08010F60u };
+    u8 st;
+    u32 target = 0u;
+    if (!ewram || !ew_ok(actorAddr, 0x0Cu, 1u)) return 0u;
+    st = ew_r8(ewram, actorAddr + 8u);
+    if ((st & 3u) == 0u && (u32)(st >> 2) < 3u) {
+        target = kTable[st >> 2];
+        if (cbs && cbs->dispatch) cbs->dispatch(cbs->ctx, target, actorAddr);
+    }
+    if (cbs && cbs->after_step) cbs->after_step(cbs->ctx, actorAddr);
+    return target;
+}
+
+/* RS 0x080C5FA4 / BM 0x080C5FB0 — ProtoMan_SetupAttackDmg (0/4/8/C/10). */
+void RomGbaProtoManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff,
+                                  const u8 *rom, u32 romSize) {
+    static const u8 kDmg[20] = {
+        0x28u, 0x50u, 0x78u, 0xC8u,
+        0x28u, 0x50u, 0x78u, 0xC8u,
+        0x28u, 0x50u, 0x78u, 0xC8u,
+        0x50u, 0xA0u, 0xC8u, 0x97u,
+        0x50u, 0xA0u, 0xC8u, 0x97u
+    };
+    static const u8 kTmr[5] = { 0x1Eu, 0x14u, 0x1Eu, 0x32u, 0x32u };
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u32 lvl = ew_r32(ewram, actorAddr + 0x64u);
+    u32 raw = b2_rom_u8(rom, romSize, 0x080C5FDCu, attackOff + lvl, kDmg, 20u);
+    /* ROM bit-0 flag: if odd, (raw >> 1) << 2 = (raw & ~1) * 2 (0x97 -> 300)! */
+    u32 dmg = ((raw & 1u) != 0u) ? ((raw >> 1) << 2) : (raw & ~1u);
+    u32 tmr = b2_rom_u8(rom, romSize, 0x080C5FF4u, attackOff >> 2, kTmr, 5u);
+    ew_w32(ewram, r7 + 8u, (tmr << 16) | dmg);
+}
+
+/* RS 0x080C5FFC / BM 0x080C6008 — ProtoMan_CounterPoll (own counter-hit path, [coll+0x0D]&1). */
+void RomGbaProtoManCounterPoll(u8 *ewram, u32 actorAddr, u32 timeStop,
+                               const struct RomGbaNaviBoss2Cbs *cbs) {
+    if (!ewram || !ew_ok(actorAddr + 0x54u, 0x20u, 4u)) return;
+    if (timeStop == 0u) {
+        u32 cd = ew_r32(ewram, actorAddr + 0x6Cu);
+        if (cd != 0u) ew_w32(ewram, actorAddr + 0x6Cu, cd - 1u);
+    }
+    {
+        u32 armed = ew_r32(ewram, actorAddr + 0x68u);
+        if (armed != 0u) {
+            u32 coll = ew_r32(ewram, actorAddr + 0x54u);
+            if (coll != 0u && ew_ok(coll + 0x0Du, 1u, 1u) && (ew_r8(ewram, coll + 0x0Du) & 1u) != 0u) {
+                if (armed == 2u || (cbs && cbs->can_move_kin && cbs->can_move_kin(cbs->ctx, actorAddr))) {
+                    if (cbs && cbs->dispatch) cbs->dispatch(cbs->ctx, 0x08013568u, actorAddr);
+                    ew_w32(ewram, actorAddr + 0x6Cu, 2u);
+                }
+            }
+            if (timeStop == 0u) ew_w32(ewram, actorAddr + 0x68u, 0u);
+        }
+    }
+}
+
+/* RS 0x080C5C02 / BM 0x080C5C0E — ProtoMan_Update. */
+void RomGbaProtoManUpdate(u8 *ewram, u32 actorAddr, u32 timeStop,
+                          const struct RomGbaNaviBoss2Cbs *cbs) {
+    if (cbs && cbs->navi_prestep) cbs->navi_prestep(cbs->ctx, actorAddr);
+    if (ewram && ew_r8(ewram, actorAddr + 4u) != 0u) {
+        RomGbaProtoManCounterPoll(ewram, actorAddr, timeStop, cbs);
+    }
+    if (cbs && cbs->navi_runner) cbs->navi_runner(cbs->ctx, actorAddr, 0x080C5C24u);
+    if (cbs && cbs->collision_present) cbs->collision_present(cbs->ctx, actorAddr);
+}
+
+/* RS 0x080C5C54 / BM 0x080C5C60 — ProtoMan_State1. */
+void RomGbaProtoManState1(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                          const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7;
+    if (cbs && cbs->dispatch) cbs->dispatch(cbs->ctx, 0x08010FA6u, actorAddr);
+    if (!ewram || !ew_ok(actorAddr + 0x60u, 0x10u, 4u)) return;
+    ew_w32(ewram, actorAddr + 0x64u, (u32)ew_r8(ewram, actorAddr + 4u));
+    RomGbaProtoManSetupAttackDmg(ewram, actorAddr, 8u, rom, romSize);
+    r7 = b2_ai_r7(ewram, actorAddr);
+    ew_w32(ewram, actorAddr + 0x60u, ew_r32(ewram, r7 + 8u));
+    ew_w32(ewram, actorAddr + 0x6Cu, 0u);
+}
+
+/* RS 0x080C5E28 / BM 0x080C5E34 — ProtoMan_SetupGuardTimers. */
+void RomGbaProtoManSetupGuardTimers(u8 *ewram, u32 actorAddr,
+                                    const u8 *rom, u32 romSize,
+                                    const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u8 kTbl[12] = {
+        0x14u, 0x0Eu, 0x0Au, 0x0Au,
+        0x28u, 0x1Eu, 0x14u, 0x14u,
+        0x0Au, 0x08u, 0x06u, 0x04u
+    };
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u32 lvl = ew_r32(ewram, actorAddr + 0x64u);
+    u32 rng = (cbs && cbs->rng) ? cbs->rng(cbs->ctx) : 0u;
+    u8 t0 = b2_rom_u8(rom, romSize, 0x080C5E5Cu, lvl + (((rng & 4u) != 0u) ? 4u : 0u), kTbl, 12u);
+    u8 t1 = b2_rom_u8(rom, romSize, 0x080C5E5Cu, lvl + 8u, kTbl, 12u);
+    u32 st = (cbs && cbs->get_status) ? cbs->get_status(cbs->ctx, actorAddr) : 0u;
+    ew_w8(ewram, r7 + 0x0Cu, t0);
+    ew_w8(ewram, r7 + 0x0Du, ((st & 0x0000A000u) != 0u) ? t0 : t1);
+}
+
+/* RS 0x080C5D74 / BM 0x080C5D80 — ProtoMan_PickMovePanel (cols 5..6 other rows, fallback 5/6). */
+u32 RomGbaProtoManPickMovePanel(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u32 kMasks[2][2] = {
+        { 0x00000010u, 0x0F8800A0u },
+        { 0x00000030u, 0x0F880080u }
+    };
+    u8 c = ew_r8(ewram, actorAddr + 0x12u), r = ew_r8(ewram, actorAddr + 0x13u);
+    u32 st;
+    if (!ewram || !cbs || !cbs->can_move_kin || !cbs->can_move_kin(cbs->ctx, actorAddr)) return 0u;
+    st = cbs->get_status ? cbs->get_status(cbs->ctx, actorAddr) : 0u;
+    if ((st & (1u << 0x0E)) == 0u) {
+        u8 side = ew_r8(ewram, actorAddr + 0x16u);
+        u8 buf[8];
+        u32 cnt = 0u, cc, rr;
+        for (cc = 5u; cc <= 6u; cc++) {
+            for (rr = 1u; rr <= 3u; rr++) {
+                u8 testC;
+                if (rr == (u32)r) continue;
+                testC = (side != 0u) ? (u8)cc : (u8)(7u - cc);
+                if (cbs->check_panel &&
+                    cbs->check_panel(cbs->ctx, testC, (u8)rr,
+                                     kMasks[side & 1u][0], kMasks[side & 1u][1])) {
+                    buf[cnt++] = (u8)((rr << 4) | testC);
+                }
+            }
+        }
+        if (cnt > 0u) {
+            u32 rng = cbs->rng ? cbs->rng(cbs->ctx) : 0u;
+            u8 p = buf[rng % cnt];
+            c = (u8)(p & 7u); r = (u8)(p >> 4);
+        }
+    }
+    ew_w8(ewram, actorAddr + 0x14u, c);
+    ew_w8(ewram, actorAddr + 0x15u, r);
+    if (cbs->reserve_panel) cbs->reserve_panel(cbs->ctx, actorAddr, c, r);
+    return 1u;
+}
+
+/* RS 0x080F250C / BM 0x080F2518 — ProtoMan state 7 executor (Move + Shield Guard bit 1). */
+void RomGbaProtoManExecMoveGuard(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u || sub == 4u) {
+        RomGbaSearchManExecMove(ewram, actorAddr, cbs);
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, (u16)ew_r8(ewram, r7 + 0x0Cu));
+            ew_w16(ewram, r7 + 0x12u, (u16)ew_r8(ewram, r7 + 0x0Du));
+            ew_w8(ewram, r7 + 0x0Cu, 0u);
+            ew_w32(ewram, r7 + 0x30u, 0u);
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            u16 gT = ew_r16(ewram, r7 + 0x12u);
+            if (gT == 0u) {
+                if (ew_r32(ewram, r7 + 0x30u) == 0u) {
+                    ew_w32(ewram, r7 + 0x30u, 1u);
+                    if (cbs && cbs->spawn_obj) {
+                        cbs->spawn_obj(cbs->ctx, 0x080E1678u, actorAddr,
+                                       r7 + 0x0Cu, ew_r16(ewram, r7 + 0x10u), 0u, 0u, 0u);
+                    }
+                }
+                if (ew_r8(ewram, r7 + 0x0Cu) != 0u) {
+                    ew_w8(ewram, r7 + 0x0Cu, 0u);
+                    if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 1u);
+                    if (cbs && cbs->spawn_obj) {
+                        u32 sh = cbs->spawn_obj(cbs->ctx, 0x080E5B34u, actorAddr, 3u, 0u, 0u, 0u, 0u);
+                        ew_w32(ewram, actorAddr + 0x4Cu, sh);
+                    }
+                    ew_w8(ewram, actorAddr + 0x10u, 7u);
+                }
+            } else {
+                ew_w16(ewram, r7 + 0x12u, (u16)(gT - 1u));
+            }
+            {
+                s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t <= 0) {
+                    if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 1u);
+                    ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+                    if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+                }
+            }
+        }
+    }
+}
+
+/* RS 0x080F2670 / BM 0x080F267C — ProtoMan state 8 executor (WideSword + Counter). */
+void RomGbaProtoManExecWideSword(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        ew_w8(ewram, r7 + 0x0Du, 0u);
+        ew_w16(ewram, r7 + 0u, 4u);
+        sub = 4u;
+    }
+    if (sub == 4u || sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, (sub == 4u) ? 4u : 3u);
+            ew_w16(ewram, r7 + 0x10u, 3u);
+            if (sub == 4u && cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+            if (sub == 8u) {
+                ew_w8(ewram, actorAddr + 0x12u, ew_r8(ewram, actorAddr + 0x14u));
+                ew_w8(ewram, actorAddr + 0x13u, ew_r8(ewram, actorAddr + 0x15u));
+                if (cbs && cbs->snap_to_panel) cbs->snap_to_panel(cbs->ctx, actorAddr);
+            }
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (sub == 8u && cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 0x40u);
+                ew_w16(ewram, r7 + 0u, (u16)(sub + 4u));
+            }
+        }
+    } else if (sub == 0x0Cu || sub == 0x14u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            ew_w16(ewram, r7 + 0x10u, 0x14u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            u16 cur = ew_r16(ewram, r7 + 0x10u);
+            if (cur <= 0x0Au && cur > 1u) ew_w32(ewram, actorAddr + 0x68u, 1u);
+            if (ew_r32(ewram, actorAddr + 0x6Cu) != 0u) {
+                ew_w16(ewram, r7 + 0u, 0x1Cu);
+                if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+                return;
+            }
+            {
+                s32 t = (s32)(u32)cur - 1;
+                ew_w16(ewram, r7 + 0x10u, (u16)t);
+                if (t <= 0) ew_w16(ewram, r7 + 0u, (u16)(sub + 4u));
+            }
+        }
+    } else if (sub == 0x10u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 5u);
+            if (cbs && cbs->spawn_obj) cbs->spawn_obj(cbs->ctx, 0x080F2966u, actorAddr, 0u, 0u, 0u, 0u, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+            ew_w16(ewram, r7 + 0u, 0x14u);
+        }
+    } else if (sub == 0x18u || sub == 0x1Cu || sub == 0x20u || sub == 0x24u || sub == 0x28u) {
+        if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+    }
+}
+
+/* RS 0x080F2A40 / BM 0x080F2A4C — ProtoMan state 9 executor (StepSword + Counter). */
+void RomGbaProtoManExecStepSword(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0x0Cu) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 5u);
+            if (cbs && cbs->spawn_obj) cbs->spawn_obj(cbs->ctx, 0x080F2966u, actorAddr, 1u, 0u, 0u, 0u, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+            ew_w16(ewram, r7 + 0u, 0x10u);
+        }
+    } else {
+        RomGbaProtoManExecWideSword(ewram, actorAddr, cbs);
+    }
+}
+
+/* RS 0x080F2B74 / BM 0x080F2B80 — ProtoMan state 10 executor (StepCross, 6 substates). */
+void RomGbaProtoManExecStepCross(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        RomGbaSearchManExecMove(ewram, actorAddr, cbs);
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+            if (cbs && cbs->hide_collision) cbs->hide_collision(cbs->ctx, actorAddr);
+            ew_w32(ewram, actorAddr + 0x3Cu, 0x00C80000u);
+            ew_w16(ewram, r7 + 0x10u, 0x28u);
+            ew_w16(ewram, actorAddr + 0x22u, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) ew_w16(ewram, r7 + 0u, 8u);
+        }
+    } else if (sub == 0x10u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 5u);
+            if (cbs && cbs->spawn_obj) cbs->spawn_obj(cbs->ctx, 0x080F2966u, actorAddr, 2u, 0u, 0u, 0u, 0u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+            ew_w16(ewram, r7 + 0u, 0x14u);
+        }
+    } else {
+        if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+    }
+}
+
+/* RS 0x080F2D42 / BM 0x080F2D4E — ProtoMan state 11 executor (DeltaRay 3-slash, 8 substates). */
+void RomGbaProtoManExecDeltaRay(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0x0Fu);
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 0x40u);
+            ew_w16(ewram, r7 + 0x10u, 0x10u);
+            ew_w16(ewram, r7 + 0x2Au, 0u);
+            if (cbs && cbs->spawn_obj) cbs->spawn_obj(cbs->ctx, 0x080E18EEu, actorAddr, 3u, 0u, 0u, 0u, 0u);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0x77u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        } else {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) ew_w16(ewram, r7 + 0u, 4u);
+        }
+    } else {
+        if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+    }
+}
+
+/* RS 0x080C5C74 / BM 0x080C5C80 — ProtoMan_Decision (dispatches sub_080C5C90). */
+void RomGbaProtoManDecision(u8 *ewram, u32 actorAddr, u32 oppKarma,
+                            const u8 *rom, u32 romSize,
+                            const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r6 = actorAddr + 0x74u;
+    u32 r7;
+    if (!ewram || !ew_ok(r6, 0x0Cu, 1u)) return;
+    if (ew_r8(ewram, r6 + 0u) != 0u) return;
+    r7 = b2_ai_r7(ewram, actorAddr);
+
+    if ((s32)(u32)ew_r8(ewram, r6 + 8u) >= 3) {
+        u16 hp = ew_r16(ewram, actorAddr + 0x24u);
+        u16 maxHp = ew_r16(ewram, actorAddr + 0x26u);
+        if ((s32)(u32)hp <= (s32)(u32)(maxHp >> 1)) {
+            if ((s32)oppKarma >= 0x1F4) {
+                RomGbaProtoManSetupAttackDmg(ewram, actorAddr, 0x10u, rom, romSize);
+                ew_w8(ewram, r7 + 0x1Au, 7u);
+                if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 0x0Bu);
+                RomGbaProtoManExecDeltaRay(ewram, actorAddr, cbs);
+            } else {
+                RomGbaProtoManSetupAttackDmg(ewram, actorAddr, 0x0Cu, rom, romSize);
+                ew_w8(ewram, r7 + 0x1Au, 7u);
+                if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 0x0Au);
+                RomGbaProtoManExecStepCross(ewram, actorAddr, cbs);
+            }
+        }
+        ew_w8(ewram, r6 + 8u, 0u);
+        return;
+    }
+    if ((s32)(u32)ew_r8(ewram, r6 + 9u) >= 3) {
+        u32 bit = (cbs && cbs->rng) ? (cbs->rng(cbs->ctx) & 1u) : 0u;
+        ew_w8(ewram, r6 + 0x0Au, (u8)bit);
+        ew_w8(ewram, r6 + 8u, (u8)(ew_r8(ewram, r6 + 8u) + 1u));
+        ew_w8(ewram, r6 + 9u, 0u);
+        if (bit == 0u) {
+            RomGbaProtoManSetupAttackDmg(ewram, actorAddr, 0u, rom, romSize);
+            ew_w8(ewram, r7 + 0x1Au, 7u);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+            RomGbaProtoManExecWideSword(ewram, actorAddr, cbs);
+        } else {
+            RomGbaProtoManSetupAttackDmg(ewram, actorAddr, 4u, rom, romSize);
+            ew_w8(ewram, r7 + 0x1Au, 7u);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 9u);
+            RomGbaProtoManExecStepSword(ewram, actorAddr, cbs);
+        }
+        return;
+    }
+    ew_w8(ewram, r6 + 9u, (u8)(ew_r8(ewram, r6 + 9u) + 1u));
+    if (RomGbaProtoManPickMovePanel(ewram, actorAddr, cbs)) {
+        RomGbaProtoManSetupGuardTimers(ewram, actorAddr, rom, romSize, cbs);
+        if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 7u);
+        RomGbaProtoManExecMoveGuard(ewram, actorAddr, cbs);
+    }
+}
+
+/* --- 6. NumberMan (T1 0x03, IDs 0x9C..0x9F, HP 500/900/1300/1600) --- */
+
+/* RS 0x080B3C44 / BM 0x080B3C50 — BN4_NUMBERMAN type routine. */
+u32 RomGbaNumberManTypeRoutine(const u8 *ewram, u32 actorAddr,
+                               const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u32 kTable[3] = { 0x080B3C68u, 0x080B3CCEu, 0x08010F60u };
+    u8 st;
+    u32 target = 0u;
+    if (!ewram || !ew_ok(actorAddr, 0x0Cu, 1u)) return 0u;
+    st = ew_r8(ewram, actorAddr + 8u);
+    if ((st & 3u) == 0u && (u32)(st >> 2) < 3u) {
+        target = kTable[st >> 2];
+        if (cbs && cbs->dispatch) cbs->dispatch(cbs->ctx, target, actorAddr);
+    }
+    if (cbs && cbs->after_step) cbs->after_step(cbs->ctx, actorAddr);
+    return target;
+}
+
+/* RS 0x080B3CCE / BM 0x080B3CDA — NumberMan_Update (state table 0x080B3CE4; reuses 080EE752 & 080EDD2E). */
+void RomGbaNumberManUpdate(u8 *ewram, u32 actorAddr,
+                           const struct RomGbaNaviBoss2Cbs *cbs) {
+    (void)ewram;
+    if (cbs && cbs->navi_prestep) cbs->navi_prestep(cbs->ctx, actorAddr);
+    if (cbs && cbs->navi_runner) cbs->navi_runner(cbs->ctx, actorAddr, 0x080B3CE4u);
+    if (cbs && cbs->collision_present) cbs->collision_present(cbs->ctx, actorAddr);
+}
+
+/* RS 0x080B40A0 / BM 0x080B40AC — NumberMan_MoveDelay (30/26/22/16). */
+u8 RomGbaNumberManMoveDelay(const u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize) {
+    static const u8 kDelay[4] = { 0x1Eu, 0x1Au, 0x16u, 0x10u };
+    if (!ewram || !ew_ok(actorAddr + 4u, 1u, 1u)) return 0u;
+    return b2_rom_u8(rom, romSize, 0x080B40ACu, ew_r8(ewram, actorAddr + 4u), kDelay, 4u);
+}
+
+/* RS 0x080B3D14 / BM 0x080B3D20 — NumberMan_Decision (7 phases; ALL RNG calls use primary RNG 0x02001790). */
+void RomGbaNumberManDecision(u8 *ewram, u32 actorAddr,
+                             const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u8 kDiceVsBall[32] = {
+        0,0,0,0,0,0,1,1,
+        0,0,0,0,0,1,1,1,
+        0,0,0,0,1,1,1,1,
+        0,0,0,0,1,1,1,1
+    };
+    static const u8 kTimeBombDmg[5] = { 0x14u, 0x50u, 0x78u, 0xC8u, 0x14u };
+    static const u8 kNumBallDmg[4]  = { 0x14u, 0x50u, 0x78u, 0xC8u };
+    static const u8 kDiceBaseDmg[4] = { 0x0Au, 0x1Eu, 0x32u, 0x3Cu };
+    static const u8 kDiceCnt[4]     = { 1u, 2u, 3u, 3u };
+    u32 r6, r7;
+    u8 phase, lvl;
+
+    if (!b2_ai_ptrs(ewram, actorAddr, &r6, &r7)) return;
+    phase = ew_r8(ewram, r6 + 0u);
+    lvl = ew_r8(ewram, actorAddr + 4u);
+
+    if (phase == 0u) {
+        u8 sub = ew_r8(ewram, r6 + 1u);
+        if (sub == 0u) {
+            u8 cnt9 = ew_r8(ewram, r6 + 9u);
+            if ((s32)(u32)cnt9 < 3) {
+                u32 st = (cbs && cbs->get_status) ? cbs->get_status(cbs->ctx, actorAddr) : 0u;
+                ew_w8(ewram, r6 + 9u, (u8)(cnt9 + 1u));
+                if ((st & (1u << 0x0E)) != 0u) ew_w32(ewram, r6 + 0u, 0x10u);
+                else if ((st & 0x0000A000u) != 0u) ew_w32(ewram, r6 + 0u, 0x18u);
+                else ew_w8(ewram, r6 + 0u, 0x14u);
+                ew_w16(ewram, r6 + 2u, 0u);
+            } else {
+                u16 hp = ew_r16(ewram, actorAddr + 0x24u);
+                u16 maxHp = ew_r16(ewram, actorAddr + 0x26u);
+                if ((s32)(u32)hp > (s32)(u32)(maxHp >> 1)) {
+                    ew_w8(ewram, r6 + 1u, 8u);
+                    ew_w8(ewram, r6 + 0u, 4u);
+                    ew_w16(ewram, r6 + 2u, 0u);
+                    ew_w8(ewram, r6 + 8u, 0u);
+                } else {
+                    ew_w8(ewram, r6 + 1u, 4u);
+                    ew_w8(ewram, r6 + 0u, 0x0Cu);
+                    ew_w16(ewram, r6 + 2u, 0u);
+                }
+            }
+        } else if (sub == 4u) {
+            u32 rng = (cbs && cbs->rng) ? (cbs->rng(cbs->ctx) & 7u) : 0u;
+            u8 pick = b2_rom_u8(rom, romSize, 0x080B3E14u, ((u32)lvl << 3) + rng, kDiceVsBall, 32u);
+            ew_w8(ewram, r6 + 1u, 0u);
+            if (pick == 0u) {
+                ew_w8(ewram, r6 + 9u, 0u);
+                ew_w8(ewram, r6 + 0u, 8u);
+                ew_w16(ewram, r6 + 2u, 0u);
+            } else {
+                ew_w8(ewram, r6 + 0u, 4u);
+                ew_w16(ewram, r6 + 2u, 0u);
+                ew_w8(ewram, r6 + 8u, 0u);
+            }
+        } else if (sub == 8u) {
+            ew_w8(ewram, r6 + 1u, 0u);
+            ew_w8(ewram, r6 + 9u, 0u);
+            ew_w8(ewram, r6 + 0u, 8u);
+            ew_w16(ewram, r6 + 2u, 0u);
+        }
+    } else if (phase == 4u) {
+        u8 step = ew_r8(ewram, r6 + 2u);
+        if (step == 0u) {
+            if (ew_r8(ewram, r6 + 3u) == 0u) {
+                ew_w8(ewram, r6 + 3u, 4u);
+                ew_w32(ewram, r7 + 0x1Cu, 0x080F33F9u);
+                if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+            } else if (ew_r8(ewram, r7 + 0x1Au) == 0u) {
+                ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+            } else {
+                ew_w16(ewram, r6 + 2u, 4u);
+            }
+        } else if (step == 4u) {
+            ew_w32(ewram, r7 + 0x20u, actorAddr + 7u);
+            ew_w8(ewram, r7 + 0x0Cu, lvl);
+            ew_w16(ewram, r7 + 8u, b2_rom_u8(rom, romSize, 0x080B3EDCu, lvl, kTimeBombDmg, 5u));
+            ew_w16(ewram, r7 + 0x0Au, 0x1Eu);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 9u);
+            ew_w16(ewram, r6 + 2u, 8u);
+        } else if (step == 8u) {
+            u8 cnt = (u8)(ew_r8(ewram, r6 + 8u) + 1u);
+            ew_w8(ewram, r6 + 8u, cnt);
+            if ((s32)(u32)cnt >= 3) ew_w8(ewram, r6 + 0u, 0u);
+            ew_w16(ewram, r6 + 2u, 0u);
+        }
+    } else if (phase == 8u) {
+        if (ew_r8(ewram, r6 + 2u) == 0u) {
+            ew_w32(ewram, r7 + 0x1Cu, 0x080F34D1u);
+            ew_w16(ewram, r7 + 0x18u, 0u);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+            ew_w16(ewram, r6 + 2u, 4u);
+        } else {
+            static const u8 kKind[4] = { 0u, 0u, 1u, 2u };
+            u32 rng = (cbs && cbs->rng) ? (cbs->rng(cbs->ctx) & 3u) : 0u;
+            ew_w8(ewram, r7 + 0x0Cu, kKind[rng]);
+            ew_w8(ewram, r7 + 0x0Du, lvl);
+            ew_w16(ewram, r7 + 8u, b2_rom_u8(rom, romSize, 0x080B3F7Cu, lvl, kNumBallDmg, 4u));
+            ew_w16(ewram, r7 + 0x0Au, 0x1Eu);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 0x0Au);
+            ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+        }
+    } else if (phase == 0x0Cu) {
+        u8 step = ew_r8(ewram, r6 + 2u);
+        if (step == 0u) {
+            if (ew_r8(ewram, r6 + 3u) == 0u) {
+                ew_w8(ewram, r6 + 3u, 4u);
+                ew_w32(ewram, r7 + 0x1Cu, 0x080F35B1u);
+                ew_w8(ewram, r7 + 0x18u, 0u);
+                if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+            } else if (ew_r8(ewram, r7 + 0x1Au) == 0u) {
+                ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+            } else {
+                ew_w16(ewram, r6 + 2u, 4u);
+            }
+        } else if (step == 4u) {
+            ew_w16(ewram, r7 + 8u, b2_rom_u8(rom, romSize, 0x080B4000u, lvl, kDiceBaseDmg, 4u));
+            ew_w16(ewram, r7 + 0x0Au, 0x32u);
+            if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 0x0Bu);
+            ew_w16(ewram, r6 + 2u, 8u);
+        } else if (step == 8u) {
+            u8 cnt = (u8)(ew_r8(ewram, r6 + 8u) + 1u);
+            u8 lim = b2_rom_u8(rom, romSize, 0x080B402Cu, lvl, kDiceCnt, 4u);
+            ew_w8(ewram, r6 + 8u, cnt);
+            if ((s32)(u32)cnt >= (s32)(u32)lim) ew_w8(ewram, r6 + 0u, 0u);
+            ew_w16(ewram, r6 + 2u, 0u);
+        }
+    } else if (phase == 0x10u) {
+        ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+        ew_w16(ewram, r7 + 0x10u, 0x3Cu);
+        if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 7u);
+    } else if (phase == 0x14u) {
+        ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+        ew_w32(ewram, r7 + 0x1Cu, 0x080F338Bu);
+        ew_w8(ewram, r7 + 0x18u, RomGbaNumberManMoveDelay(ewram, actorAddr, rom, romSize));
+        if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+    } else if (phase == 0x18u) {
+        if (ew_r8(ewram, r6 + 2u) == 0u) {
+            ew_w8(ewram, r6 + 8u, 3u); ew_w8(ewram, r7 + 0x1Au, 0u); ew_w8(ewram, r6 + 2u, 4u);
+        }
+        {
+            s32 rem = (s32)(u32)ew_r8(ewram, r6 + 8u) - 1;
+            ew_w8(ewram, r6 + 8u, (u8)rem);
+            if (rem < 0 || ew_r8(ewram, r7 + 0x1Au) == 0u) {
+                ew_w8(ewram, r6 + 0u, 0u); ew_w16(ewram, r6 + 2u, 0u);
+            } else {
+                ew_w32(ewram, r7 + 0x1Cu, 0x080F338Bu);
+                ew_w8(ewram, r7 + 0x18u, RomGbaNumberManMoveDelay(ewram, actorAddr, rom, romSize));
+                if (cbs && cbs->set_action) cbs->set_action(cbs->ctx, actorAddr, 8u);
+            }
+        }
+    }
+}
+
+/* RS 0x080F30EC / BM 0x080F30F8 — NumberMan state 9 executor (3x TimeBomb 0x080CEA44). */
+void RomGbaNumberManExecTimeBomb(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+            ew_w16(ewram, r7 + 0x10u, 0x14u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t < 0) { ew_w16(ewram, r7 + 0x12u, 0u); ew_w16(ewram, r7 + 0u, 4u); }
+        }
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            u16 idx = ew_r16(ewram, r7 + 0x12u);
+            s32 dir = (cbs && cbs->facing_dir) ? cbs->facing_dir(cbs->ctx, actorAddr) : -1;
+            u8 col = (u8)((s32)ew_r8(ewram, actorAddr + 0x12u) + dir);
+            u8 bRow = ew_r8(ewram, r7 + 0x24u + (u32)idx * 2u + 1u);
+            u8 bFlag = ew_r8(ewram, r7 + 0x24u + (u32)idx * 2u);
+            ew_w8(ewram, actorAddr + 0x10u, 7u);
+            if (cbs && cbs->set_counter_window) cbs->set_counter_window(cbs->ctx, actorAddr, 0x14u);
+            if (cbs && cbs->spawn_obj) {
+                u32 param = ((((u32)bFlag << 8) + (u32)((2 - (s32)idx) * 8 + 0x14)) << 8) + ew_r8(ewram, r7 + 0x0Cu);
+                cbs->spawn_obj(cbs->ctx, 0x080CEA44u, actorAddr, col, bRow, 0x00100000u, param, ew_r32(ewram, r7 + 8u));
+            }
+            ew_w16(ewram, r7 + 0x10u, 8u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                u16 idx = (u16)(ew_r16(ewram, r7 + 0x12u) + 1u);
+                ew_w16(ewram, r7 + 0x12u, idx);
+                if ((s32)(u32)idx < 3) ew_w8(ewram, r7 + 1u, 0u);
+                else ew_w16(ewram, r7 + 0u, 8u);
+            }
+        }
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 0x14u); ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t < 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+                ew_w8(ewram, actorAddr + 0x10u, 0u);
+                if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+            }
+        }
+    }
+}
+
+/* RS 0x080F31E6 / BM 0x080F31F2 — NumberMan state 10 executor (NumberBall 0x080CEE94). */
+void RomGbaNumberManExecNumberBall(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviBoss2Cbs *cbs) {
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+            ew_w16(ewram, r7 + 0x10u, 0x0Au); ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t < 0) ew_w16(ewram, r7 + 0u, 4u);
+        }
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0x0Au);
+            ew_w8(ewram, actorAddr + 0x11u, 0xFFu);
+            ew_w16(ewram, r7 + 0x10u, 0x15u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        }
+        if (ew_r16(ewram, r7 + 0x10u) == 0x0Bu) {
+            s32 dir = (cbs && cbs->facing_dir) ? cbs->facing_dir(cbs->ctx, actorAddr) : -1;
+            u8 col = (u8)((s32)ew_r8(ewram, actorAddr + 0x12u) + dir);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0xABu);
+            if (cbs && cbs->spawn_obj) {
+                cbs->spawn_obj(cbs->ctx, 0x080CEE94u, actorAddr, col, ew_r8(ewram, actorAddr + 0x13u),
+                               0x00100000u, ew_r32(ewram, r7 + 0x0Cu), ew_r32(ewram, r7 + 8u));
+            }
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) {
+                if (cbs && cbs->set_counter_window) cbs->set_counter_window(cbs->ctx, actorAddr, 0x14u);
+                ew_w16(ewram, r7 + 0u, 8u);
+            }
+        }
+    } else if (sub == 8u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 0x14u); ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t < 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+                ew_w8(ewram, actorAddr + 0x10u, 0u);
+                ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+                if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+            }
+        }
+    }
+}
+
+/* RS 0x080F32B0 / BM 0x080F32BC — NumberMan state 11 executor (Dice 0x080CDCB8, primary GetRNG 0x02001790). */
+void RomGbaNumberManExecDice(u8 *ewram, u32 actorAddr,
+                             const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs) {
+    static const u8 kDieFace[16] = {
+        1u, 1u, 2u, 2u, 2u, 3u, 3u, 3u,
+        3u, 4u, 4u, 4u, 4u, 5u, 5u, 6u
+    };
+    u32 r7 = b2_ai_r7(ewram, actorAddr);
+    u8 sub = ew_r8(ewram, r7 + 0u);
+    if (sub == 0u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            if (cbs && cbs->set_status_bits) cbs->set_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+            ew_w8(ewram, actorAddr + 0x10u, 6u);
+            ew_w8(ewram, actorAddr + 0x11u, 0xFFu);
+            if (cbs && cbs->set_counter_window) cbs->set_counter_window(cbs->ctx, actorAddr, 0x14u);
+            ew_w16(ewram, r7 + 0x10u, 0x15u);
+            if (cbs && cbs->play_sfx) cbs->play_sfx(cbs->ctx, 0x90u);
+            ew_w8(ewram, r7 + 1u, 4u);
+        }
+        if (ew_r16(ewram, r7 + 0x10u) == 0x0Bu) {
+            s32 dir = (cbs && cbs->facing_dir) ? cbs->facing_dir(cbs->ctx, actorAddr) : -1;
+            u32 tCol = (u32)((s32)ew_r8(ewram, actorAddr + 0x12u) + dir * 3);
+            u32 tRow = ew_r8(ewram, actorAddr + 0x13u);
+            u32 rng = (cbs && cbs->rng) ? (cbs->rng(cbs->ctx) & 0x0Fu) : 0u;
+            u8 face = b2_rom_u8(rom, romSize, 0x080F3350u, rng, kDieFace, 16u);
+            u32 param = (((tRow << 8) + tCol) << 16) + face;
+            if (cbs && cbs->spawn_obj) {
+                cbs->spawn_obj(cbs->ctx, 0x080CDCB8u, actorAddr,
+                               ew_r32(ewram, actorAddr + 0x34u),
+                               ew_r32(ewram, actorAddr + 0x38u),
+                               ew_r32(ewram, actorAddr + 0x3Cu) + 0x00180000u,
+                               param, ew_r32(ewram, r7 + 8u));
+            }
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t <= 0) ew_w16(ewram, r7 + 0u, 4u);
+        }
+    } else if (sub == 4u) {
+        if (ew_r8(ewram, r7 + 1u) == 0u) {
+            ew_w16(ewram, r7 + 0x10u, 0x1Eu); ew_w8(ewram, r7 + 1u, 4u);
+        }
+        {
+            s32 t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+            ew_w16(ewram, r7 + 0x10u, (u16)t);
+            if (t < 0) {
+                if (cbs && cbs->clear_status_bits) cbs->clear_status_bits(cbs->ctx, actorAddr, 1u << 0x16);
+                ew_w8(ewram, actorAddr + 0x10u, 0u);
+                if (cbs && cbs->attack_end) cbs->attack_end(cbs->ctx, actorAddr);
+            }
+        }
+    }
+}

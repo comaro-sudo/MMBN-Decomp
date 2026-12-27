@@ -1147,3 +1147,24 @@ u32 RomGbaSpawnAquaPipe(u8 *ewram, u32 actor_addr,
     ew_w32(ewram, slot_addr, obj);
     return obj;
 }
+
+/* ============================================================================
+ * cprep33b — Shared Wait Executor (NumberMan state 7, WoodMan state 7)
+ * ============================================================================ */
+
+/* RS 0x080EE752 / BM 0x080EE75E — Navi_WaitChipEnd:
+ * Sets [actor+0x10]=0 on sub==0, counts down [r7+0x10], ends with BN4_CHIP_ATTACK_END (0x0800C9FC). */
+void RomGbaNaviWaitChipEnd(u8 *ewram, u32 actorAddr,
+                           const struct RomGbaNaviAtkCbs *cbs) {
+    u32 r7 = navi_atk_ai_addr(ewram, actorAddr);
+    s32 t;
+    if (ew_r8(ewram, r7 + 1u) == 0u) {
+        ew_w8(ewram, actorAddr + 0x10u, 0u);
+        ew_w8(ewram, r7 + 1u, 4u);
+    }
+    t = (s32)(u32)ew_r16(ewram, r7 + 0x10u) - 1;
+    ew_w16(ewram, r7 + 0x10u, (u16)t);
+    if (t < 0 && cbs && cbs->chip_attack_end) {
+        cbs->chip_attack_end(cbs->ctx, actorAddr);
+    }
+}

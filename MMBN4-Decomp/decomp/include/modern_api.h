@@ -4867,6 +4867,48 @@ void RomGbaThunderManExecShockwave(u8 *ewram, u32 actorAddr, const struct RomGba
 void RomGbaThunderManDecision(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
                               const struct RomGbaNaviBoss2Cbs *cbs);
 
+/* cprep33b — Shared 0x080EE752 + SearchMan, ProtoMan, NumberMan */
+void RomGbaNaviWaitChipEnd(u8 *ewram, u32 actorAddr, const struct RomGbaNaviAtkCbs *cbs);
+u32  RomGbaSearchManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff, const u8 *rom, u32 romSize);
+u32  RomGbaSearchManPickBackPanel(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+u8   RomGbaSearchManPickFrontPanel(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs,
+                                   u8 *outCol, u8 *outRow);
+void RomGbaSearchManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManExecGrenade(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManExecScopeGun(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManExecSearchEye(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaSearchManDecision(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaProtoManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff, const u8 *rom, u32 romSize);
+void RomGbaProtoManCounterPoll(u8 *ewram, u32 actorAddr, u32 timeStop,
+                               const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManUpdate(u8 *ewram, u32 actorAddr, u32 timeStop,
+                          const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManState1(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                          const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManSetupGuardTimers(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                    const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaProtoManPickMovePanel(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManExecMoveGuard(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManExecWideSword(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManExecStepSword(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManExecStepCross(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManExecDeltaRay(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaProtoManDecision(u8 *ewram, u32 actorAddr, u32 oppKarma, const u8 *rom, u32 romSize,
+                            const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaNumberManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaNumberManUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+u8   RomGbaNumberManMoveDelay(const u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize);
+void RomGbaNumberManDecision(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaNumberManExecTimeBomb(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaNumberManExecNumberBall(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaNumberManExecDice(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                             const struct RomGbaNaviBoss2Cbs *cbs);
+
 #ifdef __cplusplus
 }
 #endif
