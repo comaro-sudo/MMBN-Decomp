@@ -253,3 +253,184 @@ void RomGbaSpriteObjSetAnimIndexAlt(u8 *ewram, u32 objAddr, u8 animIdx) {
         ew_w8(ewram, objAddr + sprOff, animIdx);
     }
 }
+
+/* ============================================================================
+ * cprep16 Part C: NPC op 0x03 & 0x21 callees (all 4 are EWRAM + bus only;
+ *                 ZERO VRAM, OAM, or I/O writes!)
+ *   - 0x08002FE2 (RS == BM): SpriteObj_SetFlag3Bit2   -> RomGbaSpriteObjSetFlag3Bit2
+ *   - 0x0800283C / 0x0800284E (RS == BM, IWRAM 0x0300632D / ROM 0x0821322C):
+ *       IwramSpriteCall_632C_Obj / IwramSpriteCall_632C -> RomGbaIwramSpriteInitFrame[Obj]
+ *   - 0x0800287C / 0x080028C4 (RS == BM):
+ *       BN4_SPRITE_LOAD / SpriteObj_InitFromData -> RomGbaSpriteLoad / RomGbaSpriteObjInitFromData
+ *       (calls RomGbaSpriteCacheLookup in core_sprite_cache_rom.c!)
+ *   - 0x0800427A / 0x08002DBE / 0x08025CC6 (BM +4 for 0x08025CC6):
+ *       ObjectKind2_Delete / SpriteObj_FreeAffine / OamAffinePoolFree
+ * ============================================================================ */
+
+static u32 oam_bus_ldr32_rot(RomGbaBusRead32Fn read32, u32 addr, void *ctx) {
+    u32 word = read32(addr & ~3u, ctx);
+    u32 rot = (addr & 3u) * 8u;
+    return rot ? ((word >> rot) | (word << (32u - rot))) : word;
+}
+
+/* 0x08002FE2 (RS == BM): SpriteObj_SetFlag3Bit2 — sp[3] = (sp[3] | 4) & ~1 */
+void RomGbaSpriteObjSetFlag3Bit2(u8 *ewram, u32 objAddr) {
+    u32 sp;
+    if (!ewram || !ew_ok(objAddr + 2u, 1u, 1u)) {
+        return;
+    }
+    sp = objAddr + ((u32)ew_r8(ewram, objAddr + 2u) & 0xF0u);
+    if (ew_ok(sp + 3u, 1u, 1u)) {
+        ew_w8(ewram, sp + 3u, (u32)((ew_r8(ewram, sp + 3u) | 4u) & ~1u));
+    }
+}
+
+/* 0x0800284E (RS == BM) -> IWRAM 0x0300632D (Thumb, ROM 0x0821322C, 37 insns):
+ * Initializes sprite animation frame pointers [sp+0x1C], [sp+0x20], [sp+1], [sp+2]
+ * from sprite archive at [sp+0x18]. Pure EWRAM + bus reads; ZERO VRAM/OAM/I/O writes. */
+void RomGbaIwramSpriteInitFrame(u8 *ewram, u32 spAddr,
+                                RomGbaBusRead8Fn busRead8,
+                                RomGbaBusRead32Fn busRead32,
+                                void *ctx) {
+    u8 flags3, anim;
+    u32 arch, r3, r1;
+    if (!ewram || !busRead8 || !busRead32 || !ew_ok(spAddr, 0x24u, 4u)) {
+        return;
+    }
+    flags3 = (u8)ew_r8(ewram, spAddr + 3u);
+    anim   = (u8)ew_r8(ewram, spAddr + 0u);
+    arch   = ew_r32(ewram, spAddr + 0x18u);
+    if ((flags3 & 0x80u) == 0u) {
+        r3 = oam_bus_ldr32_rot(busRead32, arch, ctx) + arch;
+        ew_w32(ewram, spAddr + 0x1Cu, r3);
+        r1 = arch + oam_bus_ldr32_rot(busRead32, r3 + 8u, ctx);
+        r1 = r1 + oam_bus_ldr32_rot(busRead32, r1 + ((u32)anim << 2), ctx);
+        ew_w32(ewram, spAddr + 0x20u, r1);
+        ew_w8(ewram, spAddr + 1u, busRead8(r1 + 1u, ctx));
+        ew_w8(ewram, spAddr + 2u, busRead8(r1 + 2u, ctx));
+    } else {
+        r3 = oam_bus_ldr32_rot(busRead32, arch + ((u32)anim << 2), ctx) + arch;
+        ew_w32(ewram, spAddr + 0x1Cu, r3);
+        r1 = arch + oam_bus_ldr32_rot(busRead32, r3 + 8u, ctx);
+        r1 = r1 + oam_bus_ldr32_rot(busRead32, r1, ctx);
+        ew_w32(ewram, spAddr + 0x20u, r1);
+        ew_w8(ewram, spAddr + 1u, busRead8(r3 + 0x10u, ctx));
+        ew_w8(ewram, spAddr + 2u, busRead8(r3 + 0x12u, ctx));
+    }
+}
+
+/* 0x0800283C (RS == BM): IwramSpriteCall_632C_Obj */
+void RomGbaIwramSpriteInitFrameObj(u8 *ewram, u32 objAddr,
+                                   RomGbaBusRead8Fn busRead8,
+                                   RomGbaBusRead32Fn busRead32,
+                                   void *ctx) {
+    u32 sp;
+    if (!ewram || !ew_ok(objAddr + 2u, 1u, 1u)) {
+        return;
+    }
+    sp = objAddr + ((u32)ew_r8(ewram, objAddr + 2u) & 0xF0u);
+    RomGbaIwramSpriteInitFrame(ewram, sp, busRead8, busRead32, ctx);
+}
+
+/* 0x080028C4 (RS == BM): SpriteObj_InitFromData (pure EWRAM leaf) */
+void RomGbaSpriteObjInitFromData(u8 *ewram, u32 spAddr, u32 dataPtr) {
+    if (!ewram || !ew_ok(spAddr, 0x38u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, spAddr + 0x18u, dataPtr + 4u);
+    ew_w8(ewram,  spAddr + 0x03u, 0u);
+    ew_w8(ewram,  spAddr + 0x00u, 0u);
+    ew_w32(ewram, spAddr + 0x24u, 0u);
+    ew_w8(ewram,  spAddr + 0x04u, 0u);
+    ew_w16(ewram, spAddr + 0x0Au, 0u);
+    ew_w16(ewram, spAddr + 0x06u, 0u);
+    ew_w32(ewram, spAddr + 0x2Cu, 0u);
+    ew_w16(ewram, spAddr + 0x10u, 0u);
+    ew_w16(ewram, spAddr + 0x12u, 0u);
+    ew_w8(ewram,  spAddr + 0x14u, 0u);
+    ew_w8(ewram,  spAddr + 0x05u, 0u);
+    ew_w32(ewram, spAddr + 0x30u, 0u);
+    ew_w32(ewram, spAddr + 0x34u, 0u);
+    ew_w32(ewram, spAddr + 0x28u, 0xFFFFFFFFu);
+    ew_w8(ewram,  spAddr + 0x15u, 8u);
+    ew_w16(ewram, spAddr + 0x16u, 8u);
+}
+
+/* 0x0800287C (RS == BM): BN4_SPRITE_LOAD
+ * Calls RomGbaSpriteCacheLookup (0x08002ACA, in core_sprite_cache_rom.c) first;
+ * on miss, reads spriteListsTableAddr[listOff][spriteIdx] (fallbackCompressedPtr if bit 31 set),
+ * then calls RomGbaSpriteObjInitFromData (0x080028C4) and writes sp[3] = flags0. */
+void RomGbaSpriteLoad(u8 *ewram, u32 objAddr, u8 flags0,
+                      u32 listOff, u32 spriteIdx,
+                      u32 spriteListsTableAddr, u32 fallbackCompressedPtr,
+                      RomGbaBusRead32Fn busRead32, void *ctx) {
+    u32 sp;
+    u32 key;
+    u32 dataPtr = 0u;
+    if (!ewram || !ew_ok(objAddr, 4u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, objAddr, (u32)(ew_r8(ewram, objAddr) & ~8u));
+    sp = objAddr + ((u32)ew_r8(ewram, objAddr + 2u) & 0xF0u);
+    key = ((listOff << 8) | spriteIdx) & 0xFFFFu;
+    RomGbaSpriteCacheLookup(ewram, 0x0200F720u, key, &dataPtr, NULL);
+    if (dataPtr == 0u) {
+        if (!busRead32) {
+            return;
+        }
+        {
+            u32 subTable = oam_bus_ldr32_rot(busRead32, spriteListsTableAddr + listOff, ctx);
+            u32 entry = oam_bus_ldr32_rot(busRead32, subTable + (spriteIdx << 2), ctx);
+            dataPtr = ((s32)entry < 0) ? fallbackCompressedPtr : entry;
+        }
+    }
+    RomGbaSpriteObjInitFromData(ewram, sp, dataPtr);
+    if (ew_ok(sp + 3u, 1u, 1u)) {
+        ew_w8(ewram, sp + 3u, flags0);
+    }
+}
+
+/* 0x08025CC6 (BM 0x08025CCA): OamAffinePoolFree — clears bit (0x80000000 >> slot) in [0x0200A42C] */
+void RomGbaOamAffinePoolFree(u8 *ewram, u32 slot) {
+    if (!ewram || !ew_ok(0x0200A42Cu, 4u, 4u)) {
+        return;
+    }
+    if (slot < 32u) {
+        ew_w32(ewram, 0x0200A42Cu, ew_r32(ewram, 0x0200A42Cu) & ~(0x80000000u >> slot));
+    }
+}
+
+/* 0x08002DBE (RS == BM): SpriteObj_FreeAffine (pure EWRAM leaf via 0x08025CC6) */
+void RomGbaSpriteObjFreeAffine(u8 *ewram, u32 objAddr) {
+    u32 sp;
+    u8 b11, b13;
+    if (!ewram || !ew_ok(objAddr + 2u, 1u, 1u)) {
+        return;
+    }
+    sp = objAddr + ((u32)ew_r8(ewram, objAddr + 2u) & 0xF0u);
+    if (!ew_ok(sp, 0x14u, 1u)) {
+        return;
+    }
+    b11 = (u8)ew_r8(ewram, sp + 0x11u);
+    if ((b11 & 3u) == 0u) {
+        return;
+    }
+    ew_w8(ewram, sp + 0x11u, (u32)(b11 & ~3u));
+    b13 = (u8)ew_r8(ewram, sp + 0x13u);
+    ew_w8(ewram, sp + 0x13u, (u32)(b13 & ~0x3Eu));
+    RomGbaOamAffinePoolFree(ewram, (u32)((b13 & 0x3Eu) >> 1));
+}
+
+/* 0x0800427A (RS == BM): ObjectKind2_Delete — clears alloc bit in [0x020015D0], [obj]=0, frees affine */
+void RomGbaObjectKind2Delete(u8 *ewram, u32 objAddr) {
+    u32 slot;
+    if (!ewram || !ew_ok(objAddr, 4u, 1u) || !ew_ok(0x020015D0u, 4u, 4u)) {
+        return;
+    }
+    slot = ew_r8(ewram, objAddr + 3u);
+    if (slot < 32u) {
+        ew_w32(ewram, 0x020015D0u, ew_r32(ewram, 0x020015D0u) & ~(0x80000000u >> slot));
+    }
+    ew_w8(ewram, objAddr, 0u);
+    RomGbaSpriteObjFreeAffine(ewram, objAddr);
+}

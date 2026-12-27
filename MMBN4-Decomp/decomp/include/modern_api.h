@@ -3699,6 +3699,48 @@ void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
                             u8 isBlueMoon,
                             RomNaviCustDispatchAddrFn dispatchFn, void *ctx);
 
+/* --- cprep16: Part C prototypes (NPC op 0x03/0x21 callees in core_oam_rom.c) --- */
+void RomGbaSpriteObjSetFlag3Bit2(u8 *ewram, u32 objAddr);
+void RomGbaIwramSpriteInitFrame(u8 *ewram, u32 spAddr,
+                                RomGbaBusRead8Fn busRead8,
+                                RomGbaBusRead32Fn busRead32,
+                                void *ctx);
+void RomGbaIwramSpriteInitFrameObj(u8 *ewram, u32 objAddr,
+                                   RomGbaBusRead8Fn busRead8,
+                                   RomGbaBusRead32Fn busRead32,
+                                   void *ctx);
+void RomGbaSpriteObjInitFromData(u8 *ewram, u32 spAddr, u32 dataPtr);
+void RomGbaSpriteLoad(u8 *ewram, u32 objAddr, u8 flags0,
+                      u32 listOff, u32 spriteIdx,
+                      u32 spriteListsTableAddr, u32 fallbackCompressedPtr,
+                      RomGbaBusRead32Fn busRead32, void *ctx);
+void RomGbaOamAffinePoolFree(u8 *ewram, u32 slot);
+void RomGbaSpriteObjFreeAffine(u8 *ewram, u32 objAddr);
+void RomGbaObjectKind2Delete(u8 *ewram, u32 objAddr);
+
+/* --- cprep17: Part D prototypes (ModCard var 0x12 writers in core_navicust_rom.c) --- */
+void RomGbaNaviCustAddBug(u8 *ewram, u32 slAddr, u32 bugId, u32 delta);
+void RomGbaModCardCustomPlus2(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomPlus3(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomMinus1(u8 *ewram, u32 slAddr);
+void RomGbaModCardCustomMinus2(u8 *ewram, u32 slAddr);
+
+/* --- cprep18: Part A prototypes (Custom Screen slot-8/9 owners in core_custom_screen_rom.c) --- */
+typedef u32 (*RomCustomRngFn)(void *ctx);
+u8   RomCustomInitHandSize(u8 *ewram, u32 slAddr, u32 customAddr);
+u32  RomCustomInitSearchSoulShuffle(u8 *ewram, u32 customAddr);
+void RomCustomSpawnDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 customAddr,
+                             u32 tableIdx, u32 modeR4,
+                             RomCustomRngFn rngNextFn, void *ctx);
+u32  RomCustomCheckDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 flagsBaseAddr, u32 customAddr,
+                             RomCustomRngFn rngNextFn, void *ctx);
+void RomCustomSpawnJunkSoulChips(u8 *ewram, u32 slAddr, u32 customAddr,
+                                 const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                 RomShuffleU16Fn shuffleFn,
+                                 RomCustomRngFn rngNextFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

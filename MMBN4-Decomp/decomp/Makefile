@@ -91,6 +91,7 @@ $(BUILD)/baserom.gba: $(BASEROM)
 # differences are .if VERSION_BM blocks. A freshly regenerated, not yet merged
 # asm/bm/<seg>.s is picked up too (see tools/split.py and tools/merge_bm.py).
 $(SRC): config/segments_$(VERSION).toml symbols/functions_$(VERSION).txt symbols/names.txt \
+        symbols/datarefs_$(VERSION).txt symbols/datashift_rs_bm.txt \
         $(wildcard asm/*.s) $(wildcard asm/$(VERSION)/*.s) $(wildcard data/*.s) \
         $(wildcard include/*.inc) $(SPLIT_DEPS)
 	@mkdir -p $(BUILD)
