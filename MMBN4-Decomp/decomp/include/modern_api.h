@@ -3941,6 +3941,27 @@ void RomGbaDuoMoveDrop(u8 *ewram, u32 actorAddr,
                        void *ctx);
 void RomGbaDuoMoveLandWait(u8 *ewram, u32 actorAddr);
 
+/* --- cprep34: Field Camera Follow, Map Bounds & BG Scroll Delta (core_camera_scroll_rom.c) --- */
+typedef void (*RomFieldCamShakeFn)(u32 slAddr, void *ctx);
+
+u32  RomFieldCamDiv256ByStep(s32 step);
+void RomFieldCamClearAuxBuffers(u8 *ewram);
+void RomFieldCamSavePrevScreenPos(u8 *ewram, u32 camAddr);
+void RomFieldCamFollowNoop(void);
+void RomFieldCamFollowTarget(u8 *ewram, u32 camAddr);
+void RomFieldCamSetTargetPos(u8 *ewram, u32 slAddr, s32 x, s32 y, s32 z);
+void RomFieldCamProjectIso(u8 *ewram, u32 camAddr);
+void RomFieldCamProjectOrthoClamp(u8 *ewram, u32 camAddr);
+void RomFieldCamProjectByMode(u8 *ewram, u32 camAddr);
+void RomFieldCamAddDeltaBg01(u8 *ewram, u32 slAddr);
+void RomFieldCamAddDeltaBg1(u8 *ewram, u32 slAddr);
+void RomFieldCamAddDeltaBg0(u8 *ewram, u32 slAddr);
+void RomFieldCamApplyScrollByMode(u8 *ewram, u32 slAddr);
+void RomFieldCamUpdateTick(u8 *ewram, u32 slAddr, RomFieldCamShakeFn shakeFn, void *ctx);
+void RomFieldCamInitBoundsAndPos(u8 *ewram, u32 slAddr,
+                                 s32 initX, s32 initY, s32 initZ, u8 camMode,
+                                 RomFieldCamShakeFn shakeFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

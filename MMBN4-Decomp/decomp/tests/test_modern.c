@@ -3899,6 +3899,15 @@ static void test_cprep27_sfx_cb(u32 sfxId, void *ctx) {
     ((struct TestCprep27Ctx *)ctx)->lastSfx = sfxId;
 }
 
+static void test_cprep34_shake_copy_cb(u32 slAddr, void *ctx) {
+    u8 *ew = (u8 *)ctx;
+    u32 cam = (u32)ew[(slAddr + 0x0Cu) - 0x02000000u] |
+              ((u32)ew[(slAddr + 0x0Du) - 0x02000000u] << 8) |
+              ((u32)ew[(slAddr + 0x0Eu) - 0x02000000u] << 16) |
+              ((u32)ew[(slAddr + 0x0Fu) - 0x02000000u] << 24);
+    memcpy(&ew[(cam + 0x38u) - 0x02000000u], &ew[(cam + 0x2Cu) - 0x02000000u], 12u);
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -6248,6 +6257,62 @@ int main(void) {
                     ngEwram[(actor27 + 0x20u) - 0x02000000u] = 1u;
                     RomGbaDuoMoveLandWait(ngEwram, actor27);
                     assert(ngEwram[(actor27 + 9u) - 0x02000000u] == 6u);
+                }
+                /* === cprep34: Field Camera Follow, Map Bounds & BG Scroll Delta === */
+                {
+                    u32 sl34 = 0x02007000u;
+                    u32 rnd34 = 0x02007100u;
+                    u32 cam34 = 0x02007200u;
+                    u32 tgt34 = 0x02007300u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl34 + 8u) - 0x02000000u] = (u8)(rnd34 & 0xFFu);
+                    ngEwram[(sl34 + 9u) - 0x02000000u] = (u8)((rnd34 >> 8) & 0xFFu);
+                    ngEwram[(sl34 + 10u) - 0x02000000u] = (u8)((rnd34 >> 16) & 0xFFu);
+                    ngEwram[(sl34 + 11u) - 0x02000000u] = (u8)((rnd34 >> 24) & 0xFFu);
+                    ngEwram[(sl34 + 12u) - 0x02000000u] = (u8)(cam34 & 0xFFu);
+                    ngEwram[(sl34 + 13u) - 0x02000000u] = (u8)((cam34 >> 8) & 0xFFu);
+                    ngEwram[(sl34 + 14u) - 0x02000000u] = (u8)((cam34 >> 16) & 0xFFu);
+                    ngEwram[(sl34 + 15u) - 0x02000000u] = (u8)((cam34 >> 24) & 0xFFu);
+
+                    assert(RomFieldCamDiv256ByStep(0) == 0u);
+                    assert(RomFieldCamDiv256ByStep(16) == 16u);
+                    ngEwram[0x0200A42Cu - 0x02000000u] = 0x99u;
+                    ngEwram[0x0200AB30u - 0x02000000u] = 0x77u;
+                    RomFieldCamClearAuxBuffers(ngEwram);
+                    assert(ngEwram[0x0200A42Cu - 0x02000000u] == 0u && ngEwram[0x0200AB30u - 0x02000000u] == 0u);
+
+                    /* Map 64x40 tiles -> maxX = (64-30)<<18 = 136<<16 (136 px), maxY = (40-20)<<18 = 80<<16 */
+                    ngEwram[0x0200D8E0u - 0x02000000u] = 64u;
+                    ngEwram[0x0200D8E1u - 0x02000000u] = 40u;
+                    ngEwram[(cam34 + 3u) - 0x02000000u] = 1u; /* follow enabled */
+                    ngEwram[(cam34 + 0x10u) - 0x02000000u] = (u8)(tgt34 & 0xFFu);
+                    ngEwram[(cam34 + 0x11u) - 0x02000000u] = (u8)((tgt34 >> 8) & 0xFFu);
+                    ngEwram[(cam34 + 0x12u) - 0x02000000u] = (u8)((tgt34 >> 16) & 0xFFu);
+                    ngEwram[(cam34 + 0x13u) - 0x02000000u] = (u8)((tgt34 >> 24) & 0xFFu);
+
+                    /* Mode 12 (OrthoClamp): initX = 200<<16 clamps to maxX = 136<<16 -> screenX = 136 */
+                    RomFieldCamInitBoundsAndPos(ngEwram, sl34, 200 << 16, 10 << 16, 0, 12u,
+                        test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 136u);
+                    assert(ngEwram[(cam34 + 6u) - 0x02000000u] == 10u);
+                    assert(ngEwram[(rnd34 + 0x14u) - 0x02000000u] == 136u); /* BG1HOFS = 136 */
+
+                    /* Follow target moves to (100<<16, 20<<16, 0) -> delta (-36, +10) applied to BG1 */
+                    ngEwram[(tgt34 + 2u) - 0x02000000u] = 100u;
+                    ngEwram[(tgt34 + 6u) - 0x02000000u] = 20u;
+                    RomFieldCamUpdateTick(ngEwram, sl34, test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 100u);
+                    assert(ngEwram[(cam34 + 6u) - 0x02000000u] == 20u);
+                    assert(ngEwram[(rnd34 + 0x14u) - 0x02000000u] == 100u);
+                    assert(ngEwram[(rnd34 + 0x16u) - 0x02000000u] == 20u);
+
+                    /* Mode 0 (Iso projection): x=10<<16, y=6<<16, z=0 -> sx=16, sy=-2 */
+                    ngEwram[(cam34 + 2u) - 0x02000000u] = 0u;
+                    ngEwram[(cam34 + 3u) - 0x02000000u] = 0u;
+                    RomFieldCamSetTargetPos(ngEwram, sl34, 10 << 16, 6 << 16, 0);
+                    RomFieldCamUpdateTick(ngEwram, sl34, test_cprep34_shake_copy_cb, ngEwram);
+                    assert(ngEwram[(cam34 + 4u) - 0x02000000u] == 16u);
                 }
             }
         }
