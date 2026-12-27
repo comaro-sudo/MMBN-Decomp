@@ -21,7 +21,7 @@
 #define HLE_IMMS     (0x100 - HLE_IMM_BASE)  /* 192 immediates */
 /* More hooks than immediates: hook id has immediate HLE_IMM_BASE + id % HLE_IMMS,
  * and the BKPT handler tries id, id + HLE_IMMS, ... until the address matches. */
-#define HLE_MAX      1024
+#define HLE_MAX      4096  /* entry and exit hooks together; 1024 until 2026-12-27, when ~521 rows plus their exits passed it */
 
 typedef struct {
     uint32_t addr;
