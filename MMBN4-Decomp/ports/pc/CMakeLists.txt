@@ -21,6 +21,7 @@ add_executable(mmbn4 WIN32
     ${HLE_SOURCES}
     ../../decomp/src/modern/core_actor_status_rom.c
     ../../decomp/src/modern/core_battle_coord_rom.c
+    ../../decomp/src/modern/core_busting_rom.c
     ../../decomp/src/modern/core_battle_grid.c
     ../../decomp/src/modern/core_battle_hp_rom.c
     ../../decomp/src/modern/core_battle_queue_rom.c
@@ -60,6 +61,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_sram_save_rom.c
     ../../decomp/src/modern/core_status_effects_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c
+    ../../decomp/src/modern/core_tilemap_iwram_rom.c
     ../../decomp/src/modern/core_util_rom.c
     ../common/pet_model.c
     ../common/pet_ui.c

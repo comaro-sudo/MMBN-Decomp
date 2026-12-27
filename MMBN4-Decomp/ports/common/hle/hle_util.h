@@ -292,4 +292,105 @@ static inline uint32_t frand(void) {
 /* small signed value in [-span, span] */
 static inline uint32_t fsmall(uint32_t span) { return (uint32_t) ((int32_t) (frand() % (2 * span + 1)) - (int32_t) span); }
 
+/* ---- composite hooks: a function that calls others, transcribed call by call ----
+ * A body works on a copy of the registers (n->c). Calls go to the callee's own
+ * hook wrapper (hle_call), so a nested callee leaves what it leaves in check
+ * mode. A callee that declines makes the whole call decline; a "txn" hook then
+ * also puts EWRAM and IWRAM back, so a body need not predict every decline. */
+typedef struct {
+    Emu* emu;
+    EmuCpu c;
+    int cyc;
+    bool fail;
+} HleNest;
+
+static inline EmuHleFn hle_callee(const char* name) {
+    for (int a = 0; a < hle_n_areas; ++a)
+        for (int j = 0; j < *hle_areas[a].n; ++j)
+            if (!strcmp(hle_areas[a].defs[j].name, name)) return hle_areas[a].defs[j].fn;
+    return NULL;
+}
+
+/* bl at bl_addr to the hooked function `name`, with n->c's registers */
+static inline void hle_call(HleNest* n, const char* name, uint32_t bl_addr) {
+    if (n->fail) return;
+    EmuHleFn fn = hle_callee(name);
+    uint32_t pc = n->c.r[15];
+    n->c.r[14] = (bl_addr + 4) | 1u;
+    int cyc = fn ? fn(n->emu, &n->c, NULL) : -1;
+    n->c.r[15] = pc;
+    if (cyc < 0) n->fail = true;
+    else n->cyc += cyc + 4;
+}
+
+/* push/pop {regs in mask (bits 0..12), lr/pc}: sp moves as the asm's does */
+static inline void hle_push(HleNest* n, unsigned mask, bool lr) {
+    uint32_t w[16];
+    int k = 0;
+    for (int r = 0; r < 13; ++r)
+        if (mask & (1u << r)) w[k++] = n->c.r[r];
+    if (lr) w[k++] = n->c.r[14];
+    push_words(n->emu, n->c.r[13], w, k);
+    n->c.r[13] -= 4u * (uint32_t) k;
+}
+static inline void hle_pop(HleNest* n, unsigned mask, bool pc) {
+    for (int r = 0; r < 13; ++r)
+        if (mask & (1u << r)) n->c.r[r] = emu_read32(n->emu, n->c.r[13]), n->c.r[13] += 4;
+    if (pc) n->c.r[13] += 4;
+}
+static inline void hle_cmp(HleNest* n, uint32_t a, uint32_t b) { n->c.cpsr = flags_cmp(n->c.cpsr, a, b); }
+static inline void hle_nz(HleNest* n, uint32_t v) { n->c.cpsr = nz(n->c.cpsr, v); }
+static inline void hle_adds(HleNest* n, uint32_t a, uint32_t b) { n->c.cpsr = flags_add(n->c.cpsr, a, b); }
+
+typedef void (*HleBody)(HleNest* n);
+
+static inline int hle_run(Emu* emu, EmuCpu* c, void* user, HleBody body, int cycles, bool txn) {
+    static uint8_t save_ew[0x40000], save_iw[0x8000];
+    static int depth;
+    if (c->r[13] < 0x03000200u || c->r[13] > 0x03008000u || (c->r[13] & 3u)) return -1;
+    size_t ews = 0, iws = 0;
+    uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
+    uint8_t* iw = emu_mem_ptr(emu, EMU_MEM_IWRAM, &iws);
+    bool save = txn && !depth;
+    if (save) memcpy(save_ew, ew, sizeof save_ew), memcpy(save_iw, iw, sizeof save_iw), ++depth;
+    HleNest n = { emu, *c, 0, false };
+    body(&n);
+    if (save) {
+        --depth;
+        if (n.fail) memcpy(ew, save_ew, sizeof save_ew), memcpy(iw, save_iw, sizeof save_iw);
+    }
+    if (n.fail) return -1;
+    if (MUTATE(user)) n.c.r[0] ^= 1;
+    n.c.r[15] = c->r[14];
+    *c = n.c;
+    return cycles + n.cyc;
+}
+#define HLE_BODY(fn, body, cycles, txn) \
+    static int fn(Emu* e, EmuCpu* c, void* u) { return hle_run(e, c, u, body, cycles, txn); }
+
+/* Rows whose cost does not vary are charged their --hle probe median whole
+ * (BM battle and RS forced; docs/tests/hle-c3-b2b.md), not own + callees. */
+#define HLE_FIXED(fn, body, total, txn)                              \
+    static int fn(Emu* e, EmuCpu* c, void* u) {                      \
+        return hle_run(e, c, u, body, 0, txn) < 0 ? -1 : (total);    \
+    }
+
+/* The whole 8 MB ROM as the C's (rom, romSize) arguments, read once per run. */
+#define HLE_ROM_SIZE 0x800000u
+static inline const uint8_t* hle_rom(Emu* emu) {
+    static uint8_t* rom;
+    static char code[16];
+    char now[16];
+    emu_game_code(emu, now);
+    if (!rom) rom = malloc(HLE_ROM_SIZE);
+    if (strcmp(code, now)) {
+        for (uint32_t i = 0; i < HLE_ROM_SIZE; i += 4) {
+            uint32_t v = emu_read32(emu, 0x08000000u + i);
+            memcpy(rom + i, &v, 4);
+        }
+        strcpy(code, now);
+    }
+    return rom;
+}
+
 #endif

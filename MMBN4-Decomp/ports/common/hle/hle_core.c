@@ -286,6 +286,7 @@ void hle_probe_report(FILE* out) {
 #define EW_SIZE 0x40000u
 #define IW_SIZE 0x8000u
 #define CHECK_MAX_WRITES 1024
+#define CHECK_MAX_WRITES_TILEMAP 0x2000
 #define CHECK_MAX_WRITES_LZ77 0x40000  /* an unpack's whole output is logged */
 #define VRAM_SIZE 0x18000u
 #define CHECK_DEPTH 4  /* nested checked calls (a hooked function calling another) */
@@ -523,7 +524,10 @@ int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log)
         free(k->w_addr), free(k->w_val), free(k->snap_vram);
         memset(k, 0, sizeof *k);
         k->def = i;
-        k->max_writes = def_unpacks(i) ? CHECK_MAX_WRITES_LZ77 : CHECK_MAX_WRITES;
+        /* a whole-screen tilemap copy or fill writes more than CHECK_MAX_WRITES */
+        k->max_writes = def_unpacks(i) ? CHECK_MAX_WRITES_LZ77
+                        : !strncmp(DEFS[i].name, "IwramBg", 7) || !strcmp(DEFS[i].name, "BgFillRect") ? CHECK_MAX_WRITES_TILEMAP
+                                                                                           : CHECK_MAX_WRITES;
         k->w_addr = malloc(k->max_writes * sizeof *k->w_addr);
         k->w_val = malloc(k->max_writes);
         if (!k->w_addr || !k->w_val) return -1;

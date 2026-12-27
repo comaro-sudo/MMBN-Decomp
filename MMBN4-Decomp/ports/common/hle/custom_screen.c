@@ -11,6 +11,7 @@
  * Not hooked: 0x08020306 (BN4_PICK_GATE) calls the unhooked 0x080085F4 for every
  * chip but 0x1FF. */
 #include "hle_util.h"
+#include "modern_tilemap_iwram.h"
 
 _Static_assert(sizeof(struct RomPaRecipe) == 14, "PA recipe");
 
@@ -1178,6 +1179,779 @@ static int hle_pa_listed(Emu* e, EmuCpu* c, void* user) {
     return CYC_PA_LISTED;
 }
 
+/* ---- N13 (C3-B2b): the draw path of the Custom Screen. Composite bodies are
+ * written call by call over HleNest (hle_util.h): pushes, pops and the flags as
+ * the asm's, RAM results from the decomp C (directly or in the callee's hook).
+ * Literals are read from the ROM, as Blue Moon's graphics addresses differ. ---- */
+
+static uint32_t n8(HleNest* n, uint32_t a) { return rd8(n->emu, a); }
+static uint32_t n16(HleNest* n, uint32_t a) { return rd16(n->emu, a); }
+static uint32_t n32(HleNest* n, uint32_t a) { return rd32(n->emu, a); }
+static void n_w8(HleNest* n, uint32_t a, uint32_t v) { emu_write8(n->emu, a, (uint8_t) v); }
+static bool need(HleNest* n, bool ok) {
+    if (!ok) n->fail = true;
+    return ok && !n->fail;
+}
+/* the custom state r5 points at: aligned EWRAM, len bytes */
+static bool need_custom(HleNest* n, uint32_t len) {
+    return need(n, in_ewram(n->c.r[5], len) && !(n->c.r[5] & 3u));
+}
+static uint8_t* iwram_base(Emu* e) { return ram_ptr(e, 0x03000000u, 0x8000u); }
+
+#define DRAW_COUNT 0x03002038u
+
+/* 0x080078A8 (r0-r3): one entry of the draw command queue */
+static void b_draw_push(HleNest* n) {
+    uint32_t count = n32(n, DRAW_COUNT);
+    if (!need(n, count < 0x100u)) return;
+    hle_push(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+    RomGbaDrawCmdQueuePush(iwram_base(n->emu), n->c.r[0], n->c.r[1], n->c.r[2], n->c.r[3]);
+    hle_adds(n, count, 1);
+    hle_pop(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+}
+
+/* 0x08001DFC / 0x08001E18: push {r6, r7, lr}; mov lr, pc; bx the IWRAM routine
+ * (0x030059E9 copy / 0x03005A5D fill; r0 = x, r1 = y, r2 = layer, r3 = source /
+ * tile, r4 = width, r5 = height). The routine leaves r0 = x, r1 = y + h,
+ * r4 = x + w, r5 = y + h, r2 = the last cell's offset or ~31 when it was off the
+ * 32x32 map, r3 past the source (copy); Z and C of its last row compare. */
+static void iwram_tilemap(HleNest* n, bool copy) {
+    uint32_t x = n->c.r[0], y = n->c.r[1], layer = n->c.r[2], src = n->c.r[3], w = n->c.r[4], h = n->c.r[5];
+    uint32_t sl = n->c.r[10];
+    if (!need(n, w - 1u < 64u && h - 1u < 64u && layer < 4u && x + 64u < 192u && y + 64u < 192u &&
+                     in_ewram(sl + 0x28u, 4) && !(sl & 3u)))
+        return;
+    /* the shadow map is in IWRAM, which the C of core_tilemap_rom.c does not write */
+    uint32_t base = n32(n, sl + 0x28u) + (layer << 11);
+    if (!need(n, !(base & 1u) && base >= 0x03000000u && base <= 0x03008000u - 0x800u)) return;
+    const uint8_t* cells = NULL;
+    if (copy) {
+        if (src >= 0x08000000u && src < 0x08800000u - 2 * w * h) cells = hle_rom(n->emu) + (src - 0x08000000u);
+        else if (in_ewram(src, 2 * w * h)) cells = ewram_base(n->emu) + (src - 0x02000000u);
+        else if (src >= 0x03000000u && src <= 0x03008000u - 2 * w * h) /* rows built on the stack */
+            cells = iwram_base(n->emu) + (src - 0x03000000u);
+        if (!need(n, !(src & 1u) && cells)) return;
+    }
+    hle_push(n, 1u << 6 | 1u << 7, true);
+    emu_write32(n->emu, n->c.r[13] - 4, x);
+    uint8_t* map = iwram_base(n->emu) + (base - 0x03000000u);
+    if (copy) {
+        RomGbaBgShadowCopyRect(map, cells, (s32) x, (s32) y, (s32) w, (s32) h);
+        n->c.r[3] = src + 2 * w * h;
+    } else {
+        RomGbaBgShadowFillRect(map, (s32) x, (s32) y, (u16) src, (s32) w, (s32) h);
+    }
+    uint32_t lx = x + w - 1, ly = y + h - 1;
+    n->c.r[2] = ((lx | ly) & ~31u) ? ~31u : (ly << 6) + (lx << 1);
+    n->c.r[1] = y + h;
+    n->c.r[4] = x + w;
+    n->c.r[5] = y + h;
+    hle_cmp(n, y + h, y + h);
+    n->c.r[14] = copy ? 0x08001E04u : 0x08001E20u;
+    n->cyc += (int) (w * h) * (copy ? 22 : 18);
+    hle_pop(n, 1u << 6 | 1u << 7, true);
+}
+static void b_bg_copy(HleNest* n) { iwram_tilemap(n, true); }
+static void b_bg_fill(HleNest* n) { iwram_tilemap(n, false); }
+
+/* 0x0801EEB8: the ADD button's cells cleared */
+static void b_clear_add(HleNest* n) {
+    hle_push(n, 1u << 4 | 1u << 5, true);
+    n->c.r[0] = 0x0F, n->c.r[1] = 4, n->c.r[2] = 3, n->c.r[3] = 0, n->c.r[4] = 7, n->c.r[5] = 2;
+    hle_nz(n, 2);
+    hle_call(n, "BgFillRect", 0x0801EEC6u);
+    hle_pop(n, 1u << 4 | 1u << 5, true);
+}
+
+/* 0x0801EE6C: blink the ADD button */
+static void b_add_blink(HleNest* n) {
+    if (!need_custom(n, 0x44)) return;
+    hle_push(n, 1u << 4 | 1u << 5, true);
+    hle_call(n, "BattleCanShowAddButton", 0x0801EE6Eu);
+    if (n->fail) return;
+    hle_cmp(n, n->c.r[0], 0);
+    if (n->c.r[0]) {
+        n->c.r[0] = n32(n, n->c.r[5] + 0x40u) & 0x1Fu;
+        n->c.r[1] = 0x1F;
+        hle_cmp(n, n->c.r[0], 0x1C);
+        if (n->c.r[0] >= 0x1Cu) {
+            hle_call(n, "CustomClearAddButtonTilemap", 0x0801EE80u);
+        } else {
+            n->c.r[0] = 0x0F, n->c.r[1] = 4, n->c.r[2] = 3, n->c.r[3] = n32(n, 0x0801EE98u);
+            n->c.r[4] = 7, n->c.r[5] = 2;
+            hle_nz(n, 2);
+            hle_call(n, "IwramBgCopyTilemap1", 0x0801EE92u);
+        }
+    }
+    hle_pop(n, 1u << 4 | 1u << 5, true);
+}
+
+/* 0x0801FAE0: the hand's palettes and tiles */
+static void b_refresh_hand(HleNest* n) {
+    hle_push(n, 1u << 4 | 1u << 5, true);
+    hle_call(n, "CustomUpdateHandTilePalettes", 0x0801FAE2u);
+    if (n->fail) return;
+    n->c.r[0] = 0, n->c.r[1] = 0x0D, n->c.r[2] = 3, n->c.r[3] = n32(n, 0x0801FB60u), n->c.r[4] = 0x0F, n->c.r[5] = 6;
+    hle_nz(n, 6);
+    hle_call(n, "IwramBgCopyTilemap1", 0x0801FAF2u);
+    hle_pop(n, 1u << 4 | 1u << 5, true);
+}
+
+/* 0x0801FB6E(r0 = picked slot, r1 = highlighted, r2 = skip the map copy) */
+static void b_slot_frame(HleNest* n) {
+    uint32_t slot = n->c.r[0], hl = n->c.r[1], skip = n->c.r[2], sl = n->c.r[10];
+    if (!need(n, hl <= 1u && slot + 1u <= 12u && skip <= 1u)) return;
+    uint32_t base = 0x02036170u + ((slot << 1) + 3u) * 0x1Eu + 0x16u;
+    hle_push(n, 1u << 4 | 1u << 5 | 1u << 6, true);
+    RomCustomDrawPickedSlotFrame(ewram_base(n->emu), sl, slot, hl, 1);
+    n->c.r[0] = n16(n, base + 0x22u);
+    n->c.r[1] = base;
+    n->c.r[3] = 0x3FF;
+    /* 0x08001DFC pushes r6: the last table offset (popped below) */
+    n->c.r[6] = n16(n, n32(n, 0x0801FBD8u) + 12);
+    hle_cmp(n, skip, 0);
+    if (!skip) {
+        n->c.r[0] = 0, n->c.r[1] = 3, n->c.r[2] = 3, n->c.r[3] = n32(n, 0x0801FBECu), n->c.r[4] = 0x0F, n->c.r[5] = 0x0A;
+        hle_nz(n, 0x0A);
+        hle_call(n, "IwramBgCopyTilemap1", 0x0801FBD0u);
+    }
+    hle_pop(n, 1u << 4 | 1u << 5 | 1u << 6, true);
+}
+
+/* 0x0801F898: redraw everything the selection changed; [r5+0x1F] = 1 */
+static void b_refresh_all(HleNest* n) {
+    if (!need_custom(n, 0x222)) return;
+    uint32_t r5 = n->c.r[5];
+    hle_push(n, 0, true);
+    hle_call(n, "CustomRecomputeSelectable", 0x0801F89Au);
+    hle_call(n, "CustomCheckSoulUnite", 0x0801F89Eu);
+    hle_call(n, "CustomSelectButtonState", 0x0801F8A2u);
+    hle_call(n, "CustomRefreshHandTilemap", 0x0801F8A6u);
+    if (n->fail) return;
+    uint32_t pick = n8(n, r5 + 0x12u);
+    n->c.r[0] = pick - 1;
+    hle_cmp(n, pick, 1);
+    n->c.r[1] = 1;
+    n->c.r[2] = 0;
+    hle_nz(n, 0);
+    hle_call(n, "CustomDrawPickedSlotFrame", 0x0801F8B2u);
+    if (n->fail) return;
+    n->c.r[0] = 1;
+    hle_nz(n, 1);
+    n_w8(n, r5 + 0x1Fu, 1);
+    hle_pop(n, 0, true);
+}
+
+/* 0x0801EE38(r0 = x, r1 = y, r6 = frame table): the four cursor corners */
+static void b_cursor_oam(HleNest* n) {
+    uint32_t x = n->c.r[0], y = n->c.r[1], table = n->c.r[6], r5 = n->c.r[5];
+    uint32_t count = n32(n, DRAW_COUNT);
+    if (!need_custom(n, 0x44) || !need(n, count <= 0xFCu && table >= 0x08000000u && table < 0x087FFF00u && !(table & 3u)))
+        return;
+    uint32_t frame = (n32(n, r5 + 0x40u) >> 3) & 1u, at = ((x - 3u) << 16) + (y - 3u), tbl = table + (frame << 4);
+    hle_push(n, 1u << 4 | 1u << 5, true);
+    RomCustomPushCursorOam(ewram_base(n->emu), iwram_base(n->emu), hle_rom(n->emu), HLE_ROM_SIZE, r5, x, y, table);
+    /* the frame of the last 0x080078A8 call: {r4, r6, r7, lr} */
+    n->c.r[4] = at, n->c.r[6] = 0;
+    n->c.r[14] = 0x0801EE63u;
+    hle_push(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+    n->c.r[13] += 16;
+    n->c.r[0] = n32(n, tbl) + at;
+    n->c.r[1] = 0xD360u + frame;
+    n->c.r[2] = 0, n->c.r[3] = 0;
+    n->c.r[6] = 0xFFFFFFFCu;
+    hle_cmp(n, 0, 4);
+    hle_pop(n, 1u << 4 | 1u << 5, true);
+    n->cyc += 4 * 40;
+}
+
+/* 0x0801ED74, 0x0801EDA4, 0x0801EDD4, 0x0801EE08: 0x0801EE38 with their table */
+static void cursor_call(HleNest* n, uint32_t lit, uint32_t bl_addr, bool fixed) {
+    hle_push(n, 1u << 6, true);
+    if (fixed) {
+        n->c.r[0] = 0x38, n->c.r[1] = 0x80;
+        hle_nz(n, 0x80);
+    }
+    n->c.r[6] = n32(n, lit);
+    hle_call(n, "CustomPushCursorOam", bl_addr);
+    hle_pop(n, 1u << 6, true);
+}
+static void b_cursor_main(HleNest* n) { cursor_call(n, 0x0801ED80u, 0x0801ED78u, false); }
+static void b_cursor_sub(HleNest* n) { cursor_call(n, 0x0801EDB0u, 0x0801EDA8u, false); }
+static void b_cursor_main_at(HleNest* n) { cursor_call(n, 0x0801EDE4u, 0x0801EDDCu, true); }
+static void b_cursor_sub_at(HleNest* n) { cursor_call(n, 0x0801EE14u, 0x0801EE0Cu, false); }
+
+/* 0x0801EECC: the gauge's scroll-in sprite */
+static void b_gauge(HleNest* n) {
+    uint32_t sl = n->c.r[10];
+    if (!need(n, in_ewram(sl + 8u, 4) && !(sl & 3u))) return;
+    uint32_t p = n32(n, sl + 8u);
+    if (!need(n, in_ewram(p + 0x18u, 2) && !(p & 1u))) return;
+    hle_push(n, 0, true);
+    uint32_t v = n16(n, p + 0x18u);
+    n->c.r[1] = v;
+    hle_cmp(n, v, 0x28);
+    if (v <= 0x28u) {
+        n->c.r[0] = (((0x18u - v) & 0x1FFu) << 16) + n32(n, 0x0801EEF4u);
+        n->c.r[1] = n32(n, 0x0801EEF8u);
+        n->c.r[2] = 0, n->c.r[3] = 0;
+        hle_nz(n, 0);
+        hle_call(n, "DrawCmdQueuePush", 0x0801EEECu);
+    }
+    hle_pop(n, 0, true);
+}
+
+/* 0x0801EF00: the OK button's sprite and, every 8th tick, its tiles */
+static void b_ok_button(HleNest* n) {
+    if (!need_custom(n, 0x44)) return;
+    uint32_t r5 = n->c.r[5], state = n8(n, r5 + 2u);
+    hle_push(n, 1u << 4 | 1u << 5 | 1u << 6, true);
+    n->c.r[0] = state;
+    hle_cmp(n, state, 0x18);
+    if (state != 0x18u) hle_cmp(n, state, 0x1C);
+    if (state != 0x18u && state != 0x1Cu) {
+        uint32_t tick = n32(n, r5 + 0x40u);
+        n->c.r[5] = tick;
+        n->c.r[4] = tick & 7u;
+        hle_nz(n, tick & 7u);
+        hle_cmp(n, n->c.r[4], 1);
+        if (n->c.r[4] == 1u) {
+            n->c.r[3] = (tick & 8u) << 6;
+            n->c.r[0] = n32(n, 0x0801EF40u) + n->c.r[3];
+            n->c.r[1] = n32(n, 0x0801EF44u);
+            n->c.r[2] = n32(n, 0x0801EF48u);
+            hle_call(n, "DmaQueue_PushMode2", 0x0801EF24u);
+        }
+        n->c.r[0] = n32(n, 0x0801EF38u);
+        n->c.r[1] = n32(n, 0x0801EF3Cu);
+        n->c.r[2] = 0, n->c.r[3] = 0;
+        hle_nz(n, 0);
+        hle_call(n, "DrawCmdQueuePush", 0x0801EF30u);
+    }
+    hle_pop(n, 1u << 4 | 1u << 5 | 1u << 6, true);
+}
+
+/* 0x0801F59C(r0 = packed chip): its icon's address */
+static void b_icon_addr(HleNest* n) {
+    hle_push(n, 1u << 1 | 1u << 2, true);
+    uint32_t raw = n->c.r[0], blank = n32(n, 0x0801F5B4u);
+    u32 addr = RomCustomGetChipIconAddr(raw, hle_rom(n->emu), HLE_ROM_SIZE, CHIP_TABLE, blank);
+    n->c.r[2] = 0x1FF;
+    n->c.r[0] = raw & 0x1FFu;
+    hle_cmp(n, n->c.r[0], 0x1FF);
+    if (n->c.r[0] != 0x1FFu) hle_call(n, "GetChipRecord", 0x0801F5AAu);
+    n->c.r[0] = addr;
+    hle_pop(n, 1u << 1 | 1u << 2, true);
+}
+
+/* the C's DMA pushes, as bl 0x0800087C from bl_addr */
+typedef struct { HleNest* n; uint32_t bl_addr, left; } DmaCtx;
+static void dma_call(u32 src, u32 dst, u32 size, void* ctx) {
+    DmaCtx* d = ctx;
+    HleNest* n = d->n;
+    n->c.r[0] = src, n->c.r[1] = dst, n->c.r[2] = size;
+    hle_call(n, "DmaQueue_PushMode2", d->bl_addr);
+}
+
+/* 0x0801F58C(r0 = packed chip, r1 = VRAM): push the icon; r1 += 0x80 */
+static void b_icon_dma(HleNest* n) {
+    hle_push(n, 1u << 2 | 1u << 3, true);
+    uint32_t raw = n->c.r[0], dst = n->c.r[1];
+    hle_call(n, "CustomGetChipIconAddr", 0x0801F58Eu);
+    if (n->fail) return;
+    n->c.r[2] = 0x80;
+    hle_nz(n, 0x80);
+    DmaCtx d = { n, 0x0801F594u, 0 };
+    RomCustomPushChipIconDma(raw, dst, hle_rom(n->emu), HLE_ROM_SIZE, CHIP_TABLE, n32(n, 0x0801F5B4u), dma_call, &d);
+    hle_adds(n, n->c.r[1], 0x80);
+    n->c.r[1] += 0x80;
+    hle_pop(n, 1u << 2 | 1u << 3, true);
+}
+
+/* 0x0801F5BC(r0 = code, r1 = VRAM): push the code letter's tile; r1 += 0x40 */
+static void b_code_dma(HleNest* n) {
+    hle_push(n, 1u << 2 | 1u << 3, true);
+    hle_call(n, "CustomCodeTileAddr", 0x0801F5BEu);
+    if (n->fail) return;
+    n->c.r[2] = 0x40;
+    hle_nz(n, 0x40);
+    hle_call(n, "DmaQueue_PushMode2", 0x0801F5C4u);
+    if (n->fail) return;
+    hle_adds(n, n->c.r[1], 0x40);
+    n->c.r[1] += 0x40;
+    hle_pop(n, 1u << 2 | 1u << 3, true);
+}
+
+/* ---- the chip pick gates: 0x08008592 (icon), 0x080085F4 (pick) ---- */
+
+/* The first part both share: push {r1-r7, lr}; r6 = (battle mode >= 0x46) |
+ * (battle flags & 0x10); push {r6}; then the Mega/Giga limit. false = the asm's
+ * limit branch is taken. */
+static bool gate_head(HleNest* n, uint32_t base, bool* over) {
+    uint32_t sl = n->c.r[10], raw = n->c.r[0];
+    if (!need(n, in_ewram(sl + 0x18u, 4) && !(sl & 3u) && in_ewram(sl + 0x84u, 4))) return false;
+    uint32_t st = n32(n, sl + 0x18u), keys = n32(n, sl + 0x84u);
+    if (!need(n, in_ewram(st, 0x34) && !(st & 3u) && in_ewram(keys, 0x200))) return false;
+    hle_push(n, 0xFEu, true);
+    n->c.r[4] = raw;
+    n->c.r[6] = 0;
+    n->c.r[0] = n8(n, st + 0x0Fu); /* 0x08007E46 */
+    n->c.r[14] = (base + 6u + 4u) | 1u;
+    hle_cmp(n, n->c.r[0], 0x46);
+    if (n->c.r[0] >= 0x46u) n->c.r[6] = 1;
+    n->c.r[14] = (base + 0x10u + 4u) | 1u; /* bl 0x08022DB0 */
+    hle_push(n, 0, true);
+    /* 0x08022DB0 sits 4 bytes later in Blue Moon: take its address from the bl */
+    uint32_t hi = n16(n, base + 0x10u), lo = n16(n, base + 0x12u);
+    uint32_t off = ((hi & 0x7FFu) << 12) | ((lo & 0x7FFu) << 1);
+    if (off & 0x400000u) off -= 0x800000u;
+    hle_call(n, "BattleFlagsGet", base + 0x14u + off + 2u);
+    if (n->fail) return false;
+    n->c.r[1] = 0x10;
+    n->c.r[0] &= 0x10u;
+    hle_nz(n, n->c.r[0]);
+    hle_pop(n, 0, true);
+    n->c.r[6] |= n->c.r[0];
+    hle_nz(n, n->c.r[6]);
+    hle_push(n, 1u << 6, false);
+    n->c.r[0] = raw >> 9;
+    hle_cmp(n, n->c.r[0], 0x1B);
+    *over = false;
+    if (n->c.r[0] == 0x1Bu) return true;
+    n->c.r[0] = raw & 0x1FFu;
+    hle_call(n, "GetChipRecord", base + 0x22u);
+    if (n->fail) return false;
+    uint32_t cls = n8(n, n->c.r[0] + 8u);
+    n->c.r[6] = cls;
+    hle_cmp(n, cls, 1);
+    if (cls != 1u) hle_cmp(n, cls, 2);
+    if (cls != 1u && cls != 2u) return true;
+    n->c.r[0] = n8(n, st + 0x0Du);
+    n->c.r[1] = 0x12u + cls;
+    hle_adds(n, 0x12, cls);
+    hle_call(n, "NaviByteSide", base + 0x3Au);
+    if (n->fail) return false;
+    n->c.r[1] = n8(n, n32(n, 0x080086F8u) + cls);
+    hle_cmp(n, n->c.r[1], n->c.r[0]);
+    *over = n->c.r[1] > n->c.r[0];
+    return true;
+}
+
+/* 0x080063C8: Z = the chip's two key bytes agree. push {r1-r7, lr}, a leaf. */
+static void chip_key_gate(HleNest* n, uint32_t bl_addr) {
+    n->c.r[14] = (bl_addr + 4u) | 1u;
+    hle_push(n, 0xFEu, true);
+    uint32_t id = n->c.r[0], key = n16(n, 0x080063D4u) & 0xFFu;
+    uint32_t a = n8(n, 0x02000670u + id) ^ key, b = n8(n, n32(n, n->c.r[10] + 0x84u) + id);
+    hle_cmp(n, a, b);
+    if (a != b) {
+        n->c.r[0] = 1;
+        hle_nz(n, 1);
+    }
+    hle_pop(n, 0xFEu, true);
+}
+
+static const struct RomChipRecord44* chip_table_of(Emu* e) {
+    return (const struct RomChipRecord44*) (const void*) (hle_rom(e) + (CHIP_TABLE - 0x08000000u));
+}
+/* The C's isBlueMoon argument, chosen so that it uses this ROM's chip key: it
+ * takes 0x64 for "Blue Moon", but 0x64 is Red Sun's byte at 0x080063D4 (Blue
+ * Moon's is 0x47). */
+static bool key_is_64(Emu* e) { return (rd16(e, 0x080063D4u) & 0xFFu) == 0x64u; }
+
+/* 0x08008592(r0 = packed chip): r0 = r6, Z = the icon gate passes. Declined
+ * when the Mega/Giga limit is exceeded: the asm passes it there (cmp r0, r0),
+ * the C refuses it. */
+static void b_gate_icon(HleNest* n) {
+    uint32_t raw = n->c.r[0];
+    bool over;
+    if (!gate_head(n, 0x08008592u, &over) || !need(n, !over)) return;
+    u32 passed = 0;
+    u32 r6 = RomGbaPickGateCheckIcon(ewram_base(n->emu), n->c.r[10], (u16) raw, chip_table_of(n->emu), 0x400,
+                                     key_is_64(n->emu), &passed);
+    n->c.r[0] = raw & 0x1FFu;
+    n->c.r[1] = n32(n, 0x080086F4u);
+    hle_cmp(n, n->c.r[0], n->c.r[1]);
+    if (n->c.r[0] >= n->c.r[1]) {
+        hle_cmp(n, n->c.r[0], n->c.r[0]);
+    } else {
+        chip_key_gate(n, 0x080085E8u);
+    }
+    if (!need(n, passed == !!(n->c.cpsr & EMU_CPSR_Z))) return;
+    hle_pop(n, 1u << 0, false);
+    n->c.r[0] = r6;
+    hle_pop(n, 0xFEu, true);
+}
+
+/* 0x080085F4(r0 = packed chip): r0 = r6, Z = may be picked (limit, key, code) */
+static void b_gate_pick(HleNest* n) {
+    uint32_t raw = n->c.r[0];
+    bool over;
+    if (!gate_head(n, 0x080085F4u, &over)) return;
+    u32 passed = 0;
+    u32 r6 = RomGbaPickGateCheck(ewram_base(n->emu), n->c.r[10], (u16) raw, chip_table_of(n->emu), 0x400,
+                                 key_is_64(n->emu), &passed);
+    if (over) {
+        n->c.r[0] = 0;
+        hle_cmp(n, 0, 1);
+    } else {
+        uint32_t id = raw & 0x1FFu, code = raw >> 9;
+        n->c.r[1] = code;
+        n->c.r[0] = id;
+        hle_cmp(n, code, 0x1B);
+        if (code == 0x1Bu) n->c.r[1] = 0xFF;
+        n->c.r[2] = n32(n, 0x080086F4u);
+        hle_cmp(n, id, n->c.r[2]);
+        if (id >= n->c.r[2]) n->c.r[1] = 0xFF;
+        /* bl 0x0800642C */
+        n->c.r[14] = 0x08008659u;
+        hle_push(n, 0xFEu, true);
+        uint32_t want = n->c.r[1];
+        n->c.r[7] = id;
+        n->c.r[4] = want;
+        chip_key_gate(n, 0x08006432u);
+        uint32_t r0 = 1;
+        if (n->c.cpsr & EMU_CPSR_Z) {
+            hle_cmp(n, want, 0xFF);
+            if (want == 0xFFu) {
+                r0 = 0;
+            } else {
+                n->c.r[0] = id;
+                hle_call(n, "GetChipRecord", 0x0800643Eu);
+                if (n->fail) return;
+                uint32_t rec = n->c.r[0];
+                for (uint32_t i = 0; i < 4 && r0; ++i) {
+                    n->c.r[3] = n8(n, rec + i);
+                    hle_cmp(n, n->c.r[3], want);
+                    if (n->c.r[3] == want) r0 = 0;
+                }
+            }
+        }
+        n->c.r[0] = r0;
+        hle_nz(n, r0);
+        hle_pop(n, 0xFEu, true);
+    }
+    if (!need(n, passed == !!(n->c.cpsr & EMU_CPSR_Z))) return;
+    hle_pop(n, 1u << 0, false);
+    n->c.r[0] = r6;
+    hle_pop(n, 0xFEu, true);
+}
+
+/* 0x080202D6 (icon) and 0x08020306 (pick): r0 = the chip, or 0x3784 when the
+ * gate refuses it and no dark-chip slot is under the cursor */
+static void gate_wrap(HleNest* n, const char* gate, uint32_t bl_gate, uint32_t bl_slot) {
+    uint32_t raw = n->c.r[0];
+    hle_push(n, 0xFEu, true);
+    n->c.r[4] = raw;
+    n->c.r[1] = 0x1FF;
+    hle_cmp(n, raw, 0x1FF);
+    bool refuse = false;
+    if (raw != 0x1FFu) {
+        hle_call(n, gate, bl_gate);
+        if (n->fail) return;
+        if (!(n->c.cpsr & EMU_CPSR_Z)) {
+            hle_cmp(n, n->c.r[0], 0);
+            if (!n->c.r[0]) {
+                refuse = true;
+            } else {
+                if (!need_custom(n, 0x38)) return;
+                uint32_t r5 = n->c.r[5];
+                n->c.r[1] = n8(n, r5 + 0x0Au);
+                n->c.r[0] = (5u * n8(n, r5 + 0x0Bu) + n->c.r[1]) * 2u + 0x20u;
+                hle_adds(n, n->c.r[0] - 0x20u, 0x20);
+                hle_call(n, "CustomSlotReadChip", bl_slot);
+                if (n->fail) return;
+                refuse = !!(n->c.cpsr & EMU_CPSR_Z);
+            }
+        }
+    }
+    if (refuse) {
+        n->c.r[0] = n32(n, 0x08020338u);
+    } else {
+        n->c.r[0] = raw;
+        n->c.cpsr = set_cv(nz(n->c.cpsr, raw), 0, 0);
+    }
+    hle_pop(n, 0xFEu, true);
+}
+static void b_icon_gate(HleNest* n) { gate_wrap(n, "BattleCheckChipIcon", 0x080202E0u, 0x080202F8u); }
+static void b_pick_gate(HleNest* n) { gate_wrap(n, "BattleCheckChipPickWithCode", 0x08020310u, 0x08020328u); }
+
+/* 0x0801F580: the gated chip's icon */
+static void b_gated_icon_dma(HleNest* n) {
+    hle_push(n, 1u << 2 | 1u << 3, true);
+    hle_call(n, "CustomIconGate", 0x0801F582u);
+    hle_call(n, "CustomPushChipIconDma", 0x0801F586u);
+    if (n->fail) return;
+    hle_pop(n, 1u << 2 | 1u << 3, true);
+}
+
+/* 0x0801F728(r0 = chip, r1 = picked slot) */
+static void b_picked_icon_dma(HleNest* n) {
+    uint32_t slot = n->c.r[1];
+    hle_push(n, 1u << 1 | 1u << 2, true);
+    n->c.r[2] = 0x80u * slot;
+    hle_nz(n, n->c.r[2]);
+    n->c.r[1] = n32(n, 0x0801F738u);
+    hle_adds(n, n->c.r[1], n->c.r[2]);
+    n->c.r[1] += n->c.r[2];
+    hle_call(n, "CustomGateAndPushChipIconDma", 0x0801F732u);
+    if (n->fail) return;
+    hle_pop(n, 1u << 1 | 1u << 2, true);
+}
+
+/* 0x0801F8BC: a Unite offer -> phase 2; r0 = 0 then, else 1 */
+static void b_try_unite(HleNest* n) {
+    if (!need_custom(n, 0x10)) return;
+    uint32_t r5 = n->c.r[5], offer = n8(n, r5 + 0x0Du), phase = n8(n, r5 + 0x0Cu);
+    hle_push(n, 0, true);
+    u32 r = RomCustomTryActivateUnitePhase(ewram_base(n->emu), r5);
+    n->c.r[0] = offer;
+    hle_cmp(n, offer, 0);
+    if (offer) {
+        n->c.r[1] = phase;
+        hle_cmp(n, phase, 2);
+        if (phase != 2u) n->c.r[1] = 2;
+    }
+    n->c.r[0] = r;
+    hle_nz(n, r);
+    hle_pop(n, 0, true);
+}
+
+/* 0x08007ECA(r0 = bits): [[sl+0x18]+0x11] |= r0 */
+static void b_set_flags11(HleNest* n) {
+    uint32_t sl = n->c.r[10];
+    if (!need(n, in_ewram(sl + 0x18u, 4) && !(sl & 3u) && in_ewram(n32(n, sl + 0x18u), 0x12))) return;
+    uint32_t st = n32(n, sl + 0x18u);
+    RomBattleStateSetFlags11(ewram_base(n->emu), sl, (u8) n->c.r[0]);
+    n->c.r[1] = n8(n, st + 0x11u) | (n->c.r[0] & 0xFFu) | n->c.r[0];
+    n->c.r[3] = st;
+    hle_nz(n, n->c.r[1]);
+}
+
+/* 0x08020340: [r5+2] = [r5+0x18] and battle state bit 0 */
+static void b_exit_restore(HleNest* n) {
+    if (!need_custom(n, 0x1A)) return;
+    uint32_t r5 = n->c.r[5];
+    hle_push(n, 0, true);
+    n->c.r[0] = n8(n, r5 + 0x18u);
+    n_w8(n, r5 + 2u, n->c.r[0]);
+    n->c.r[0] = 1;
+    hle_nz(n, 1);
+    hle_call(n, "BattleStateSetFlags11", 0x08020348u);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+
+/* 0x0801E89C: after the fade, next phase (or wait: [r5] = 8). 0x08005B7C
+ * (ScreenFadeIsBusy, a leaf) is modelled: r3 = 0, r1 = 1, r0 = the byte */
+static void b_wait_fade(HleNest* n) {
+    if (!need_custom(n, 0x54)) return;
+    uint32_t r5 = n->c.r[5], fade = n32(n, 0x08005C30u);
+    if (!need(n, fade + 3u - 0x02000000u < 0x40000u || fade + 3u - 0x03000000u < 0x8000u)) return;
+    hle_push(n, 0, true);
+    uint32_t busy = n8(n, fade + 3u);
+    n->c.r[3] = 0;
+    n->c.r[1] = 1;
+    n->c.r[14] = 0x0801E8A3u;
+    hle_adds(n, fade, 0);
+    n->c.r[0] = busy;
+    hle_cmp(n, busy, 1);
+    hle_cmp(n, busy, 0);
+    if (!busy) {
+        uint32_t v = n32(n, r5 + 0x50u);
+        n->c.r[0] = v;
+        hle_cmp(n, v, 0x10);
+        n->c.r[0] = v == 0x10u ? 0 : 8;
+        hle_nz(n, n->c.r[0]);
+    }
+    RomCustomWaitFadeStep(ewram_base(n->emu), r5, busy);
+    hle_pop(n, 0, true);
+}
+
+/* 0x0801EA9A(r0 = side, r1 = stat, r2 = default): the override of a navi stat */
+static void b_clamp_stat(HleNest* n) {
+    uint32_t side = n->c.r[0], stat = n->c.r[1], def = n->c.r[2];
+    hle_push(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+    n->c.r[4] = side, n->c.r[6] = stat, n->c.r[7] = def;
+    hle_cmp(n, stat, 0x12);
+    if (stat != 0x12u) hle_cmp(n, stat, 0x0E);
+    if (stat != 0x12u && stat != 0x0Eu) hle_cmp(n, stat, 0x0F);
+    if (stat == 0x12u || stat == 0x0Eu || stat == 0x0Fu) {
+        hle_call(n, "NaviByteSide", stat == 0x12u ? 0x0801EAD2u : stat == 0x0Eu ? 0x0801EAC0u : 0x0801EAAEu);
+        if (n->fail) return;
+        uint32_t cur = n->c.r[0];
+        u32 r = RomCustomClampNaviStatOverride(ewram_base(n->emu), side, stat, def);
+        if (stat == 0x12u) {
+            hle_cmp(n, cur, 2);
+        } else {
+            hle_cmp(n, cur, 0);
+            if (cur) hle_cmp(n, cur, stat == 0x0Eu ? 0x0A : 6);
+        }
+        n->c.r[7] = r;
+        n->c.r[0] = side;
+        n->c.r[1] = stat;
+        n->c.r[2] = r;
+        n->c.cpsr = set_cv(nz(n->c.cpsr, r), 0, 0);
+    }
+    hle_pop(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+}
+
+/* 0x0801EB06: count the folder's chips per class at 0x02037BD8 */
+static void b_count_classes(HleNest* n) {
+    uint32_t len = 0;
+    while (len < 0x40u && n16(n, 0x02037A42u + 2 * len) != 0xFFFFu) ++len;
+    if (!need(n, len < 0x40u)) return;
+    hle_push(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+    uint32_t counts[3] = { n8(n, 0x02037BD8u), n8(n, 0x02037BD9u), n8(n, 0x02037BDAu) };
+    n->c.r[6] = 0xFFFF;
+    n->c.r[7] = n32(n, 0x0801EB3Cu);
+    for (uint32_t i = 0; i < len; ++i) {
+        uint32_t v = n16(n, 0x02037A42u + 2 * i);
+        n->c.r[4] = 0x02037A42u + 2 * i;
+        n->c.r[0] = v;
+        n->c.r[1] = v >> 9;
+        if (v >> 9 == 0x1Bu) continue;
+        n->c.r[0] = v & 0x1FFu;
+        hle_call(n, "GetChipRecord", 0x0801EB22u);
+        if (n->fail) return;
+        uint32_t cls = n8(n, n->c.r[0] + 8u);
+        n->c.r[0] = cls;
+        if (cls <= 2u) {
+            n->c.r[1] = counts[cls] + 1u; /* ldrb, adds: r1 is not cut to a byte */
+            counts[cls] = n->c.r[1] & 0xFFu;
+        }
+    }
+    RomCustomCountFolderChipClasses(ewram_base(n->emu), chip_table_of(n->emu), 0x400);
+    n->c.r[0] = 0xFFFF;
+    hle_cmp(n, 0xFFFF, 0xFFFF);
+    n->cyc += (int) len * 20;
+    hle_pop(n, 1u << 4 | 1u << 6 | 1u << 7, true);
+}
+
+/* 0x0801FDEC(r0 = src, r1 = VRAM, r3 = count): push the same 0x40 bytes count times */
+static void repeat_call(u32 src, u32 dst, u32 size, void* ctx) {
+    DmaCtx* d = ctx;
+    HleNest* n = d->n;
+    if (n->fail) return;
+    n->c.r[0] = src, n->c.r[1] = dst, n->c.r[2] = size, n->c.r[4] = d->left;
+    hle_call(n, "DmaQueue_PushMode2", d->bl_addr);
+    if (n->fail) return;
+    hle_adds(n, dst, size);
+    n->c.r[1] = dst + size;
+    hle_cmp(n, d->left, 1);
+    --d->left;
+}
+static void b_repeat_dma(HleNest* n) {
+    uint32_t count = n->c.r[3];
+    if (!need(n, count - 1u < 32u)) return;
+    hle_push(n, 0x1Fu, true);
+    DmaCtx d = { n, 0x0801FDF2u, count };
+    RomCustomPushDmaRepeat64(n->c.r[0], n->c.r[1], count, repeat_call, &d);
+    if (n->fail) return;
+    hle_pop(n, 0x1Fu, true);
+}
+
+/* one bl 0x0801FDEC with the literals at src_lit and dst_lit */
+static void repeat_from(HleNest* n, uint32_t src_lit, uint32_t dst_lit, uint32_t count, uint32_t bl_addr) {
+    n->c.r[1] = n32(n, dst_lit);
+    n->c.r[0] = n32(n, src_lit);
+    n->c.r[3] = count;
+    hle_nz(n, count);
+    hle_call(n, "CustomPushDmaRepeat64", bl_addr);
+}
+static void push_from(HleNest* n, uint32_t src, uint32_t dst_lit, uint32_t size, uint32_t bl_addr) {
+    n->c.r[0] = src;
+    n->c.r[1] = n32(n, dst_lit);
+    n->c.r[2] = size;
+    hle_call(n, "DmaQueue_PushMode2", bl_addr);
+}
+
+/* 0x0801FDFE: the chip window's frame preview */
+static void b_preview_frame(HleNest* n) {
+    if (!need_custom(n, 0x20)) return;
+    uint32_t r5 = n->c.r[5];
+    hle_push(n, 0, true);
+    repeat_from(n, 0x0801FED8u, 0x0801FED4u, 8, 0x0801FE06u);
+    if (n->fail) return;
+    uint32_t pick = n8(n, r5 + 0x12u), off = pick ? 4 : 0;
+    n->c.r[1] = pick;
+    hle_cmp(n, pick, 0);
+    if (pick) n->c.r[1] = 4, hle_nz(n, 4);
+    else n->c.r[1] = 0;
+    n->c.r[0] = n32(n, n32(n, 0x0801FE34u) + off);
+    push_from(n, n->c.r[0], 0x0801FEBCu, n32(n, 0x0801FEC0u), 0x0801FE1Au);
+    push_from(n, n32(n, 0x0801FE40u), 0x0801FEC8u, 0x20, 0x0801FE24u);
+    if (n->fail) return;
+    repeat_from(n, 0x0801FED0u, 0x0801FECCu, 4, 0x0801FE2Eu);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+
+/* 0x0801FE44 (OK) and 0x0801FE78 (ADD) previews */
+static void b_preview_ok(HleNest* n) {
+    hle_push(n, 0, true);
+    repeat_from(n, 0x0801FED8u, 0x0801FED4u, 8, 0x0801FE4Cu);
+    push_from(n, n32(n, 0x0801FE70u), 0x0801FEBCu, n32(n, 0x0801FEC0u), 0x0801FE56u);
+    push_from(n, n32(n, 0x0801FE74u), 0x0801FEC8u, 0x20, 0x0801FE60u);
+    if (n->fail) return;
+    repeat_from(n, 0x0801FED0u, 0x0801FECCu, 4, 0x0801FE6Au);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+static void b_preview_add(HleNest* n) {
+    if (!need_custom(n, 0x20)) return;
+    uint32_t r5 = n->c.r[5];
+    hle_push(n, 0, true);
+    repeat_from(n, 0x0801FED8u, 0x0801FED4u, 8, 0x0801FE80u);
+    push_from(n, n32(n, 0x0801FEB8u), 0x0801FEBCu, n32(n, 0x0801FEC0u), 0x0801FE8Au);
+    push_from(n, n32(n, 0x0801FEC4u), 0x0801FEC8u, 0x20, 0x0801FE94u);
+    if (n->fail) return;
+    repeat_from(n, 0x0801FED0u, 0x0801FECCu, 3, 0x0801FE9Eu);
+    if (n->fail) return;
+    uint32_t digit = n8(n, r5 + 0x1Au);
+    n->c.r[2] = n32(n, 0x0801FEDCu);
+    n->c.r[0] = digit * 0x40u + n->c.r[2];
+    hle_adds(n, digit * 0x40u, n->c.r[2]);
+    push_from(n, n->c.r[0], 0x0801FEE0u, 0x40, 0x0801FEB0u);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+
+HLE_FIXED(hle_draw_push, b_draw_push, 44, false)
+HLE_BODY(hle_bg_copy, b_bg_copy, 20, false)
+HLE_BODY(hle_bg_fill, b_bg_fill, 20, false)
+HLE_BODY(hle_clear_add, b_clear_add, 30, false)
+HLE_FIXED(hle_add_blink, b_add_blink, 119, false)
+HLE_BODY(hle_refresh_hand, b_refresh_hand, 40, true)
+HLE_BODY(hle_slot_frame, b_slot_frame, 250, false)
+HLE_BODY(hle_refresh_all, b_refresh_all, 80, true)
+HLE_FIXED(hle_cursor_oam, b_cursor_oam, 377, false)
+HLE_FIXED(hle_cursor_main, b_cursor_main, 408, false)
+HLE_FIXED(hle_cursor_sub, b_cursor_sub, 408, false)
+HLE_FIXED(hle_cursor_main_at, b_cursor_main_at, 410, false)
+HLE_FIXED(hle_cursor_sub_at, b_cursor_sub_at, 408, false)
+HLE_FIXED(hle_gauge, b_gauge, 121, false)
+HLE_FIXED(hle_ok_button, b_ok_button, 134, true)
+HLE_BODY(hle_icon_addr, b_icon_addr, 30, false)
+HLE_FIXED(hle_icon_dma, b_icon_dma, 195, true)
+HLE_FIXED(hle_code_dma, b_code_dma, 161, true)
+HLE_FIXED(hle_gate_icon, b_gate_icon, 245, true)
+HLE_FIXED(hle_gate_pick, b_gate_pick, 372, true)
+HLE_BODY(hle_icon_gate, b_icon_gate, 30, true)
+HLE_FIXED(hle_pick_gate, b_pick_gate, 420, true)
+HLE_BODY(hle_gated_icon_dma, b_gated_icon_dma, 20, true)
+HLE_FIXED(hle_picked_icon_dma, b_picked_icon_dma, 300, true)
+HLE_BODY(hle_try_unite, b_try_unite, 30, false)
+HLE_FIXED(hle_set_flags11, b_set_flags11, 10, false)
+HLE_FIXED(hle_exit_restore, b_exit_restore, 36, false)
+HLE_BODY(hle_wait_fade, b_wait_fade, 40, false)
+HLE_BODY(hle_clamp_stat, b_clamp_stat, 50, false)
+HLE_BODY(hle_count_classes, b_count_classes, 60, false)
+HLE_BODY(hle_repeat_dma, b_repeat_dma, 40, true)
+HLE_BODY(hle_preview_frame, b_preview_frame, 50, true)
+HLE_BODY(hle_preview_ok, b_preview_ok, 50, true)
+HLE_BODY(hle_preview_add, b_preview_add, 60, true)
+
 const HleDef hle_defs_custom_screen[] = {
     { "CopyHalfwords", 0x08000982u, 0, 0x4B02B50Fu, hle_copy_halfwords, { 0x0800098Eu }, true, true },
     { "BattleSideCountDown", 0x08007990u, 0, 0x30047DA8u, hle_count_down, { 0x0800799Eu }, false, false },
@@ -1207,6 +1981,40 @@ const HleDef hle_defs_custom_screen[] = {
     { "CustomPrepareShuffleScratch", 0x0802019Eu, 0, 0xB082B5D0u, hle_prepare_scratch, { 0x08020230u }, true, false },
     { "CustomWriteBackShuffledDeck", 0x08020232u, 0, 0xB081B5D0u, hle_write_back, { 0x08020288u }, true, false },
     { "CustomRefillCount", 0x080202A4u, 0, 0x7C68B500u, hle_refill_count, { 0x080202D4u }, false, false },
+    { "DrawCmdQueuePush", 0x080078A8u, 0, 0x4E07B5D0u, hle_draw_push, { 0x080078C2u }, false, true },
+    { "IwramBgCopyTilemap1", 0x08001DFCu, 0, 0x4F04B5C0u, hle_bg_copy, { 0x08001E04u }, false, true },
+    { "BgFillRect", 0x08001E18u, 0, 0x4F04B5C0u, hle_bg_fill, { 0x08001E20u }, false, true },
+    { "CustomClearAddButtonTilemap", 0x0801EEB8u, 0, 0x200FB530u, hle_clear_add, { 0x0801EECAu }, false, false },
+    { "CustomUpdateAddButtonBlink", 0x0801EE6Cu, 0, 0xF7E8B530u, hle_add_blink, { 0x0801EE96u }, false, true },
+    { "CustomRefreshHandTilemap", 0x0801FAE0u, 0, 0xF000B530u, hle_refresh_hand, { 0x0801FAF6u }, false, true },
+    { "CustomDrawPickedSlotFrame", 0x0801FB6Eu, 0, 0x2443B570u, hle_slot_frame, { 0x0801FBD4u }, false, true },
+    { "CustomRefreshAllSelectionUi", 0x0801F898u, 0, 0xF000B500u, hle_refresh_all, { 0x0801F8BAu }, false, true },
+    { "CustomPushCursorOam", 0x0801EE38u, 0, 0x6C2DB530u, hle_cursor_oam, { 0x0801EE66u }, false, true },
+    { "CustomDrawCursorMain", 0x0801ED74u, 0, 0x4E02B540u, hle_cursor_main, { 0x0801ED7Cu }, false, true },
+    { "CustomDrawCursorSub", 0x0801EDA4u, 0, 0x4E02B540u, hle_cursor_sub, { 0x0801EDACu }, false, false },
+    { "CustomDrawCursorMainAt38_80", 0x0801EDD4u, 0, 0x2038B540u, hle_cursor_main_at, { 0x0801EDE0u }, false, false },
+    { "CustomDrawCursorSubAt", 0x0801EE08u, 0, 0x4E02B540u, hle_cursor_sub_at, { 0x0801EE10u }, false, false },
+    { "CustomDrawGaugeScroll", 0x0801EECCu, 0, 0x4651B500u, hle_gauge, { 0x0801EEF0u }, false, true },
+    { "CustomDrawOkButton", 0x0801EF00u, 0, 0x78A8B570u, hle_ok_button, { 0x0801EF34u }, false, false },
+    { "CustomGetChipIconAddr", 0x0801F59Cu, 0, 0x4A06B506u, hle_icon_addr, { 0x0801F5A8u, 0x0801F5B0u }, false, true },
+    { "CustomPushChipIconDma", 0x0801F58Cu, 0, 0xF000B50Cu, hle_icon_dma, { 0x0801F59Au }, false, true },
+    { "CustomPushChipCodeDma", 0x0801F5BCu, 0, 0xF000B50Cu, hle_code_dma, { 0x0801F5CAu }, false, true },
+    { "BattleCheckChipIcon", 0x08008592u, 0, 0x1C04B5FEu, hle_gate_icon, { 0x080085F2u }, false, true },
+    { "BattleCheckChipPickWithCode", 0x080085F4u, 0, 0x1C04B5FEu, hle_gate_pick, { 0x0800865Au }, false, true },
+    { "CustomIconGate", 0x080202D6u, 0, 0x1C04B5FEu, hle_icon_gate, { 0x08020300u, 0x08020304u }, false, true },
+    { "CustomPickGate", 0x08020306u, 0, 0x1C04B5FEu, hle_pick_gate, { 0x08020330u, 0x08020334u }, false, true },
+    { "CustomGateAndPushChipIconDma", 0x0801F580u, 0, 0xF000B50Cu, hle_gated_icon_dma, { 0x0801F58Au }, false, true },
+    { "CustomPushPickedSlotIconDma", 0x0801F728u, 0, 0x2280B506u, hle_picked_icon_dma, { 0x0801F736u }, false, true },
+    { "CustomTryActivateUnitePhase", 0x0801F8BCu, 0, 0x7B68B500u, hle_try_unite, { 0x0801F8D0u, 0x0801F8D4u }, false, false },
+    { "BattleStateSetFlags11", 0x08007ECAu, 0, 0x699B4653u, hle_set_flags11, { 0x08007ED4u }, false, true },
+    { "CustomExitRestoreState", 0x08020340u, 0, 0x7E28B500u, hle_exit_restore, { 0x0802034Cu }, false, true },
+    { "CustomWaitFadeStep", 0x0801E89Cu, 0, 0xF7E7B500u, hle_wait_fade, { 0x0801E8BAu }, false, false },
+    { "CustomClampNaviStatOverride", 0x0801EA9Au, 0, 0x1C04B5D0u, hle_clamp_stat, { 0x0801EAE4u }, false, false },
+    { "CustomCountFolderChipClasses", 0x0801EB06u, 0, 0x4C0BB5D0u, hle_count_classes, { 0x0801EB36u }, false, false },
+    { "CustomPushDmaRepeat64", 0x0801FDECu, 0, 0x1C1CB51Fu, hle_repeat_dma, { 0x0801FDFCu }, false, true },
+    { "CustomPushPreviewFrameDma", 0x0801FDFEu, 0, 0x4934B500u, hle_preview_frame, { 0x0801FE32u }, false, false },
+    { "CustomPushPreviewOkDma", 0x0801FE44u, 0, 0x4923B500u, hle_preview_ok, { 0x0801FE6Eu }, false, false },
+    { "CustomPushPreviewAddDma", 0x0801FE78u, 0, 0x4916B500u, hle_preview_add, { 0x0801FEB4u }, false, false },
 };
 const int hle_n_custom_screen = (int) (sizeof hle_defs_custom_screen / sizeof hle_defs_custom_screen[0]);
 
@@ -1252,7 +2060,116 @@ static void fuzz_state(Emu* e, uint32_t p) {
         emu_write8(e, p + 0x48 + k, (uint8_t) (frand() % 6 ? 0x20 + 2 * (frand() % 10) : frand() % 0x20));
 }
 
+/* --hle-fuzz inputs of N13's rows, in 0x02024D00..0x02024FFF (zero in the corpus runs) */
+#define N13_SCRATCH 0x02024D00u
+
+static bool fuzz_n13(Emu* e, const char* n, EmuCpu* c, uint32_t sl) {
+    static const char* const names[] = {
+        "DrawCmdQueuePush",
+        "IwramBgCopyTilemap1",
+        "BgFillRect",
+        "CustomClearAddButtonTilemap",
+        "CustomUpdateAddButtonBlink",
+        "CustomRefreshHandTilemap",
+        "CustomDrawPickedSlotFrame",
+        "CustomRefreshAllSelectionUi",
+        "CustomPushCursorOam",
+        "CustomDrawCursorMain",
+        "CustomDrawCursorSub",
+        "CustomDrawCursorMainAt38_80",
+        "CustomDrawCursorSubAt",
+        "CustomDrawGaugeScroll",
+        "CustomDrawOkButton",
+        "CustomGetChipIconAddr",
+        "CustomPushChipIconDma",
+        "CustomPushChipCodeDma",
+        "BattleCheckChipIcon",
+        "BattleCheckChipPickWithCode",
+        "CustomIconGate",
+        "CustomPickGate",
+        "CustomGateAndPushChipIconDma",
+        "CustomPushPickedSlotIconDma",
+        "CustomTryActivateUnitePhase",
+        "BattleStateSetFlags11",
+        "CustomExitRestoreState",
+        "CustomWaitFadeStep",
+        "CustomClampNaviStatOverride",
+        "CustomCountFolderChipClasses",
+        "CustomPushDmaRepeat64",
+        "CustomPushPreviewFrameDma",
+        "CustomPushPreviewOkDma",
+        "CustomPushPreviewAddDma",
+    };
+    bool mine = false;
+    for (uint32_t i = 0; i < sizeof names / sizeof names[0]; ++i) mine |= !strcmp(n, names[i]);
+    if (!mine) return false;
+    const uint32_t st = N13_SCRATCH;
+    uint32_t bs = emu_read32(e, sl + 0x18u);
+    fuzz_lists(e);
+    fuzz_state(e, st);
+    for (uint32_t k = 0; k < 30; ++k) emu_write16(e, 0x02037A42u + 2 * k, frand() % 16 ? fuzz_chip(e) : 0xFFFFu);
+    emu_write16(e, 0x02037A42u + 60, 0xFFFFu);
+    emu_write32(e, st + 0x40, frand());
+    emu_write32(e, st + 0x50, frand() % 2 ? 0x10 : frand() % 0x20);
+    emu_write32(e, DRAW_COUNT, frand() % 0x40);
+    c->r[5] = st;
+    uint32_t vram = 0x06010000u + 0x20 * (frand() % 0x100);
+    if (!strcmp(n, "DrawCmdQueuePush")) {
+        c->r[0] = frand(), c->r[1] = frand(), c->r[2] = frand(), c->r[3] = frand();
+    } else if (!strcmp(n, "IwramBgCopyTilemap1") || !strcmp(n, "BgFillRect")) {
+        c->r[0] = frand() % 40 - 4, c->r[1] = frand() % 40 - 4, c->r[2] = frand() % 4;
+        for (uint32_t k = 0x200; k < 0x2C0; k += 4) emu_write32(e, st + k, frand());
+        c->r[3] = n[0] == 'B' ? frand() : frand() % 2 ? st + 0x200 : 0x08000000u + 2 * (frand() % 0x4000);
+        c->r[4] = 1 + frand() % 12, c->r[5] = 1 + frand() % 8;
+    } else if (!strcmp(n, "CustomDrawPickedSlotFrame")) {
+        c->r[0] = frand() % 8 ? frand() % 6 : 0xFFFFFFFFu, c->r[1] = frand() % 2, c->r[2] = frand() % 2;
+    } else if (!strcmp(n, "CustomRefreshAllSelectionUi") || !strcmp(n, "CustomRefreshHandTilemap")) {
+        emu_write8(e, st + 0x12, (uint8_t) (frand() % 5));
+        for (uint32_t k = 0; k < 0xC0; k += 4) emu_write32(e, PAL_MAP + k, frand());
+    } else if (!strcmp(n, "CustomPushCursorOam")) {
+        c->r[0] = frand() % 240, c->r[1] = frand() % 160, c->r[6] = emu_read32(e, 0x0801ED80u);
+    } else if (!strncmp(n, "CustomDrawCursor", 16)) {
+        c->r[0] = frand() % 240, c->r[1] = frand() % 160;
+    } else if (!strcmp(n, "CustomDrawGaugeScroll")) {
+        uint32_t p = emu_read32(e, sl + 8u);
+        if (p - 0x02000000u < 0x3FF00u) emu_write16(e, p + 0x18, (uint16_t) (frand() % 0x60));
+    } else if (!strcmp(n, "CustomDrawOkButton")) {
+        emu_write8(e, st + 2, (uint8_t) (frand() % 4 ? frand() % 0x20 : frand() % 2 ? 0x18 : 0x1C));
+    } else if (!strcmp(n, "CustomGetChipIconAddr") || !strcmp(n, "CustomPushChipIconDma")
+               || !strncmp(n, "BattleCheckChip", 15) || !strcmp(n, "CustomIconGate") || !strcmp(n, "CustomPickGate")
+               || !strcmp(n, "CustomGateAndPushChipIconDma") || !strcmp(n, "CustomPushPickedSlotIconDma")) {
+        uint16_t chip = frand() % 16 ? fuzz_chip(e) : frand() % 2 ? 0x1FF : (uint16_t) (0x150 + frand() % 0x30);
+        c->r[0] = chip;
+        c->r[1] = !strcmp(n, "CustomPushPickedSlotIconDma") ? frand() % 6 : vram;
+        uint32_t id = chip & 0x1FFu, keys = emu_read32(e, sl + 0x84u);
+        if (id < 0x160 && keys - 0x02000000u < 0x3F000u) {
+            uint32_t key = emu_read16(e, 0x080063D4u) & 0xFFu, v = frand() & 0xFF;
+            emu_write8(e, 0x02000670u + id, (uint8_t) v);
+            emu_write8(e, keys + id, (uint8_t) (frand() % 4 ? v ^ key : frand()));
+        }
+        emu_write8(e, bs + 0x0Fu, (uint8_t) (frand() % 4 ? frand() % 0x46 : 0x46 + frand() % 4));
+        for (uint32_t k = 1; k <= 2; ++k) emu_write8(e, 0x02037BD8u + k, (uint8_t) (frand() % 4));
+        emu_write8(e, st + 0x0A, (uint8_t) (frand() % 5));
+        emu_write8(e, st + 0x0B, (uint8_t) (frand() % 2));
+    } else if (!strcmp(n, "CustomPushChipCodeDma")) {
+        c->r[0] = frand() % 4 ? frand() % 0x1C : frand(), c->r[1] = vram;
+    } else if (!strcmp(n, "BattleStateSetFlags11")) {
+        c->r[0] = frand();
+    } else if (!strcmp(n, "CustomClampNaviStatOverride")) {
+        static const uint32_t stats[5] = { 0x0E, 0x0F, 0x12, 0x0D, 0x20 };
+        c->r[0] = frand() % 2, c->r[1] = stats[frand() % 5], c->r[2] = frand() % 16;
+    } else if (!strcmp(n, "CustomPushDmaRepeat64")) {
+        c->r[0] = 0x08000000u + 4 * (frand() % 0x4000), c->r[1] = vram, c->r[3] = 1 + frand() % 8;
+    } else if (!strcmp(n, "CustomPushPreviewFrameDma")) {
+        emu_write8(e, st + 0x12, (uint8_t) (frand() % 3));
+    } else if (!strcmp(n, "CustomPushPreviewAddDma")) {
+        emu_write8(e, st + 0x1A, (uint8_t) (frand() % 10));
+    }
+    return true;
+}
+
 void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
+    if (fuzz_n13(emu, n, c, sl)) return;
     uint32_t st = N5_SCRATCH, buf = N5_SCRATCH + 0x300;
     uint32_t bs = emu_read32(emu, sl + 0x18u);
     fuzz_lists(emu);
