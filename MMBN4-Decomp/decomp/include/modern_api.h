@@ -3982,6 +3982,39 @@ void RomMapTileStreamDown(u8 *ewram, u32 slAddr, s32 tileX, s32 tileY, s32 delta
                           RomMapTileWriteFn writeFn, void *ctx);
 void RomMapTileStreamStep(u8 *ewram, u32 slAddr, RomMapTileWriteFn writeFn, void *ctx);
 
+/* --- cprep28: Duo 2 — Attack Dispatchers, Panel Highlighters, Waiters & Recoil (core_status_effects_rom.c) --- */
+typedef void (*RomGbaDuoHighlightPanelFn)(u8 col, u8 row, void *ctx);
+typedef u32  (*RomGbaDuoBarrageNextFn)(u32 actorAddr, void *ctx);
+
+void RomGbaDuoHighlight2x2(u8 col, u8 row, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+void RomGbaDuoHighlightStored2x2(const u8 *ewram, u32 actorAddr, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+void RomGbaDuoHighlight2x3(u8 col, RomGbaDuoHighlightPanelFn hlFn, void *ctx);
+u32  RomGbaDuoStateAMeteorDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoMeteorWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateEFistDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoStateBHandDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoHandWait1(u8 *ewram, u32 actorAddr);
+void RomGbaDuoHandWait2(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateDSweepDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoSweepWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoStateCLaserDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoLaserWait(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState9BarrageDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoBarrageStep(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx);
+void RomGbaDuoBarrageInit(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx);
+void RomGbaDuoRecoilInit(u8 *ewram, u32 actorAddr, u32 mode);
+void RomGbaDuoRecoilBack(u8 *ewram, u32 actorAddr);
+void RomGbaDuoRecoilReturn(u8 *ewram, u32 actorAddr);
+void RomGbaDuoRecoilStep(u8 *ewram, u32 actorAddr);
+
 #ifdef __cplusplus
 }
 #endif

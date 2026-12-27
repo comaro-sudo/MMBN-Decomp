@@ -2884,3 +2884,375 @@ void RomGbaDuoMoveLandWait(u8 *ewram, u32 actorAddr)
         ew_w16(ewram, actorAddr + 0x0Au, 0u);
     }
 }
+
+/* ============================================================================
+ * cprep28: Duo 2 — Attack State Dispatchers, Panel Highlighters, Waiters & Recoil
+ *   (code_07.s 0x080C0740..0x080C11F4, all BM = RS + 0x0C)
+ * ============================================================================ */
+
+/* 0x080C0740 (BM 0x080C074C): reads u16 pair ([actor+0x74], [actor+0x76]) and highlights 2x2 via 0x080C0748. */
+void RomGbaDuoHighlight2x2(u8 col, u8 row, RomGbaDuoHighlightPanelFn hlFn, void *ctx)
+{
+    if (!hlFn) {
+        return;
+    }
+    hlFn(col, row, ctx);
+    hlFn((u8)(col + 1u), row, ctx);
+    hlFn((u8)(col + 1u), (u8)(row + 1u), ctx);
+    hlFn(col, (u8)(row + 1u), ctx);
+}
+
+/* 0x080C0740 (BM 0x080C074C): entry point reading (col, row) from [actor+0x74/+0x76] and falling into 0x080C0748. */
+void RomGbaDuoHighlightStored2x2(const u8 *ewram, u32 actorAddr, RomGbaDuoHighlightPanelFn hlFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x78u, 2u)) {
+        return;
+    }
+    RomGbaDuoHighlight2x2((u8)ew_r16(ewram, actorAddr + 0x74u),
+                          (u8)ew_r16(ewram, actorAddr + 0x76u),
+                          hlFn, ctx);
+}
+
+/* 0x080C0770 (BM 0x080C077C): highlights 2x3 column block (col..col+1, row=1..3). */
+void RomGbaDuoHighlight2x3(u8 col, RomGbaDuoHighlightPanelFn hlFn, void *ctx)
+{
+    if (!hlFn) {
+        return;
+    }
+    hlFn(col, 1u, ctx);
+    hlFn((u8)(col + 1u), 1u, ctx);
+    hlFn(col, 2u, ctx);
+    hlFn((u8)(col + 1u), 2u, ctx);
+    hlFn(col, 3u, ctx);
+    hlFn((u8)(col + 1u), 3u, ctx);
+}
+
+/* 0x080C0AE4 (BM 0x080C0AF0): Duo State 0x0A (Meteor Knuckle) dispatcher via [actor+0x0A] (4 entries). */
+u32 RomGbaDuoStateAMeteorDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[4] = { 0x080C0B09u, 0x080C0B5Fu, 0x080C0BA5u, 0x080C0BB9u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 4u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C0BA4 (BM 0x080C0BB0): Meteor Knuckle wait sub-state 8 -> 0x1E frames, sub-state 0x0C. */
+void RomGbaDuoMeteorWait(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w16(ewram, actorAddr + 0x20u, 0x1Eu);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+    }
+}
+
+/* 0x080C0C1C (BM 0x080C0C28): Duo State 0x0E (Giant Fist / Crack) dispatcher via [actor+0x0A] (3 entries). */
+u32 RomGbaDuoStateEFistDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x080C0C3Cu, 0x080C0C62u, 0x080C0D4Eu };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C0DAC (BM 0x080C0DB8): Duo State 0x0B (Hand Strike) dispatcher via [actor+0x0A] (5 entries). */
+u32 RomGbaDuoStateBHandDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[5] = {
+        0x080C0DD5u, 0x080C0E47u, 0x080C0E79u, 0x080C0EE5u, 0x080C0F07u
+    };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 5u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C0E46 (BM 0x080C0E52): Hand Strike sub-state 4 wait (0x43f; chains sub-state 8 if HP<=half, else 0x10). */
+void RomGbaDuoHandWait1(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x28u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x43u);
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u16 curHp = ew_r16(ewram, actorAddr + 0x24u);
+        u16 halfMax = (u16)(ew_r16(ewram, actorAddr + 0x26u) >> 1);
+        if ((s32)curHp <= (s32)halfMax) {
+            ew_w16(ewram, actorAddr + 0x0Au, 8u);
+        } else {
+            ew_w16(ewram, actorAddr + 0x20u, 0x24u);
+            ew_w16(ewram, actorAddr + 0x0Au, 0x10u);
+        }
+    }
+}
+
+/* 0x080C0EE4 (BM 0x080C0EF0): Hand Strike sub-state 0x0C wait (0x43f -> 0x24f, sub-state 0x10). */
+void RomGbaDuoHandWait2(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x43u);
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w16(ewram, actorAddr + 0x20u, 0x24u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x10u);
+    }
+}
+
+/* 0x080C0F34 (BM 0x080C0F40): Duo State 0x0D (Column Sweep) dispatcher via [actor+0x0A] (4 entries). */
+u32 RomGbaDuoStateDSweepDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[4] = { 0x080C0F59u, 0x080C0F9Fu, 0x080C0FD5u, 0x080C0F07u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 4u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C0FD4 (BM 0x080C0FE0): Column Sweep sub-state 8 wait (0x36f -> 0x2Ef, sub-state 0x0C). */
+void RomGbaDuoSweepWait(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x36u);
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w16(ewram, actorAddr + 0x20u, 0x2Eu);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+    }
+}
+
+/* 0x080C0FF6 (BM 0x080C1002): Duo State 0x0C (Laser) dispatcher via [actor+0x0A] (4 entries). */
+u32 RomGbaDuoStateCLaserDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[4] = { 0x080C1019u, 0x080C1075u, 0x080C10F5u, 0x080C0F07u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 4u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C10F4 (BM 0x080C1100): Laser sub-state 8 wait -> 0x88f, sub-state 0x0C. */
+void RomGbaDuoLaserWait(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w16(ewram, actorAddr + 0x20u, 0x88u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+    }
+}
+
+/* 0x080C1106 (BM 0x080C1112): Duo State 9 (Elemental Barrage) dispatcher via [actor+0x0A] (2 entries). */
+u32 RomGbaDuoState9BarrageDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[2] = { 0x080C1120u, 0x080C1130u };
+    u8 idx;
+    u32 target;
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 2u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C1130 (BM 0x080C113C): Elemental Barrage step (calls 0x080C0856; advances pattern +0x6C on code 4). */
+void RomGbaDuoBarrageStep(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x70u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        u32 nextCode;
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        nextCode = barrageNextFn ? barrageNextFn(actorAddr, ctx) : 4u;
+        if (nextCode == 4u) {
+            u16 pat = (u16)(ew_r16(ewram, actorAddr + 0x6Cu) + 4u);
+            if ((s32)pat >= 12) {
+                pat = 0u;
+            }
+            ew_w16(ewram, actorAddr + 0x6Cu, pat);
+            ew_w16(ewram, actorAddr + 0x20u, 0x0Au);
+            ew_w8(ewram, actorAddr + 9u, 7u);
+            ew_w16(ewram, actorAddr + 0x0Au, 0u);
+            return;
+        }
+        ew_w16(ewram, actorAddr + 0x20u, 0x14u);
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 0u);
+    }
+}
+
+/* 0x080C1120 (BM 0x080C112C): Elemental Barrage init (+0x22=0, +0x0A=4, calls BarrageStep). */
+void RomGbaDuoBarrageInit(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoBarrageNextFn barrageNextFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x24u, 2u)) {
+        return;
+    }
+    ew_w16(ewram, actorAddr + 0x22u, 0u);
+    ew_w16(ewram, actorAddr + 0x0Au, 4u);
+    RomGbaDuoBarrageStep(ewram, actorAddr, barrageNextFn, ctx);
+}
+
+/* 0x080C1172 (BM 0x080C117E): sets recoil mode [actor+0x7C] and vx [actor+0x40] from {0x8000, 0x5555}. */
+void RomGbaDuoRecoilInit(u8 *ewram, u32 actorAddr, u32 mode)
+{
+    static const u32 kSpeeds[2] = { 0x00008000u, 0x00005555u };
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u) || mode >= 2u) {
+        return;
+    }
+    ew_w32(ewram, actorAddr + 0x7Cu, mode);
+    ew_w32(ewram, actorAddr + 0x40u, kSpeeds[mode]);
+}
+
+/* 0x080C11B0 (BM 0x080C11BC): recoil back-step (8 frames, x -= facing * vx, then mode = 2). */
+void RomGbaDuoRecoilBack(u8 *ewram, u32 actorAddr)
+{
+    s32 facing;
+    u32 vx;
+    u32 cnt;
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    facing = 1 - 2 * (s32)ew_r8(ewram, actorAddr + 0x16u);
+    vx = ew_r32(ewram, actorAddr + 0x40u);
+    ew_w32(ewram, actorAddr + 0x34u, ew_r32(ewram, actorAddr + 0x34u) - (u32)(facing * (s32)vx));
+    cnt = (u32)ew_r8(ewram, actorAddr + 0x7Du) + 1u;
+    ew_w8(ewram, actorAddr + 0x7Du, (u8)cnt);
+    if ((s32)cnt >= 8) {
+        ew_w8(ewram, actorAddr + 0x7Cu, 2u);
+    }
+}
+
+/* 0x080C11D0 (BM 0x080C11DC): recoil return-step (12 frames, x += facing * vx, snaps world XY, mode = 2). */
+void RomGbaDuoRecoilReturn(u8 *ewram, u32 actorAddr)
+{
+    s32 facing;
+    u32 vx;
+    u32 cnt;
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    facing = 1 - 2 * (s32)ew_r8(ewram, actorAddr + 0x16u);
+    vx = ew_r32(ewram, actorAddr + 0x40u);
+    ew_w32(ewram, actorAddr + 0x34u, ew_r32(ewram, actorAddr + 0x34u) + (u32)(facing * (s32)vx));
+    cnt = (u32)ew_r8(ewram, actorAddr + 0x7Du) + 1u;
+    ew_w8(ewram, actorAddr + 0x7Du, (u8)cnt);
+    if ((s32)cnt >= 12) {
+        cprep26_sync_world_xy(ewram, actorAddr);
+        ew_w8(ewram, actorAddr + 0x7Cu, 2u);
+    }
+}
+
+/* 0x080C118C (BM 0x080C1198): recoil state dispatcher via [actor+0x7C] (0=Back, 1=Return, 2=Noop). */
+void RomGbaDuoRecoilStep(u8 *ewram, u32 actorAddr)
+{
+    u8 mode;
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    mode = ew_r8(ewram, actorAddr + 0x7Cu);
+    if (mode == 0u) {
+        RomGbaDuoRecoilBack(ewram, actorAddr);
+    } else if (mode == 1u) {
+        RomGbaDuoRecoilReturn(ewram, actorAddr);
+    }
+}

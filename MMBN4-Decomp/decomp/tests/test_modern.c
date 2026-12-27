@@ -3908,6 +3908,16 @@ static void test_cprep34_shake_copy_cb(u32 slAddr, void *ctx) {
     memcpy(&ew[(cam + 0x38u) - 0x02000000u], &ew[(cam + 0x2Cu) - 0x02000000u], 12u);
 }
 
+static void test_cprep28_hl_cb(u8 col, u8 row, void *ctx) {
+    (void)col; (void)row;
+    (*(u32 *)ctx)++;
+}
+
+static u32 test_cprep28_barrage_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    return *(u32 *)ctx;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -6365,6 +6375,68 @@ int main(void) {
                     RomMapTileWriteBg2(ngEwram, sl35, 0xEF01u, 2u, 3u);
                     assert(ngEwram[(tm35 + 0x0800u + 3u * 64u + 4u) - 0x02000000u] == 0xCDu);
                     assert(ngEwram[(tm35 + 0x1000u + 3u * 64u + 4u) - 0x02000000u] == 0x01u);
+                }
+                /* === cprep28: Duo 2 — Attack Dispatchers, Highlighters, Waiters & Recoil === */
+                {
+                    u32 a28 = 0x02009000u;
+                    u32 hlCnt = 0u;
+                    u32 barCode = 4u;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(a28 + 0x74u) - 0x02000000u] = 2u;
+                    ngEwram[(a28 + 0x76u) - 0x02000000u] = 1u;
+                    RomGbaDuoHighlightStored2x2(ngEwram, a28, test_cprep28_hl_cb, &hlCnt);
+                    assert(hlCnt == 4u);
+                    RomGbaDuoHighlight2x3(2u, test_cprep28_hl_cb, &hlCnt);
+                    assert(hlCnt == 10u);
+
+                    /* 6 attack dispatchers */
+                    ngEwram[(a28 + 0x0Au) - 0x02000000u] = 8u;
+                    assert(RomGbaDuoStateAMeteorDispatch(ngEwram, a28, NULL, NULL) == 0x080C0BA5u);
+                    assert(RomGbaDuoStateEFistDispatch(ngEwram, a28, NULL, NULL) == 0x080C0D4Eu);
+                    assert(RomGbaDuoStateBHandDispatch(ngEwram, a28, NULL, NULL) == 0x080C0E79u);
+                    assert(RomGbaDuoStateDSweepDispatch(ngEwram, a28, NULL, NULL) == 0x080C0FD5u);
+                    assert(RomGbaDuoStateCLaserDispatch(ngEwram, a28, NULL, NULL) == 0x080C10F5u);
+                    ngEwram[(a28 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaDuoState9BarrageDispatch(ngEwram, a28, NULL, NULL) == 0x080C1130u);
+
+                    /* Waiters (incl. HP<=half phase-2 chain in HandWait1) */
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoMeteorWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x0Cu);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x24u) - 0x02000000u] = 50u;
+                    ngEwram[(a28 + 0x26u) - 0x02000000u] = 200u; /* HP <= half -> chains sub-state 8 */
+                    RomGbaDuoHandWait1(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 8u);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoHandWait2(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x10u);
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 1u;
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoSweepWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x0Au) - 0x02000000u] == 0x0Cu);
+                    ngEwram[(a28 + 0x20u) - 0x02000000u] = 1u;
+                    RomGbaDuoLaserWait(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x20u) - 0x02000000u] == 0x88u);
+
+                    /* BarrageInit -> BarrageStep sentinel 4 wraps pattern +0x6C and enters state 7 */
+                    ngEwram[(a28 + 0x6Cu) - 0x02000000u] = 8u; /* 8 + 4 = 12 -> wraps to 0 */
+                    ngEwram[(a28 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaDuoBarrageInit(ngEwram, a28, test_cprep28_barrage_cb, &barCode);
+                    assert(ngEwram[(a28 + 0x6Cu) - 0x02000000u] == 0u && ngEwram[(a28 + 9u) - 0x02000000u] == 7u);
+
+                    /* RecoilInit -> RecoilBack (8 frames -> mode 2) & RecoilReturn (12 frames -> mode 2) */
+                    RomGbaDuoRecoilInit(ngEwram, a28, 0u);
+                    ngEwram[(a28 + 0x7Du) - 0x02000000u] = 7u;
+                    RomGbaDuoRecoilStep(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x7Cu) - 0x02000000u] == 2u);
+                    RomGbaDuoRecoilInit(ngEwram, a28, 1u);
+                    ngEwram[(a28 + 0x7Du) - 0x02000000u] = 11u;
+                    RomGbaDuoRecoilStep(ngEwram, a28);
+                    assert(ngEwram[(a28 + 0x7Cu) - 0x02000000u] == 2u);
                 }
             }
         }
