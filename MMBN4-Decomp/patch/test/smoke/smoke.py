@@ -56,6 +56,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]            # MMBN4-Decomp/
@@ -64,6 +65,8 @@ import savetool  # noqa: E402
 
 VERSIONS = {"rs": "Red Sun", "bm": "Blue Moon"}
 RUN_TIMEOUT = 900  # seconds per mmbn4.exe run (the hle check with every hook and its fuzz is the longest)
+POLL = 1.0         # seconds between two deadline checks of a running mmbn4.exe
+SLEEP_JUMP = 60.0  # a pause longer than this between two checks means the machine slept
 SHOP_STOCK_INIT = {"rs": 0x0804ADA0, "bm": 0x0804ADA8}   # docs/re/shops.md
 SHOP_STOCK_SIZE = 0xDC0
 SAVE_FILES = {                                           # ref/saves/index.md
@@ -96,6 +99,41 @@ NET_SAVE = {"rs": "early", "bm": "souls"}
 
 class Skip(Exception):
     pass
+
+
+class Deadline:
+    """A timeout that restarts after the machine slept. The clocks count through sleep on Windows (monotonic too),
+    so a sleep shows as a long pause between two calls of expired(), on either clock."""
+
+    def __init__(self, timeout, mono=time.monotonic, wall=time.time):
+        self.timeout, self.mono, self.wall = timeout, mono, wall
+        self.start = self.last_mono = mono()
+        self.last_wall = wall()
+
+    def expired(self):
+        """Call every POLL seconds."""
+        mono, wall = self.mono(), self.wall()
+        if mono - self.last_mono > SLEEP_JUMP or wall - self.last_wall > SLEEP_JUMP:
+            self.start = mono
+        self.last_mono, self.last_wall = mono, wall
+        return mono - self.start > self.timeout
+
+
+def run_exe(cmd, timeout=RUN_TIMEOUT, popen=subprocess.Popen, mono=time.monotonic, wall=time.time):
+    """subprocess.run(cmd, capture_output=True, text=True, timeout=timeout) with a Deadline instead of the timeout."""
+    with popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
+        try:
+            deadline = Deadline(timeout, mono, wall)
+            while True:
+                try:
+                    out, err = p.communicate(timeout=POLL)
+                    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+                except subprocess.TimeoutExpired:  # raised after a sleep too, with a negative time: ignore it
+                    if deadline.expired():
+                        raise RuntimeError(f"timeout after {timeout} s") from None
+        except BaseException:
+            p.kill()
+            raise
 
 
 class Smoke:
@@ -134,7 +172,7 @@ class Smoke:
         cmd = [str(self.exe), str(rom), "--save", str(sav), "--test", str(frames), "--input", inp, "--dump", str(dump)]
         if shot:
             cmd += ["--shot", str(bmp)]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=RUN_TIMEOUT)
+        r = run_exe(cmd)
         if r.returncode != 0 or "dump=" not in r.stdout:
             raise RuntimeError(f"mmbn4.exe failed ({r.returncode}): {r.stdout[-200:]} {r.stderr[-200:]}")
         return dump.read_bytes(), bmp
@@ -382,8 +420,7 @@ def check_pet_place(s):
     msg = []
     for ver, kind, want in (("rs", "early", "82,00 MeteorComp1"), ("bm", "souls", "8D,01 WaterComp")):
         sav = s.save(ver, kind)
-        r = subprocess.run([str(s.exe), str(s.rom(ver, True)), "--save", str(sav), "--test", str(BOOT_FRAMES),
-                            "--input", BOOT], capture_output=True, text=True, timeout=RUN_TIMEOUT)
+        r = run_exe([str(s.exe), str(s.rom(ver, True)), "--save", str(sav), "--test", str(BOOT_FRAMES), "--input", BOOT])
         got = next((l[6:] for l in r.stdout.splitlines() if l.startswith("place=")), None)
         if got != want:
             raise AssertionError(f"{ver}: expected place={want}, got {got}")
@@ -491,7 +528,7 @@ def check_wildcard_pa(s):
 def hle_required(s):
     """The hooks the game itself must reach in the runs (`mmbn4 --hle-required`, the table's `required` flags);
     the others (IncPlaythrough at game clear, the iso camera, ...) only get the synthetic calls."""
-    r = subprocess.run([str(s.exe), "--hle-required"], capture_output=True, text=True, timeout=60)
+    r = run_exe([str(s.exe), "--hle-required"], timeout=60)
     names = [n for n in r.stdout.strip().split(",") if n]
     if r.returncode != 0 or not names:
         raise AssertionError(f"mmbn4 --hle-required failed (exit {r.returncode})")
@@ -516,7 +553,7 @@ def hle_run(s, ver, frames, mutate=None, fuzz=0):
         cmd += ["--hle-mutate", mutate]
     if fuzz:
         cmd += ["--hle-fuzz", str(fuzz)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=RUN_TIMEOUT)
+    r = run_exe(cmd)
     res = {}
     for line in r.stdout.splitlines():
         f = line.split()
