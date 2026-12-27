@@ -652,3 +652,158 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
 
     return totalSteps;
 }
+
+/* --- cprep8 Part C: cutscene helpers & pure opcodes (BM = RS + 4) --- */
+
+/* 0x0802BDAC (BM +4): returns 1 if [vm + 0x40] == targetScriptAddr (dat_0809D694) */
+u32 RomCutsceneIsScript9D694(const struct RomCutsceneVmRam *vm, u32 targetScriptAddr)
+{
+    if (!vm) {
+        return 0u;
+    }
+    return (CsReadU32(vm, 0x40u) == targetScriptAddr) ? 1u : 0u;
+}
+
+/* 0x0802BDC4 (BM +4): returns 1 if [vm + 0x40] == targetScriptAddr (dat_0809D2C0) */
+u32 RomCutsceneIsScript9D2C0(const struct RomCutsceneVmRam *vm, u32 targetScriptAddr)
+{
+    if (!vm) {
+        return 0u;
+    }
+    return (CsReadU32(vm, 0x40u) == targetScriptAddr) ? 1u : 0u;
+}
+
+/* 0x0802BDDC (BM +4): returns nonzero if SELECT (bit 2) is newly pressed in [[sl+4]+2] */
+u32 RomCutsceneIsSkipPressed(const u8 *ewram, u32 slAddr)
+{
+    u32 inp;
+    if (!ewram || !ew_ok(slAddr + 4u, 4u, 4u)) {
+        return 0u;
+    }
+    inp = ew_r32(ewram, slAddr + 4u);
+    if (!ew_ok(inp + 2u, 2u, 2u)) {
+        return 0u;
+    }
+    return ((u32)ew_r16(ewram, inp + 2u) & 4u) != 0u ? 1u : 0u;
+}
+
+/* 0x0802BFA2 (BM +4): pure math leaf camera ease delta (step = clamp(delta/16, max 0x100000, min 0x800)) */
+s32 RomCutsceneCamEaseDelta(s32 delta)
+{
+    u32 maxStep = 0x00100000u;
+    u32 minStep = maxStep >> 9; /* 0x800 */
+    u32 mag;
+    u32 step;
+
+    if (delta < 0) {
+        mag = (u32)(0u - (u32)delta);
+        step = mag >> 4;
+        if ((s32)step > (s32)maxStep) {
+            step = maxStep;
+        }
+        if ((s32)step < (s32)minStep) {
+            step = mag;
+        }
+        return (s32)(0u - step);
+    }
+    mag = (u32)delta;
+    step = mag >> 4;
+    if ((s32)step > (s32)maxStep) {
+        step = maxStep;
+    }
+    if ((s32)step < (s32)minStep) {
+        step = mag;
+    }
+    return (s32)step;
+}
+
+/* 0x0802C0F0 (BM +4): sub-VM pure leaf u8 reader */
+u8 RomCsCamReadU8(const u8 *code, u32 off)
+{
+    return code ? code[off] : 0u;
+}
+
+/* 0x0802C0F8 (BM +4): sub-VM pure leaf s8 reader */
+s8 RomCsCamReadS8(const u8 *code, u32 off)
+{
+    return code ? (s8)code[off] : 0;
+}
+
+/* 0x0802C104 (BM +4): sub-VM pure leaf unaligned LE u16 reader */
+u16 RomCsCamReadU16(const u8 *code, u32 off)
+{
+    return code ? (u16)((u16)code[off] | ((u16)code[off + 1u] << 8)) : 0u;
+}
+
+/* 0x0802C112 (BM +4): sub-VM pure leaf unaligned LE s16 reader */
+s16 RomCsCamReadS16(const u8 *code, u32 off)
+{
+    return (s16)RomCsCamReadU16(code, off);
+}
+
+/* 0x0802C124 (BM +4): sub-VM pure leaf unaligned LE u32 reader */
+u32 RomCsCamReadU32(const u8 *code, u32 off)
+{
+    if (!code) {
+        return 0u;
+    }
+    return ((u32)code[off]) |
+           ((u32)code[off + 1u] << 8) |
+           ((u32)code[off + 2u] << 16) |
+           ((u32)code[off + 3u] << 24);
+}
+
+/* 0x0802C6A2 (BM +4): op 0x34 WriteNpcPtrByte (pure EWRAM leaf; [[vm + 0x44 + idx*4] + off] = val) */
+u32 RomCsOp34_WriteNpcPtrByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc)
+{
+    u32 ptrOff;
+    u32 dst;
+    if (!ewram || !code || !ioPc) {
+        return 0u;
+    }
+    ptrOff = 0x44u + ((u32)RomMapScriptReadU8(code, 1u) << 2);
+    if (ew_ok(vmAddr + ptrOff, 4u, 4u)) {
+        dst = ew_r32(ewram, vmAddr + ptrOff) + (u32)RomMapScriptReadU8(code, 2u);
+        if (ew_ok(dst, 1u, 1u)) {
+            ew_w8(ewram, dst, RomMapScriptReadU8(code, 3u));
+        }
+    }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802C6C6 (BM +4): op 0x35 WriteVmByte (pure EWRAM leaf; [vm + off] = val) */
+u32 RomCsOp35_WriteVmByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc)
+{
+    u32 off;
+    if (!ewram || !code || !ioPc) {
+        return 0u;
+    }
+    off = (u32)RomMapScriptReadU8(code, 1u);
+    if (ew_ok(vmAddr + off, 1u, 1u)) {
+        ew_w8(ewram, vmAddr + off, RomMapScriptReadU8(code, 2u));
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x0802C752 (BM +4): op 0x3A LoadTextArchive.
+ * Pure leaf when (s32)addr >= 0; when bit 31 set, calls SWI_LZ77UnCompWram(addr & 0x7FFFFFFF, 0x02036800). */
+u32 RomCsOp3A_LoadTextArchive(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                              RomCsLz77Fn lz77Fn, void *ctx)
+{
+    u32 addr;
+    if (!vm || !code || !ioPc) {
+        return 0u;
+    }
+    addr = RomMapScriptReadU32(code, 1u);
+    if ((s32)addr < 0) {
+        if (lz77Fn) {
+            lz77Fn(addr & 0x7FFFFFFFu, 0x02036800u, ctx);
+        }
+        addr = 0x02036800u;
+    }
+    CsWriteU32(vm, 0x30u, addr);
+    *ioPc += 5u;
+    return 1u;
+}

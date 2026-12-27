@@ -150,3 +150,77 @@ u32 RomBattleCanShowAddButton(const u8 *ewram, u32 slAddr, u32 flagsBaseAddr)
     }
     return 1u;
 }
+
+/* 0x08007E46 (RS == BM, cprep8 A2): BattleGetMode (pure EWRAM leaf) */
+u32 RomBattleGetMode(const u8 *ewram, u32 slAddr)
+{
+    u32 st;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        return 0u;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    if (!ew_ok(st + 0x0Fu, 1u, 1u)) {
+        return 0u;
+    }
+    return (u32)ew_r8(ewram, st + 0x0Fu);
+}
+
+/* 0x0800802A (RS == BM, cprep8 A2): BattleSideCounterGet (pure EWRAM leaf, 0x0203DC80) */
+u32 RomBattleSideCounterGet(const u8 *ewram, u32 side, u32 idx)
+{
+    u32 addr = 0x0203DC80u + (side << 3) + idx;
+    if (!ewram || !ew_ok(addr, 1u, 1u)) {
+        return 0u;
+    }
+    return (u32)ew_r8(ewram, addr);
+}
+
+/* 0x08008034 (RS == BM, cprep8 A2): BattleSideCounterAddSat (pure EWRAM leaf, saturates at 0xFF) */
+u32 RomBattleSideCounterAddSat(u8 *ewram, u32 side, u32 idx, u32 delta)
+{
+    u32 addr = 0x0203DC80u + (side << 3) + idx;
+    s32 sum;
+    if (!ewram || !ew_ok(addr, 1u, 1u)) {
+        return 0u;
+    }
+    sum = (s32)(u32)ew_r8(ewram, addr) + (s32)delta;
+    if (sum > 0xFF) {
+        sum = 0xFF;
+    }
+    ew_w8(ewram, addr, (u8)sum);
+    return (u32)sum;
+}
+
+/* 0x08007F6A (RS == BM, cprep8 B3): move_up — compacts 7-byte battle queue at [sl+0x18]+0x58.
+ * Preserves exact ROM quirk at 0x08007F92: trailing fill writes 0xFF to [r3] (= base+7), not [r1]. */
+void RomGbaBattleQueueMoveUp(u8 *ewram, u32 slAddr)
+{
+    u32 st;
+    u32 base;
+    u32 r3;
+    u32 r1;
+    u32 end;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        return;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    base = st + 0x58u;
+    end = base + 7u;
+    if (!ew_ok(base, 8u, 1u)) {
+        return;
+    }
+    r3 = base;
+    r1 = base;
+    while (r3 != end) {
+        u8 v = ew_r8(ewram, r3);
+        if (v != 0xFFu) {
+            ew_w8(ewram, r1, v);
+            r1++;
+        }
+        r3++;
+    }
+    while (r1 != end) {
+        ew_w8(ewram, r3, 0xFFu); /* exact ROM quirk: strb r0, [r3] */
+        r1++;
+    }
+}

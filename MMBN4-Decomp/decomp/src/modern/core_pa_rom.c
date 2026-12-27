@@ -12,7 +12,7 @@
  *   0 CPSR flag-branch callers across BN4_PA_CHECK, BN4_PA_CHECK_ROW, BN4_PA_CHECK_LISTED.
  */
 
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x0801F46A: BN4_PA_CHECK_ROW */
 u32 RomPaCheckRow(const u16 *chipIds, const u16 *chipCodes,
@@ -136,4 +136,20 @@ u32 RomPaCheckHand(const u16 *packedHand, u32 handCount,
         }
     }
     return 0u;
+}
+
+/* 0x080063B4 (RS == BM, cprep8 A3): WriteChipKey (pure EWRAM leaf; unblocks 0x0801F4E4).
+ * SAVE_XOR_KEY_1 is 0x47 in Red Sun and 0x64 in Blue Moon. */
+void RomGbaWriteChipKey(u8 *ewram, u32 slAddr, u32 chipId, u8 isBlueMoon)
+{
+    u32 keyBuf;
+    u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+    if (!ewram || !ew_ok(slAddr + 0x84u, 4u, 4u)) {
+        return;
+    }
+    keyBuf = ew_r32(ewram, slAddr + 0x84u);
+    if (!ew_ok(0x02000670u + chipId, 1u, 1u) || !ew_ok(keyBuf + chipId, 1u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, keyBuf + chipId, (u8)(ew_r8(ewram, 0x02000670u + chipId) ^ xorKey));
 }
