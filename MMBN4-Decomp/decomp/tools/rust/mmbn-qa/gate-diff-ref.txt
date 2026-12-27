@@ -1,0 +1,9 @@
+# `mmbn-qa gate`: reference ranges of the `--diff --hle all` runs, "<run> <first>..<last>" divergent frames.
+# A run passes if it is IDENTICAL, or CONVERGED with exactly this range. A merge that moves a range updates
+# this file in the same commit and says why (docs/tests/hle-c2.md keeps the history).
+# Values: main d31fc5c (merge gate of 2026-12-27).
+walk_rs   6..2185
+battle_bm 6..1727
+forced_rs 6..802
+pet_rs    6..5853
+pet_bm    6..5852

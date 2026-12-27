@@ -6,9 +6,12 @@
 //!
 //! Usage (run from MMBN4-Decomp/, or pass --root):
 //!   mmbn-qa smoke [--list] [-k NAME] [--exe PATH] [--root DIR]
+//!   mmbn-qa gate <WORKTREE> [--out DIR] [--steps ..] [--base REF] [--ref FILE]   (src/gate.rs)
 //!
 //! Like the Python test, it drives `mmbn4.exe --test N --input SCRIPT --dump FILE [--shot BMP]` on temporary
 //! copies of the saves in a temp folder that is deleted at the end. Nothing is written into the repo.
+
+mod gate;
 
 use std::collections::BTreeMap;
 use std::env;
@@ -904,8 +907,9 @@ fn main() -> ExitCode {
     let _ = ver_name;
     match args.first().map(|s| s.as_str()) {
         Some("smoke") => smoke(&args[1..]),
+        Some("gate") => gate::gate(&args[1..]),
         _ => {
-            eprintln!("Usage: mmbn-qa smoke [--list] [-k NAME] [--exe PATH] [--root DIR]");
+            eprintln!("Usage: mmbn-qa smoke [--list] [-k NAME] [--exe PATH] [--root DIR]\n       mmbn-qa gate <WORKTREE> [--out DIR] [--steps ..] [--base REF] [--ref FILE]");
             ExitCode::from(2)
         }
     }
