@@ -132,3 +132,14 @@ On `main` at `54c4499` (exact LZ77 cost, [hle-c2-lz77.md](hle-c2-lz77.md), so `-
 | Blue Moon PET menu, 6,000 frames | 0 bad | converged: 37 divergent frames (6..5852) |
 
 The Red Sun divergence from frame 6 seen above is gone. With the three runs of the main gate also converged on that build, **the C-2 exit gate is met with every hook included**.
+
+## Rerun with all 141 hooks after the LZ77 fix (2026-12-26)
+
+On `main` at `54c4499` (exact LZ77 cost, [hle-c2-lz77.md](hle-c2-lz77.md), so `--hle all` now includes both LZ77 wrappers, plus the cprep2, b11 and cprep3 merges):
+
+| Run | `--hle check` | `--diff --hle all` (141 hooks) |
+|---|---|---|
+| Red Sun PET menu, 6,000 frames | 0 bad | converged: 27 divergent frames (6..4586) |
+| Blue Moon PET menu, 6,000 frames | 0 bad | converged: 37 divergent frames (6..5852) |
+
+The Red Sun divergence from frame 6 seen above is gone. With the three runs of the main gate also converged on that build, **the C-2 exit gate is met with every hook included**.
