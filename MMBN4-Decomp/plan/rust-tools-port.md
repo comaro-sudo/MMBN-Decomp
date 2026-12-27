@@ -123,6 +123,16 @@ Same rules as round 1:
 | **RT-6 port build glue** | `build_pc.py`, `package_pc.py`, `build_wiiu.py`, `package_wiiu.py`, `gen_assets.py`, `build_3ds.py` as one `mmbn-port` binary | Same CMake and compiler command lines (a dry-run mode on both sides), same package member lists and hashes, same generated assets | Probably within noise, since CMake and the compilers dominate. The rule then keeps Rust | 6 |
 | **RT-7 WP-D5 models** | `pa_model.py`, `pa_emu.py`, `pa_battle.py` | Same outputs on the WP-D5 test inputs | Low: run by hand | 7 |
 
+### RT-1 result (2026-12-26)
+
+Done on `claude/rt1` (`c9cd774`); details in [`docs/tests/rust-port-rt1.md`](../docs/tests/rust-port-rt1.md).
+
+- **What:** `make` runs `mmbn-split` for the split and for `c_to_inc` (new `c-to-inc` subcommand). `MMBN_PY_TOOLS=1`, or no usable binary and no cargo, falls back to Python.
+- **Identity:** outputs identical for `rs` and `bm` (split outputs, and 61 `c_to_inc` outputs; the other 19 mode combinations are rejected by the compiler with both tools), and both ROMs compare OK with either tool.
+- **Speed (means; hyperfine 2.0):** `split` about 4× faster (4.0× RS, 4.2× BM), `c_to_inc` 1.6-3.6× faster.
+- **Not measured yet:** the whole `make -B compare` both ways. It waits for a quiet machine.
+- **Decision:** Rust is the default.
+
 ### Constraints
 
 - **`decomp/tools/` is Gemini's area.** Claude may edit it, with a `decomp/notes/` handoff (AGENTS.md §1). RT-1, RT-2 and RT-5 need that handoff.

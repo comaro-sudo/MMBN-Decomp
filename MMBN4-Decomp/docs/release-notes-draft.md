@@ -63,6 +63,10 @@ First public release: everything below is new.
 - Row Program Advances (GigaCan1, HeatSprd and the like) now form with two or three `*` chips, e.g. Cannon `*` `*` `*` → GigaCan1.
 - Free Tournament prizes no longer come in code `*`.
 
+### Navi Customizer
+- **StatMAX**, a new one-block White plus part (Attack, Speed and Charge at level 5, max HP +400): beating Duo gives it once.
+- **Custom3**, a new Yellow 2×2 program that deals 10 chips on the Custom Screen (a bug with Custom1 or Custom2): open the Navi Customizer with the Standard and Mega Libraries complete.
+
 ### Quality of life and fixes
 - An NPC in Higsby's, the Frequency Tuner, sets the virus tier: Auto, V1, V2 or V3.
 - WoodMan's scenario works (Prof. 9's WoodMan Glitch Fix).

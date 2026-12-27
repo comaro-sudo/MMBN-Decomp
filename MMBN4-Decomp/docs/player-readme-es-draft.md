@@ -42,6 +42,10 @@ Violet Eclipse es un parche de fans para **Mega Man Battle Network 4**. Te permi
 - **Revanchas de Duo:** tras el final, elige Continue en la pantalla de título y ve a Meteor Comp 1, donde ahora está la señal de Duo. Sube Duo → α → β → Ω → SP+ con rangos S.
 - **SP+**, la nueva dificultad máxima, tras un rango S contra el SP (o Duo Ω): 4.095 HP, el daño que recibes ×1,5, velocidad ×1,25. También cubre a los jefes SP errantes. Ganar da 22.500 Zenny (80 %; 15.000 con la bonificación de Zenny de combate ×1,5) o 50 BugFrags (20 %).
 
+**Dos programas nuevos para el Navi Customizer**
+- **StatMAX** (blanco, un solo bloque): Attack, Speed y Charge al nivel 5 y +400 de HP máximo, todo en uno. Es una pieza «plus», así que no la pongas sobre la Command Line o provocará un bug. **Cómo conseguirlo:** vence a Duo. Lo recibes una sola vez, en el combate final de la historia; en una partida que ya pasó el final, te lo da tu primera revancha contra Duo.
+- **Custom3** (amarillo, programa sólido de 2×2): +5 chips en la Custom Screen, así que te reparte **10** en lugar de 5. Sigues eligiendo como máximo 5 por turno. Úsalo **en lugar de** Custom1 y Custom2: colocarlo junto con cualquiera de ellos provoca un bug. En SearchSoul y JunkSoul, o cuando aparecen DarkChips, la pantalla muestra como máximo 8. **Cómo conseguirlo:** completa las bibliotecas Standard y Mega y abre el Navi Customizer. Lo recibes una sola vez.
+
 **Mejoras de calidad de vida**
 - Un **Frequency Tuner** en la tienda de Higsby fija el nivel de virus (Auto / V1 / V2 / V3). Los Green Mystery Data siguen el mismo ajuste, así que todas las recompensas son alcanzables en cualquier partida.
 - Zenny de combate ×1,5.
