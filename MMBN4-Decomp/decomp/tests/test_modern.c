@@ -8458,6 +8458,53 @@ int main(void) {
                         }
                     } /* cprep33b */
 
+                    {
+                        /* cprep45: per-scene BG layer & DISPCNT setup */
+                        u32 sl45 = 0x02009E70u;
+                        u32 disp = 0x0200B150u;
+                        u32 bld  = 0x0200A220u;
+                        FILE *rf45;
+                        memset(ngEwram, 0, sizeof(ngEwram));
+                        ngEwram[(sl45 + 8u) - 0x02000000u] = (u8)(disp & 0xFFu);
+                        ngEwram[(sl45 + 9u) - 0x02000000u] = (u8)((disp >> 8) & 0xFFu);
+                        ngEwram[(sl45 + 10u) - 0x02000000u] = (u8)((disp >> 16) & 0xFFu);
+                        ngEwram[(sl45 + 11u) - 0x02000000u] = (u8)((disp >> 24) & 0xFFu);
+                        ngEwram[(sl45 + 0x20u) - 0x02000000u] = (u8)(bld & 0xFFu);
+                        ngEwram[(sl45 + 0x21u) - 0x02000000u] = (u8)((bld >> 8) & 0xFFu);
+                        ngEwram[(sl45 + 0x22u) - 0x02000000u] = (u8)((bld >> 16) & 0xFFu);
+                        ngEwram[(sl45 + 0x23u) - 0x02000000u] = (u8)((bld >> 24) & 0xFFu);
+
+                        RomGbaSceneSetupMapLeaveBg(ngEwram, sl45);
+                        assert((ngEwram[disp - 0x02000000u] | ((u16)ngEwram[disp + 1u - 0x02000000u] << 8)) == 0x0040u);
+                        assert((ngEwram[disp + 6u - 0x02000000u] | ((u16)ngEwram[disp + 7u - 0x02000000u] << 8)) == 0x3D0Bu);
+                        RomGbaSceneSetupBattleReturnBg(ngEwram, sl45);
+                        assert((ngEwram[disp + 10u - 0x02000000u] | ((u16)ngEwram[disp + 11u - 0x02000000u] << 8)) == 0x3F8Du);
+                        RomGbaSceneSetupContinueBg(ngEwram, sl45);
+                        assert((ngEwram[disp - 0x02000000u] | ((u16)ngEwram[disp + 1u - 0x02000000u] << 8)) == 0x1140u);
+                        assert((ngEwram[disp + 8u - 0x02000000u] | ((u16)ngEwram[disp + 9u - 0x02000000u] << 8)) == 0x5E02u);
+                        RomGbaSceneSetupPetMainBg(ngEwram, sl45);
+                        assert((ngEwram[disp + 10u - 0x02000000u] | ((u16)ngEwram[disp + 11u - 0x02000000u] << 8)) == 0x0000u);
+                        RomGbaSceneSetupPetSubmenuBg(ngEwram, sl45);
+                        assert((ngEwram[disp + 10u - 0x02000000u] | ((u16)ngEwram[disp + 11u - 0x02000000u] << 8)) == 0x3F09u);
+                        RomGbaSceneSetupBootBg(ngEwram, sl45, 1u);
+                        assert((ngEwram[disp - 0x02000000u] | ((u16)ngEwram[disp + 1u - 0x02000000u] << 8)) == 0x00C0u);
+                        assert((ngEwram[disp + 0x0Cu - 0x02000000u] | ((u16)ngEwram[disp + 0x0Du - 0x02000000u] << 8)) == (u16)(0u - 0x40u));
+                        RomGbaSceneSetupBracketBg(ngEwram, sl45);
+                        assert((ngEwram[disp - 0x02000000u] | ((u16)ngEwram[disp + 1u - 0x02000000u] << 8)) == 0x1F40u);
+                        assert(ngEwram[bld - 0x02000000u] == 0x44u && ngEwram[bld + 2u - 0x02000000u] == 0x10u);
+                        RomGbaSceneSetupTitleBg(ngEwram, sl45);
+                        assert((ngEwram[disp + 10u - 0x02000000u] | ((u16)ngEwram[disp + 11u - 0x02000000u] << 8)) == 0x3F05u);
+
+                        /* Verify gBgPresets (0x08001C04, 22 x 8 bytes) against ../roms/bn4_rs_us.gba */
+                        rf45 = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf45 != NULL) {
+                            u8 p19[8];
+                            static const u8 kExp19[8] = { 0x08,0x3C, 0x0B,0x3D, 0x0A,0x3E, 0x09,0x3F };
+                            assert(fseek(rf45, 0x001C04L + 19L * 8L, SEEK_SET) == 0 && fread(p19, 1, 8, rf45) == 8 && memcmp(p19, kExp19, 8) == 0);
+                            fclose(rf45);
+                        }
+                    } /* cprep45 */
+
                 }
             }
         }
