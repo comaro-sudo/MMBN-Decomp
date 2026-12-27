@@ -193,13 +193,15 @@ static inline bool read_src(Emu* emu, uint32_t addr, uint32_t len, uint8_t* buf,
     return true;
 }
 
+#define HLE_MAX_EXITS 8  /* return instructions per hooked function (BN4_DIRECTION has 5) */
+
 typedef struct {
     const char* name;
     uint32_t addr;      /* Red Sun */
     uint32_t bm_delta;  /* Blue Moon = Red Sun + this */
     uint32_t first;     /* the function's first word (same in both ROMs) */
     EmuHleFn fn;
-    uint32_t exits[4];  /* Red Sun addresses of the return instructions (pop {..pc} / mov pc, lr) */
+    uint32_t exits[HLE_MAX_EXITS];  /* Red Sun addresses of the return instructions (pop {..pc} / mov pc, lr); unused ones 0 */
     bool bios;          /* calls BIOS Div/Sqrt/ArcTan2: see BIOS_SCRATCH in check mode */
     bool required;      /* the smoke test's game runs must reach it (hle_required_list) */
 } HleDef;

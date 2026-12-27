@@ -57,7 +57,7 @@ static int64_t def_locate(Emu* emu, int i) {
         fprintf(stderr, "hle: %s: %08X does not start the expected code (ROM changed?)\n", d->name, (unsigned) a);
         return -1;
     }
-    for (int e = 0; e < 4 && d->exits[e]; ++e) {
+    for (int e = 0; e < HLE_MAX_EXITS && d->exits[e]; ++e) {
         uint16_t op = (uint16_t) emu_read16(emu, d->exits[e] + (uint32_t) delta);
         if ((op & 0xFF00) != 0xBD00 && op != 0x46F7 && op != 0x4770) {
             fprintf(stderr, "hle: %s: no return at %08X\n", d->name, (unsigned) (d->exits[e] + (uint32_t) delta));
@@ -227,7 +227,7 @@ static int probe_exit_at(Emu* emu, EmuCpu* c, void* user) {
     for (int i = 0; i < N_DEFS; ++i) {
         Probe* p = &g_probes[i];
         if (!p->pending) continue;
-        for (int e = 0; e < 4 && DEFS[i].exits[e]; ++e)
+        for (int e = 0; e < HLE_MAX_EXITS && DEFS[i].exits[e]; ++e)
             if (DEFS[i].exits[e] + (uint32_t) p->delta == pc) probe_exit(emu, c, p);
     }
     return -1;
@@ -235,7 +235,7 @@ static int probe_exit_at(Emu* emu, EmuCpu* c, void* user) {
 
 int hle_probe_install(Emu* emu) {
     defs_init();
-    static uint32_t seen[HLE_MAX_DEFS * 4];
+    static uint32_t seen[HLE_MAX_DEFS * HLE_MAX_EXITS];
     int n_seen = 0;
     for (int i = 0; i < N_DEFS; ++i) {
         Probe* p = &g_probes[i];
@@ -249,7 +249,7 @@ int hle_probe_install(Emu* emu) {
         Probe* p = &g_probes[i];
         uint32_t delta = (uint32_t) p->delta;
         if (emu_hle_add(emu, DEFS[i].addr + delta, probe_entry, p) < 0) return -1;
-        for (int e = 0; e < 4 && DEFS[i].exits[e]; ++e)
+        for (int e = 0; e < HLE_MAX_EXITS && DEFS[i].exits[e]; ++e)
             if (!exit_add(emu, seen, &n_seen, DEFS[i].exits[e] + delta, probe_exit_at)) return -1;
     }
     return N_DEFS;
@@ -299,7 +299,7 @@ typedef struct {
     uint8_t* w_val;
     uint64_t calls, ok, bad, declined, irq;
     char first_bad[256];
-    uint16_t exit_op[4];
+    uint16_t exit_op[HLE_MAX_EXITS];
     uint32_t delta;  /* this ROM's address shift */
     bool mutate;     /* --hle-mutate: the C result is deliberately broken */
     int level;       /* its snapshot while pending (nesting depth at entry) */
@@ -418,7 +418,7 @@ static int check_exit(Emu* emu, EmuCpu* c, void* user) {
     /* state after the return instruction */
     EmuCpu after = *c;
     uint16_t op = 0;
-    for (int e = 0; e < 4; ++e)
+    for (int e = 0; e < HLE_MAX_EXITS; ++e)
         if (DEFS[k->def].exits[e] && DEFS[k->def].exits[e] + k->delta == c->r[15]) op = k->exit_op[e];
     if ((op & 0xFE00) == 0xBC00) {  /* pop {rlist[, pc]} */
         uint32_t sp = c->r[13];
@@ -495,7 +495,7 @@ static int check_exit_at(Emu* emu, EmuCpu* c, void* user) {
         for (int i = 0; i < N_DEFS; ++i) {
             Check* k = &g_checks[i];
             if (k->def < 0 || !k->pending || (best && k->level < best->level)) continue;
-            for (int e = 0; e < 4 && DEFS[i].exits[e]; ++e)
+            for (int e = 0; e < HLE_MAX_EXITS && DEFS[i].exits[e]; ++e)
                 if (DEFS[i].exits[e] + k->delta == pc) best = k;
         }
         if (!best) return -1;
@@ -505,7 +505,7 @@ static int check_exit_at(Emu* emu, EmuCpu* c, void* user) {
 
 int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log) {
     defs_init();
-    static uint32_t seen[HLE_MAX_DEFS * 4];
+    static uint32_t seen[HLE_MAX_DEFS * HLE_MAX_EXITS];
     int n_seen = 0;
     for (int l = 0; l < CHECK_DEPTH; ++l) {
         if (!g_snap_ew[l]) g_snap_ew[l] = malloc(EW_SIZE), g_snap_iw[l] = malloc(IW_SIZE);
@@ -529,7 +529,7 @@ int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log)
         if (delta < 0) return -1;
         k->delta = (uint32_t) delta;
         k->mutate = mutate && !strcmp(mutate, DEFS[i].name);
-        for (int e = 0; e < 4 && DEFS[i].exits[e]; ++e)
+        for (int e = 0; e < HLE_MAX_EXITS && DEFS[i].exits[e]; ++e)
             k->exit_op[e] = (uint16_t) emu_read16(emu, DEFS[i].exits[e] + k->delta);
         ++n;
     }
@@ -539,7 +539,7 @@ int hle_check_install(Emu* emu, const char* list, const char* mutate, FILE* log)
         Check* k = &g_checks[i];
         if (k->def < 0) continue;
         if (emu_hle_add(emu, DEFS[i].addr + k->delta, check_entry, k) < 0) return -1;
-        for (int e = 0; e < 4 && DEFS[i].exits[e]; ++e)
+        for (int e = 0; e < HLE_MAX_EXITS && DEFS[i].exits[e]; ++e)
             if (!exit_add(emu, seen, &n_seen, DEFS[i].exits[e] + k->delta, check_exit_at)) return -1;
     }
     return n;
