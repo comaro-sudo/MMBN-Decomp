@@ -247,7 +247,7 @@ impl Gate {
     }
 
     /// Runs a process and judges it. A failure in a run during which the machine slept is run once more
-    /// (smoke.py's own subprocess timeouts do not survive a sleep). Returns the last process.
+    /// (not every tool it runs has sleep-proof timeouts). Returns the last process.
     fn check<M, J>(&mut self, step: &'static str, name: &str, log: &str, timeout_s: u64, make: M, judge: J) -> Proc
     where
         M: Fn(&Self) -> Command,
