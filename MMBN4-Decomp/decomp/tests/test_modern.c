@@ -3804,6 +3804,51 @@ static void test_cprep24_bitmask_cb(u32 mask, void *ctx) {
     *(u32 *)ctx |= mask;
 }
 
+struct TestCprep26Ctx {
+    u32 explosionsCount;
+    u32 spawnFxCount;
+    u32 spawnFxAddr;
+    u32 fadeStarted;
+    u32 fadeBusy;
+    u32 bossIdx;
+    u32 lastEventFlag;
+    u32 deletedAddr;
+};
+
+static void test_cprep26_explosions_cb(u32 actorAddr, u32 kindR4, void *ctx) {
+    (void)actorAddr; (void)kindR4;
+    ((struct TestCprep26Ctx *)ctx)->explosionsCount++;
+}
+
+static u32 test_cprep26_spawn_fx_cb(u32 x, u32 y, u32 z, u32 kind, void *ctx) {
+    struct TestCprep26Ctx *c = (struct TestCprep26Ctx *)ctx;
+    (void)x; (void)y; (void)z; (void)kind;
+    c->spawnFxCount++;
+    return c->spawnFxAddr;
+}
+
+static void test_cprep26_fade_start_cb(u32 mode, u32 speed, void *ctx) {
+    (void)mode; (void)speed;
+    ((struct TestCprep26Ctx *)ctx)->fadeStarted++;
+}
+
+static u32 test_cprep26_fade_busy_cb(void *ctx) {
+    return ((struct TestCprep26Ctx *)ctx)->fadeBusy;
+}
+
+static u32 test_cprep26_boss_idx_cb(u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    return ((struct TestCprep26Ctx *)ctx)->bossIdx;
+}
+
+static void test_cprep26_set_flag_cb(u32 flagId, void *ctx) {
+    ((struct TestCprep26Ctx *)ctx)->lastEventFlag = flagId;
+}
+
+static void test_cprep26_delete_cb(u32 actorAddr, void *ctx) {
+    ((struct TestCprep26Ctx *)ctx)->deletedAddr = actorAddr;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -5946,6 +5991,144 @@ int main(void) {
                         test_cprep22_sfx_cb, test_cprep22_freeze_cb, test_cprep22_bubble_cb,
                         test_cprep22_state_cb, &c24) == 0u);
                     assert(ngEwram[(actor24 + 0x24u) - 0x02000000u] == 0u && c24.lastState == 2u);
+                }
+                /* === cprep26: AI framework leaves + Generic Navi States 0-5 & DuoDeletionState === */
+                {
+                    u32 sl26 = 0x02005000u;
+                    u32 bs26 = 0x02005100u;
+                    u32 rec26 = 0x02005200u;
+                    u32 actor26 = 0x02005300u;
+                    u32 coll26 = 0x02005500u;
+                    u32 aux26 = 0x02005600u;
+                    u32 fx26 = 0x02005700u;
+                    u32 parent26 = 0x02005800u;
+                    struct TestCprep26Ctx c26;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&c26, 0, sizeof(c26));
+                    c26.spawnFxAddr = fx26;
+                    c26.bossIdx = 13u; /* kFlagTable[13] = 0x97 */
+
+                    /* sl[+0x18]=bs26, bs[+0x3C]=rec26, actor[+0x54]=coll26, actor[+0x58]=aux26 */
+                    ngEwram[(sl26 + 0x18u) - 0x02000000u] = (u8)(bs26 & 0xFFu);
+                    ngEwram[(sl26 + 0x19u) - 0x02000000u] = (u8)((bs26 >> 8) & 0xFFu);
+                    ngEwram[(sl26 + 0x1Au) - 0x02000000u] = (u8)((bs26 >> 16) & 0xFFu);
+                    ngEwram[(sl26 + 0x1Bu) - 0x02000000u] = (u8)((bs26 >> 24) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Cu) - 0x02000000u] = (u8)(rec26 & 0xFFu);
+                    ngEwram[(bs26 + 0x3Du) - 0x02000000u] = (u8)((rec26 >> 8) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Eu) - 0x02000000u] = (u8)((rec26 >> 16) & 0xFFu);
+                    ngEwram[(bs26 + 0x3Fu) - 0x02000000u] = (u8)((rec26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x54u) - 0x02000000u] = (u8)(coll26 & 0xFFu);
+                    ngEwram[(actor26 + 0x55u) - 0x02000000u] = (u8)((coll26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x56u) - 0x02000000u] = (u8)((coll26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x57u) - 0x02000000u] = (u8)((coll26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x58u) - 0x02000000u] = (u8)(aux26 & 0xFFu);
+                    ngEwram[(actor26 + 0x59u) - 0x02000000u] = (u8)((aux26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x5Au) - 0x02000000u] = (u8)((aux26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x5Bu) - 0x02000000u] = (u8)((aux26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 2u) - 0x02000000u] = 0x60u;
+                    ngEwram[(actor26 + 0x16u) - 0x02000000u] = 1u; /* side 1 */
+
+                    /* 0x0800ACA6 & 0x080079C6 */
+                    assert(RomGbaBattleActorGetSide(ngEwram, actor26) == 1u);
+                    ngEwram[(bs26 + 0x13u) - 0x02000000u] = 2u;
+                    RomGbaBattleSideAliveCountDec(ngEwram, sl26, actor26);
+                    assert(ngEwram[(bs26 + 0x13u) - 0x02000000u] == 1u);
+
+                    /* 0x08010D30: State 0 Appear */
+                    assert(RomGbaBattleNaviState0Appear(ngEwram, sl26, actor26, NULL, NULL) == 0x0800FE00u);
+                    ngEwram[(rec26 + 6u) - 0x02000000u] = 0x20u;
+                    assert(RomGbaBattleNaviState0Appear(ngEwram, sl26, actor26, NULL, NULL) == 0x0800FCDEu);
+
+                    /* 0x08010D4C / 0x08010DF8 / 0x08010FA6 / 0x08010FAE dispatchers */
+                    ngEwram[(actor26 + 0x0Au) - 0x02000000u] = 4u;
+                    assert(RomGbaBattleNaviState2DeletionDispatch(ngEwram, actor26, NULL, NULL) == 0x08010D96u);
+                    ngEwram[(actor26 + 0x0Au) - 0x02000000u] = 8u;
+                    assert(RomGbaBattleDuoDeletionDispatch(ngEwram, actor26, NULL, NULL) == 0x08010E62u);
+                    assert(RomGbaBattleNaviState1IdleWrapper(actor26, NULL, NULL) == 0x0801013Au);
+                    ngEwram[(actor26 + 0x0Du) - 0x02000000u] = 8u;
+                    assert(RomGbaBattleNaviState5FreezeDispatch(ngEwram, actor26, NULL, NULL) == 0x0801111Au);
+
+                    /* 0x08010D68: BattleNaviDeletionInit */
+                    ngEwram[(coll26 + 1u) - 0x02000000u] = 1u;
+                    ngEwram[(aux26 + 9u) - 0x02000000u] = 7u;
+                    RomGbaBattleNaviDeletionInit(ngEwram, sl26, actor26);
+                    assert(ngEwram[(bs26 + 0x13u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(coll26 + 1u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(aux26 + 9u) - 0x02000000u] == 0u);
+                    assert(ngEwram[(actor26 + 0x0Au) - 0x02000000u] == 4u);
+
+                    /* 0x08010D96: BattleNaviDeletionStep (init -> tick -> end sets [actor+8]=8 & clears shared dmg) */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(0x0203C050u + 0x0Cu + 8u) - 0x02000000u] = (u8)(actor26 & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 9u) - 0x02000000u] = (u8)((actor26 >> 8) & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 10u) - 0x02000000u] = (u8)((actor26 >> 16) & 0xFFu);
+                    ngEwram[(0x0203C050u + 0x0Cu + 11u) - 0x02000000u] = (u8)((actor26 >> 24) & 0xFFu);
+                    RomGbaBattleNaviDeletionStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_spawn_fx_cb, &c26);
+                    assert(c26.explosionsCount == 1u && c26.spawnFxCount == 1u);
+                    assert(ngEwram[(fx26 + 0x20u) - 0x02000000u] == 0x5Au);
+                    assert(ngEwram[(actor26 + 0x20u) - 0x02000000u] == 0x59u);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviDeletionStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_spawn_fx_cb, &c26);
+                    assert(ngEwram[(actor26 + 8u) - 0x02000000u] == 8u);
+                    assert(ngEwram[(0x0203C050u + 0x0Cu + 8u) - 0x02000000u] == 0u);
+
+                    /* 0x08010E18 & 0x08010E62: DuoDeletionFlashStep & FadeWait */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFlashStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_fade_start_cb, &c26);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFlashStep(ngEwram, sl26, actor26, test_cprep26_explosions_cb, test_cprep26_fade_start_cb, &c26);
+                    assert(c26.fadeStarted == 1u && ngEwram[(actor26 + 0x0Au) - 0x02000000u] == 8u);
+                    c26.fadeBusy = 0u;
+                    ngEwram[(actor26 + 8u) - 0x02000000u] = 0u;
+                    RomGbaBattleDuoDeletionFadeWait(ngEwram, actor26, test_cprep26_fade_busy_cb, &c26);
+                    assert(ngEwram[(actor26 + 8u) - 0x02000000u] == 8u);
+
+                    /* 0x08010E88: State 3 Flinch (23f -> state 6) */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(actor26 + 0x14u) - 0x02000000u] = 4u;
+                    ngEwram[(actor26 + 0x15u) - 0x02000000u] = 2u;
+                    RomGbaBattleNaviState3Flinch(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 0x20u) - 0x02000000u] == 0x16u);
+                    ngEwram[(actor26 + 0x20u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviState3Flinch(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 6u);
+
+                    /* 0x08010F08: State 4 StunHold (stays while status&0x800, exits to state 6 when clear) */
+                    ngEwram[(actor26 + 9u) - 0x02000000u] = 4u;
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    ngEwram[(coll26 + 0x64u + 1u) - 0x02000000u] = 8u; /* status 0x800 */
+                    RomGbaBattleNaviState4StunHold(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 4u);
+                    ngEwram[(coll26 + 0x64u + 1u) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviState4StunHold(ngEwram, actor26);
+                    assert(ngEwram[(actor26 + 9u) - 0x02000000u] == 6u);
+
+                    /* 0x08010F60 & 0x0801052C & 0x080124C8: DeleteWithFlag + CleanupAndDelete */
+                    ngEwram[(coll26) - 0x02000000u] = 1u;
+                    ngEwram[(coll26 + 0x78u) - 0x02000000u] = 0x04u;
+                    ngEwram[0x020364ACu - 0x02000000u] = 0x0Fu;
+                    ngEwram[(bs26 + 5u) - 0x02000000u] = 2u; /* side 1 count */
+                    ngEwram[(actor26 + 0x0Bu) - 0x02000000u] = 0u;
+                    RomGbaBattleNaviDeleteWithFlag(ngEwram, sl26, actor26,
+                        test_cprep26_boss_idx_cb, test_cprep26_set_flag_cb, test_cprep26_delete_cb, &c26);
+                    assert(c26.lastEventFlag == 0x97u);
+                    assert(c26.deletedAddr == actor26);
+                    assert(ngEwram[(coll26) - 0x02000000u] == 0u);
+                    assert(ngEwram[0x020364ACu - 0x02000000u] == 0x0Bu);
+                    assert(ngEwram[(bs26 + 5u) - 0x02000000u] == 1u);
+                    /* Also test summoned-child unlink path ([actor+5] != 0) */
+                    ngEwram[(actor26 + 5u) - 0x02000000u] = 1u;
+                    ngEwram[(actor26 + 0x78u) - 0x02000000u] = (u8)(parent26 & 0xFFu);
+                    ngEwram[(actor26 + 0x79u) - 0x02000000u] = (u8)((parent26 >> 8) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Au) - 0x02000000u] = (u8)((parent26 >> 16) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Bu) - 0x02000000u] = (u8)((parent26 >> 24) & 0xFFu);
+                    ngEwram[(actor26 + 0x7Cu) - 0x02000000u] = 1u;
+                    ngEwram[(parent26 + 0x68u) - 0x02000000u] = 2u;
+                    ngEwram[(parent26 + 0x64u) - 0x02000000u] = 0xAAu;
+                    RomGbaBattleActorCleanupAndDelete(ngEwram, sl26, actor26, test_cprep26_delete_cb, &c26);
+                    assert(ngEwram[(parent26 + 0x68u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(parent26 + 0x64u) - 0x02000000u] == 0u);
                 }
             }
         }

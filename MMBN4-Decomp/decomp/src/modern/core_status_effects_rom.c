@@ -1946,3 +1946,543 @@ u32 RomGbaBattleActorRun(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAdd
                                          0x0C800002u, 1u,
                                          sfxFn, freezeCrushFn, bubbleTrapFn, runStateFn, ctx);
 }
+
+/* ============================================================================
+ * cprep26: AI framework leaves + Generic Navi States 0-5 & DuoDeletionState
+ *   0x080079C6  (RS == BM)       RomGbaBattleSideAliveCountDec
+ *   0x0800ACA6  (RS == BM)       RomGbaBattleActorGetSide
+ *   0x080124C8  (RS == BM)       RomGbaBattleCollFreeRecord
+ *   0x08022218  (BM 0x0802221C)  RomGbaBattleSharedDamageClearActor
+ *   0x0801052C  (RS == BM)       RomGbaBattleActorCleanupAndDelete
+ *   0x08010D30  (RS == BM)       RomGbaBattleNaviState0Appear
+ *   0x08010D4C  (RS == BM)       RomGbaBattleNaviState2DeletionDispatch
+ *   0x08010D68  (RS == BM)       RomGbaBattleNaviDeletionInit
+ *   0x08010D96  (RS == BM)       RomGbaBattleNaviDeletionStep
+ *   0x08010DF8  (RS == BM)       RomGbaBattleDuoDeletionDispatch (DuoDeletionState; WP-D2 hooks table)
+ *   0x08010E18  (RS == BM)       RomGbaBattleDuoDeletionFlashStep
+ *   0x08010E62  (RS == BM)       RomGbaBattleDuoDeletionFadeWait
+ *   0x08010E88  (RS == BM)       RomGbaBattleNaviState3Flinch
+ *   0x08010F08  (RS == BM)       RomGbaBattleNaviState4StunHold
+ *   0x08010F60  (RS == BM)       RomGbaBattleNaviDeleteWithFlag
+ *   0x08010FA6  (RS == BM)       RomGbaBattleNaviState1IdleWrapper
+ *   0x08010FAE  (RS == BM)       RomGbaBattleNaviState5FreezeDispatch
+ * ============================================================================ */
+
+/* 0x08002FAE: SpriteObj_SetFlip (pure EWRAM) */
+static void cprep26_sprite_set_flip(u8 *ewram, u32 actorAddr, u32 flip)
+{
+    u32 sp;
+    u8 v13;
+    u8 v16;
+
+    if (!ewram || !ew_ok(actorAddr, 3u, 1u)) {
+        return;
+    }
+    sp = actorAddr + ((u32)ew_r8(ewram, actorAddr + 2u) & 0xF0u);
+    if (!ew_ok(sp, 0x17u, 1u)) {
+        return;
+    }
+    v13 = (u8)((ew_r8(ewram, sp + 0x13u) & (u8)(~0x30u)) | (u8)((flip << 4) & 0xFFu));
+    ew_w8(ewram, sp + 0x13u, v13);
+    v16 = (u8)((ew_r8(ewram, sp + 0x16u) & (u8)(~0x30u)) | (v13 & 0x30u));
+    ew_w8(ewram, sp + 0x16u, v16);
+}
+
+/* 0x0800C13C: BN4_SHOW (zeroes [coll+0x1A] and clears status bit 4) */
+static void cprep26_show(u8 *ewram, u32 actorAddr)
+{
+    u32 coll = actor_coll(ewram, actorAddr);
+    if (ew_ok(coll, 0x1Cu, 2u)) {
+        ew_w16(ewram, coll + 0x1Au, 0u);
+    }
+    RomStatusClearBits(ewram, actorAddr, 4u);
+}
+
+/* 0x0800BDAA: BN4_ATTACK_END_CLEAR */
+static void cprep26_attack_end_clear(u8 *ewram, u32 actorAddr)
+{
+    u32 aux;
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return;
+    }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    if (!ew_ok(aux, 0x34u, 2u)) {
+        return;
+    }
+    ew_w8(ewram, aux + 9u, 0u);
+    ew_w8(ewram, aux + 0x0Au, 0u);
+    ew_w16(ewram, aux + 0x30u, 0u);
+    ew_w8(ewram, aux + 0x0Bu, 0u);
+    ew_w16(ewram, aux + 0x32u, 0u);
+}
+
+/* 0x0800AB64: sync world (x, y) at [actor+0x34/+0x38] from (col, row) at [actor+0x12/+0x13] */
+static void cprep26_sync_world_xy(u8 *ewram, u32 actorAddr)
+{
+    u8 col;
+    u8 row;
+    u32 wx;
+    u32 wy;
+    if (!ewram || !ew_ok(actorAddr, 0x3Cu, 4u)) {
+        return;
+    }
+    col = ew_r8(ewram, actorAddr + 0x12u);
+    row = ew_r8(ewram, actorAddr + 0x13u);
+    wx = (u32)((s32)(s8)col * 0x28) * 0x10000u + 0xFF740000u;
+    wy = (u32)((s32)(s8)row * 0x18) * 0x10000u + 0xFFEC0000u;
+    ew_w32(ewram, actorAddr + 0x34u, wx);
+    ew_w32(ewram, actorAddr + 0x38u, wy);
+}
+
+/* 0x08012D9A: sync coll (col, row) and compute BN4_DIRECTION into [coll+0x0A] */
+static void cprep26_coll_sync_dir(u8 *ewram, u32 actorAddr)
+{
+    u32 coll = actor_coll(ewram, actorAddr);
+    s32 oldCol;
+    s32 oldRow;
+    s32 newCol;
+    s32 newRow;
+    u8 dir = 0u;
+
+    if (!ewram || !ew_ok(actorAddr, 0x14u, 1u) || !ew_ok(coll, 0x0Bu, 1u)) {
+        return;
+    }
+    oldCol = (s32)ew_r8(ewram, coll + 8u);
+    oldRow = (s32)ew_r8(ewram, coll + 9u);
+    newCol = (s32)ew_r8(ewram, actorAddr + 0x12u);
+    newRow = (s32)ew_r8(ewram, actorAddr + 0x13u);
+    ew_w8(ewram, coll + 8u, (u8)newCol);
+    ew_w8(ewram, coll + 9u, (u8)newRow);
+    if (newCol > oldCol)      { dir = 4u; }
+    else if (newCol < oldCol) { dir = 3u; }
+    else if (newRow > oldRow) { dir = 2u; }
+    else if (newRow < oldRow) { dir = 1u; }
+    ew_w8(ewram, coll + 0x0Au, dir);
+}
+
+/* 0x080143CA: unreserve panel (col, row) if reserved by actorAddr */
+static u32 cprep26_unreserve_panel(u8 *ewram, u32 actorAddr, u8 col, u8 row)
+{
+    u32 pAddr;
+    if (!ewram || col < 1u || col > 6u || row < 1u || row > 3u) {
+        return 0u;
+    }
+    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    if (!ew_ok(pAddr, 0x18u, 4u)) {
+        return 0u;
+    }
+    if (ew_r32(ewram, pAddr + 0x14u) != actorAddr) {
+        return 0u;
+    }
+    ew_w32(ewram, pAddr + 0x14u, 0u);
+    ew_w32(ewram, pAddr + 4u, ew_r32(ewram, pAddr + 4u) & ~0x80u);
+    return 1u;
+}
+
+/* 0x080079C6 (RS == BM): decrements u8 [battleState + 0x12 + actor->side] (wraps mod 256). */
+void RomGbaBattleSideAliveCountDec(u8 *ewram, u32 slAddr, u32 actorAddr)
+{
+    u32 bs = cprep22_battle_state(ewram, slAddr);
+    u32 off;
+
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return;
+    }
+    off = (u32)ew_r8(ewram, actorAddr + 0x16u) + 0x12u;
+    if (!ew_ok(bs, off, 1u)) {
+        return;
+    }
+    ew_w8(ewram, bs + off, (u8)(ew_r8(ewram, bs + off) - 1u));
+}
+
+/* 0x0800ACA6 (RS == BM): returns actor's side byte [actor+0x16]. */
+u8 RomGbaBattleActorGetSide(const u8 *ewram, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return 0u;
+    }
+    return ew_r8(ewram, actorAddr + 0x16u);
+}
+
+/* 0x080124C8 (RS == BM): frees collision record ([coll]=0, clears bit [coll+0x78] in 0x020364AC). */
+void RomGbaBattleCollFreeRecord(u8 *ewram, u32 collAddr)
+{
+    u32 bit;
+    if (!ewram || collAddr == 0u || !ew_ok(collAddr, 0x7Cu, 4u)) {
+        return;
+    }
+    ew_w8(ewram, collAddr, 0u);
+    bit = ew_r32(ewram, collAddr + 0x78u);
+    if (ew_ok(0x020364ACu, 0u, 4u)) {
+        ew_w32(ewram, 0x020364ACu, ew_r32(ewram, 0x020364ACu) & ~bit);
+    }
+}
+
+/* 0x08022218 (RS 0x08022218, BM 0x0802221C): clears actor ptr from shared-damage slot 0x0203C050. */
+void RomGbaBattleSharedDamageClearActor(u8 *ewram, u32 actorAddr)
+{
+    u32 slot;
+    if (!ewram || !ew_ok(actorAddr, 0x17u, 1u)) {
+        return;
+    }
+    slot = 0x0203C050u + (ew_r8(ewram, actorAddr + 0x16u) ? 0x0Cu : 0u);
+    if (!ew_ok(slot, 0x0Cu, 4u)) {
+        return;
+    }
+    if (ew_r32(ewram, slot + 8u) == actorAddr) {
+        ew_w32(ewram, slot + 8u, 0u);
+    }
+}
+
+/* 0x0801052C (RS == BM): frees coll record, unlinks summoned child from parent if [actor+5]!=0,
+ * calls Object_Delete, and decrements BN4_SIDE_COUNT_DOWN when [actor+5]==0. */
+void RomGbaBattleActorCleanupAndDelete(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                       RomGbaBattleActorCbFn deleteObjFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    RomGbaBattleCollFreeRecord(ewram, ew_r32(ewram, actorAddr + 0x54u));
+    if (ew_r8(ewram, actorAddr + 5u) != 0u) {
+        u32 parent = ew_r32(ewram, actorAddr + 0x78u);
+        if (parent != 0u && ew_ok(parent, 0x6Cu, 4u)) {
+            u32 childIdx = ew_r32(ewram, actorAddr + 0x7Cu);
+            u32 slotOff = 0x60u + (childIdx << 2);
+            ew_w32(ewram, parent + 0x68u, ew_r32(ewram, parent + 0x68u) - 1u);
+            if (ew_ok(parent, slotOff + 4u, 4u)) {
+                ew_w32(ewram, parent + slotOff, 0u);
+            }
+        }
+        if (deleteObjFn) {
+            deleteObjFn(actorAddr, ctx);
+        }
+    } else {
+        u32 bs;
+        u32 off;
+        if (deleteObjFn) {
+            deleteObjFn(actorAddr, ctx);
+        }
+        /* 0x08007990: BN4_SIDE_COUNT_DOWN */
+        bs = cprep22_battle_state(ewram, slAddr);
+        off = (u32)ew_r8(ewram, actorAddr + 0x16u) + 4u;
+        if (ew_ok(bs, off, 1u)) {
+            ew_w8(ewram, bs + off, (u8)(ew_r8(ewram, bs + off) - 1u));
+        }
+    }
+}
+
+/* 0x08010D30 (RS == BM): Generic Navi State 0 (Appear).
+ * Dispatches 0x0800FCDE if [[battleState+0x3C]+6] & 0x20, else 0x0800FE00 (BN4_APPEAR). */
+u32 RomGbaBattleNaviState0Appear(const u8 *ewram, u32 slAddr, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    u32 bs = cprep22_battle_state(ewram, slAddr);
+    u32 rec;
+    u32 target = 0x0800FE00u;
+
+    if (!ewram || !ew_ok(bs, 0x40u, 4u)) {
+        return 0u;
+    }
+    rec = ew_r32(ewram, bs + 0x3Cu);
+    if (ew_ok(rec, 7u, 1u) && (ew_r8(ewram, rec + 6u) & 0x20u) != 0u) {
+        target = 0x0800FCDEu;
+    }
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x08010D4C (RS == BM): Generic Navi State 2 (Deletion) dispatcher via [actor+0x0A]
+ * into dat_08010D60 ({0x08010D68, 0x08010D96}). */
+u32 RomGbaBattleNaviState2DeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                           RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[2] = { 0x08010D68u, 0x08010D96u };
+    u8 idx;
+    u32 target;
+
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 2u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x08010D68 (RS == BM): Generic Navi & Duo deletion sub-state 0 (init). Pure EWRAM. */
+void RomGbaBattleNaviDeletionInit(u8 *ewram, u32 slAddr, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return;
+    }
+    RomGbaBattleSideAliveCountDec(ewram, slAddr, actorAddr);
+    RomStatusCollDeactivate(ewram, actorAddr);
+    RomStatusClearScratch(ewram, actorAddr);
+    cprep26_show(ewram, actorAddr);
+    cprep26_attack_end_clear(ewram, actorAddr);
+    ew_w16(ewram, actorAddr + 0x2Au, 0xFFFFu);
+    cprep26_sprite_set_flip(ewram, actorAddr, (u32)RomGbaBattleActorGetSide(ewram, actorAddr));
+    RomStatusBarrierClear(ewram, actorAddr);
+    ew_w16(ewram, actorAddr + 0x0Au, 4u);
+}
+
+/* 0x08010D96 (RS == BM): Generic Navi deletion sub-state 4 (90-frame flash + explosions). */
+void RomGbaBattleNaviDeletionStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                  RomGbaBattleExplosionsFn explosionsFn,
+                                  RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                  void *ctx)
+{
+    s32 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x50u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        u32 fxAddr = 0u;
+        if (cprep22_time_stop(ewram, slAddr) != 0u) {
+            return;
+        }
+        ew_w8(ewram, actorAddr + 0x18u, 0u);
+        ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+        ew_w8(ewram, actorAddr + 0x10u, 2u);
+        if (explosionsFn) {
+            explosionsFn(actorAddr, 1u, ctx);
+        }
+        if (spawnEffectFn) {
+            u32 x = ew_r32(ewram, actorAddr + 0x34u);
+            u32 y = ew_r32(ewram, actorAddr + 0x38u);
+            u32 z = ew_r32(ewram, actorAddr + 0x3Cu) + 0x00200000u;
+            fxAddr = spawnEffectFn(x, y, z, 3u, ctx);
+        }
+        if (fxAddr != 0u && ew_ok(fxAddr, 0x22u, 2u)) {
+            ew_w16(ewram, fxAddr + 0x20u, 0x5Au);
+        }
+        ew_w16(ewram, actorAddr + 0x20u, 0x5Au);
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    }
+    rem = (s32)ew_r16(ewram, actorAddr + 0x20u) - 1;
+    ew_w16(ewram, actorAddr + 0x20u, (u16)(u32)rem);
+    if (rem < 0) {
+        RomGbaBattleSharedDamageClearActor(ewram, actorAddr);
+        cprep26_unreserve_panel(ewram, actorAddr,
+                                ew_r8(ewram, actorAddr + 0x14u),
+                                ew_r8(ewram, actorAddr + 0x15u));
+        ew_w32(ewram, actorAddr + 8u, 8u);
+    } else if (((u32)rem & 2u) != 0u) {
+        cprep22_sprite_set_pal_max(ewram, actorAddr);
+    }
+}
+
+/* 0x08010DF8 (RS == BM, DuoDeletionState; WP-D2 hooks its table entry):
+ * dispatches [actor+0x0A] via dat_08010E0C ({0x08010D68, 0x08010E18, 0x08010E62}). */
+u32 RomGbaBattleDuoDeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x08010D68u, 0x08010E18u, 0x08010E62u };
+    u8 idx;
+    u32 target;
+
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x08010E18 (RS == BM): Duo deletion sub-state 4 (90-frame flash, then white fade + sub-state 8). */
+void RomGbaBattleDuoDeletionFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                      RomGbaBattleExplosionsFn explosionsFn,
+                                      RomGbaBattleFadeStartFn fadeStartFn,
+                                      void *ctx)
+{
+    s32 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        if (cprep22_time_stop(ewram, slAddr) != 0u) {
+            return;
+        }
+        ew_w8(ewram, actorAddr + 0x18u, 0u);
+        ew_w8(ewram, actorAddr + 0x10u, 2u);
+        if (explosionsFn) {
+            explosionsFn(actorAddr, 1u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x20u, 0x5Au);
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    }
+    rem = (s32)ew_r16(ewram, actorAddr + 0x20u) - 1;
+    ew_w16(ewram, actorAddr + 0x20u, (u16)(u32)rem);
+    if (rem < 0) {
+        if (fadeStartFn) {
+            fadeStartFn(4u, 4u, ctx);
+        }
+        if (explosionsFn) {
+            explosionsFn(actorAddr, 1u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x0Au, 8u);
+    } else if (((u32)rem & 2u) != 0u) {
+        cprep22_sprite_set_pal_max(ewram, actorAddr);
+    }
+}
+
+/* 0x08010E62 (RS == BM): Duo deletion sub-state 8 (waits for fade, then finishes deletion). */
+void RomGbaBattleDuoDeletionFadeWait(u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleFadeBusyFn fadeBusyFn,
+                                     void *ctx)
+{
+    u32 busy;
+    if (!ewram || !ew_ok(actorAddr, 0x18u, 4u)) {
+        return;
+    }
+    busy = fadeBusyFn ? fadeBusyFn(ctx) : 0u;
+    if (busy == 0u) {
+        RomGbaBattleSharedDamageClearActor(ewram, actorAddr);
+        cprep26_unreserve_panel(ewram, actorAddr,
+                                ew_r8(ewram, actorAddr + 0x14u),
+                                ew_r8(ewram, actorAddr + 0x15u));
+        ew_w32(ewram, actorAddr + 8u, 8u);
+    } else if ((busy & 2u) != 0u) {
+        cprep22_sprite_set_pal_max(ewram, actorAddr);
+    }
+}
+
+/* 0x08010E88 (RS == BM): Generic Navi State 3 (Flinch, 23 frames -> state 6). Pure EWRAM. */
+void RomGbaBattleNaviState3Flinch(u8 *ewram, u32 actorAddr)
+{
+    s32 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        RomStatusSetBits(ewram, actorAddr, 0x400u);
+        RomStatusClearBits(ewram, actorAddr, 0x00100040u);
+        cprep26_show(ewram, actorAddr);
+        RomStatusClearStunAilment(ewram, actorAddr);
+        if ((RomStatusGetBits(ewram, actorAddr) & 0x1000u) == 0u) {
+            u8 col = ew_r8(ewram, actorAddr + 0x14u);
+            u8 row = ew_r8(ewram, actorAddr + 0x15u);
+            ew_w8(ewram, actorAddr + 0x12u, col);
+            ew_w8(ewram, actorAddr + 0x13u, row);
+            cprep26_unreserve_panel(ewram, actorAddr, col, row);
+            cprep26_sync_world_xy(ewram, actorAddr);
+            cprep26_coll_sync_dir(ewram, actorAddr);
+        }
+        ew_w8(ewram, actorAddr + 0x10u, 1u);
+        ew_w8(ewram, actorAddr + 0x11u, 0xFFu);
+        ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+        cprep26_sprite_set_flip(ewram, actorAddr, (u32)RomGbaBattleActorGetSide(ewram, actorAddr));
+        ew_w16(ewram, actorAddr + 0x20u, 0x17u);
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    }
+    rem = (s32)ew_r16(ewram, actorAddr + 0x20u) - 1;
+    ew_w16(ewram, actorAddr + 0x20u, (u16)(u32)rem);
+    if (rem < 0) {
+        RomStatusClearBits(ewram, actorAddr, 0x400u);
+        ew_w8(ewram, actorAddr + 0x10u, 0u);
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x08010F08 (RS == BM): Generic Navi State 4 (Stun/Paralyze hold -> state 6). Pure EWRAM. */
+void RomGbaBattleNaviState4StunHold(u8 *ewram, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        u8 col = ew_r8(ewram, actorAddr + 0x14u);
+        u8 row = ew_r8(ewram, actorAddr + 0x15u);
+        RomStatusClearBits(ewram, actorAddr, 0x00100040u);
+        cprep26_show(ewram, actorAddr);
+        ew_w8(ewram, actorAddr + 0x12u, col);
+        ew_w8(ewram, actorAddr + 0x13u, row);
+        cprep26_unreserve_panel(ewram, actorAddr, col, row);
+        cprep26_sync_world_xy(ewram, actorAddr);
+        cprep26_coll_sync_dir(ewram, actorAddr);
+        ew_w8(ewram, actorAddr + 0x10u, 2u);
+        ew_w8(ewram, actorAddr + 0x11u, 0xFFu);
+        cprep26_sprite_set_flip(ewram, actorAddr, (u32)RomGbaBattleActorGetSide(ewram, actorAddr));
+        ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    }
+    if ((RomStatusGetBits(ewram, actorAddr) & 0x800u) == 0u) {
+        ew_w8(ewram, actorAddr + 0x10u, 0u);
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x08010F60 (RS == BM): sets boss-defeat event flag via dat_08010F90, then cleans up & deletes. */
+void RomGbaBattleNaviDeleteWithFlag(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleGetBossFlagIdxFn getBossIdxFn,
+                                    RomGbaBattleSetEventFlagFn setEventFlagFn,
+                                    RomGbaBattleActorCbFn deleteObjFn,
+                                    void *ctx)
+{
+    static const u8 kFlagTable[22] = {
+        0x85u, 0x86u, 0x87u, 0x88u, 0x89u, 0x8Au, 0x8Bu, 0x8Cu, 0x8Du, 0x8Eu, 0x8Fu,
+        0x90u, 0x91u, 0x97u, 0x93u, 0x95u, 0x92u, 0x98u, 0x96u, 0x94u, 0xFFu, 0x99u
+    };
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    if (getBossIdxFn) {
+        u32 idx = getBossIdxFn(actorAddr, ctx);
+        if (idx != 0xFFu && idx < 22u && kFlagTable[idx] != 0xFFu && setEventFlagFn) {
+            setEventFlagFn((u32)kFlagTable[idx], ctx);
+        }
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 5u, 0u);
+        ew_w8(ewram, actorAddr + 0x0Bu, 4u);
+    }
+    RomGbaBattleActorCleanupAndDelete(ewram, slAddr, actorAddr, deleteObjFn, ctx);
+}
+
+/* 0x08010FA6 (RS == BM): Generic Navi State 1 thin wrapper calling 0x0801013A. */
+u32 RomGbaBattleNaviState1IdleWrapper(u32 actorAddr,
+                                      RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    if (dispatchFn) {
+        dispatchFn(0x0801013Au, actorAddr, ctx);
+    }
+    return 0x0801013Au;
+}
+
+/* 0x08010FAE (RS == BM): Generic Navi State 5 (Freeze/Bubble) dispatcher via [actor+0x0D]
+ * into dat_08010FC0 ({0x08010FCC, 0x08011058, 0x0801111A}). */
+u32 RomGbaBattleNaviState5FreezeDispatch(const u8 *ewram, u32 actorAddr,
+                                         RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[3] = { 0x08010FCCu, 0x08011058u, 0x0801111Au };
+    u8 idx;
+    u32 target;
+
+    if (!ewram || !ew_ok(actorAddr, 0x0Eu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Du);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 3u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}

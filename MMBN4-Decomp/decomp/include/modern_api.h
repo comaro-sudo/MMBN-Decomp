@@ -3856,6 +3856,50 @@ u32  RomGbaBattleActorRun(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAd
                           RomGbaBattleStateDispatchFn runStateFn,
                           void *ctx);
 
+/* --- cprep26: AI framework leaves & Generic Navi States 0-5 (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleExplosionsFn)(u32 actorAddr, u32 kindR4, void *ctx);
+typedef u32  (*RomGbaBattleSpawnEffectFn)(u32 xQ16, u32 yQ16, u32 zQ16, u32 kindR4, void *ctx);
+typedef void (*RomGbaBattleFadeStartFn)(u32 mode, u32 speed, void *ctx);
+typedef u32  (*RomGbaBattleFadeBusyFn)(void *ctx);
+typedef u32  (*RomGbaBattleGetBossFlagIdxFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleSetEventFlagFn)(u32 flagId, void *ctx);
+
+void RomGbaBattleSideAliveCountDec(u8 *ewram, u32 slAddr, u32 actorAddr);
+u8   RomGbaBattleActorGetSide(const u8 *ewram, u32 actorAddr);
+void RomGbaBattleCollFreeRecord(u8 *ewram, u32 collAddr);
+void RomGbaBattleSharedDamageClearActor(u8 *ewram, u32 actorAddr);
+void RomGbaBattleActorCleanupAndDelete(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                       RomGbaBattleActorCbFn deleteObjFn, void *ctx);
+u32  RomGbaBattleNaviState0Appear(const u8 *ewram, u32 slAddr, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleNaviState2DeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                            RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleNaviDeletionInit(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleNaviDeletionStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                  RomGbaBattleExplosionsFn explosionsFn,
+                                  RomGbaBattleSpawnEffectFn spawnEffectFn,
+                                  void *ctx);
+u32  RomGbaBattleDuoDeletionDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleDuoDeletionFlashStep(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                      RomGbaBattleExplosionsFn explosionsFn,
+                                      RomGbaBattleFadeStartFn fadeStartFn,
+                                      void *ctx);
+void RomGbaBattleDuoDeletionFadeWait(u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleFadeBusyFn fadeBusyFn,
+                                     void *ctx);
+void RomGbaBattleNaviState3Flinch(u8 *ewram, u32 actorAddr);
+void RomGbaBattleNaviState4StunHold(u8 *ewram, u32 actorAddr);
+void RomGbaBattleNaviDeleteWithFlag(u8 *ewram, u32 slAddr, u32 actorAddr,
+                                    RomGbaBattleGetBossFlagIdxFn getBossIdxFn,
+                                    RomGbaBattleSetEventFlagFn setEventFlagFn,
+                                    RomGbaBattleActorCbFn deleteObjFn,
+                                    void *ctx);
+u32  RomGbaBattleNaviState1IdleWrapper(u32 actorAddr,
+                                       RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleNaviState5FreezeDispatch(const u8 *ewram, u32 actorAddr,
+                                          RomGbaBattleDispatchFn dispatchFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

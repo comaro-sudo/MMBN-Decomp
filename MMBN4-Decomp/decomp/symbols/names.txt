@@ -1708,3 +1708,19 @@
 08010576 08010576 code   GEMINI       BattleActorCounterFlashStep      red counter-window flash (0x0000/0x001F) when opp NaviByte+0x22 && coll+0x0B
 08010F00 08010F00 code   GEMINI       BattleNaviKnockbackDispatch      thin wrapper calling BattleActorKnockbackDispatch (0x08010278)
 080E65DA 080E65E6 code   GEMINI       BattleDeleteHideFx               marks hide FX object for deletion ([obj+8] = 8)
+080079C6 080079C6 code   GEMINI       BattleSideAliveCountDec          decrements u8 [battleState + 0x12 + actor->side]
+0800ACA6 0800ACA6 code   GEMINI       BattleActorGetSide               returns actor side byte [actor+0x16]
+0801052C 0801052C code   GEMINI       BattleActorCleanupAndDelete      frees coll record, unlinks child or BN4_SIDE_COUNT_DOWN, calls Object_Delete
+08010D30 08010D30 code   GEMINI       BattleNaviState0Appear           Generic Navi state 0: dispatches 0x0800FCDE if rec+6&0x20 else BN4_APPEAR
+08010D4C 08010D4C code   GEMINI       BattleNaviState2DeletionDispatch Generic Navi state 2: dispatches [actor+0x0A] via dat_08010D60
+08010D68 08010D68 code   GEMINI       BattleNaviDeletionInit           deletion sub-state 0: dec alive count, deactivate coll, clear barrier/attack/show
+08010D96 08010D96 code   GEMINI       BattleNaviDeletionStep           deletion sub-state 4: 90-frame flash + explosions, clears shared dmg & unreserves
+08010E18 08010E18 code   GEMINI       BattleDuoDeletionFlashStep       Duo deletion sub-state 4: 90-frame flash + explosions, starts white fade
+08010E62 08010E62 code   GEMINI       BattleDuoDeletionFadeWait        Duo deletion sub-state 8: waits for fade, clears shared dmg & unreserves
+08010E88 08010E88 code   GEMINI       BattleNaviState3Flinch           Generic Navi state 3: 23-frame flinch, snaps panel, returns to state 6
+08010F08 08010F08 code   GEMINI       BattleNaviState4StunHold         Generic Navi state 4: stun/paralyze hold until status bit 0x800 clears -> state 6
+08010F60 08010F60 code   GEMINI       BattleNaviDeleteWithFlag         sets boss-defeat event flag from dat_08010F90 then calls BattleActorCleanupAndDelete
+08010FA6 08010FA6 code   GEMINI       BattleNaviState1IdleWrapper      Generic Navi state 1 thin wrapper calling 0x0801013A
+08010FAE 08010FAE code   GEMINI       BattleNaviState5FreezeDispatch   Generic Navi state 5: dispatches [actor+0x0D] via dat_08010FC0
+080124C8 080124C8 code   GEMINI       BattleCollFreeRecord             zeros [coll] and clears bit [coll+0x78] in 0x020364AC
+08022218 0802221C code   GEMINI       BattleSharedDamageClearActor     clears actor ptr from shared-damage slot 0x0203C050 + side*0x0C
