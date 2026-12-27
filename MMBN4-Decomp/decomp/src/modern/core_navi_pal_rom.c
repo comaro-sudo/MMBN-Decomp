@@ -14,14 +14,14 @@
 
 #include "modern_api.h"
 
-/* 0x0800BFEA: GBA EWRAM address of side's 0x50-byte chip queue */
-u32 RomBattleChipQueueAddr(u8 side) {
-    return 0x02035CB0u + (u32)side * 0x50u;
+/* 0x0800BFEA: GBA EWRAM address of side's 0x50-byte chip queue (full u32 r0) */
+u32 RomBattleChipQueueAddr(u32 side) {
+    return 0x02035CB0u + side * 0x50u;
 }
 
-/* 0x0800BFF4: BN4_AI_OF_SIDE — GBA EWRAM address of side's 0xC0-byte AI struct */
-u32 RomBattleAiAddrOfSide(u8 side) {
-    return 0x02035B20u + (u32)side * 0xC0u;
+/* 0x0800BFF4: BN4_AI_OF_SIDE — GBA EWRAM address of side's 0xC0-byte AI struct (full u32 r0) */
+u32 RomBattleAiAddrOfSide(u32 side) {
+    return 0x02035B20u + side * 0xC0u;
 }
 
 /* 0x0800BFD6: reads current queued chip u16 from 0x50-byte queue buffer */

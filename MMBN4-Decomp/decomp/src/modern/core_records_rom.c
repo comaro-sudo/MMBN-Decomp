@@ -25,6 +25,11 @@ const struct RomChipRecord44 *RomGetChipRecord(const struct RomChipRecord44 *chi
     return &chipTable[chipId];
 }
 
+/* 0x080190D0 (GBA address form, cprep4 B5): tableBaseAddr + chipId * 0x2C (no u16/count cap) */
+u32 RomGbaChipRecordAddr(u32 tableBaseAddr, u32 chipId) {
+    return tableBaseAddr + chipId * 0x2Cu;
+}
+
 /* 0x08011878: returns pointer to enemyId * 0x0C inside enemyTable */
 const struct RomEnemyRecord12 *RomGetEnemyRecord(const struct RomEnemyRecord12 *enemyTable,
                                                  u32 enemyCount,

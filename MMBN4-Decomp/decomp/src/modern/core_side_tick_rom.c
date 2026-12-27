@@ -1,4 +1,4 @@
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
  * core_side_tick_rom.c
@@ -20,6 +20,22 @@
  *
  * Total: 42 direct ROM callers + dispatch entries, 0 CPSR-flag callers.
  */
+
+/* 0x08022D68 (BM 0x08022D6C, cprep5 B3): subtract `amount` from [BN4_SIDE_RECORD(side)+0x28],
+ * clamped at 0 via signed `subs; bge`. Returns resulting u16. */
+u16 RomGbaSideRecordSubHp28(u8 *ewram, u32 side, s32 amount) {
+    u32 addr = 0x020374B0u + side * 0x1B0u + 0x28u;
+    s32 v;
+    if (!ewram || !ew_ok(addr, 2u, 2u)) {
+        return 0u;
+    }
+    v = (s32)ew_r16(ewram, addr) - amount;
+    if (v < 0) {
+        v = 0;
+    }
+    ew_w16(ewram, addr, (u16)v);
+    return (u16)v;
+}
 
 /* sub_08022D8A (BN4_SIDE_RECORD): 0x020374B0 + side * 0x1B0 */
 struct RomSideRecord *RomSideRecordGet(struct RomSideRecord sides[2], u8 side)
