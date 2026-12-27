@@ -63,6 +63,7 @@ sys.path.insert(0, str(ROOT / "patch" / "tools"))
 import savetool  # noqa: E402
 
 VERSIONS = {"rs": "Red Sun", "bm": "Blue Moon"}
+RUN_TIMEOUT = 900  # seconds per mmbn4.exe run (the hle check with every hook and its fuzz is the longest)
 SHOP_STOCK_INIT = {"rs": 0x0804ADA0, "bm": 0x0804ADA8}   # docs/re/shops.md
 SHOP_STOCK_SIZE = 0xDC0
 SAVE_FILES = {                                           # ref/saves/index.md
@@ -133,7 +134,7 @@ class Smoke:
         cmd = [str(self.exe), str(rom), "--save", str(sav), "--test", str(frames), "--input", inp, "--dump", str(dump)]
         if shot:
             cmd += ["--shot", str(bmp)]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=RUN_TIMEOUT)
         if r.returncode != 0 or "dump=" not in r.stdout:
             raise RuntimeError(f"mmbn4.exe failed ({r.returncode}): {r.stdout[-200:]} {r.stderr[-200:]}")
         return dump.read_bytes(), bmp
@@ -382,7 +383,7 @@ def check_pet_place(s):
     for ver, kind, want in (("rs", "early", "82,00 MeteorComp1"), ("bm", "souls", "8D,01 WaterComp")):
         sav = s.save(ver, kind)
         r = subprocess.run([str(s.exe), str(s.rom(ver, True)), "--save", str(sav), "--test", str(BOOT_FRAMES),
-                            "--input", BOOT], capture_output=True, text=True, timeout=300)
+                            "--input", BOOT], capture_output=True, text=True, timeout=RUN_TIMEOUT)
         got = next((l[6:] for l in r.stdout.splitlines() if l.startswith("place=")), None)
         if got != want:
             raise AssertionError(f"{ver}: expected place={want}, got {got}")
@@ -515,7 +516,7 @@ def hle_run(s, ver, frames, mutate=None, fuzz=0):
         cmd += ["--hle-mutate", mutate]
     if fuzz:
         cmd += ["--hle-fuzz", str(fuzz)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=RUN_TIMEOUT)
     res = {}
     for line in r.stdout.splitlines():
         f = line.split()

@@ -325,6 +325,22 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | GCC `-Wall -Wextra`, the 12 `ports/common/hle/*.c` | no warnings |
 | Smoke `hle`, Python and Rust | PASS in both, identical output: 670,908 calls of 141 functions |
 
+## Merge of N5, N6, N10 and gemini/cprep7-8 (2026-12-26)
+
+- **What:** batches N5 (Custom Screen, 28 hooks, [hle-c3-b2.md](hle-c3-b2.md)), N6 (NPC VM opcodes `0x00..0x20`, 38, [hle-c4-b2b.md](hle-c4-b2b.md)) and N10 (cutscene VM, 22, [hle-c4-b2d.md](hle-c4-b2d.md)), cherry-picked onto `7ae20ea`, then Gemini's cprep7 (`365533f`) and cprep8 (`8a78ca4`) merged. 345 rows.
+- **Conflicts:** only the `HLE_AREAS` list, the CMake source list and `docs/README.md`; each kept both sides. A dry run had shown the same.
+- **cprep7 and the wrappers:** cprep7 changed one signature (`RomCutsceneAuxFn` now returns `u32`), which no wrapper uses (N10 left the frame stepper unhooked). Its other fixes changed functions in place where the wrappers already decline the inputs the old C got wrong, so the wrappers stay correct but decline more than they need to. The relax batch for N5/N6/N10 drops those declines.
+- **Gate:**
+
+| Check | Result |
+|---|---|
+| Fuzz RS and BM, 300 calls per function; corpus RS walk, BM battle, RS forced | 345 rows each, 0 bad |
+| `--diff --hle all` | converged: 6..2185, 6..848, 6..802 (as the reference) |
+| GCC `-Wall -Wextra` | clean |
+| `modern-check`, `modern-test`, `compare` RS and BM | OK (140 files), all passed, OK, OK |
+| Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: 2,111,925 calls of 345 functions match the asm, the 117 required reached, a broken `GetRNG` caught |
+| PET menu check and `--diff`, RS and BM | check 0 bad in both; `--diff` converged: RS 29 frames 6..5064 (was 6..4942), BM 38 frames 6..5852 |
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
@@ -333,3 +349,14 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 - **The physics block in the game.** No corpus run reaches it. A scripted battle with a thrown chip or a bomb would give in-game calls.
 - **Cycle charges** for the new hooks are estimates from instruction counts, not `--hle probe` modes (the probe's counts were wrong until the 2026-12-26 clock fix, [hle-c4.md](hle-c4.md); it can now be used to check them). That only moves interrupts, as in C-1.
 - **The two in-game `CompactHalfwordArrayFFFF` calls** were not checked in batch 1: they wrote more than check mode's 64-byte log held. They ran as C in `--diff` and the run converged, and the fuzz covers the function with short arrays. With the 1,024-byte log of batch 2 they are checked: the Blue Moon battle's call now runs the check and matches (ok 1, declined 0).
+
+## Harness limits to know (2026-12-26)
+
+| Limit | Where | What happens at it |
+|---|---|---|
+| 8 return instructions per hooked function (`HLE_MAX_EXITS`; 4 before 2026-12-26) | `HleDef.exits[HLE_MAX_EXITS]` (`ports/common/hle/hle_util.h`) and its loops in `hle_core.c` | A function with more returns can't be hooked. `BN4_DIRECTION` (`0x0800AF90`) has 5, so batch N11 can hook it now. |
+| 1,024 written bytes logged per checked call | `CHECK_MAX_WRITES` (`hle_core.c`) | A call that writes more counts as declined, not checked. New Game+ copies reach 4,954 bytes: N1's fuzz keeps them under the limit, and a one-off run at 0x4000 found 0 mismatches ([hle-c2-b7.md](hle-c2-b7.md)). |
+| 512 table rows | `HLE_MAX_DEFS` (`hle_util.h`); `defs_init` exits(2) above it | 345 rows on `main` with N5, N6 and N10; the surveyed batches stay under 512 ([07-batch-survey.md](../../plan/decomp/07-batch-survey.md)). |
+| 1,024 hooks per core | `HLE_MAX` (`emu_mgba.c`), 192 BKPT ids reused by address | Exit hooks count too. |
+| 900 s per `mmbn4.exe` run in the smoke test | `RUN_TIMEOUT` (`patch/test/smoke/smoke.py`), `RUN_TIMEOUT_S` (`mmbn-qa`) | Raised from 300 s on 2026-12-26: the `hle` check with 230 hooks and its fuzz passed 300 s while four agents loaded the machine. |
+| `smoke.py` runs the Rust tool when it is built | `MMBN_PY_TOOLS` (`smoke.py`) | For a real Python run, set `MMBN_PY_TOOLS=1`. Without it, a "Python and Rust identical" check compares Rust with Rust. |

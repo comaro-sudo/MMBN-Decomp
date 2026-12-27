@@ -38,6 +38,48 @@ ASFLAGS := -mcpu=arm7tdmi -mthumb-interwork -I $(BUILD) -I include -I . \
 .PHONY: all compare modern-check modern-lib modern-test clean
 all: $(ROM)
 
+# RT-1: the splitter and the C helper are the Rust tool tools/rust/mmbn-split, byte-identical to
+# tools/split.py and tools/c_to_inc.py (docs/tests/rust-port-rt1.md), which stay as the
+# references. MMBN_PY_TOOLS=1 runs the Python tools. With cargo, make (re)builds the binary when
+# it is missing or older than its sources; without cargo, an up-to-date binary is used if there
+# is one, and Python otherwise.
+CARGO         := $(shell command -v cargo 2>/dev/null)
+RS_SPLIT      := tools/rust/target/release/mmbn-split
+RS_SPLIT_SRCS := tools/rust/Cargo.toml tools/rust/mmbn-split/Cargo.toml \
+                 $(wildcard tools/rust/mmbn-split/src/*.rs)
+
+USE_RS :=
+ifeq ($(MMBN_PY_TOOLS),)
+  ifneq ($(CARGO),)
+    USE_RS := 1
+  else ifneq ($(wildcard $(RS_SPLIT)),)
+    ifeq ($(shell find $(RS_SPLIT_SRCS) -newer $(RS_SPLIT)),)
+      USE_RS := 1
+    endif
+  endif
+endif
+
+ifeq ($(USE_RS),1)
+  SPLIT      := $(RS_SPLIT)
+  SPLIT_DEPS := $(RS_SPLIT)
+  C2INC      := $(RS_SPLIT) c-to-inc
+  C2INC_DEPS := $(RS_SPLIT)
+else
+  SPLIT      := python3 tools/split.py
+  SPLIT_DEPS := tools/split.py tools/merge_bm.py
+  C2INC      := python3 tools/c_to_inc.py
+  C2INC_DEPS := tools/c_to_inc.py
+endif
+
+# The test inside the recipe keeps `make -B` from calling cargo when nothing changed.
+ifneq ($(CARGO),)
+$(RS_SPLIT): $(RS_SPLIT_SRCS)
+	@if [ ! -x $@ ] || [ -n "$$(find $(RS_SPLIT_SRCS) -newer $@)" ]; then \
+	  echo "cargo build --release -p mmbn-split"; \
+	  (cd tools/rust && $(CARGO) build --release -p mmbn-split) && touch $@; \
+	fi
+endif
+
 # baserom.gba inside the build dir, so .incbin "baserom.gba" finds it via -I.
 $(BUILD)/baserom.gba: $(BASEROM)
 	@mkdir -p $(BUILD)
@@ -50,9 +92,9 @@ $(BUILD)/baserom.gba: $(BASEROM)
 # asm/bm/<seg>.s is picked up too (see tools/split.py and tools/merge_bm.py).
 $(SRC): config/segments_$(VERSION).toml symbols/functions_$(VERSION).txt symbols/names.txt \
         $(wildcard asm/*.s) $(wildcard asm/$(VERSION)/*.s) $(wildcard data/*.s) \
-        $(wildcard include/*.inc) tools/split.py tools/merge_bm.py
+        $(wildcard include/*.inc) $(SPLIT_DEPS)
 	@mkdir -p $(BUILD)
-	python3 tools/split.py $(VERSION)
+	$(SPLIT) $(VERSION)
 
 $(BUILD)/externs.inc: $(SRC)
 	@test -f $@
@@ -60,45 +102,45 @@ $(BUILD)/externs.inc: $(SRC)
 C_SRCS  := $(wildcard src/*.c)
 C_INCS  := $(patsubst src/%.c,$(BUILD)/c/%.s,$(C_SRCS))
 
-$(BUILD)/c/m4a_api.s: src/m4a_api.c tools/c_to_inc.py
+$(BUILD)/c/m4a_api.s: src/m4a_api.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_body.s: src/m4a_body.c tools/c_to_inc.py
+$(BUILD)/c/m4a_body.s: src/m4a_body.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_cgb.s: src/m4a_cgb.c tools/c_to_inc.py
+$(BUILD)/c/m4a_cgb.s: src/m4a_cgb.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_ctrl.s: src/m4a_ctrl.c tools/c_to_inc.py
+$(BUILD)/c/m4a_ctrl.s: src/m4a_ctrl.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_lfo.s: src/m4a_lfo.c tools/c_to_inc.py
+$(BUILD)/c/m4a_lfo.s: src/m4a_lfo.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_start.s: src/m4a_start.c tools/c_to_inc.py
+$(BUILD)/c/m4a_start.s: src/m4a_start.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_xwave.s: src/m4a_xwave.c tools/c_to_inc.py
+$(BUILD)/c/m4a_xwave.s: src/m4a_xwave.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --old-agbcc $< $@
+	$(C2INC) --old-agbcc $< $@
 
-$(BUILD)/c/m4a_%.s: src/m4a_%.c tools/c_to_inc.py
+$(BUILD)/c/m4a_%.s: src/m4a_%.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --agbcc $< $@
+	$(C2INC) --agbcc $< $@
 
-$(BUILD)/c/agb_%.s: src/agb_%.c tools/c_to_inc.py
+$(BUILD)/c/agb_%.s: src/agb_%.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py --agbcc --O1 $< $@
+	$(C2INC) --agbcc --O1 $< $@
 
-$(BUILD)/c/%.s: src/%.c tools/c_to_inc.py
+$(BUILD)/c/%.s: src/%.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
-	python3 tools/c_to_inc.py $< $@
+	$(C2INC) $< $@
 
 $(OBJ): $(SRC) $(BUILD)/externs.inc $(BUILD)/baserom.gba $(C_INCS)
 	$(AS) $(ASFLAGS) -o $@ $(SRC)

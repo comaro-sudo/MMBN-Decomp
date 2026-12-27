@@ -72,13 +72,19 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c2-b5.md](tests/hle-c2-b5.md), [tests/hle-c2-b6.md](tests/hle-c2-b6.md) | Plan C-2 batches 5 and 6: save checksum and the LZ77 BIOS wrappers (4, with `svc` hooks, sliced charging of long calls, VRAM in check mode); the object list, object spawning and the sprite cache (17, new GBA-address C) |
 | [tests/hle-c2-lz77.md](tests/hle-c2-lz77.md) | Plan C-2: exact timing for the two LZ77 hooks (mGBA's bus accesses, its BIOS stall loop); both back in the run-mode `all` |
 | [tests/hle-c2-gate.md](tests/hle-c2-gate.md) | Plan C-2 exit gate: `--hle check` and `--diff` over the corpus plus the PET menu runs (inputs, saves, results); met with all 141 hooks after the LZ77 fix |
+| [tests/hle-c2-b7.md](tests/hle-c2-b7.md) | Plan C-2 batch 7 (N1): the 30 New Game+ backup/restore functions and the two event-flag pair entries |
 | [tests/hle-c3.md](tests/hle-c3.md) | Plan C-3 (battle engine): batch 1, 31 field-panel, battle-state, queue and actor-HP leaves; 6 C bugs fixed |
+| [tests/hle-c3-b3a.md](tests/hle-c3-b3a.md) | Plan C-3 batch 3a (N2): 27 status-bit, ailment-timer, barrier and shadow-timer functions |
+| [tests/hle-c3-b2.md](tests/hle-c3-b2.md) | Plan C-3 batch 2: 28 Custom Screen hand, deck and selection functions, the Program Advance matchers and `CopyHalfwords` |
 | [tests/hle-c3-b4a.md](tests/hle-c3-b4a.md) | Plan C-3 batch 4a: 21 navi stat, emotion, mood and karma functions and the chip record address |
 | [tests/hle-c4.md](tests/hle-c4.md) | Plan C-4 (overworld, scripts, AI): batch 1, 20 camera-shake, appear-bit, BG tile and BG scroll functions |
 | [tests/hle-c4-b2a.md](tests/hle-c4-b2a.md) | Plan C-4 batch 2a: the map script VM operand readers and 28 opcodes, and the 3 event flag range helpers (36 hooks) |
+| [tests/hle-c4-b2b.md](tests/hle-c4-b2b.md) | Plan C-4 batch 2b: the NPC script VM helpers and opcodes 0x00..0x20 (38 hooks) |
+| [tests/hle-c4-b2d.md](tests/hle-c4-b2d.md) | Plan C-4 batch 2d: the cutscene VM lifecycle, wait bit helpers and the 14 opcodes 0x00..0x1B that have C (22 hooks) |
 | [tests/hle-c1.md](tests/hle-c1.md) | Plan C-1: ROM-traced C hooked into the live game (BKPT), proven call for call against the asm (`--hle check`), the per-frame two-core diff (`--diff`) and the mutation check |
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
 | [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
+| [tests/rust-port-rt1.md](tests/rust-port-rt1.md) | RT-1: `make` uses the Rust `mmbn-split` (split and `c_to_inc`), byte-identical; `MMBN_PY_TOOLS=1` keeps Python. Scripts: [rt1-check.sh](tests/rust-port-rt1-check.sh), [rt1-bench.sh](tests/rust-port-rt1-bench.sh) |
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
 | [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
 | [tests/pc-e2-launcher-settings.md](tests/pc-e2-launcher-settings.md) | PC first-run ROM setup (SHA-1 and BPS in C) and the Setup menus (E-2) |

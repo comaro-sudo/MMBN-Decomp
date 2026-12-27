@@ -134,10 +134,10 @@ static int hle_get_navi_stat16(Emu* emu, EmuCpu* c, void* user) {
 
 /* 0x0800BFEA (r0 = side): 0x02035CB0 + side * 0x50; 0x0800BFF4 BN4_AI_OF_SIDE:
  * 0x02035B20 + side * 0xC0. Leaves: r1 = the base, the flags of the adds. */
-static int side_address(EmuCpu* c, void* user, uint32_t base, u32 (*fn)(u8)) {
+static int side_address(EmuCpu* c, void* user, uint32_t base, u32 (*fn)(u32)) {
     uint32_t side = c->r[0];
-    if (side > 0xFFu) return -1;  /* the C takes a byte */
-    uint32_t addr = fn((u8) side);
+    if (side > 0xFFu) return -1;  /* kept from when the C took a byte */
+    uint32_t addr = fn(side);
     c->cpsr = flags_add(c->cpsr, addr - base, base);
     c->r[0] = MUTATE(user) ? addr ^ 4 : addr;
     c->r[1] = base;

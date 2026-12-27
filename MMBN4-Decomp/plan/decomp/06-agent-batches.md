@@ -82,20 +82,31 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 
 | ID | Scope | C files (`decomp/src/modern/`) | Needs | Parallel with | Status |
 |---|---|---|---|---|---|
-| C2-B5 | New Game+ backup/restore `0x08000EC0..0x080016F0`, save checksum `0x08048960`/`0x0804898E`, LZ77 wrappers | NG+ (to find), `core_sram_save_rom.c`, `core_save.c`, `core_lz77.c` | — | C3-B1 | merged 2026-12-26 (4 hooks; NG+ has no C yet: Gemini, cprep2) |
+| C2-B5 | New Game+ backup/restore `0x08000EC0..0x080016F0`, save checksum `0x08048960`/`0x0804898E`, LZ77 wrappers | NG+ (to find), `core_sram_save_rom.c`, `core_save.c`, `core_lz77.c` | — | C3-B1 | merged 2026-12-26 (4 hooks; NG+ came later as N1) |
 | C3-B1 | Field panels (`0x080091BC`, `0x08009740`, `0x0800A3A8`) and battle leaves | `core_panel_rom.c`, battle `*_rom.c` leaves | — | C2-B5 | merged 2026-12-26 (31 hooks) |
 | Step 0 | Split the hook file, registry, smoke lists as data | `ports/` only | B5 and C3-B1 merged | none (integrator) | done 2026-12-26 |
 | C2-B6 | Object list leaves `0x0800312C..0x080033D4` and sprite cache Lookup `0x08002ACA` / ClearNextSlot `0x08002C54` (the load functions wait: they call the LZ77 wrapper of C2-B5) | new GBA-address C (owner: an agent may write it) | — (started before step 0, block rules) | C2-B5, C3-B1, C4-B1 | merged 2026-12-26 (17 hooks) |
 | C2-gate | Exit gate: `--diff` over all corpus runs plus a new PET menu run, passing 100% | — (corpus inputs and saves) | C2-B6 | any | met 2026-12-26 with all 141 hooks ([hle-c2-gate.md](../../docs/tests/hle-c2-gate.md)) |
-| C3-B2 | Custom Screen: chip selection and queue state machine | `core_custom_pick_rom.c`, `core_custom_unite_rom.c`, `core_battle_queue_rom.c`, `core_queues_rom.c` | Step 0 | C2-B6, C4-B1 | open |
-| C3-B3 | Damage, elements, status effects | `core_damage_rom.c`, `core_actor_status_rom.c` | C3-B1 merged (whatever B1 took from these files) | C4-B1 | open |
-| C3-B4 | Emotion / Full Synchro, Double Soul and Duo Soul rules | `core_soul_bonus_rom.c`, `core_navi_stats_rom.c`, `core_navi_pal_rom.c` | C3-B3 | C4-B2 | open |
-| C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | C3-B2..B4 | any | open |
+| N1 (C2-B7) | New Game+ backup/restore, flag pairs | `core_ngplus_rom.c` | cprep2 | N2-N4 | done (32 hooks, [hle-c2-b7.md](../../docs/tests/hle-c2-b7.md)); merged 2026-12-26 |
+| N2 (C3-B3a) | Status bits, ailment timers, barrier, shadow timer | `core_status_effects_rom.c` | cprep2, cprep3 | N1, N3, N4 | merged 2026-12-26 (27 hooks, [hle-c3-b3a.md](../../docs/tests/hle-c3-b3a.md)) |
+| N3 (C3-B4a) | Navi stats, emotion, mood, karma, chip record | `core_navi_stats_rom.c`, `core_karma_rom.c`, `core_records_rom.c` | — | N1, N2, N4 | merged 2026-12-26 (21 hooks, [hle-c3-b4a.md](../../docs/tests/hle-c3-b4a.md)) |
+| N4 (C4-B2a) | Map script operand readers, 28 opcodes, flag ranges | `core_map_script_vm_rom.c`, `core_number_trader_rom.c` | — | N1-N3 | merged 2026-12-26 (36 hooks, [hle-c4-b2a.md](../../docs/tests/hle-c4-b2a.md)) |
+| N5 (C3-B2) | Custom Screen hand, deck, selection | `core_custom_*_rom.c`, `core_battle_queue_rom.c`, `core_pa_rom.c` | cprep2, N3 | N6, N10 | done (28 hooks, [hle-c3-b2.md](../../docs/tests/hle-c3-b2.md)); merged 2026-12-26 with N6, N10, cprep7/8 (345 hooks) |
+| N6 (C4-B2b) | NPC VM helpers, opcodes `0x00..0x20` | `core_npc_vm_rom.c` | — | N5, N10 | done (38 hooks, [hle-c4-b2b.md](../../docs/tests/hle-c4-b2b.md)); merged 2026-12-26 |
+| N7 (C2-B8) | Sprite loaders, camera scroll writers, GFX queue | `core_sprite_loader_rom.c`, `core_camera_scroll_rom.c`, `core_queues_rom.c` | cprep2 | any | running (agent from `0e616fa`) |
+| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N7, N11 | running (agent from `7ae20ea`) |
+| N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6, cprep7 (B) | N12-N14 | open: after the N6 merge; also hooks cprep7's ops `0x03`, `0x17`, `0x21..0x23` and the dispatchers |
+| N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | done (22 hooks, [hle-c4-b2d.md](../../docs/tests/hle-c4-b2d.md)); merged 2026-12-26 |
+| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N7, N8 | running (agent from `7ae20ea`) |
+| N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8, cprep8 (B1); cprep10 (B) if merged | N9, N13, N14 | open: after N8; use `core_navi_pal_rom.c` copies (cprep9 D2) |
+| N13 (C3-B2b) | The callers cprep6 unblocked (status `0x08012D62`, `131E4`, `133CE`, `13410`; Custom Screen `1EE6C`, `20350`, `1FC00`), their callees, N5's pick gate `0x08020306` with `0x080085F4`, and seven functions with C but no hook | existing status and Custom Screen area files | N5, cprep6, cprep8 (B5) | N9, N12, N14 | open: after the N5 merge |
+| N14 (C3-B4c) | Soul passives with `0x08012ED0`, Karma/PA leaves, `0x0800C08E`, `0x08007F6A`, `BN4_CHIP_ATTACK` with its callees and `BN4_CHIP_POWER` | `core_soul_rules_rom.c`, `core_karma_rom.c`, `core_pa_rom.c`, `core_battle_state_rom.c`, `core_enemy_ai_rom.c` | cprep8, cprep9 | N9, N12, N13 | open: after the cprep9 merge |
+| Relax N3/N4 | Drop the declines cprep4 made unnecessary in `navi_stats.c` and `map_script.c` | — | cprep4 (merged) | any | open |
+| Relax N5/N6/N10 | Drop the declines cprep7 made unnecessary; hook the cutscene frame stepper `0x0802CFF2` (cprep9's camera sub-VM); move wrappers to the canonical C copies (cprep9 D2) | — | cprep7, cprep9, the N5/N6/N10 merge | any | open |
+| C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | N2, N3, N5, N8, N11 | any | open |
 | C4-B1 | Camera shake `0x0802608C`, appear bits `0x080019A8..`, BG scroll callbacks `0x08001ED0..0x08001F88`, blend/render clears `0x08001D80..` | `core_camera_rom.c`, `core_bgscroll_rom.c` | — (started before step 0, block rules) | C2-B5, C3-B1, C2-B6 | merged 2026-12-26 (20 hooks) |
-| C4-B2 | Map, NPC and cutscene script VMs | `core_map_script_vm.c`, `core_npc_vm.c`, `core_cutscene_vm.c` (check which are ROM-traced) | C4-B1 | C3-B4 | open |
-| C4-B3 | Boss and Navi AI | `core_boss_*.c`, `core_soul_navi_ai*.c`, `core_virus_ai.c` | C3-B3 (damage), C4-B2 | — | open |
 
-**The next batches are N1-N12** in [07-batch-survey.md](07-batch-survey.md) (2026-12-26); they replace the open C3-B2/B3, C4-B2/B3 rows above with smaller scopes. Status 2026-12-26: cprep2, decomp b11 and cprep3 merged; LZ77 exact cost merged (LZ77 back in run-mode `all`); C-2 exit gate met; **N3** (C3-B4a, 21 hooks, [hle-c3-b4a.md](../../docs/tests/hle-c3-b4a.md)) and **N4** (C4-B2a, 36 hooks, [hle-c4-b2a.md](../../docs/tests/hle-c4-b2a.md)) merged: 198 hooks; **N1** (C2-B7, `ngplus.c`) running. Open: N2, N5-N12 (N9 after N6, N10 after N4, N8/N11 after N2).
+**N1-N12** come from [07-batch-survey.md](07-batch-survey.md) (2026-12-26) and replace the old C3-B2..B4 and C4-B2..B3 rows with smaller scopes. The cprep rounds are Gemini's C for them (`decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep*.md`). Harness limits that shape the batches: [hle-c2.md, "Harness limits to know"](../../docs/tests/hle-c2.md).
 
 Files without `_rom` in their name may be behavioural C rather than ROM-traced. Each batch's survey checks which functions have C that follows the asm, and lists the rest as work for Gemini.
 
@@ -114,7 +125,7 @@ Files without `_rom` in their name may be behavioural C rather than ROM-traced. 
 3. **Work** (agent): wrappers, fuzz, mutations, corpus, `--diff`, GCC, `make modern-test` and `make -B compare` if it changed C. It commits on its branch and reports.
 4. **Merge** (integrator), in this order:
    1. Cherry-pick the agent's commit onto `main`. Since step 0, a conflict can only come up in `registry.c`'s `HLE_AREAS` list, in `hle_util.h`, or in a shared doc.
-   2. Rebuild, then rerun the whole gate on all hooks: the fuzz on every function, the new mutations, the corpus check, `--diff` on all three runs, `make modern-test`, `make -B compare` for RS and BM, the smoke suite (Python and Rust identical), GCC, and the Wii U build if `emu_mgba.c` changed.
+   2. Rebuild, then rerun the whole gate on all hooks: the fuzz on every function, the new mutations, the corpus check, `--diff` on all three runs, `make modern-test`, `make -B compare` for RS and BM, the smoke suite (Python with `MMBN_PY_TOOLS=1` and Rust, identical; without the variable `smoke.py` runs the Rust tool), GCC, and the Wii U build if `emu_mgba.c` changed.
    3. Check the batch's `required` flags, then update the shared docs, this queue and the memory notes.
    4. Run the timing A/B when no agent is running.
    5. Commit and push, then delete the worktree.
@@ -156,7 +167,10 @@ Gate (all must pass; give the numbers in the report):
 - one mutation per new function: caught
 - corpus runs (RS walk, BM battle, RS forced): 0 bad
 - --diff on all three runs: converged (exit 3)
-- smoke.py -k hle: Python and Rust identical
+- smoke -k hle in both languages, identical hle line: Python with MMBN_PY_TOOLS=1
+  (python patch/test/smoke/smoke.py -k hle; without the variable it hands over to
+  mmbn-qa), and Rust (decomp/tools/rust/target/release/mmbn-qa.exe smoke -k hle,
+  built from your own worktree)
 - GCC syntax check of ports/common/hle/*.c: no warnings
 - if decomp C changed: make modern-test, make -B compare VERSION=rs and bm
 

@@ -28,6 +28,8 @@ const PROGRESS: usize = 0x84;
 const VERSIONS: [&str; 2] = ["rs", "bm"];
 const SHOP_STOCK_SIZE: usize = 0xDC0;
 const BOOT: &str = "600=START,606=,700=A,706=,800=A,806=,900=A,906=,1000=A,1006=";
+/// Seconds per mmbn4.exe run (the hle check with every hook and its fuzz is the longest); smoke.py RUN_TIMEOUT.
+const RUN_TIMEOUT_S: u64 = 900;
 const BOOT_FRAMES: u32 = 1300;
 const STATUS_MENU: &str = ",1300=START,1306=,1360=DOWN,1366=,1380=DOWN,1386=,1400=DOWN,1406=,1430=A,1436=";
 
@@ -225,14 +227,14 @@ fn run_exe(cmd: &mut Command) -> Result<Out, String> {
     thread::spawn(move || {
         let _ = tx.send(child.wait_with_output());
     });
-    match rx.recv_timeout(Duration::from_secs(300)) {
+    match rx.recv_timeout(Duration::from_secs(RUN_TIMEOUT_S)) {
         Ok(Ok(o)) => Ok(Out {
             code: o.status.code().unwrap_or(-1),
             stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
         }),
         Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err("timeout after 300 s".into()),
+        Err(_) => Err(format!("timeout after {RUN_TIMEOUT_S} s")),
     }
 }
 

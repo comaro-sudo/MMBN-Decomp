@@ -49,7 +49,7 @@ What has to be true before a public `.bps` of *Mega Man Battle Network 4: Violet
 - [ ] Hand tests of the PC file dialog and gamepad capture (not automatable; listed open in `plan/10-pc-port.md` PC-6).
 - [x] Patches in the packaged PC zip once the release `.bps` files exist (`ports/pc/package_pc.py`). (2026-12-26: after `release.py --no-zip`, `package_pc.py` wrote `build/mmbn4-pc-arm64.zip` with `mmbn4/patches/` holding both `.bps` and `RELEASE-SHA1.txt`, plus `LICENSES/` and `NOTICE.txt`; no ROM in it. Rebuild both zips (arm64 and `--arch x64`) from the tagged release commit.)
 - [x] Rust host tools: identical output proven for `mmbn-regen`, `mmbn-emit`, `mmbn-build` and `mmbn-qa` (`docs/tests/rust-port-r1.md` to `r4.md`). Release builds still use Python `patch/build.py` and `release.py` (the Rust build is identical but not faster).
-- [x] Decomp: 95.0%, both ROMs byte-identical, `regen.sh` reproduces the tree (2026-12-25). Not part of the `.bps`.
+- [x] Decomp: 95.3%, both ROMs byte-identical, `regen.sh` reproduces the tree (batch 11, 2026-12-26). Not part of the `.bps`.
 
 ## 5. After release
 

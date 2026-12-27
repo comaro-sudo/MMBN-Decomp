@@ -71,3 +71,20 @@ A tenth check, `hle`, was added to both versions at once (`check_hle` / `hle_run
 **Update (plan C-2 batch 4, 2026-12-26):** 69 functions, 28 required. Identity: `--list` and `-k hle` identical (211,662 calls). Timing not yet measured: two agents were building and running the emulator in parallel, which would skew it. Rust stays the default until then.
 
 **Update (step 0 and the agent merge, 2026-12-26):** 141 functions, 64 required. The required list is now data: both versions read it from `mmbn4 --hle-required`, so a batch no longer edits two languages. Identity: `-k hle` identical (212,238 calls with the 69 of batch 4, 670,908 with 141); in the full run the only difference is the path separator in the SKIP lines of the 9 patched-ROM checks (the worktree had no patched ROMs). Timing not measured yet: due once no agents are running. Rust stays the default.
+
+## Note 2026-12-26: smoke `hle` comparisons after step 0
+
+`smoke.py` hands its work to `mmbn-qa` when the binary is built, unless `MMBN_PY_TOOLS=1` is set. The integrator's gate scripts for the step 0 merges and batches N1-N4 (2026-12-26) ran `smoke.py` without the variable, so their "Python and Rust identical" lines compared `mmbn-qa` with itself. The agents' reports from the same day most likely did the same. The `mmbn-qa` results themselves stand (0 mismatches in every run). A real Python run of `-k hle` is part of the N1 merge, with the results below this note. The gate scripts and the brief template (`plan/decomp/06-agent-batches.md`) now set the variable.
+
+The same day, the per-run limit went from 300 s to 900 s in both (`RUN_TIMEOUT` in `smoke.py`, `RUN_TIMEOUT_S` in `mmbn-qa`), after the `hle` check with 230 hooks timed out under load. Output lines are unchanged; only the timeout message names the new value.
+
+**Measured (N1 merge, 230 hooks, 2026-12-26):** `-k hle`, one run of each, with other agents building and running the emulator (so the times are not a benchmark).
+
+```
+Python (MMBN_PY_TOOLS=1), 919.7 s:
+PASS hle: 1941740 calls of 230 functions match the asm (RS, BM; the 86 required reached by the game, 200 random calls each per run); a broken GetRNG is caught
+Rust (mmbn-qa), 705.5 s:
+PASS hle: 1941740 calls of 230 functions match the asm (RS, BM; the 86 required reached by the game, 200 random calls each per run); a broken GetRNG is caught
+```
+
+Identical output. The times are dominated by the three `mmbn4.exe` runs; **Rust stays the default** until a quiet-machine timing says otherwise.
