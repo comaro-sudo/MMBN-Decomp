@@ -8458,6 +8458,45 @@ int main(void) {
                         }
                     } /* cprep33b */
 
+                    {
+                        /* cprep46: OBJ depth cues, OAM queue, and IWRAM sprite cull */
+                        static u8 iw46[0x4000u];
+                        static const u8 kSubOam[11] = {
+                            0u, 0u, 0u, 0u, 0u,           /* (0, 0) -> visible */
+                            0u, (u8)-100, 0u, 0u, 0u,     /* (-100, 0) -> culled (x < -64) */
+                            0xFFu
+                        };
+                        u32 sl46 = 0x02009E70u, bld46 = 0x0200A220u, act46 = 0x02006000u;
+                        memset(ngEwram, 0, sizeof(ngEwram));
+                        memset(iw46, 0, sizeof(iw46));
+                        ngEwram[(sl46 + 0x20u) - 0x02000000u] = (u8)(bld46 & 0xFFu);
+                        ngEwram[(sl46 + 0x21u) - 0x02000000u] = (u8)((bld46 >> 8) & 0xFFu);
+                        ngEwram[(sl46 + 0x22u) - 0x02000000u] = (u8)((bld46 >> 16) & 0xFFu);
+                        ngEwram[(sl46 + 0x23u) - 0x02000000u] = (u8)((bld46 >> 24) & 0xFFu);
+                        ngEwram[(act46 + 2u) - 0x02000000u] = 0x20u;
+
+                        RomGbaSpriteObjSetBlendMode(ngEwram, act46, sl46, 10u, 4u);
+                        assert((ngEwram[(act46 + 0x31u) - 0x02000000u] & 0x0Cu) == 4u);
+                        assert(ngEwram[(bld46 + 1u) - 0x02000000u] == 0x3Fu &&
+                               ngEwram[(bld46 + 2u) - 0x02000000u] == 10u &&
+                               ngEwram[(bld46 + 3u) - 0x02000000u] == 6u);
+                        RomGbaSpriteObjSetSemiTransparent(ngEwram, act46);
+                        assert((ngEwram[(act46 + 0x31u) - 0x02000000u] & 0x0Cu) == 4u);
+
+                        RomGbaOamQueueReset(iw46);
+                        assert(RomGbaOamQueuePush(iw46, 0x11u, 0x22u, 0x33u, 0x44u) == 1u);
+                        assert(iw46[0x3260u] == 0x11u && iw46[0x3264u] == 0x22u && iw46[0x2038u] == 1u);
+
+                        /* Cull boundary checks: X in [-64, 305), Y in [-32, 193) */
+                        assert(RomGbaIwramSpriteCullPoint(-64, -32, 0) == 1u);
+                        assert(RomGbaIwramSpriteCullPoint(-65, 0, 0) == 0u);
+                        assert(RomGbaIwramSpriteCullPoint(304, 192, 0) == 1u);
+                        assert(RomGbaIwramSpriteCullPoint(305, 0, 0) == 0u);
+                        assert(RomGbaIwramSpriteCullPoint(0, -33, 0) == 0u);
+                        assert(RomGbaIwramSpriteCullPoint(0, 193, 0) == 0u);
+                        assert(RomGbaIwramSpriteCullSubOamMask(kSubOam, 4u, 0, 0, 0, 0u, 0u) == 0x80000000u);
+                    } /* cprep46 */
+
                 }
             }
         }
