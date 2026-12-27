@@ -21,6 +21,7 @@ add_executable(mmbn4 WIN32
     ${HLE_SOURCES}
     ../../decomp/src/modern/core_actor_status_rom.c
     ../../decomp/src/modern/core_battle_coord_rom.c
+    ../../decomp/src/modern/core_battle_coll_rom.c
     ../../decomp/src/modern/core_battle_grid.c
     ../../decomp/src/modern/core_battle_hp_rom.c
     ../../decomp/src/modern/core_battle_queue_rom.c
@@ -32,6 +33,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_custom_unite_rom.c
     ../../decomp/src/modern/core_cutscene_vm_rom.c
     ../../decomp/src/modern/core_camera_scroll_rom.c
+    ../../decomp/src/modern/core_damage_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_karma_record_rom.c
     ../../decomp/src/modern/core_karma_rom.c
@@ -55,6 +57,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_projection_col.c
     ../../decomp/src/modern/core_queues_rom.c
     ../../decomp/src/modern/core_records_rom.c
+    ../../decomp/src/modern/core_side_tick_rom.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
     ../../decomp/src/modern/core_sprite_loader_rom.c
     ../../decomp/src/modern/core_sram_save_rom.c

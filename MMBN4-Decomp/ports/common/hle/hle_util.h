@@ -269,6 +269,9 @@ typedef struct {
     bool required;      /* the smoke test's game runs must reach it (hle_required_list) */
 } HleDef;
 
+/* BN4_EMOTION's wrapper (navi_stats.c), for wrappers whose asm calls it. */
+int hle_battle_emotion(Emu* emu, EmuCpu* c, void* user);
+
 /* One area of the table: its rows and its --hle-fuzz input setup (registry.c). */
 typedef void (*HleFuzzFn)(Emu* emu, const char* name, EmuCpu* c, uint32_t sl);
 typedef struct {

@@ -168,7 +168,7 @@ static int hle_emotion_record_arm(Emu* emu, EmuCpu* c, void* user) {
 /* 0x0800F49C BN4_EMOTION(r0 = side): push {r4, r6, lr}; stats and AI data of the
  * side; r0 = emotion, r2 = the mood byte, r1 = the form (0 if 0 or 0x0F), r3 =
  * the anger timer once read; the flags of the test that decided. */
-static int hle_battle_emotion(Emu* emu, EmuCpu* c, void* user) {
+int hle_battle_emotion(Emu* emu, EmuCpu* c, void* user) {
     uint32_t side = c->r[0], ret = c->r[14];
     struct RomNaviBattleStatsTable* t = stats_table(emu, NAVI_STATS);
     if (side >= 2u || !t) return -1;
