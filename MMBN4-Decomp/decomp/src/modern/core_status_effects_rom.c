@@ -4401,3 +4401,752 @@ u32 RomGbaBattleSummonEnemy(u8 *ewram, const u8 *rom, u32 romSize,
     }
     return act;
 }
+
+/* ============================================================================
+ * cprep29: Duo 3 — Attack Spawners, Remaining Attack Sub-States, 4 Forms &
+ *          Small Spawned-Object Helpers (code_07.s 0x080C06B8..0x080C10E8,
+ *          0x080CD6E0..0x080CD710; code_08.s 0x080D9A70..0x080D9AC4; all BM = RS + 0x0C)
+ * ============================================================================ */
+
+/* 0x080D9A70 (BM 0x080D9A7C): Duo side/hand helper object -> retract state 4. */
+void RomGbaDuoHandRetract(u8 *ewram, u32 handObjAddr)
+{
+    if (!ewram || !ew_ok(handObjAddr, 0x4Cu, 4u)) {
+        return;
+    }
+    ew_w16(ewram, handObjAddr + 0x20u, 0x10u);
+    ew_w32(ewram, handObjAddr + 0x40u, 0x00058000u);
+    ew_w32(ewram, handObjAddr + 0x48u, 0x00018000u);
+    ew_w8(ewram, handObjAddr + 9u, 4u);
+    ew_w16(ewram, handObjAddr + 0x0Au, 0u);
+}
+
+/* 0x080D9A90 (BM 0x080D9A9C): Duo side/hand helper object -> return state 8. */
+void RomGbaDuoHandReturnObj(u8 *ewram, u32 handObjAddr)
+{
+    if (!ewram || !ew_ok(handObjAddr, 0x4Cu, 4u)) {
+        return;
+    }
+    ew_w8(ewram, handObjAddr + 0u, (u8)(ew_r8(ewram, handObjAddr + 0u) | 2u));
+    ew_w16(ewram, handObjAddr + 0x20u, 0x0Cu);
+    ew_w32(ewram, handObjAddr + 0x40u, 0x0007C000u);
+    ew_w32(ewram, handObjAddr + 0x48u, 0xFFFE0000u);
+    ew_w8(ewram, handObjAddr + 9u, 8u);
+    ew_w16(ewram, handObjAddr + 0x0Au, 0u);
+}
+
+/* 0x080D9AB8 (BM 0x080D9AC4): Duo side/hand helper object -> anim 3, reset cur anim. */
+void RomGbaDuoHandSetAnim3(u8 *ewram, u32 handObjAddr)
+{
+    if (!ewram || !ew_ok(handObjAddr, 0x12u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, handObjAddr + 0x10u, 3u);
+    ew_w8(ewram, handObjAddr + 0x11u, 0xFFu);
+}
+
+/* 0x080CD708 (BM 0x080CD714): Dismisses Duo chest/shield arm object by setting [arm+8]=8. */
+void RomGbaDuoArmDismiss(u8 *ewram, u32 armAddr)
+{
+    if (!ewram || armAddr == 0u || !ew_ok(armAddr + 8u, 4u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, armAddr + 8u, 8u);
+}
+
+/* 0x080CD6E0 (BM 0x080CD6EC, BN4_ARM_SPAWN): Spawns Type-3 0x02 chest/shield arm object. */
+u32 RomGbaDuoArmSpawn(u8 *ewram, u32 parentAddr, u32 slotPtrAddr, u32 r4Param,
+                      RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx)
+{
+    u32 arm;
+    if (!ewram || !spawnObj3Fn || !ew_ok(parentAddr, 0x18u, 2u) ||
+        !ew_ok(slotPtrAddr, 4u, 4u)) {
+        return 0u;
+    }
+    arm = spawnObj3Fn(2u, r4Param, ctx);
+    if (arm != 0u && ew_ok(arm, 0x64u, 4u)) {
+        ew_w32(ewram, arm + 0x4Cu, parentAddr);
+        ew_w32(ewram, arm + 0x60u, slotPtrAddr);
+        ew_w16(ewram, arm + 0x12u, ew_r16(ewram, parentAddr + 0x12u));
+        ew_w8(ewram, arm + 0x16u, ew_r8(ewram, parentAddr + 0x16u));
+        ew_w8(ewram, arm + 0u, (u8)(ew_r8(ewram, arm + 0u) | 0x10u));
+    }
+    ew_w32(ewram, slotPtrAddr, arm);
+    return arm;
+}
+
+/* 0x080C06B8 (BM 0x080C06C4): Duo per-phase/per-form attack pattern shuffle.
+ * Preserves the exact ARM7TDMI unaligned LDR rotation quirk on dat_080C0720 (stride 3 into 4-byte rows). */
+void RomGbaDuoPatternShuffle(u8 *ewram, u32 actorAddr, u32 phase,
+                             RomGbaDuoShuffleBytesFn shuffleFn, void *ctx)
+{
+    static const u32 kPatternWords[8] = {
+        0x04040003u, 0x04040403u, 0x04020100u, 0x04040300u,
+        0x04010003u, 0x04030003u, 0x04010300u, 0x04000303u
+    };
+    static const u8 kRowBytes[32] = {
+        0x00u, 0x04u, 0x08u, 0x00u,
+        0x00u, 0x08u, 0x10u, 0x00u,
+        0x00u, 0x08u, 0x18u, 0x00u,
+        0x10u, 0x14u, 0x18u, 0x00u,
+        0x04u, 0x08u, 0x0Cu, 0x00u,
+        0x08u, 0x0Cu, 0x10u, 0x00u,
+        0x10u, 0x18u, 0x1Cu, 0x00u,
+        0x14u, 0x18u, 0x1Cu, 0x00u
+    };
+    u32 tier, off, aligned, rot, word, i;
+    u8 buf[4];
+
+    if (!ewram || !ew_ok(actorAddr, 0x6Eu, 2u)) {
+        return;
+    }
+    tier = (u32)ew_r8(ewram, actorAddr + 4u);
+    off = ((phase << 2) + tier) * 3u;
+    aligned = off & ~3u;
+    if (aligned + 4u > 32u) {
+        return;
+    }
+    word = (u32)kRowBytes[aligned] |
+           ((u32)kRowBytes[aligned + 1u] << 8) |
+           ((u32)kRowBytes[aligned + 2u] << 16) |
+           ((u32)kRowBytes[aligned + 3u] << 24);
+    rot = (off & 3u) * 8u;
+    if (rot != 0u) {
+        word = (word >> rot) | (word << (32u - rot));
+    }
+    buf[0] = (u8)(word & 0xFFu);
+    buf[1] = (u8)((word >> 8) & 0xFFu);
+    buf[2] = (u8)((word >> 16) & 0xFFu);
+    buf[3] = (u8)((word >> 24) & 0xFFu);
+    if (shuffleFn) {
+        shuffleFn(buf, 3u, 6u, ctx);
+    }
+    for (i = 0u; i < 3u; ++i) {
+        u32 idx = (u32)buf[i] >> 2;
+        u32 val = (idx < 8u) ? kPatternWords[idx] : 0u;
+        ew_w32(ewram, actorAddr + 0x60u + i * 4u, val);
+    }
+    ew_w16(ewram, actorAddr + 0x6Cu, 0u);
+}
+
+/* 0x080C07B0 (BM 0x080C07BC): Column Sweep spawner (calls 0x080D9E9A with tier damage 100/200/300/400). */
+u32 RomGbaDuoSweepSpawn(const u8 *ewram, u32 actorAddr, u32 sweepIdx,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    u32 tier, r6;
+    if (!ewram || !ew_ok(actorAddr, 8u, 1u)) {
+        return 0u;
+    }
+    tier = (u32)ew_r8(ewram, actorAddr + 4u);
+    r6 = (0x28u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+    if (spawnSweepFn) {
+        return spawnSweepFn(1u, 0u, 0u, 0u, sweepIdx, r6, 0u, ctx);
+    }
+    return 0u;
+}
+
+/* 0x080C07E0 (BM 0x080C07EC): Spawns effect at actor panel world pos minus dx with fxType + 0x100. */
+u32 RomGbaDuoSpawnFxOffset(const u8 *ewram, u32 actorAddr, u32 dx, u32 z, u32 fxType,
+                           RomGbaDuoPanelToWorldFn panelToWorldFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx)
+{
+    u32 wx = 0u, wy = 0u;
+    if (!ewram || !ew_ok(actorAddr, 0x14u, 1u)) {
+        return 0u;
+    }
+    if (panelToWorldFn) {
+        panelToWorldFn(ew_r8(ewram, actorAddr + 0x12u), ew_r8(ewram, actorAddr + 0x13u), &wx, &wy, ctx);
+    }
+    if (spawnFxFn) {
+        return spawnFxFn(wx - dx, wy, z, fxType + 0x100u, ctx);
+    }
+    return 0u;
+}
+
+/* 0x080C0804 (BM 0x080C0810): Cracks up to 6 solid non-broken panels in front of Duo (dat_080C0848). */
+void RomGbaDuoCrackFrontPanels(const u8 *ewram, u32 actorAddr,
+                               RomGbaDuoFacingDirFn facingDirFn,
+                               RomGbaDuoPanelFlagsFn panelFlagsFn,
+                               RomGbaDuoPanelCoordCbFn crackPanelFn, void *ctx)
+{
+    static const u8 kOffsets[6][2] = {
+        { 0u, 0u }, { 1u, 0u }, { 0u, 1u }, { 1u, 1u }, { 0u, 2u }, { 1u, 2u }
+    };
+    s32 dir, baseCol, baseRow;
+    u32 i;
+    if (!ewram || !ew_ok(actorAddr, 0x14u, 1u)) {
+        return;
+    }
+    dir = facingDirFn ? facingDirFn(actorAddr, ctx) : -1;
+    baseCol = dir * 3 + (s32)ew_r8(ewram, actorAddr + 0x12u);
+    baseRow = (s32)ew_r8(ewram, actorAddr + 0x13u) - 1;
+    for (i = 0u; i < 6u; ++i) {
+        u8 col = (u8)(baseCol + (s32)kOffsets[i][0]);
+        u8 row = (u8)(baseRow + (s32)kOffsets[i][1]);
+        u32 flags = panelFlagsFn ? panelFlagsFn(col, row, ctx) : 0u;
+        if ((flags & 0x10u) != 0u && (flags & 0x40u) == 0u) {
+            if (crackPanelFn) {
+                crackPanelFn(col, row, ctx);
+            }
+        }
+    }
+}
+
+/* 0x080C0908 (BM 0x080C0914): Pure leaf computing barrage projectile params (damage 50/100/150/200). */
+u32 RomGbaDuoBarrageParamInit(const u8 *ewram, u32 actorAddr, u8 *outCol, u8 *outRow)
+{
+    static const u16 kDmg[4] = { 50u, 100u, 150u, 200u };
+    u32 tier;
+    if (!ewram || !ew_ok(actorAddr, 0x14u, 1u)) {
+        if (outCol) *outCol = 0u;
+        if (outRow) *outRow = 0u;
+        return 0u;
+    }
+    if (outCol) *outCol = ew_r8(ewram, actorAddr + 0x12u);
+    if (outRow) *outRow = ew_r8(ewram, actorAddr + 0x13u);
+    tier = (u32)ew_r8(ewram, actorAddr + 4u);
+    return (0x14u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+}
+
+/* 0x080C0856 (BM 0x080C0862): Fires next Elemental Barrage projectile (codes 0..4) and returns next code. */
+u8 RomGbaDuoBarrageFireStep(u8 *ewram, u32 actorAddr,
+                            RomGbaDuoPlayerRowFn playerRowFn,
+                            RomGbaDuoShuffleBytesFn shuffleFn,
+                            RomGbaDuoSpawnAttackFn spawnMissileFn,
+                            RomGbaDuoSpawnAttackFn spawnWaveFn,
+                            RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx)
+{
+    u32 baseIdx, stepIdx, pos, code;
+    u8 col, row;
+    u32 r6;
+
+    if (!ewram || !ew_ok(actorAddr, 0x76u, 2u)) {
+        return 0u;
+    }
+    baseIdx = (u32)ew_r16(ewram, actorAddr + 0x6Cu);
+    stepIdx = (u32)ew_r16(ewram, actorAddr + 0x22u);
+    pos = baseIdx + stepIdx;
+    if (pos >= 12u) {
+        return 0u;
+    }
+    code = (u32)ew_r8(ewram, actorAddr + 0x60u + pos);
+    if (code != 4u) {
+        r6 = RomGbaDuoBarrageParamInit(ewram, actorAddr, &col, &row);
+        if (code == 0u) {
+            u32 prow = playerRowFn ? (u32)playerRowFn(actorAddr, ctx) : 2u;
+            u32 r2 = prow + 1u;
+            u32 r3 = prow + 2u;
+            if (r2 >= 4u) r2 -= 3u;
+            if (r3 >= 4u) r3 -= 3u;
+            ew_w8(ewram, actorAddr + 0x74u, (u8)r2);
+            ew_w8(ewram, actorAddr + 0x75u, (u8)r3);
+            if (spawnMissileFn) {
+                spawnMissileFn(col, row, 0u, 0u, prow, r6, 0u, ctx);
+            }
+        } else if (code == 1u) {
+            u8 pair[2];
+            pair[0] = ew_r8(ewram, actorAddr + 0x74u);
+            pair[1] = ew_r8(ewram, actorAddr + 0x75u);
+            if (shuffleFn) {
+                shuffleFn(pair, 2u, 4u, ctx);
+            }
+            ew_w8(ewram, actorAddr + 0x74u, pair[0]);
+            ew_w8(ewram, actorAddr + 0x75u, pair[1]);
+            if (spawnMissileFn) {
+                spawnMissileFn(col, row, 0u, 0u, (u32)pair[0], r6, 0u, ctx);
+            }
+        } else if (code == 2u) {
+            if (spawnMissileFn) {
+                spawnMissileFn(col, row, 0u, 0u, (u32)ew_r8(ewram, actorAddr + 0x75u), r6, 0u, ctx);
+            }
+        } else if (code == 3u) {
+            u8 arow = ew_r8(ewram, actorAddr + 0x13u);
+            u32 dir;
+            if (arow == 2u) {
+                dir = cprep22_get_rng(ewram) & 1u;
+            } else if (arow == 3u) {
+                dir = 0u;
+            } else {
+                dir = 1u;
+            }
+            if (spawnWaveFn) {
+                u32 r4 = (dir << 8) + (u32)ew_r8(ewram, actorAddr + 4u);
+                spawnWaveFn(col, row, 0u, 0u, r4, r6, 0u, ctx);
+            }
+        }
+        if (spawnFxFn && ew_ok(actorAddr + 0x34u, 12u, 4u)) {
+            u32 wx = ew_r32(ewram, actorAddr + 0x34u);
+            u32 wy = ew_r32(ewram, actorAddr + 0x38u);
+            u32 wz = ew_r32(ewram, actorAddr + 0x3Cu) + (0x12u << 16);
+            spawnFxFn(wx, wy, wz, 2u, ctx);
+        }
+    }
+    stepIdx = (u16)(stepIdx + 1u);
+    ew_w16(ewram, actorAddr + 0x22u, (u16)stepIdx);
+    pos = baseIdx + stepIdx;
+    return (pos < 12u) ? ew_r8(ewram, actorAddr + 0x60u + pos) : 0u;
+}
+
+/* 0x080C0B08 (BM 0x080C0B14): Meteor Knuckle sub-state 0 init (Omega tier==3 uses +0x0A FX variant). */
+void RomGbaDuoMeteorInit(u8 *ewram, u32 actorAddr,
+                         RomGbaDuoPanelToWorldFn panelToWorldFn,
+                         RomGbaBattleSpawnEffectFn spawnFxFn,
+                         RomStatusPlaySfxFn sfxFn,
+                         RomGbaDuoToggleVisFn hideFn, void *ctx)
+{
+    u32 wx = 0u, wy = 0u, r4 = 0u, fx;
+    if (!ewram || !ew_ok(actorAddr, 0x50u, 4u)) {
+        return;
+    }
+    if (panelToWorldFn) {
+        panelToWorldFn(ew_r8(ewram, actorAddr + 0x12u), ew_r8(ewram, actorAddr + 0x13u), &wx, &wy, ctx);
+    }
+    if (ew_r8(ewram, actorAddr + 4u) == 3u) {
+        r4 = 0x0Au;
+    }
+    r4 = ((r4 << 8) + 1u) << 8;
+    r4 += 0x4Cu;
+    fx = spawnFxFn ? spawnFxFn(wx, wy, 0u, r4, ctx) : 0u;
+    if (fx != 0u && ew_ok(fx, 0x22u, 2u)) {
+        ew_w16(ewram, fx + 0x20u, 0xD6u);
+        ew_w8(ewram, fx + 0u, (u8)(ew_r8(ewram, fx + 0u) & ~0x10u));
+    }
+    if (sfxFn) {
+        sfxFn(0xA0u, ctx);
+    }
+    if (hideFn) {
+        hideFn(0u, actorAddr, ctx);
+    }
+    RomGbaDuoArmDismiss(ewram, ew_r32(ewram, actorAddr + 0x4Cu));
+    ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+    ew_w16(ewram, actorAddr + 0x20u, 0x32u);
+    ew_w16(ewram, actorAddr + 0x0Au, 4u);
+}
+
+/* 0x080C0B5E (BM 0x080C0B6A): Meteor Knuckle sub-state 4 spawn (damage 100/200/300/400, r4=tier). */
+void RomGbaDuoMeteorSpawn(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoFacingDirFn facingDirFn,
+                          RomGbaDuoSpawnAttackFn spawnMeteorFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        s32 dir = facingDirFn ? facingDirFn(actorAddr, ctx) : -1;
+        u8 col = (u8)(dir + (s32)ew_r8(ewram, actorAddr + 0x12u));
+        u8 row = ew_r8(ewram, actorAddr + 0x13u);
+        u32 tier = (u32)ew_r8(ewram, actorAddr + 4u);
+        u32 r6 = (0x1Eu << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+        if (spawnMeteorFn) {
+            spawnMeteorFn(col, row, 0u, 0u, tier, r6, 0u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x20u, 0x96u);
+        ew_w16(ewram, actorAddr + 0x0Au, 8u);
+    }
+}
+
+/* 0x080C0BB8 (BM 0x080C0BC4): Meteor Knuckle sub-state 0x0C return (Omega uses +0x0A FX & 0x33 arm). */
+void RomGbaDuoMeteorFinish(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoPanelToWorldFn panelToWorldFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn,
+                           RomGbaDuoToggleVisFn showFn,
+                           RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x50u, 4u)) {
+        return;
+    }
+    if (ew_r16(ewram, actorAddr + 0x20u) == 0x11u) {
+        u32 wx = 0u, wy = 0u, tier = (u32)ew_r8(ewram, actorAddr + 4u);
+        u32 r4 = (tier == 3u) ? 0x0Au : 0u;
+        u32 fx, armParam;
+        if (panelToWorldFn) {
+            panelToWorldFn(ew_r8(ewram, actorAddr + 0x12u), ew_r8(ewram, actorAddr + 0x13u), &wx, &wy, ctx);
+        }
+        r4 = (((r4 << 8) + 1u) << 8) + 0x4Du;
+        fx = spawnFxFn ? spawnFxFn(wx, wy, 0u, r4, ctx) : 0u;
+        if (fx != 0u && ew_ok(fx, 1u, 1u)) {
+            ew_w8(ewram, fx + 0u, (u8)(ew_r8(ewram, fx + 0u) & ~0x10u));
+        }
+        if (showFn) {
+            showFn(1u, actorAddr, ctx);
+        }
+        armParam = (0x1Au << 8) | ((tier == 3u) ? 0x33u : 0x29u);
+        (void)RomGbaDuoArmSpawn(ewram, actorAddr, actorAddr + 0x4Cu, armParam, spawnObj3Fn, ctx);
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C0C3C (BM 0x080C0C48): Giant Fist sub-state 0 init. */
+void RomGbaDuoFistInit(u8 *ewram, u32 actorAddr, RomStatusPlaySfxFn sfxFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x74u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+    ew_w8(ewram, actorAddr + 0x10u, 1u);
+    RomGbaDuoHandSetAnim3(ewram, ew_r32(ewram, actorAddr + 0x70u));
+    if (sfxFn) {
+        sfxFn(0x155u, ctx);
+    }
+    ew_w16(ewram, actorAddr + 0x20u, 0x0Au);
+    ew_w16(ewram, actorAddr + 0x22u, 0u);
+    ew_w16(ewram, actorAddr + 0x0Au, 4u);
+}
+
+/* 0x080C0C62 (BM 0x080C0C6E): Giant Fist sub-state 4 windup, impact spawn & panel crack. */
+void RomGbaDuoFistStep(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPanelToWorldFn panelToWorldFn,
+                       RomGbaBattleSpawnEffectFn spawnFxFn,
+                       RomGbaDuoFacingDirFn facingDirFn,
+                       RomGbaDuoSpawnAttackFn spawnFistFn,
+                       RomGbaDuoPanelFlagsFn panelFlagsFn,
+                       RomGbaDuoPanelCoordCbFn crackPanelFn,
+                       RomGbaDuoCamShakeFn camShakeFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    static const u16 kSeq[5][3] = {
+        { 0x004Eu, 0x0004u, 0x0030u },
+        { 0x004Eu, 0x0016u, 0x0029u },
+        { 0x004Fu, 0x0027u, 0x0018u },
+        { 0x004Fu, 0x0043u, 0x000Bu },
+        { 0x0050u, 0x0060u, 0xFFF8u }
+    };
+    u16 rem, idx;
+    u32 step, fxId, dx, z, fx;
+
+    if (!ewram || !ew_ok(actorAddr, 0x78u, 4u)) {
+        return;
+    }
+    RomGbaDuoHandSetAnim3(ewram, ew_r32(ewram, actorAddr + 0x70u));
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem != 0u) {
+        return;
+    }
+    idx = ew_r16(ewram, actorAddr + 0x22u);
+    step = (u32)(idx / 6u);
+    if (step >= 5u) {
+        return;
+    }
+    fxId = (u32)kSeq[step][0];
+    dx = (u32)kSeq[step][1] << 16;
+    z = (u32)kSeq[step][2] << 16;
+    ew_w16(ewram, actorAddr + 0x22u, (u16)(idx + 6u));
+    fx = RomGbaDuoSpawnFxOffset(ewram, actorAddr, dx, z, fxId, panelToWorldFn, spawnFxFn, ctx);
+    if (fxId != 0x50u) {
+        ew_w16(ewram, actorAddr + 0x20u, 3u);
+        return;
+    }
+    if (fx != 0u && ew_ok(fx + 0x20u, 2u, 2u)) {
+        ew_w16(ewram, fx + 0x20u, 0x28u);
+    }
+    {
+        s32 dir = facingDirFn ? facingDirFn(actorAddr, ctx) : -1;
+        u8 col = (u8)(dir * 2 + (s32)ew_r8(ewram, actorAddr + 0x12u));
+        u8 row = ew_r8(ewram, actorAddr + 0x13u);
+        u32 tier = (u32)ew_r8(ewram, actorAddr + 4u);
+        u32 r6 = (0x32u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+        u32 f1, f2;
+        if (spawnFistFn) {
+            spawnFistFn(col, row, 0u, 0x10u << 16, 0x0B050002u, r6, 3u, ctx);
+        }
+        f1 = panelFlagsFn ? panelFlagsFn(col, row, ctx) : 0u;
+        f2 = ((f1 & 0x10u) == 0u && panelFlagsFn) ? panelFlagsFn((u8)(dir + (s32)col), row, ctx) : 0u;
+        if ((f1 & 0x10u) != 0u || (f2 & 0x10u) != 0u) {
+            ew_w32(ewram, actorAddr + 0x74u, 1u);
+            RomGbaDuoCrackFrontPanels(ewram, actorAddr, facingDirFn, panelFlagsFn, crackPanelFn, ctx);
+            if (camShakeFn) {
+                camShakeFn(2u, 0x20u, ctx);
+            }
+            (void)RomGbaDuoSpawnFxOffset(ewram, actorAddr, 0x64u << 16, 0u, 0x53u, panelToWorldFn, spawnFxFn, ctx);
+        } else {
+            ew_w32(ewram, actorAddr + 0x74u, 0u);
+        }
+    }
+    ew_w8(ewram, actorAddr + 0x10u, 2u);
+    ew_w16(ewram, actorAddr + 0x20u, 0x3Cu);
+    ew_w16(ewram, actorAddr + 0x0Au, 8u);
+}
+
+/* 0x080C0D4E (BM 0x080C0D5A): Giant Fist sub-state 8 recovery & shockwave FX. */
+void RomGbaDuoFistRecover(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoAnimStatusFn animStatusFn,
+                          RomGbaDuoPanelToWorldFn panelToWorldFn,
+                          RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x78u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x10u) == 2u) {
+        RomGbaDuoHandSetAnim3(ewram, ew_r32(ewram, actorAddr + 0x70u));
+        if (animStatusFn && (animStatusFn(actorAddr, ctx) & 0x80u) != 0u) {
+            ew_w8(ewram, actorAddr + 0x10u, 0u);
+        }
+    }
+    if (ew_r32(ewram, actorAddr + 0x74u) != 0u) {
+        u16 t = ew_r16(ewram, actorAddr + 0x20u);
+        if (t == 0x36u) {
+            u32 fx = RomGbaDuoSpawnFxOffset(ewram, actorAddr, 0x64u << 16, 0u, 0x54u, panelToWorldFn, spawnFxFn, ctx);
+            if (fx != 0u && ew_ok(fx + 0x20u, 2u, 2u)) {
+                ew_w16(ewram, fx + 0x20u, 0x14u);
+            }
+        } else if (t == 0x22u) {
+            (void)RomGbaDuoSpawnFxOffset(ewram, actorAddr, 0x64u << 16, 0u, 0x55u, panelToWorldFn, spawnFxFn, ctx);
+        }
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C0DD4 (BM 0x080C0DE0): Hand Strike sub-state 0 (aim 1st hand, highlight 2x2, spawn). */
+void RomGbaDuoHandAim1(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    u16 t, rem;
+    if (!ewram || !ew_ok(actorAddr, 0x78u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        u16 col = 1u, row = 1u;
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        RomGbaDuoHandRetract(ewram, ew_r32(ewram, actorAddr + 0x70u));
+        ew_w16(ewram, actorAddr + 0x20u, 0x2Eu);
+        if (pickTargetFn) {
+            pickTargetFn(actorAddr, &col, &row, ctx);
+        }
+        if ((s16)col >= 4) {
+            col = 3u;
+        }
+        ew_w16(ewram, actorAddr + 0x74u, col);
+        ew_w16(ewram, actorAddr + 0x76u, row);
+        RomGbaDuoRecoilInit(ewram, actorAddr, 0u);
+    }
+    t = ew_r16(ewram, actorAddr + 0x20u);
+    if ((s32)t <= 0x1E && (t & 4u) == 0u) {
+        RomGbaDuoHighlightStored2x2(ewram, actorAddr, hlFn, ctx);
+    }
+    RomGbaDuoRecoilStep(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u32 tier = (u32)ew_r8(ewram, actorAddr + 4u);
+        u32 r6 = (0x28u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+        if (spawnHandFn) {
+            spawnHandFn((u8)ew_r16(ewram, actorAddr + 0x74u),
+                        (u8)ew_r16(ewram, actorAddr + 0x76u),
+                        0u, 0x78u << 16, 1u, r6, 0u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x0Au, 4u);
+    }
+}
+
+/* 0x080C0E78 (BM 0x080C0E84): Hand Strike sub-state 8 (<=50% HP 2nd hand aim & spawn). */
+void RomGbaDuoHandAim2(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    u16 t, rem;
+    if (!ewram || !ew_ok(actorAddr, 0x78u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        u16 col = 1u, row = 1u;
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x1Eu);
+        if (pickTargetFn) {
+            pickTargetFn(actorAddr, &col, &row, ctx);
+        }
+        if ((s16)col >= 4) {
+            col = 3u;
+        }
+        ew_w16(ewram, actorAddr + 0x74u, col);
+        ew_w16(ewram, actorAddr + 0x76u, row);
+    }
+    t = ew_r16(ewram, actorAddr + 0x20u);
+    if ((t & 4u) == 0u) {
+        RomGbaDuoHighlightStored2x2(ewram, actorAddr, hlFn, ctx);
+    }
+    rem = (u16)(t - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u32 tier = (u32)ew_r8(ewram, actorAddr + 4u);
+        u32 r6 = (0x28u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+        if (spawnHandFn) {
+            spawnHandFn((u8)ew_r16(ewram, actorAddr + 0x74u),
+                        (u8)ew_r16(ewram, actorAddr + 0x76u),
+                        0u, 0x78u << 16, 0u, r6, 0u, ctx);
+        }
+        ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+    }
+}
+
+/* 0x080C0F06 (BM 0x080C0F12): Shared return sub-state for Hand Strike, Column Sweep & Laser. */
+void RomGbaDuoHandReturn(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x74u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        RomGbaDuoHandReturnObj(ewram, ew_r32(ewram, actorAddr + 0x70u));
+        RomGbaDuoRecoilInit(ewram, actorAddr, 1u);
+    }
+    RomGbaDuoRecoilStep(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C0F58 (BM 0x080C0F64): Column Sweep sub-state 0 (cols 1-2 highlight & spawn sweep 0). */
+void RomGbaDuoSweepAim1(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx)
+{
+    u16 t, rem;
+    if (!ewram || !ew_ok(actorAddr, 0x74u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        RomGbaDuoHandRetract(ewram, ew_r32(ewram, actorAddr + 0x70u));
+        RomGbaDuoRecoilInit(ewram, actorAddr, 0u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x2Eu);
+    }
+    t = ew_r16(ewram, actorAddr + 0x20u);
+    if ((s32)t <= 0x1E && (t & 4u) == 0u) {
+        RomGbaDuoHighlight2x3(1u, hlFn, ctx);
+    }
+    RomGbaDuoRecoilStep(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        (void)RomGbaDuoSweepSpawn(ewram, actorAddr, 0u, spawnSweepFn, ctx);
+        ew_w16(ewram, actorAddr + 0x0Au, 4u);
+    }
+}
+
+/* 0x080C0F9E (BM 0x080C0FAA): Column Sweep sub-state 4 (cols 2-3 highlight & spawn sweep 1). */
+void RomGbaDuoSweepAim2(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx)
+{
+    u16 t, rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x36u);
+    }
+    t = ew_r16(ewram, actorAddr + 0x20u);
+    if ((s32)t <= 0x1E && (t & 4u) == 0u) {
+        RomGbaDuoHighlight2x3(2u, hlFn, ctx);
+    }
+    rem = (u16)(t - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        (void)RomGbaDuoSweepSpawn(ewram, actorAddr, 1u, spawnSweepFn, ctx);
+        ew_w16(ewram, actorAddr + 0x0Au, 8u);
+    }
+}
+
+/* 0x080C1018 (BM 0x080C1024): Laser sub-state 0 (retract hand, copy & shuffle 9 player panels). */
+void RomGbaDuoLaserInit(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoShuffleBytesFn shuffleFn, void *ctx)
+{
+    static const u8 kPanels[9] = { 0x11u, 0x12u, 0x13u, 0x21u, 0x22u, 0x23u, 0x31u, 0x32u, 0x33u };
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        RomGbaDuoHandRetract(ewram, ew_r32(ewram, actorAddr + 0x70u));
+        RomGbaDuoRecoilInit(ewram, actorAddr, 0u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x2Eu);
+    }
+    RomGbaDuoRecoilStep(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u8 buf[9];
+        u32 i;
+        for (i = 0u; i < 9u; ++i) {
+            buf[i] = kPanels[i];
+        }
+        if (shuffleFn) {
+            shuffleFn(buf, 9u, 0x10u, ctx);
+        }
+        for (i = 0u; i < 9u; ++i) {
+            ew_w8(ewram, actorAddr + 0x74u + i, buf[i]);
+        }
+        ew_w16(ewram, actorAddr + 0x0Au, 4u);
+        ew_w16(ewram, actorAddr + 0x22u, 0u);
+    }
+}
+
+/* 0x080C1074 (BM 0x080C1080): Laser sub-state 4 (highlights & fires 9 sequential lasers). */
+void RomGbaDuoLaserFireStep(u8 *ewram, u32 actorAddr,
+                            RomGbaDuoHighlightPanelFn hlFn,
+                            RomGbaDuoSpawnAttackFn spawnLaserFn, void *ctx)
+{
+    static const u16 kDmg[4] = { 100u, 200u, 300u, 400u };
+    u16 t, rem, idx;
+    if (!ewram || !ew_ok(actorAddr, 0x80u, 2u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Bu) == 0u) {
+        ew_w8(ewram, actorAddr + 0x0Bu, 1u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x0Au);
+    }
+    t = ew_r16(ewram, actorAddr + 0x20u);
+    idx = ew_r16(ewram, actorAddr + 0x22u);
+    if ((t & 4u) == 0u && idx < 9u && hlFn) {
+        u8 packed = ew_r8(ewram, actorAddr + 0x74u + idx);
+        hlFn((u8)(packed & 7u), (u8)(packed >> 4), ctx);
+    }
+    rem = (u16)(t - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        if (idx < 9u && spawnLaserFn) {
+            u8 packed = ew_r8(ewram, actorAddr + 0x74u + idx);
+            u32 tier = (u32)ew_r8(ewram, actorAddr + 4u);
+            u32 r6 = (0x28u << 16) + (u32)((tier < 4u) ? kDmg[tier] : 0u);
+            spawnLaserFn((u8)(packed & 7u), (u8)(packed >> 4), 0u, 0x78u << 16,
+                         (u32)(idx & 1u), r6, 0u, ctx);
+        }
+        idx = (u16)(idx + 1u);
+        ew_w16(ewram, actorAddr + 0x22u, idx);
+        if (idx == 9u) {
+            ew_w16(ewram, actorAddr + 0x20u, 0x18u);
+            ew_w16(ewram, actorAddr + 0x0Au, 8u);
+        } else {
+            ew_w8(ewram, actorAddr + 0x0Bu, 0u);
+        }
+    }
+}

@@ -4172,6 +4172,90 @@ void RomNpcSpawnList(u8 *ewram, u32 slAddr, u32 listAddr,
                      RomGbaDeleteKindsCbFn deleteKindsCb,
                      RomGbaSpawnKind2CbFn spawnKind2Cb, void *ctx);
 
+/* --- core_status_effects_rom.c (cprep29: Duo 3 — Attack Spawners, Sub-States & 4 Forms) --- */
+typedef void (*RomGbaDuoShuffleBytesFn)(u8 *buf, u32 count, u32 swaps, void *ctx);
+typedef void (*RomGbaDuoPanelToWorldFn)(u8 col, u8 row, u32 *outX, u32 *outY, void *ctx);
+typedef s32  (*RomGbaDuoFacingDirFn)(u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaDuoPanelFlagsFn)(u8 col, u8 row, void *ctx);
+typedef void (*RomGbaDuoPanelCoordCbFn)(u8 col, u8 row, void *ctx);
+typedef u8   (*RomGbaDuoPlayerRowFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaDuoPickTargetFn)(u32 actorAddr, u16 *outCol, u16 *outRow, void *ctx);
+typedef u32  (*RomGbaDuoSpawnAttackFn)(u8 col, u8 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, void *ctx);
+typedef u32  (*RomGbaDuoSpawnObj3Fn)(u8 objType, u32 r4, void *ctx);
+typedef u8   (*RomGbaDuoAnimStatusFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaDuoToggleVisFn)(u32 visible, u32 actorAddr, void *ctx);
+
+void RomGbaDuoHandRetract(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoHandReturnObj(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoHandSetAnim3(u8 *ewram, u32 handObjAddr);
+void RomGbaDuoArmDismiss(u8 *ewram, u32 armAddr);
+u32  RomGbaDuoArmSpawn(u8 *ewram, u32 parentAddr, u32 slotPtrAddr, u32 r4Param,
+                       RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx);
+void RomGbaDuoPatternShuffle(u8 *ewram, u32 actorAddr, u32 phase,
+                             RomGbaDuoShuffleBytesFn shuffleFn, void *ctx);
+u32  RomGbaDuoSweepSpawn(const u8 *ewram, u32 actorAddr, u32 sweepIdx,
+                         RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+u32  RomGbaDuoSpawnFxOffset(const u8 *ewram, u32 actorAddr, u32 dx, u32 z, u32 fxType,
+                            RomGbaDuoPanelToWorldFn panelToWorldFn,
+                            RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoCrackFrontPanels(const u8 *ewram, u32 actorAddr,
+                               RomGbaDuoFacingDirFn facingDirFn,
+                               RomGbaDuoPanelFlagsFn panelFlagsFn,
+                               RomGbaDuoPanelCoordCbFn crackPanelFn, void *ctx);
+u32  RomGbaDuoBarrageParamInit(const u8 *ewram, u32 actorAddr, u8 *outCol, u8 *outRow);
+u8   RomGbaDuoBarrageFireStep(u8 *ewram, u32 actorAddr,
+                              RomGbaDuoPlayerRowFn playerRowFn,
+                              RomGbaDuoShuffleBytesFn shuffleFn,
+                              RomGbaDuoSpawnAttackFn spawnMissileFn,
+                              RomGbaDuoSpawnAttackFn spawnWaveFn,
+                              RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoMeteorInit(u8 *ewram, u32 actorAddr,
+                         RomGbaDuoPanelToWorldFn panelToWorldFn,
+                         RomGbaBattleSpawnEffectFn spawnFxFn,
+                         RomStatusPlaySfxFn sfxFn,
+                         RomGbaDuoToggleVisFn hideFn, void *ctx);
+void RomGbaDuoMeteorSpawn(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoFacingDirFn facingDirFn,
+                          RomGbaDuoSpawnAttackFn spawnMeteorFn, void *ctx);
+void RomGbaDuoMeteorFinish(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoPanelToWorldFn panelToWorldFn,
+                           RomGbaBattleSpawnEffectFn spawnFxFn,
+                           RomGbaDuoToggleVisFn showFn,
+                           RomGbaDuoSpawnObj3Fn spawnObj3Fn, void *ctx);
+void RomGbaDuoFistInit(u8 *ewram, u32 actorAddr, RomStatusPlaySfxFn sfxFn, void *ctx);
+void RomGbaDuoFistStep(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPanelToWorldFn panelToWorldFn,
+                       RomGbaBattleSpawnEffectFn spawnFxFn,
+                       RomGbaDuoFacingDirFn facingDirFn,
+                       RomGbaDuoSpawnAttackFn spawnFistFn,
+                       RomGbaDuoPanelFlagsFn panelFlagsFn,
+                       RomGbaDuoPanelCoordCbFn crackPanelFn,
+                       RomGbaDuoCamShakeFn camShakeFn, void *ctx);
+void RomGbaDuoFistRecover(u8 *ewram, u32 actorAddr,
+                          RomGbaDuoAnimStatusFn animStatusFn,
+                          RomGbaDuoPanelToWorldFn panelToWorldFn,
+                          RomGbaBattleSpawnEffectFn spawnFxFn, void *ctx);
+void RomGbaDuoHandAim1(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx);
+void RomGbaDuoHandAim2(u8 *ewram, u32 actorAddr,
+                       RomGbaDuoPickTargetFn pickTargetFn,
+                       RomGbaDuoHighlightPanelFn hlFn,
+                       RomGbaDuoSpawnAttackFn spawnHandFn, void *ctx);
+void RomGbaDuoHandReturn(u8 *ewram, u32 actorAddr);
+void RomGbaDuoSweepAim1(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+void RomGbaDuoSweepAim2(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoHighlightPanelFn hlFn,
+                        RomGbaDuoSpawnAttackFn spawnSweepFn, void *ctx);
+void RomGbaDuoLaserInit(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoShuffleBytesFn shuffleFn, void *ctx);
+void RomGbaDuoLaserFireStep(u8 *ewram, u32 actorAddr,
+                            RomGbaDuoHighlightPanelFn hlFn,
+                            RomGbaDuoSpawnAttackFn spawnLaserFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

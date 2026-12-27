@@ -1816,3 +1816,26 @@
 08054090 0805409C code   GEMINI       MenuSprite_FreeAll               frees all active menu sprites in BN4_MENU_SPRITES
 080540AA 080540B6 code   GEMINI       MenuSprite_IsActive              returns active byte of menu sprite slot index
 080540BC 080540C8 code   GEMINI       MenuSprite_CullSubOams           240x160 sub-OAM visibility culling pass for menu sprites (X in [-64,305), Y in [-32,193))
+080C06B8 080C06C4 code   GEMINI       DuoPatternShuffle                loads per-phase/per-form pattern row (with ARM unaligned LDR quirk), shuffles 3 groups into [actor+0x60..0x6B]
+080C07B0 080C07BC code   GEMINI       DuoSweepSpawn                    spawns Duo Column Sweep object (0x080D9E9A) with per-form damage 100/200/300/400
+080C07E0 080C07EC code   GEMINI       DuoSpawnFxOffset                 spawns battle effect at Duo panel world pos minus dx with fxType + 0x100
+080C0804 080C0810 code   GEMINI       DuoCrackFrontPanels              cracks up to 6 solid non-broken panels in front of Duo (dat_080C0848)
+080C0856 080C0862 code   GEMINI       DuoBarrageFireStep               fires next Elemental Barrage projectile (codes 0..4) and returns next code byte
+080C0908 080C0914 code   GEMINI       DuoBarrageParamInit              computes Elemental Barrage projectile param (0x14<<16 | 50/100/150/200 by tier)
+080C0B08 080C0B14 code   GEMINI       DuoMeteorInit                    Meteor Knuckle sub-state 0 init (Omega tier==3 uses +0x0A FX variant)
+080C0B5E 080C0B6A code   GEMINI       DuoMeteorSpawn                   Meteor Knuckle sub-state 4 spawn (0x080D941C, damage 100/200/300/400, r4=tier)
+080C0BB8 080C0BC4 code   GEMINI       DuoMeteorFinish                  Meteor Knuckle sub-state 0x0C return (Omega uses +0x0A FX and 0x33 arm)
+080C0C3C 080C0C48 code   GEMINI       DuoFistInit                      Giant Fist sub-state 0 init (sets hand anim 3, plays SFX 0x155)
+080C0C62 080C0C6E code   GEMINI       DuoFistStep                      Giant Fist sub-state 4 windup FX sequence, impact spawn (0x080CD7E2) and panel crack
+080C0D4E 080C0D5A code   GEMINI       DuoFistRecover                   Giant Fist sub-state 8 recovery and shockwave FX 0x54/0x55
+080C0DD4 080C0DE0 code   GEMINI       DuoHandAim1                      Hand Strike sub-state 0 (aim 1st hand, highlight 2x2, spawn 0x080D9C20)
+080C0E78 080C0E84 code   GEMINI       DuoHandAim2                      Hand Strike sub-state 8 (<=50% HP 2nd hand aim, highlight 2x2, spawn 0x080D9C20)
+080C0F06 080C0F12 code   GEMINI       DuoHandReturn                    shared return sub-state for Hand Strike, Column Sweep and Laser
+080C0F58 080C0F64 code   GEMINI       DuoSweepAim1                     Column Sweep sub-state 0 (highlight cols 1-2, spawn sweep 0)
+080C0F9E 080C0FAA code   GEMINI       DuoSweepAim2                     Column Sweep sub-state 4 (highlight cols 2-3, spawn sweep 1)
+080C1018 080C1024 code   GEMINI       DuoLaserInit                     Laser sub-state 0 (retract hand, copy & shuffle 9 player panels into [actor+0x74..0x7C])
+080C1074 080C1080 code   GEMINI       DuoLaserFireStep                 Laser sub-state 4 (highlights & fires 9 sequential lasers via 0x080DA3D2)
+080CD708 080CD714 code   GEMINI       DuoArmDismiss                    dismisses Duo chest/shield arm object by setting [arm+8]=8
+080D9A70 080D9A7C code   GEMINI       DuoHandRetract                   transitions Duo side/hand helper object to retract state 4
+080D9A90 080D9A9C code   GEMINI       DuoHandReturnObj                 transitions Duo side/hand helper object to return state 8
+080D9AB8 080D9AC4 code   GEMINI       DuoHandSetAnim3                  sets Duo side/hand helper object anim=3 and resets curAnim=0xFF
