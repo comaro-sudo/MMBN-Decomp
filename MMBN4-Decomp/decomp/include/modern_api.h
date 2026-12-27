@@ -4339,6 +4339,56 @@ void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
                               RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
 
+/* cprep31b */
+typedef u32 (*RomGbaVirusSpawn3Fn)(u32 objType, u32 r3, u32 r4, void *ctx);
+
+u32  RomGbaBillySelectMoveOrAttack(u8 *ewram, u32 actorAddr, u32 statusBits,
+                                   u8 pickedCol, u8 pickedRow,
+                                   RomGbaBattleActorCbFn startMoveFn,
+                                   RomGbaBattleActorCbFn startAttackFn, void *ctx);
+u32  RomGbaSpikeyTypeRoutine(const u8 *ewram, u32 actorAddr,
+                             RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaSpikeyUpdateDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaSpikeyResetMoves(u8 *ewram, u32 actorAddr, u32 rngVal);
+u32  RomGbaSpikeyShouldAttack(const u8 *ewram, u32 actorAddr);
+void RomGbaSpikeyState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaSpikeyState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaSpikeyWarpStart(u8 *ewram, u32 actorAddr, u32 canMove);
+void RomGbaSpikeyWarpCommit(u8 *ewram, u32 actorAddr,
+                             RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+void RomGbaSpikeyWarpCooldown(u8 *ewram, u32 actorAddr, u32 rngVal);
+void RomGbaSpikeyWarpFinish(u8 *ewram, u32 actorAddr);
+u32  RomGbaSpikeyState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                      RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaSpikeyAttackFire(u8 *ewram, u32 actorAddr,
+                             RomGbaDuoFacingDirFn facingDirFn,
+                             RomGbaDuoSpawnAttackFn spawnFireFn,
+                             RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+u32  RomGbaSpawnSpikeyFireball(u8 *ewram, u32 actorAddr,
+                               u8 col, u8 row, u8 elem, u32 r3, u32 r4, u32 r6,
+                               RomGbaVirusSpawn3Fn spawn3Fn, void *ctx);
+u32  RomGbaLarkTypeRoutine(const u8 *ewram, u32 actorAddr,
+                           RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaLarkUpdateDispatch(u8 *ewram, u32 actorAddr,
+                              RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaLarkState7Wait(u8 *ewram, u32 actorAddr);
+u32  RomGbaLarkState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                  RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaLarkSlideStep(u8 *ewram, u32 actorAddr,
+                          RomGbaBattleActorCbFn updatePanelFromPosFn,
+                          RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+void RomGbaLarkSlideStart(u8 *ewram, u32 actorAddr, u32 canMove,
+                           RomGbaBattleActorCbFn updatePanelFromPosFn,
+                           RomGbaBattleActorCbFn updateFacingFn, void *ctx);
+u32  RomGbaLarkState9AttackDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaLarkAttackFire(u8 *ewram, u32 actorAddr,
+                           RomGbaDuoFacingDirFn facingDirFn,
+                           RomGbaDuoSpawnAttackFn spawnBoomerFn,
+                           RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif
