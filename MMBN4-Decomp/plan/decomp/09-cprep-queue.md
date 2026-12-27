@@ -1,4 +1,4 @@
-# The cprep queue: Gemini's C rounds for Stage C priorities 1-5
+# The cprep queue: Gemini's C rounds for Stage C priorities 1-7
 
 Written 2026-12-27 by Claude. A **cprep** is one Gemini round of ROM-traced C. It produces:
 - EWRAM-only C in `decomp/src/modern/*_rom.c`, with prototypes in `modern_api.h`;
@@ -83,14 +83,61 @@ The field camera itself is not named yet, so **cprep34 starts with RE.**
 | **37** | **Camera locks and scripted cameras:** map-script camera ops, the cutscene camera sub-VM (cprep9), and locks at map edges | `map_script` and `cutscene` areas (T) | N27: camera scripts |
 | **38** | **Reserve: per-map fixes** that widescreen testing finds | (T) | the widescreen port work (Claude, `ports/`) |
 
+## Priority 6: link cable for netplay (cprep39-43, about 5 rounds)
+
+**When this is needed:**
+- **The planned netplay works without these rounds.** [../pc-extras.md](../pc-extras.md) E-3 works at the emulator level: two mGBA cores with the SIO port linked (E-3a), lockstep over UDP through `mmbn-net` (E-3b), then rollback with mGBA save states (E-3c).
+- **The rounds start in two cases:**
+  - E-3c's measurement shows that a save state per frame is too slow on the ThinkPad (ARM64), so rollback has to snapshot only the game's battle state, which needs the C below;
+  - the optional no-interpreter build (gate G-C, [03-functional-c.md](03-functional-c.md) §C6) is started.
+- **Until then the rounds wait.** E-3 comes after v1.0.0 (owner, 2026-12-13).
+
+The SIO code is not named yet, so **cprep39 starts with RE.**
+
+| cprep | Scope | Addresses (start points) | Feeds |
+|---|---|---|---|
+| **39** | **SIO driver (RE + C):** the serial interrupt handler in the IRQ table, the writers of the SIO registers (`0x04000120..0x0400012A`), the mode (multiplay or normal 32-bit), and the transfer buffers in EWRAM. Name everything | `gIntrTableTemplate` (`0x0800022C`), `SetHBlankAndVBlankCallbacks` (`0x08001E7C`); find the SIO register writers (T) | N28: SIO leaves |
+| **40** | **Link protocol:** the comm state machine (connect, handshake, sync, timeout, disconnect) and the packet format | from cprep39 (T) | N29: link protocol |
+| **41** | **NetBattle sync:** the per-frame input exchange, the RNG seed sync, the battle-stat pack and unpack | `0x08008708` (`BattleSync_PackLocalStats`), `0x080087A8` (`BattleSync_UnpackToBattleStats`; both cprep18, RS == BM), the input exchange (T) | N30; a game-level rollback snapshot list |
+| **42** | **Trading and the Waiting Room:** chip and Navi trades, the received-Navi path | `0x0803F15C..0x0803FA90` (`WaitingRoom*`), `BN4_TRADED_NAVIS` (`0x02006F40`). **WP-B6 patches `WaitingRoomReceiveTradedNavi`** (slot bounds guard): the wrapper declines on the patched ROM | N31 |
+| **43** | **Reserve: determinism audit.** Every piece of battle state a rollback must restore (RAM blocks outside the battle structs, timers, the RNG), listed with its address and size | from cprep41 (T) | E-3c design |
+
+## Priority 7: rendering setup for 3DS stereo (cprep44-47, about 3-4 rounds)
+
+**When this is needed:**
+- **A basic stereo works without these rounds.** [../06-phase4-native-ports.md](../06-phase4-native-ports.md) asks for a per-layer depth (−2.0 / −0.5 / 0 / +1.0, scaled by the 3D slider). The 3DS port can read the depth per frame from the BG and OBJ registers the game writes (DISPCNT, BGxCNT priorities), with no game C.
+- **The rounds give per-scene control.** The plan notes that "layers differ per scene": which BG is the floor, the walls or an overlay changes by map and by menu. Tuning depth per scene needs those setup routines named and in C.
+- **They start with the 3DS port work** (Phase 4, after NDS shares the platform layer).
+
+| cprep | Scope | Addresses (start points) | Feeds |
+|---|---|---|---|
+| **44** | **Register shadows and commit (RE + C):** the shadow block for DISPCNT, BGxCNT, blend and window, the commit each frame, the blend clears, the HBlank and VBlank callbacks | `Render_CommitRegisters` (`0x08001CD8`), `ClearBlendRegs` (`0x08001D80`), `SetHBlankAndVBlankCallbacks` (`0x08001E7C`), `IwramBgCopyTilemap1/2` (`0x08001DFC`/`0x08001E06`) | N32: render setup |
+| **45** | **Per-scene layer setup:** the BG setup at map init (which BG holds what), the battle BG (`BN4_BATTLE_BG_SCROLL`, `0x08085488`), and the menu and PET screens | the map-init path (`BN4_MAP_LEAVE` `0x08005040` and its sibling init, T), battle init (T) | N33; a per-scene layer table |
+| **46** | **OBJ depth cues:** OAM priority bits, semi-transparency and blend per sprite, windows and mosaic where they change what is in front | `SpriteObj_SetBlendMode` (`0x08002CEA`), `SpriteObj_SetSemiTransparent` (`0x08002D22`), the OAM queue (`0x080078A8`) | N34 |
+| **47** | **Reserve: per-scene depth data** for the 3DS port: a table of scene → layer roles, built from cprep45's routines | (T) | the 3DS port (Claude, `ports/`) |
+
 ## Totals and order
 
-- **Planned:** cprep21-38, 18 rounds. Priority 3 is 5, priority 4 is 8, priority 5 is 5, including 3 reserve rounds that may not be needed.
-- **Order:** 21 (emotions) → 22 → 23 (N12-N14 gaps) → 24 → (C3 gate) → 25 → 26 → 27-29 (Duo) → 30-33 → 34-38. Priority 5 can start in parallel after cprep24, because it shares no code with the AI rounds.
+- **Planned:** cprep21-47, 27 rounds.
+
+  | Priority | Rounds | Count | Reserve rounds |
+  |---|---|---|---|
+  | 3, battle core | 21-25 | 5 | 1 |
+  | 4, enemy and Navi AI | 26-33 | 8 | 1 |
+  | 5, field camera | 34-38 | 5 | 1 |
+  | 6, link cable | 39-43 | 5 | 1 |
+  | 7, rendering setup | 44-47 | 4 | 1 |
+
+  The 5 reserve rounds may not be needed.
+- **Order:**
+  - 21 (emotions) → 22 → 23 (N12-N14 gaps) → 24 → (C3 gate) → 25 → 26 → 27-29 (Duo) → 30-33 → 34-38.
+  - Priority 5 can start in parallel after cprep24, because it shares no code with the AI rounds.
+  - **Priorities 6 and 7 are conditional.** 6 starts only if E-3c's rollback needs game-level state, or for gate G-C. 7 starts with the 3DS port. The emulator-level netplay and a basic register-driven stereo need neither.
 - **Re-plan points:**
   - after the N12-N14 reports (cprep23's scope; swapped with emotions on 2026-12-27, because the reports were not in when cprep21 was sent);
   - after the C3 gate (whether cprep25 is needed);
   - after cprep27's Duo survey (whether Duo needs 3 rounds or 2);
-  - after cprep34's camera RE (whether widescreen is 4 rounds or 5).
-
-Priorities 6 (link/SIO, netplay) and 7 (rendering setup, 3DS stereo) are not planned here: about 5+ and 3+ rounds when they start.
+  - after cprep34's camera RE (whether widescreen is 4 rounds or 5);
+  - after the E-3c rollback measurement (whether priority 6 starts at all);
+  - when the 3DS port starts (priority 7).
+- **Writing the handoffs:** one round at a time. While Gemini works on round N, Claude drafts round N+1 if its scope does not depend on N, then adds N's review verdict before sending.
