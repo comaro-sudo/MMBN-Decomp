@@ -5299,6 +5299,32 @@ int main(void) {
                         }
                     }
                 }
+
+                /* cprep19 Part A: OOB/unterminated-buffer edge tests */
+                {
+                    /* 1) RomSoulBoostHand* with missing 0xFFFF sentinel & cursor >= 18:
+                     *    must terminate safely at 18 slots without reading past qBuf[0x50]. */
+                    u8 qBuf19[0x50];
+                    struct RomChipRecord44 ctab19[4];
+                    memset(qBuf19, 0, sizeof(qBuf19));
+                    memset(ctab19, 0, sizeof(ctab19));
+                    ctab19[0].flags09 = 2u; ctab19[0].subKind = 0x0Cu;
+                    assert(RomSoulBoostHandNull10((struct RomBattleHandQueueDmg *)(void *)qBuf19, ctab19, 4u) == 18u);
+                    qBuf19[0] = 20u; /* cursor >= 18 -> 0 boosted, no OOB */
+                    assert(RomSoulBoostHandNull10((struct RomBattleHandQueueDmg *)(void *)qBuf19, ctab19, 4u) == 0u);
+                    assert(RomSoulBoostHandNullBreak30((struct RomBattleHandQueueDmg *)(void *)qBuf19, ctab19, 4u) == 0u);
+                    assert(RomSoulBoostHandWind10((struct RomBattleHandQueueDmg *)(void *)qBuf19, ctab19, 4u) == 0u);
+
+                    /* 2) RomGbaSpriteCacheLoadListEx with full cache (count=8): returns 0 cleanly */
+                    {
+                        static u8 fakeBus19[0x1000];
+                        memset(fakeBus19, 0, sizeof(fakeBus19));
+                        ngEwram[0x0200F720u - 0x02000000u] = 8u;
+                        assert(RomGbaSpriteCacheLoadListEx(ngEwram, 0x08000000u, 0x08000000u,
+                                                           test_cprep16_r8, test_cprep16_r32,
+                                                           NULL, fakeBus19) == 0u);
+                    }
+                }
             }
         }
     }
