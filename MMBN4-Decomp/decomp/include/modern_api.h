@@ -4602,6 +4602,22 @@ u8   RomGbaNetBattleStepComm(u8 *ewram, u32 slAddr, u32 flag1187,
 void RomGbaNetBattleExchangeFrame(u8 *ewram, u32 slAddr, u32 commStatus,
                                   const struct RomGbaNetBattleExchangeCbs *cbs);
 void RomGbaNetBattleAssignLocalSide(u8 *ewram, u32 battleStateAddr, u32 battleMode);
+/* cprep42 */
+typedef void (*RomGbaTradeSaveFn)(void *ctx);
+
+void RomGbaWaitingRoomSyncToPool(u8 *ewram);
+void RomGbaWaitingRoomFillDebugPreset(u8 *ewram);
+u32  RomGbaWaitingRoomHasDupTrainer(const u8 *ewram, u32 slAddr, u32 stateAddr, u32 trainerId);
+u32  RomGbaWaitingRoomValidateIncoming(u8 *ewram, u32 slAddr, u32 stateAddr, u32 *outSlot);
+u32  RomGbaWaitingRoomReceiveTradedNavi(u8 *ewram, u32 slAddr, u32 stateAddr,
+                                       RomGbaTradeSaveFn saveFn, void *ctx);
+void RomGbaWaitingRoomDeleteSlotRam(u8 *ewram, u32 slAddr, u16 slotIdx);
+void RomGbaWaitingRoomClearSlotForSendRam(u8 *ewram, u32 stateAddr, u16 slotIdx);
+u32  RomGbaIsNaviTraded(const u8 *ewram, u8 naviIdx, u32 *outTotal);
+u32  RomGbaFreeTournamentClassifyEntrant(const u8 *ewram, u32 entrantIdx,
+                                        u8 *outSlot, u8 *outEntrantId);
+u8   RomGbaFreeTournamentNaviOrder(u8 naviIdx);
+u8   RomGbaTradeComputeChipKey(u16 chipId, u8 isBlueMoon);
 
 #ifdef __cplusplus
 }

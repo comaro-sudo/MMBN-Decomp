@@ -1983,3 +1983,6 @@
 08017B88 08017B88 code   GEMINI       NetBattle_GetLastStatus          returns [0x0203F6D5] last Comm_MainStep status byte
 08017B8E 08017B8E code   GEMINI       NetBattle_ExchangeFrame          unpacks P0/P1 16B packets (inputs, state, bulk word) & packs local 0x02037BC0
 08017C58 08017C58 code   GEMINI       NetBattle_ArmBulkTx              arms [0x0203F6D7]=count & [0x0203F6D6]|=1 for 4B/frame bulk stream
+# cprep42
+0803FA38 0803FA40 code   GEMINI       WaitingRoom_HasDupTrainer        checks 7 slots at 0x0201A000 + trainer IDs for duplicate (trainerId, enemyId)
+08044B40 08044B48 code   GEMINI       FreeTournament_NaviOrder         maps Soul Navi index 0..11 through dat_08044B4C tournament display order
