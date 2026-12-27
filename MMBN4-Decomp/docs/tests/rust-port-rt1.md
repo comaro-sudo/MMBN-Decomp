@@ -54,9 +54,26 @@ means, not medians.
 | `c_to_inc --agbcc src/m4a_cmds.c` | 217.3 ± 28.4 ms | 100.3 ± 8.8 ms | 2.2x faster |
 | `c_to_inc src/bios_swi.c` (gcc) | 230.2 ± 144.8 ms | 64.3 ± 20.3 ms | 3.6x faster |
 
-**Not measured:** a whole `make -B compare VERSION=rs` both ways. The script passed hyperfine a
-command starting with `MMBN_PY_TOOLS=1` (fixed: `env MMBN_PY_TOOLS=1 make ...`), and the machine
-was busy afterwards. The top of the log, with the two `split rs` means, was overwritten; only its
-ratio survived.
+The top of the 2026-12-26 log, with the two `split rs` means, was overwritten; only its ratio
+survived.
+
+### The whole build (2026-12-27)
+
+`docs/tests/rust-port-rt1-make-bench.sh`, 2026-12-27 16:12-16:14, WSL Ubuntu-24.04, tree on `/mnt/c`
+(main `ee1240e`), hyperfine 2.0 with `--shell=bash`, 1 warm-up and 5 runs each. Quiet machine: no
+agent, gate or Gemini job running. One run = `make -B compare` for RS, then BM.
+
+- **Identity first:** both tool sets build both ROMs OK (`bn4_rs.gba: OK`, `bn4_bm.gba: OK`), and
+  the make output shows each used its own splitter (`mmbn-split rs` and `c-to-inc`; `python3
+  tools/split.py rs`).
+
+| Tools | Runs (s) | Median wall | Mean ± σ | Median CPU |
+|---|---|---|---|---|
+| Rust (default) | 12.39, 12.70, 12.45, 12.74, 12.41 | **12.45 s** | 12.54 ± 0.17 s | 2.35 s |
+| Python (`MMBN_PY_TOOLS=1`) | 14.60, 14.94, 14.46, 14.45, 14.48 | **14.48 s** | 14.59 ± 0.21 s | 3.99 s |
+
+- **Result:** Rust's slowest run is faster than Python's fastest, so the difference is real: the
+  whole build is **about 14% faster** (2.0 s per RS+BM build), with about 40% less CPU time. The
+  tools are a small part of the build; most of it is the assembler and linker, which both share.
 
 **Decision:** Rust is the default: identical output and faster in every step measured.
