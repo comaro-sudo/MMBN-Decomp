@@ -7441,6 +7441,7 @@ int main(void) {
                         assert(fseek(rf, 0x0B84ECL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf) == 4 && memcmp(rbuf, kExpAquaDelay, 4) == 0);
                         fclose(rf);
                     }
+                }
                 /* cprep37: scripted cameras, follow/project dispatch, TileAnim & ScreenFade */
                 {
                     u32 sl37 = 0x02005000u, cam37 = 0x02005200u, tgt37 = 0x02005300u;
