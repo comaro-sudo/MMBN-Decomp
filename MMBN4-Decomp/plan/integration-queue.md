@@ -1,0 +1,40 @@
+# Integration queue: what gets merged into main, in what order (2026-12-27)
+
+Written by Claude, the integrator. Every branch that is waiting to be merged, the order, the gate each one needs, and the cleanup after. Agent rules: [decomp/06-agent-batches.md](decomp/06-agent-batches.md) (3 Claude agents + Gemini). The cprep rounds feeding this queue are in [decomp/09-cprep-queue.md](decomp/09-cprep-queue.md).
+
+**The gate** (for anything touching `ports/common/hle/` or `decomp/src/modern/`; the scratchpad script `gate-r2.ps1`):
+- fuzz RS and BM (`--hle-fuzz`), and the three corpus runs;
+- `--diff` ×3, GCC `-Wall -Wextra`;
+- `modern-check`, `modern-test`, compare RS and BM;
+- smoke `-k hle` in Python and Rust (the same line);
+- the PET check and diff.
+
+**It fails** on any bad row, on an empty output file (added 2026-12-27), or on a smoke failure. Patch-only changes need `python patch/build.py --check`.
+
+## The queue
+
+| # | What | Branch / commit | Depends on | Gate | Then |
+|---|---|---|---|---|---|
+| 1 | **Round 2:** N11, N8, N9 and gemini cprep12-15, plus the `hand_boost` sentinel fix (the fuzz crash), the opt-in fuzz trace (`MMBN_HLE_FUZZ_TRACE`), and the gate docs (`docs/tests/hle-c2.md`, `06-agent-batches.md`) | `claude/step0` (`09aff2c` plus the uncommitted fix) | the gate rerun (running) | full | 1. Commit the fix and docs on step0, merge `origin/main` in (WP-D7 and the plans), and push to main. 2. In the main checkout, delete the untracked Claude handoffs `cprep10-15` and `b12` once `cmp` shows they match the committed copies |
+| 2 | **S1:** in-game tests for StatMAX and Custom3 | `claude-agent/s1-ingame` | none (main-based) | `--check` (it adds a test script only) | Merge the script and `docs/tests/wp-d6-d7.md`. If a step fails, the fix goes in `patch/src/` (Claude), then rerun S1's script |
+| 3 | **Round 3:** RT-1 (Rust `mmbn-split` in `make`), gemini cprep16-20, `HLE_MAX_DEFS` 512 → 1024, the player docs, RT-1 results in the Rust plan | `claude-agent/s2-r3prep` | #1 pushed (rebase or merge main into it) | full, **including fuzz** | Push. Afterwards, on a quiet machine with no agents running: RT-1's whole-`make -B compare` benchmark (Python vs Rust split, medians, hyperfine), recorded in `docs/tests/rust-port-rt1.md` |
+| 4 | **N12** (AI helpers, Mettaur) | `claude/n12` (agent worktree `agent-aab15…`) | #3 (the 1024 limit: 421 + N12-N14 is over 480) | full | Its "C missing" list goes into cprep23 |
+| 5 | **N13** (status and Custom screen callers) | `claude/n13` | #4 | full | The same |
+| 6 | **N14** (Soul passives, Karma/PA, chip attack and power) | `claude/n14` | #5; nests N8's `FindPlayer` and its `C47A`/`C4C4` | full | The same |
+| 7 | **Gemini cprep21** (emotions and Full Synchro) | `gemini/cprep21` (when done) | #3 (contains cprep20) | Gemini's four checks; Claude reviews | Feeds hook batch N16 (emotion) |
+| 8 | **Relax batches:** drop the declines that cprep4/7/9 made unnecessary (N3/N4, N5/N6/N10); hook the cutscene frame stepper `0x0802CFF2` | new branch (brief in the scratchpad `brief-relax2.txt`; its base is filled in after #3) | #3 | full | — |
+| 9 | **C3 exit gate:** a new battle corpus (Standard / Mega / Giga / PA chips, Soul unisons) | new saves and scripted battles | #4-#8 | full plus the new corpus | Its gaps go into cprep25 |
+
+When two of #4-#6 finish together, merge one, gate it, then the next. One gate at a time; never two gates on the same exe.
+
+## Branch and worktree cleanup (after #1-#6)
+
+- **Worktrees of finished agents:** N7, N8, N9, N11, `rt1`, `custom3`, `s1-ingame`, `s2-r3prep` and the batch-10 ones.
+  1. Delete the `tools`/`ext` junctions and the `decomp/build/*/baserom.gba` links first. Remove links only.
+  2. Then `git worktree remove --force`.
+  3. Keep the branches.
+- **Old branches:** `git branch --no-merged origin/main` lists about 40. Most were merged by cherry-pick (b9/b10 agents, `claude/n1`-`n11`, `gemini/cprep12-14`, …), so git does not see them as merged. **Deleting them is the owner's call.** Until then, list in `docs/` which branch landed in which main commit, if the owner wants the record.
+
+## Open questions for the owner
+
+- Should finished branches be deleted after their work is on main? Recommended: yes, local branches only, after the cleanup list is checked.

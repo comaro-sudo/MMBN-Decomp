@@ -68,6 +68,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | File | Contents |
 |---|---|
 | [tests/c1-c5-release.md](tests/c1-c5-release.md), [tests/c3c4-release.md](tests/c3c4-release.md) | The C1-C5 matrix on the `--public` builds: 10 non-battle and 6 battle checks, all PASS |
+| [tests/manual-test-backlog.md](tests/manual-test-backlog.md) | **Every pending manual and hardware test** in one list (StatMAX, Custom3, Wildcard, the full playthrough, PC hand tests, GBA/Wii U/3DS hardware), who runs it and what it blocks | Current (2026-12-27) |
 | [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
 | [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
 | [tests/hle-c2.md](tests/hle-c2.md) | Plan C-2: batch 1, 17 more hooked functions from `code_00`/`code_02` (RNG family, event flags, BCD, playthrough/game time, array compaction, point tests, iso camera, cylinder queue) and synthetic calls (`--hle-fuzz`); batch 2, the trig and trajectory block (nested checks, BIOS calls, 4 bugs fixed in the C); batch 3, 13 memory, BCD, list and time leaves; batch 4, 25 sprite setters (69 in all) |
