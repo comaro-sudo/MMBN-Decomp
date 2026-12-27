@@ -1869,3 +1869,24 @@
 080BA390 080BA39C code   GEMINI       Shrimpy_State9_AttackDispatch    Shrimpy state 9 Bubble attack dispatcher (2 entries)
 080BA3AC 080BA3B8 code   GEMINI       Shrimpy_AttackSpawn              Shrimpy attack sub-state 0: spawns Bubble (0x080D2D58) with per-tier dmg (30..200)
 080BA3EE 080BA3FA code   GEMINI       Shrimpy_AttackRecover            Shrimpy attack sub-state 4: 12f cooldown -> state 6
+# cprep39
+08110C08 08110C1C code   GEMINI       MultiSio_Disable                 disables Serial/Timer3 IRQs, sets SIOCNT=0x2000, zeroes MultiSioArea (0x02010D00)
+08110C88 08110C9C code   GEMINI       MultiSio_Init                    initializes 16-bit Multi-Play SIO (RCNT=0, SIOCNT=0x6003 115200 bps, IE|=0x80)
+08110D70 08110D84 code   GEMINI       MultiSio_Reset                   calls MultiSio_Init then MultiSio_Disable
+08110D80 08110D94 code   GEMINI       MultiSio_Main                    per-frame MultiSio state machine (states 0..4), returns packed status word
+08110EA0 08110EB4 code   GEMINI       MultiSio_CheckParent             sets [0x02010D00]=8 if (SIOCNT&0xC)==8 and id==0, else 0
+08110ECC 08110EE0 code   GEMINI       MultiSio_TimerInit               arms Timer 3 (TM3CNT_L=0xFF7C, TM3CNT_H=0x41, IE|=0x40) if parent
+081111BC 081111D0 code   GEMINI       MultiSio_TimerIntr               Timer 3 IRQ handler: stops timer & triggers next Multi-Play SIO transfer
+081111CC 081111E0 code   GEMINI       MultiSio_SioIntr                 Serial IRQ handler (installed in crt0.s IRQ vector table)
+0811126C 08111280 code   GEMINI       MultiSio_StartTransfer           sets SIOCNT bit 7 (Start/Busy)
+081116DC 081116F0 code   GEMINI       MultiSio_TimerStop               stops Timer 3 and reloads TM3CNT_L=0xFF7C if parent
+08111710 08111724 code   GEMINI       MultiSio_TimerRestartOrReset     resets send/recv idx when recvIdx==8, else starts Timer 3 if parent
+08111744 08111758 code   GEMINI       MultiSio_ClearSendBuf            fills 8x30 u16 send ring at 0x02010D30 with 0xEFFF
+08111794 081117A8 code   GEMINI       MultiSio_ClearRecvBuf            fills 4x8x30 u16 recv ring at 0x02010F14 with 0xEFFF
+08111800 08111814 code   GEMINI       MultiSio_GetState                returns MultiSio state [0x02010D01]
+0811180C 08111820 code   GEMINI       MultiSio_GetRecvIdx              returns MultiSio recv packet idx [0x02010D29]
+08111818 0811182C code   GEMINI       MultiSio_SetRetryCounter         stores retry/frame counter [0x02010CFC]
+08111824 08111838 code   GEMINI       MultiSio_GetPlayerStatus         returns per-player status byte [0x02010D2A + idx]
+08111838 0811184C code   GEMINI       MultiSio_GetSendErrCount         returns send error counter [0x02010CF0]
+08111844 08111858 code   GEMINI       MultiSio_GetRecvErrCount         returns recv error counter [0x02010CF4]
+08111850 08111864 code   GEMINI       MultiSio_HasLinkError            returns 1 if sendErr > 5 or recvErr > 5, else 0

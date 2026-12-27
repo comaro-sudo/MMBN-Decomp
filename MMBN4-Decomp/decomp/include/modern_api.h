@@ -4339,6 +4339,42 @@ void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
                               RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
 
+/* cprep39: Nintendo AGB MultiSio (16-bit Multi-Play SIO) driver (core_sio_rom.c) */
+typedef u16  (*RomGbaSioRead16Fn)(u32 regAddr, void *ctx);
+typedef void (*RomGbaSioWrite16Fn)(u32 regAddr, u16 val, void *ctx);
+typedef void (*RomGbaSioWrite32Fn)(u32 regAddr, u32 val, void *ctx);
+typedef void (*RomGbaSioBufCopyFn)(u32 bufAddr, void *ctx);
+
+struct RomGbaSioIoCbs {
+    RomGbaSioRead16Fn  read16;
+    RomGbaSioWrite16Fn write16;
+    RomGbaSioWrite32Fn write32;
+    void *ctx;
+};
+
+void RomGbaMultiSioDisable(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioInit(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioReset(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioCheckParent(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerInit(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaMultiSioMain(u8 *ewram, u32 cmdAddr, u32 sendBufAddr, u32 recvBufAddr,
+                        const struct RomGbaSioIoCbs *io,
+                        RomGbaSioBufCopyFn sendCopyFn,
+                        RomGbaSioBufCopyFn recvCopyFn, void *ctx);
+void RomGbaMultiSioStartTransfer(const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerStop(const u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerIntr(const u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerRestartOrReset(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioClearSendBuf(u8 *ewram);
+void RomGbaMultiSioClearRecvBuf(u8 *ewram);
+u8   RomGbaMultiSioGetState(const u8 *ewram);
+u8   RomGbaMultiSioGetRecvIdx(const u8 *ewram);
+void RomGbaMultiSioSetRetryCounter(u8 *ewram, u8 val);
+u8   RomGbaMultiSioGetPlayerStatus(const u8 *ewram, u8 idx);
+u8   RomGbaMultiSioGetSendErrCount(const u8 *ewram);
+u8   RomGbaMultiSioGetRecvErrCount(const u8 *ewram);
+u32  RomGbaMultiSioHasLinkError(const u8 *ewram);
+
 #ifdef __cplusplus
 }
 #endif

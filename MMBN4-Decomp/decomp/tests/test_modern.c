@@ -4054,6 +4054,37 @@ static void test_cprep25_panel_mark_cb(u32 r0, u32 r1, void *ctx) {
 
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
+/* cprep39: mock GBA I/O bus for MultiSio tests */
+struct TestCprep39Io {
+    u16 siocnt;
+    u16 rcnt;
+    u16 tm3l;
+    u16 tm3h;
+    u16 ie;
+    u16 ime;
+};
+
+static u16 test_cprep39_r16(u32 reg, void *ctx) {
+    struct TestCprep39Io *io = (struct TestCprep39Io *)ctx;
+    if (reg == 0x04000128u) return io->siocnt;
+    if (reg == 0x04000134u) return io->rcnt;
+    if (reg == 0x0400010Cu) return io->tm3l;
+    if (reg == 0x0400010Eu) return io->tm3h;
+    if (reg == 0x04000200u) return io->ie;
+    if (reg == 0x04000208u) return io->ime;
+    return 0u;
+}
+
+static void test_cprep39_w16(u32 reg, u16 val, void *ctx) {
+    struct TestCprep39Io *io = (struct TestCprep39Io *)ctx;
+    if (reg == 0x04000128u) io->siocnt = val;
+    else if (reg == 0x04000134u) io->rcnt = val;
+    else if (reg == 0x0400010Cu) io->tm3l = val;
+    else if (reg == 0x0400010Eu) io->tm3h = val;
+    else if (reg == 0x04000200u) io->ie = val;
+    else if (reg == 0x04000208u) io->ime = val;
+}
+
 static void test_ewram_list_and_sprite_cache(void) {
     static u8 ew[0x40000];
     const u32 a = 0x02001000u, b = 0x02001200u, c = 0x02001400u;
@@ -7190,6 +7221,63 @@ int main(void) {
                     ngEwram[(v31 + 0x20u) - 0x02000000u] = 1u;
                     RomGbaShrimpyAttackRecover(ngEwram, v31);
                     assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
+                }
+                /* cprep39: Nintendo AGB MultiSio driver tests */
+                {
+                    struct TestCprep39Io mio;
+                    struct RomGbaSioIoCbs cbs;
+                    u32 cmd39 = 0x02005000u;
+                    u32 stWord;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(&mio, 0, sizeof(mio));
+                    mio.ime = 1u;
+                    cbs.read16 = test_cprep39_r16;
+                    cbs.write16 = test_cprep39_w16;
+                    cbs.write32 = NULL;
+                    cbs.ctx = &mio;
+
+                    /* Init configures 16-bit Multi-Play 115200 bps (0x6003) & Serial IRQ (IE|=0x80) */
+                    RomGbaMultiSioInit(ngEwram, &cbs);
+                    assert(mio.rcnt == 0u && mio.siocnt == 0x6003u && (mio.ie & 0x0080u) == 0x0080u);
+
+                    /* CheckParent: SIOCNT bits 2..3 == 8 & id == 0 -> parent (8) */
+                    mio.siocnt = 0x600Bu; /* bits 2..3 = 8 */
+                    RomGbaMultiSioCheckParent(ngEwram, &cbs);
+                    assert(ngEwram[0x02010D00u - 0x02000000u] == 8u);
+
+                    /* TimerInit arms TM3CNT_L=0xFF7C, TM3CNT_H=0x41, IE|=0x40 */
+                    RomGbaMultiSioTimerInit(ngEwram, &cbs);
+                    assert(mio.tm3l == 0xFF7Cu && mio.tm3h == 0x0041u && (mio.ie & 0x0040u) == 0x0040u);
+
+                    /* TimerIntr stops timer & triggers SIOCNT bit 7 */
+                    mio.tm3h = 0x00C1u;
+                    RomGbaMultiSioTimerIntr(ngEwram, &cbs);
+                    assert((mio.tm3h & 0x0080u) == 0u && (mio.siocnt & 0x0080u) == 0x0080u);
+
+                    /* ClearSendBuf & ClearRecvBuf fill with 0xEFFF */
+                    RomGbaMultiSioClearSendBuf(ngEwram);
+                    RomGbaMultiSioClearRecvBuf(ngEwram);
+                    assert(ngEwram[0x02010D30u - 0x02000000u] == 0xFFu &&
+                           ngEwram[0x02010D31u - 0x02000000u] == 0xEFu);
+                    assert(ngEwram[0x02010F14u - 0x02000000u] == 0xFFu &&
+                           ngEwram[0x02010F15u - 0x02000000u] == 0xEFu);
+
+                    /* MultiSioMain state 0 -> 1 -> 2, plus error threshold (>5) */
+                    RomGbaMultiSioReset(ngEwram, &cbs);
+                    stWord = RomGbaMultiSioMain(ngEwram, cmd39, 0u, 0u, &cbs, NULL, NULL, NULL);
+                    assert(RomGbaMultiSioGetState(ngEwram) == 1u && (stWord & 0x40u) == 0u);
+                    ngEwram[cmd39 - 0x02000000u] = 1u;
+                    (void)RomGbaMultiSioMain(ngEwram, cmd39, 0u, 0u, &cbs, NULL, NULL, NULL);
+                    assert(RomGbaMultiSioGetState(ngEwram) == 2u);
+                    ngEwram[0x02010CF0u - 0x02000000u] = 5u;
+                    assert(RomGbaMultiSioHasLinkError(ngEwram) == 0u);
+                    ngEwram[0x02010CF0u - 0x02000000u] = 6u;
+                    assert(RomGbaMultiSioHasLinkError(ngEwram) == 1u);
+                    RomGbaMultiSioSetRetryCounter(ngEwram, 9u);
+                    assert(ngEwram[0x02010CFCu - 0x02000000u] == 9u);
+                    assert(RomGbaMultiSioGetSendErrCount(ngEwram) == 6u);
+                    assert(RomGbaMultiSioGetRecvErrCount(ngEwram) == 0u);
                 }
             }
         }
