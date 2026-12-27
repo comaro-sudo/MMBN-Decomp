@@ -4422,6 +4422,88 @@ int main(void) {
                     assert(pcB == 0x02019303u && gsB[0x19] == 0xFFu);
                 }
             }
+
+            /* cprep7: Parts A (A1-A8), B (NPC VM), C (Cutscene), D (D1-D8) */
+            {
+                struct RomCutsceneVmRam cs7;
+                u32 pc7 = 0x08001000u;
+                u16 tileDst7[0x30];
+                u8 didCopy7 = 0u;
+                u16 deck7[8] = { 1u, 2u, 3u, 4u, 5u, 6u, 0xFFFFu, 0u };
+                u8 regL7 = 0u;
+
+                /* A3/A7/A8: Cutscene Op02 reads counter AFTER SetWaitBit; Op11 tOff=0x0C clears bit 0 */
+                memset(&cs7, 0, sizeof(cs7));
+                {
+                    const u8 op02[3] = { 0x02u, 0x2Cu, 0x00u }; /* regOff=0x2C (waitBits byte 0 -> becomes 1 after SetWaitBit!) */
+                    const u8 op11[6] = { 0x11u, 0x0Cu, 0x44u, 0x33u, 0x22u, 0x11u };
+                    assert(RomCsOp02_WaitFramesU8(&cs7, op02, &pc7) == 0u);
+                    assert(cs7.raw[0x0C] == 0u); /* read 1 (after SetWaitBit), decremented to 0 -> waits */
+                    assert(RomCsOp11_SpawnThread(&cs7, op11, &pc7) == 1u);
+                    assert(RomCutsceneTestWaitBit(&cs7, 0u) == 0u); /* A7: ((0x0C - 0x1C)>>2)+4 = 0x40000000 -> low byte 0! */
+                }
+
+                /* D1/D7: skipCopy != 0 returns tile table pointer 0x080200C4 */
+                assert(RomCustomStepUniteArrowAnim(0u, 1u, tileDst7, &didCopy7) == 0x080200C4u && didCopy7 == 0u);
+                assert(RomCustomStepUniteArrowAnim(2u, 1u, tileDst7, &didCopy7) == 0x080200E8u && didCopy7 == 0u);
+
+                /* D2: shift >= 32 gives 0 (no UB) */
+                ngEwram[0x0203BF88u - 0x02000000u] = 0u;
+                RomCustomMarkUsedSoulBit(ngEwram, 32u);
+                assert(ngEwram[0x0203BF88u - 0x02000000u] == 0u);
+
+                /* D3: hand size 0 still reads slot at 0x0203645E with custom maskR7 */
+                memset(ngEwram + (0x02036440u - 0x02000000u), 0, 0x40u);
+                ngEwram[0x0203645Eu - 0x02000000u] = 0x04u;
+                ngEwram[0x0203645Fu - 0x02000000u] = 0x04u; /* bit 0x0400 */
+                assert(RomCustomHandHasDeckOffEx(ngEwram, 4u, 0x0400u) == 1u);
+
+                /* D5: DeckShiftLeft at end of maxBytes keeps copying until 0xFFFF */
+                RomDeckShiftLeft(deck7, 8u, 8u);
+                assert(deck7[4] == 6u && deck7[5] == 0xFFFFu);
+
+                /* D6: ComputeRefillCount goes negative when picked > avail */
+                assert((s32)RomCustomComputeRefillCount(5u, 3u, 5u, 0u, 0u, &regL7) == -2);
+
+                /* D8: 0x080085F4 PickGateCheck (RS xorKey=0x47, BM xorKey=0x64) */
+                {
+                    struct RomChipRecord44 tbl7[2];
+                    u32 sl7 = 0x0201A000u;
+                    u32 st7 = 0x0201A100u;
+                    u32 kb7 = 0x0201A200u;
+                    u32 passed7 = 0u;
+                    memset(tbl7, 0, sizeof(tbl7));
+                    tbl7[1].codes[0] = 0u; /* code 'A' */
+                    memset(ngEwram + (sl7 - 0x02000000u), 0, 0x300u);
+                    ngEwram[(sl7 + 0x18u) - 0x02000000u] = (u8)(st7 & 0xFFu);
+                    ngEwram[(sl7 + 0x19u) - 0x02000000u] = (u8)((st7 >> 8) & 0xFFu);
+                    ngEwram[(sl7 + 0x1Au) - 0x02000000u] = (u8)((st7 >> 16) & 0xFFu);
+                    ngEwram[(sl7 + 0x1Bu) - 0x02000000u] = (u8)((st7 >> 24) & 0xFFu);
+                    ngEwram[(sl7 + 0x84u) - 0x02000000u] = (u8)(kb7 & 0xFFu);
+                    ngEwram[(sl7 + 0x85u) - 0x02000000u] = (u8)((kb7 >> 8) & 0xFFu);
+                    ngEwram[(sl7 + 0x86u) - 0x02000000u] = (u8)((kb7 >> 16) & 0xFFu);
+                    ngEwram[(sl7 + 0x87u) - 0x02000000u] = (u8)((kb7 >> 24) & 0xFFu);
+                    ngEwram[(st7 + 0x0Fu) - 0x02000000u] = 0x46u;
+                    ngEwram[(0x02000670u + 1u) - 0x02000000u] = 0x10u;
+                    ngEwram[(kb7 + 1u) - 0x02000000u] = (u8)(0x10u ^ 0x47u);
+                    assert(RomGbaPickGateCheck(ngEwram, sl7, 1u, tbl7, 2u, 0u, &passed7) == 1u && passed7 == 1u);
+                    assert(RomGbaPickGateCheck(ngEwram, sl7, 1u, tbl7, 2u, 1u, &passed7) == 1u && passed7 == 0u);
+                }
+
+                /* Part B: GBA NPC VM A1 unbounded flag + unaligned r5 + op 0x21 unhandled without ext */
+                {
+                    struct RomNpcVmMemView nmem7;
+                    const u8 op06[3] = { 0x06u, 0x05u, 0x1Fu }; /* flag 0x1F05 >= 0x1F00 */
+                    const u8 op21[1] = { 0x21u };
+                    u32 npcPc = 0x08002000u;
+                    memset(&nmem7, 0, sizeof(nmem7));
+                    nmem7.ewram = ngEwram;
+                    nmem7.flagsBaseAddr = 0x02000180u;
+                    assert(RomGbaNpcStepOpcode(ngEwram, 0x0201A400u, &nmem7, op06, &npcPc) == 1u);
+                    assert(RomGbaEventFlagTest(ngEwram, 0x02000180u, 0x1F05u) != 0u);
+                    assert(RomGbaNpcStepOpcode(ngEwram, 0x0201A400u, &nmem7, op21, &npcPc) == 0u);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");
