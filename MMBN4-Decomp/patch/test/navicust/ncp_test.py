@@ -17,14 +17,15 @@ Two kinds of test-only ROM copies (never written to the repo):
 - forced Soul (the `clamp` group only): `bl BN4_EMOTION` in CustomScreen_Init replaced by constants, so the first Custom screen sees
   SearchSoul, JunkSoul or NumberSoul. This exercises the hand clamp, not a real Soul Unison.
 
-The `cursor`, `unison` and `dark` groups force nothing in RAM: they play the battle's Custom screens (cursor,
-picks, UNITE, a second turn) from a save state made at the first one. Only the save is edited: the folder is
-filled with chips of the wanted kind, so UNITE is offered.
+The `cursor`, `unison`, `junk2`, `dark` and `evil` groups force nothing in RAM: they play the battle's Custom
+screens (cursor, picks, UNITE, later turns) from a save state made at the first one. Only the save is edited: the
+folder is filled with chips of the wanted kind, so UNITE is offered; `unison` sets a Soul's flag if the save lacks
+it (with the pseudo-chip key, and the key of the folder's chip); `evil` lowers the karma and its check word. `boss` uses a third test-only ROM copy (the encounter check returns the Duo story
+battle, both versions).
 """
 import argparse
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -43,6 +44,14 @@ HAND_SIZE, SOUL_STATE, CUSTOM_STATE = 0x36451, 0x3644F, 0x36440
 DECK, HAND_QUEUE, BATTLE_PHASE, MOOD = 0x3BE80, 0x33000, 0x35811, 0x3BEC0
 FOLDER = 0x4FC                                         # block offset: 3 folders of 30 u16 (id | code << 9)
 STAR = 26
+SOUL_FLAG0 = 0x17                                      # event flag of Soul 1
+CHIP_KEYS, CHIP_KEY_TABLE = 0x37CC, 0x670              # block offset / absolute save offset
+KARMA = 0x2D30 + 0x36                                  # block offset: MegaMan's NaviStats +0x36, u16
+KARMA_SHADOW = 0x3CE8                                  # u32 = karma ^ key; a mismatch puts the karma back to 500
+RECYCLE_COUNT = 0x364A8                                # chips JunkSoul can recycle
+# BN4_ENCOUNTER_CHECK and BN4_STORY_BATTLES record 6 (Duo: enemy 0xB4, mode 0x13), per version
+DUO_FORCE = {"rs": (0x080F5370, 0x080FA948), "bm": (0x080F537C, 0x080FA954)}
+BOSS_FLAG = 0x0416
 
 # menu path, then helpers. "wN" waits N frames, anything else is a key tapped for 6 frames (20 frames apart).
 T0 = 1300
@@ -132,6 +141,28 @@ class Save:
     def list_index(self, item, also=()):
         """Position of `item` in the Navi Customizer list (nothing placed): the owned ids below it."""
         return sum(1 for i in range(0xC4, item) if self.inv(i) or i in also)
+
+    def chip_key(self, cid):
+        """The anti-cheat key a chip the save never obtained lacks (BN4_CHIP_GATE: [eToolkit +0x84][id] =
+        [0x02000670 + id] ^ SAVE_XOR_KEY_1). Without it a folder chip shows no art and offers no UNITE."""
+        self.bytes[CHIP_KEYS + cid] = self.dec[CHIP_KEY_TABLE + cid] ^ {"rs": 0x64, "bm": 0x47}[self.ver]
+
+    def give_soul(self, state):
+        """Give a Soul the save lacks, as the story does: its event flag and its pseudo-chip key
+        (decomp/notes/soul-grant.md)."""
+        flag, cid = SOUL_FLAG0 + state - 1, 0x161 + state - 1
+        if self.dec[self.blk + 0x118 + (flag >> 3)] & (0x80 >> (flag & 7)):
+            return
+        self.flags_on.append(flag)
+        self.chip_key(cid)
+
+    def set_karma(self, karma):
+        """MegaMan's karma and its check word (CheckNaviStatShadow, sub_08006570)."""
+        old = struct.unpack_from("<H", self.dec, self.blk + KARMA)[0]
+        shadow = struct.unpack_from("<I", self.dec, self.blk + KARMA_SHADOW)[0] ^ old ^ karma
+        for off, raw in ((KARMA, struct.pack("<H", karma)), (KARMA_SHADOW, struct.pack("<I", shadow))):
+            for i, b in enumerate(raw):
+                self.bytes[off + i] = b
 
     def folder(self, chips):
         """Fill all three folders, repeating `chips` = [(id, code)]."""
@@ -231,7 +262,7 @@ class Emu:
             cmd += ["--state-out", str(state_out)]
         if self.shots:
             cmd += ["--shot", str(self.shots / f"{name}.bmp")]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        r = smoke.run_exe(cmd, timeout=900)  # sleep-safe deadline (smoke.Deadline), not subprocess's timeout
         if r.returncode != 0 or "dump=" not in r.stdout or "could not load state" in r.stderr:
             raise RuntimeError(f"mmbn4.exe failed ({r.returncode}): {r.stdout[-200:]} {r.stderr[-200:]}")
         return Ram(dump.read_bytes())
@@ -393,7 +424,7 @@ def c_statmax(e, ver):
 
 
 # ---------- the battle's Custom screens ----------
-def first_screen(e, ver, save, name, custom3=True):
+def first_screen(e, ver, save, name, custom3=True, dark=False):
     """Play to the first Custom screen of a battle and keep a save state there. Returns (RAM, play): `play(tokens)`
     continues from that state (cursor first moved to slot 0) and returns the RAM."""
     steps = place(save, CUSTOM3) if custom3 else ""
@@ -409,7 +440,8 @@ def first_screen(e, ver, save, name, custom3=True):
         rom = smoke.forced_battle_rom(e.rom(ver), e.work / f"{name}_forced.gba")
         sav = e.work / f"{name}_field.sav"
         first = e.run(rom, sav, None, 900, name, state_in=field, state_out=state)
-    if first.cursor()[:2] != (4, 0):
+    # a dark MegaMan's cursor starts on a DarkChip (slot 8), so only the screen itself is checked then
+    if (first.cursor()[0] not in (4, 8) or not first.cs(0x11)) if dark else first.cursor()[:2] != (4, 0):
         raise RuntimeError(f"no Custom screen: cursor {first.cursor()}, phase {first.d[BATTLE_PHASE]:#x}")
     home = "LEFT " * first.cs(0xA)                     # the Blue Moon walk keys also move the cursor
 
@@ -447,42 +479,160 @@ def c_cursor(e, ver):
            f"phase {ok.d[BATTLE_PHASE]:#x}, hand queue {[hex(i) for i in queue]}")
 
 
-# (version, Soul, Soul state, chip of that Soul's kind, hand it must deal)
-UNISONS = (("rs", "RollSoul", 1, 0x6B, 10), ("rs", "SearchSoul", 4, 0xE6, 8),
-           ("bm", "NumberSoul", 8, 0x7F, 10), ("bm", "AquaSoul", 11, 0x05, 10), ("bm", "JunkSoul", 10, 0x07, 8))
+# (version, Soul, Soul state, chip of that Soul's kind, hand it must deal with Custom3, hand without it)
+UNISONS = (("rs", "RollSoul", 1, 0x6B, 10, 5), ("rs", "GutsSoul", 2, 0x7B, 10, 5),
+           ("rs", "WindSoul", 3, 0x35, 10, 5), ("rs", "SearchSoul", 4, 0xE6, 8, 5),
+           ("rs", "FireSoul", 5, 0x06, 10, 5), ("rs", "ThunderSoul", 6, 0x23, 10, 5),
+           ("bm", "ProtoSoul", 7, 0x30, 10, 5), ("bm", "NumberSoul", 8, 0x7F, 10, 10),
+           ("bm", "MetalSoul", 9, 0x2C, 10, 5), ("bm", "JunkSoul", 10, 0x07, 8, 5),
+           ("bm", "AquaSoul", 11, 0x05, 10, 5), ("bm", "WoodSoul", 12, 0x2B, 10, 5))
+
+
+def dealt_as(high, soul, hand):
+    """The slot flags of a Custom screen with `hand` chips: slots below it dealt, the rest empty, except the
+    SHUFFLE button (SearchSoul) and recycled chips (JunkSoul) in slots 8-9."""
+    n = min(hand, 8) if soul in ("SearchSoul", "JunkSoul") else hand
+    ok = all(h == 1 for h in high[:n]) and all(h == 0 for h in high[n:8])
+    if soul == "SearchSoul":
+        return ok and high[8] == high[9] == 0x09
+    if soul == "JunkSoul":
+        return ok and high[8] == 0x11 and high[9] in (0, 0x11)
+    return ok and all(h == (1 if i < hand else 0) for i, h in enumerate(high[8:], 8))
+
+
+def soul_setup(e, ver, soul, state, chip, custom3, name):
+    """Save with a folder of the Soul's chip, at the first Custom screen; returns (first, play, slot to unite)."""
+    s = ncp_save(ver)
+    s.give_soul(state)
+    s.chip_key(chip)
+    # SearchSoul's two Standard chips (0x85, 0x86) show no art and get no UNITE: use a Mega one, 5 a folder.
+    mix = [(1, STAR)] * 5 if soul == "SearchSoul" else []
+    s.folder([(chip, s.first_code(chip))] + mix)
+    first, play = first_screen(e, ver, s, name, custom3=custom3)
+    # slot 0 holds the regular chip, which can't unite.
+    i = next((i for i in range(1, 8) if first.slot_chip(i) == chip and i % 5 <= 2), None)
+    if i is None:
+        raise RuntimeError(f"{soul}: chip {chip:#x} is not in the first hand")
+    return first, play, "DOWN " * (i // 5) + "RIGHT " * (i % 5)
 
 
 def c_unison(e, ver):
-    """A real Soul Unison with the 10-chip hand, then the next Custom screen in that Soul."""
-    for v, soul, state, chip, want in UNISONS:
+    """A real Soul Unison, then the next Custom screen in that Soul: with Custom3, and the control without it."""
+    for v, soul, state, chip, want3, want0 in UNISONS:
         if v != ver:
             continue
-        s = ncp_save(ver)
-        # SearchSoul's two Standard chips (0x85, 0x86) show no art and get no UNITE: use a Mega one, 5 a folder.
-        mix = [(1, STAR)] * 5 if soul == "SearchSoul" else []
-        s.folder([(chip, s.first_code(chip))] + mix)
-        first, play = first_screen(e, ver, s, soul.lower())
-        # slot 0 holds the regular chip, which can't unite. JunkSoul also picks a chip to use in battle, so
-        # that there is one to recycle on the next turn.
-        junk = soul == "JunkSoul"
-        i = next((i for i in range(1, 10) if first.slot_chip(i) == chip), None)
-        if i is None:
-            raise RuntimeError(f"{soul}: chip {chip:#x} is not in the first hand")
-        unite = "DOWN " * (i // 5) + "RIGHT " * (i % 5) + ("A RIGHT A" if junk else "A") + " START w20 DOWN A w120"
-        r = play(unite, "unite", tail=60)
-        yield (f"3 UNITE with a 10-chip hand ({soul})", r.cs(0x11) == 10 and r.cs(0xC) == 2 and r.cs(0x48) == state,
-               f"hand {r.cs(0x11)}, UNITE state {r.cs(0xC)}, picked entry {r.cs(0x48):#x}")
-        use = "w400 A w500" if junk else "w900"
-        r = play(f"{unite} START w20 A {use} R", "turn2")
+        for custom3, want in ((True, want3), (False, want0)):
+            tag = "" if custom3 else " control, no Custom3"
+            try:
+                first, play, path = soul_setup(e, ver, soul, state, chip, custom3,
+                                               soul.lower() + ("" if custom3 else "_ctl"))
+                # JunkSoul also picks a chip to use in battle, so that there is one to recycle on the next turn.
+                junk = soul == "JunkSoul"
+                unite = path + ("A RIGHT A" if junk else "A") + " START w20 DOWN A w120"
+                r = play(unite, "unite", tail=60)
+                yield (f"3 UNITE{tag} ({soul})",
+                       r.cs(0x11) == (10 if custom3 else 5) and r.cs(0xC) == 2 and r.cs(0x48) == state,
+                       f"hand {r.cs(0x11)}, UNITE state {r.cs(0xC)}, picked entry {r.cs(0x48):#x}")
+                use = "w400 A w500" if junk else "w900"
+                r = play(f"{unite} START w20 A {use} R", "turn2")
+                high = [x >> 8 for x in r.slots()]
+                ok = r.cs(0xF) == state and r.cursor()[0] == 4 and r.cs(0x11) == want and dealt_as(high, soul, want)
+                yield (f"4 real {soul} Unison{tag}, next turn: hand {want}", ok,
+                       f"{r.turn()}, slot flags {''.join(f'{h:02x} ' for h in high).strip()}")
+            except RuntimeError as ex:
+                yield (f"4 real {soul} Unison{tag}", False, str(ex))
+
+
+def c_junk2(e, ver):
+    """JunkSoul with two chips to recycle: unite, use two chips in battle, next Custom screen."""
+    if ver != "bm":
+        return
+    for custom3, want in ((True, 8), (False, 5)):
+        tag = "" if custom3 else " control, no Custom3"
+        _, play, path = soul_setup(e, ver, "JunkSoul", 10, 0x07, custom3, "junk2" + ("" if custom3 else "_ctl"))
+        unite = path + "A RIGHT A RIGHT A START w20 DOWN A w120"       # two to use, the last one unites
+        r = play(f"{unite} START w20 A w400 A w200 A w500 R", "turn2")
         high = [x >> 8 for x in r.slots()]
-        ok = (r.cs(0xF) == state and r.cursor()[0] == 4 and r.cs(0x11) == want and all(h & 1 for h in high[:8]))
-        if soul == "SearchSoul":
-            ok &= high[8] == high[9] == 0x09           # the SHUFFLE button
-        elif junk:
-            ok &= high[8] == 0x11 and all(h != 0x11 for h in high[:8])      # recycled chips
-        else:
-            ok &= all(h == 1 for h in high)
-        yield (f"4 real {soul} Unison, next turn: hand {want}", ok, r.turn())
+        ok = (r.cs(0xF) == 10 and r.cursor()[0] == 4 and r.cs(0x11) == want and r.d[RECYCLE_COUNT] == 2
+              and high[8] == high[9] == 0x11 and dealt_as(high, "JunkSoul", want))
+        yield (f"4 JunkSoul, two recycled chips{tag}: slots 8-9 filled, hand {want}", ok,
+               f"{r.turn()}, chips to recycle {r.d[RECYCLE_COUNT]}, slot flags "
+               f"{''.join(f'{h:02x} ' for h in high).strip()}")
+
+
+def c_evil(e, ver):
+    """Dark MegaMan (emotion 5). Reached by play after a save edit: karma under 470 starts a battle at mood 0."""
+    for label, custom3, hand in (("control, no Custom3", False, 5), ("Custom3", True, 8)):
+        s = ncp_save(ver)
+        s.folder([(1, STAR)])
+        s.set_karma(400)
+        first, play = first_screen(e, ver, s, "evil" + ("" if custom3 else "_ctl"), custom3=custom3, dark=True)
+        for turn, r in ((1, first), (2, play("START w20 A w900 R", "turn2"))):
+            ok = (r.cs(0x10) == 5 and r.d[MOOD] == 0 and r.cursor()[0] in (4, 8) and all(r.dark_chips())
+                  and [x >> 8 for x in r.slots()[8:]] == [0x21, 0x21] and r.cs(0x11) == hand)
+            yield (f"4 dark MegaMan, {label}, turn {turn}: DarkChips in slots 8-9, hand {hand}", ok,
+                   f"{r.turn()}, cursor {r.cursor()}, DarkChips chosen {[hex(i) for i in r.dark_chips()]}")
+
+
+def duo_rom(src, dst, ver):
+    """Test-only copy: the encounter check returns the Duo story battle record."""
+    check, record = DUO_FORCE[ver]
+    rom = bytearray(src.read_bytes())
+    formation = struct.unpack_from("<I", rom, record + 8 - 0x08000000)[0] - 0x08000000
+    assert rom[formation + 4] == 0xB4, "record 6 is not Duo"
+    rom[check - 0x08000000:check - 0x08000000 + 8] = struct.pack("<HHI", 0x4800, 0x4770, record)
+    dst.write_bytes(rom)
+    return dst
+
+
+def c_boss(e, ver):
+    """The boss path (r4 == 3): Duo (0xB4), flag 0x0416, turn 3 or later. A worried MegaMan is offered Duo's
+    DarkChips by the emotion path already, so the path on its own is checked in a Soul (emotion 4)."""
+    soul, state_id, chip = {"rs": ("RollSoul", 1, 0x6B), "bm": ("AquaSoul", 11, 0x05)}[ver]
+    for in_soul in (False, True):
+        for custom3 in (False, True):
+            s = ncp_save(ver)
+            s.folder([(chip, s.first_code(chip))] if in_soul else [(1, STAR)])
+            s.flags_on.append(BOSS_FLAG)
+            name = f"boss{int(in_soul)}{int(custom3)}"
+            steps = place(s, CUSTOM3) if custom3 else ""
+            field = e.work / f"{name}_field.state"
+            e.play(e.rom(ver), s, f"{OPEN_NCP} {steps} {RUN} {QUIT_NCP} {CLOSE_MENU}", name + "_field",
+                   state_out=field)
+            rom = duo_rom(e.rom(ver), e.work / f"{name}_{ver}_duo.gba", ver)
+            sav, state = e.work / f"{name}_field.sav", e.work / f"{name}.state"
+            screens = [e.run(rom, sav, None, 1500, name + "_t1", state_in=field, state_out=state)]
+            unite = ""
+            if in_soul:
+                i = next((i for i in range(1, 8) if screens[0].slot_chip(i) == chip), None)
+                if i is None:
+                    raise RuntimeError(f"{soul}: chip {chip:#x} is not in the first hand")
+                home = "LEFT " * screens[0].cs(0xA)
+                unite = f"{home}" + "DOWN " * (i // 5) + "RIGHT " * (i % 5) + "A START w20 DOWN A w120 "
+            for turn in (2, 3):
+                out = e.work / f"{name}_t{turn}.state"
+                inp, end = timeline((unite if turn == 2 else "") + "START w20 A w900 R", t0=60, boot=False)
+                screens.append(e.run(rom, sav, inp, end + 250, f"{name}_t{turn}", state_in=state, state_out=out))
+                state = out
+            label = (f"in {soul}, " if in_soul else "") + ("Custom3" if custom3 else "control, no Custom3")
+            for turn, r in enumerate(screens, 1):
+                battle_state = r.ptr(0x18)
+                count = r.d[battle_state + 8]
+                emotion = r.cs(0x10)
+                chips = turn >= 3 or emotion in (1, 5)
+                hand = (8 if chips else 10) if custom3 else 5
+                high = [x >> 8 for x in r.slots()[8:]]
+                ok = count == turn and r.cursor()[0] in (4, 8) and r.flag(BOSS_FLAG) and r.cs(0x11) == hand
+                if in_soul and turn > 1:
+                    ok &= emotion == 4 and r.cs(0xF) == state_id
+                if chips:
+                    ok &= r.dark_chips() == [0xBC, 0xBC] and high == [0x21, 0x21]
+                else:
+                    ok &= r.dark_chips() == [0, 0] and 0x21 not in high
+                what = "DarkChips in slots 8-9" if chips else "no DarkChips"
+                yield (f"4 Duo, {label}, turn {turn}: {what}, hand {hand}", ok,
+                       f"{r.turn()}, battle mode {r.d[battle_state + 0xF]:#x}, turn count {count}, DarkChips chosen "
+                       f"{[hex(i) for i in r.dark_chips()]}")
 
 
 def c_dark(e, ver):
@@ -501,7 +651,8 @@ def c_dark(e, ver):
 
 
 CASES = [("grant", c_grant), ("hand", c_hand), ("clamp", c_clamp), ("statmax", c_statmax), ("cursor", c_cursor),
-         ("unison", c_unison), ("dark", c_dark)]
+         ("unison", c_unison), ("junk2", c_junk2), ("dark", c_dark), ("evil", c_evil),
+         ("boss", c_boss)]
 
 
 def main():

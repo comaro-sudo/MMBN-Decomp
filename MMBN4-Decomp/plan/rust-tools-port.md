@@ -130,7 +130,7 @@ Done on `claude/rt1` (`c9cd774`); details in [`docs/tests/rust-port-rt1.md`](../
 - **What:** `make` runs `mmbn-split` for the split and for `c_to_inc` (new `c-to-inc` subcommand). `MMBN_PY_TOOLS=1`, or no usable binary and no cargo, falls back to Python.
 - **Identity:** outputs identical for `rs` and `bm` (split outputs, and 61 `c_to_inc` outputs; the other 19 mode combinations are rejected by the compiler with both tools), and both ROMs compare OK with either tool.
 - **Speed (means; hyperfine 2.0):** `split` about 4× faster (4.0× RS, 4.2× BM), `c_to_inc` 1.6-3.6× faster.
-- **Not measured yet:** the whole `make -B compare` both ways. It waits for a quiet machine.
+- **Whole build (2026-12-27, quiet machine):** `make -B compare` RS+BM, median 12.45 s with Rust vs 14.48 s with Python (5 runs each, no overlap): about 14% faster. Details in `docs/tests/rust-port-rt1.md`.
 - **Decision:** Rust is the default.
 
 ### Constraints
