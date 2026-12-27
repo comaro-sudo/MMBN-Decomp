@@ -45,6 +45,8 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/chip-code-lists.md](re/chip-code-lists.md) | The Chip Trader: its four prize pools and how a prize is rolled | Current (2026-11-29) |
 | [re/wildcard-chips.md](re/wildcard-chips.md) | WP-D5 research: Higsby's chip-order scripts, readers of the chip codes, PA readers, the save gap for the purchase counters | Current (2026-12-25) |
 | [re/navicust-programs.md](re/navicust-programs.md) | NaviCust program records: groups, colours, effect classes, shapes | Current; some fields tentative |
+| [re/navicust-rules.md](re/navicust-rules.md) | Navi Customizer rules: grid and Command Line, the six bug rules, what each bug class does, what Run applies per program | Current (2026-12-27); bug-var meanings tentative |
+| [re/folder-rules.md](re/folder-rules.md) | Chip folder rules: 3 × 30 layout, Mega/Giga limits (vars `0x13`/`0x14`), copy limit, RegChip MB, battle anti-cheat checks | Current (2026-12-27); base limits and copy limit tentative |
 | [re/panel-types.md](re/panel-types.md) | Battle-field panel values and the layouts story battles use | Current; types 5-10 tentative |
 | [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |
 | [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |

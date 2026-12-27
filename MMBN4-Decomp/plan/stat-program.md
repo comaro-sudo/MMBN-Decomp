@@ -71,6 +71,12 @@ All three keep New Game+ safe: NaviCust programs and flags below `0x100` survive
   - the unlock: before the condition, nothing; on the first time it's met, one copy plus the flag; the next time, the normal reward
   - New Game+: still one copy, no second grant
 - **In-game check:** the program shows in the list with its name, icon colour and description, and the stats screen shows level 5.
+- **In-game test procedure** (to do; needs a quiet machine or the owner's playtest):
+  1. Saves past the ending (`ref/saves/index.md`, local): Red Sun `22565` and Blue Moon `4891` (both `cleared=yes`). Convert with `python patch/tools/savetool.py --convert`, then run the patched ROM on the PC port with that save (`docs/re/community-saves.md` §4).
+  2. Check the grant: before the fight, flag `0x0E73` is clear and inventory item `0x160` is 0. Go to Duo's signal in Meteor Comp 1 (WP-D3) and win against Duo. On the first frame of Duo's deletion (`[r5+0x0A] == 0`, as in `decomp/notes/duo-story-grant-test.md`), `0x0E73` is set and item `0x160` is 1. Win a second time: still 1.
+  3. Check the effect: in the Navi Customizer, `StatMAX` is listed in White with its name and description. Place it off the Command Line and Run: battle vars 5, 6 and 7 (`[[sl+0x78]+5..7]`) are 4, and the HP bonus `[[sl+0x6C]]` is 400 more than without it (also shown on the status screen). Placed on the Command Line, it compiles a bug.
+  4. New Game+ from that save: item `0x160` and flag `0x0E73` are kept, and beating Duo again gives no second copy.
+  5. Story path: a new game to Duo V1 is long; the hook is the same one the Duo Soul grant already uses in the story fight (PASS in-game), so steps 2-4 on a rematch cover it.
 
 ## 6. Owner decisions
 

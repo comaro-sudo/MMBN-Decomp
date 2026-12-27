@@ -86,9 +86,11 @@ FS_WILD_SHOP              equ 0x087FC3E0    ; WP-D5 Wildcard Order: 18 shop reco
 FS_WILD_SHOP_SIZE         equ 0xB40
 FS_STAT_PROGRAM           equ 0x087FCF20    ; WP-D6 StatMAX: apply-step handler + one-time grant from the Duo deletion hook
 FS_STAT_PROGRAM_SIZE      equ 0x80
-; next free slot:             0x087FCFA0 (code/data packages must stay below FS_TEXT)
-FS_TEXT                   equ 0x087FD000    ; TextPet --free-space for new/grown text archives (build.py reads this line)
-FS_TEXT_SIZE              equ 0x3000        ; up to the ROM end, 0x08800000
+FS_CUSTOM3                equ 0x087FCFA0    ; WP-D7 Custom3: apply handler, bug rule, hand clamp, menu-open grant
+FS_CUSTOM3_SIZE           equ 0x160
+; next free slot:             0x087FD100 (code/data packages must stay below FS_TEXT)
+FS_TEXT                   equ 0x087FD100    ; TextPet --free-space for new/grown text archives (build.py reads this line)
+FS_TEXT_SIZE              equ 0x2F00        ; up to the ROM end, 0x08800000 (moved up 0x100 for WP-D7, 2026-12-27)
 
 WRITE_CHIP_KEY      equ 0x080063B4      ; WriteChipKey(r0 chip id): the anti-cheat key, version XOR applied; same in RS and BM
 
@@ -114,6 +116,11 @@ VENEER_SP_REWARD    equ 0x0800A16C      ; WP-D3 SP+ 80/20 reward (SP_REWARD_HOOK
 VENEER_DUO_RANK     equ 0x08001784      ; WP-D3 Duo rematch S-rank climb (0x08007692)
 VENEER_SPRITE_LAZY  equ 0x0800178C      ; WP-D0 lazy LZ77 sprite load for Higsby/Sal (0x08002894)
 VENEER_SAVE_LOAD    equ 0x08001794      ; WP-A3 existing-save shop sync (SAVE_LOAD_RELOC_HOOK)
+VENEER_C3_MENU      equ 0x0800179C      ; WP-D7 Custom3 grant on NaviCust menu open (NCP_MENU_LOAD_BL)
+; Third veneer pool: dead code_00 function sub_0800BA50 (22 bytes = 2 slots, RS == BM, no caller or pointer;
+; not sub_080017C8, which the PC port hooks as CardinalDirToVec)
+VENEER_C3_BUGS      equ 0x0800BA50      ; WP-D7 Custom3 + Custom1/2 bug rule (NCP_RULE5_BL)
+VENEER_C3_HAND      equ 0x0800BA58      ; WP-D7 hand size clamp (CUSTOM_HAND_BL)
 
 ; GetPositiveSignedRNG: r0 = random 0..0x7FFFFFFF (uses r0-r3); same address in RS and BM
 GET_RNG             equ 0x08001B16

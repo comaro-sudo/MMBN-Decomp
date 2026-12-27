@@ -48,7 +48,9 @@ VERSIONS = {
         "text_archives": {"CHIP_NAMES_1": 0x748708, "CHIP_DESCS_1": 0x74EACC,
                           "HIGSBY_A": 0x77D3D4, "HIGSBY_B": 0x77DB40,    # Higsby's shop, 2 story phases
                           "NAVICUST_NAMES": 0x6E7ABC, "NAVICUST_DESCS": 0x6E7C98},  # by group (WP-D6)
-        "ncp": {"programs": 0x08045644, "handlers": 0x08041A58},   # WP-D6 (version.asm NCP_*)
+        "ncp": {"programs": 0x08045644, "handlers": 0x08041A58,   # WP-D6/D7 (version.asm NCP_*)
+                "cap_fns": (0x08041B20, 0x08041B38, 0x0804213C, 0x080429E0),
+                "hooks": (0x080353D8, 0x08047382)},
     },
     "rs": {
         "name": "Red Sun (USA)",
@@ -61,7 +63,9 @@ VERSIONS = {
         "text_archives": {"CHIP_NAMES_1": 0x748C14, "CHIP_DESCS_1": 0x74F03C,
                           "HIGSBY_A": 0x77D944, "HIGSBY_B": 0x77E0B0,
                           "NAVICUST_NAMES": 0x6E7FC8, "NAVICUST_DESCS": 0x6E81A4},
-        "ncp": {"programs": 0x0804563C, "handlers": 0x08041A50},
+        "ncp": {"programs": 0x0804563C, "handlers": 0x08041A50,
+                "cap_fns": (0x08041B18, 0x08041B30, 0x08042134, 0x080429D8),
+                "hooks": (0x080353D0, 0x0804737A)},
     },
 }
 REWARD_ROWS_SIZE = 276 * 40
@@ -211,16 +215,61 @@ def verify_stat_program(key: str, rom: Path) -> None:
         problems.append("record 0x160 does not use Speed+1's one-cell shape")
     if any(rec(data, 0xA0 + v)[3] for v in (1, 2, 3)):
         problems.append("a variant 0x161-0x163 has a colour")
-    if any(rec(data, i) != rec(orig, i) for i in range(189) if i != 0xA0):
+    if any(rec(data, i) != rec(orig, i) for i in range(189) if i not in (0xA0, 0x84)):   # 0x84: WP-D7
         problems.append("another program record changed")
     handler = word(data, ncp["handlers"] + 40 * 4)
     if handler == word(orig, ncp["handlers"] + 40 * 4) or not 0x087F0000 <= handler < 0x08800000 or not handler & 1:
         problems.append(f"handler 40 is 0x{handler:08X}")
-    if any(word(data, ncp["handlers"] + 4 * g) != word(orig, ncp["handlers"] + 4 * g) for g in range(47) if g != 40):
+    if any(word(data, ncp["handlers"] + 4 * g) != word(orig, ncp["handlers"] + 4 * g) for g in range(47) if g not in (40, 33)):   # 33: WP-D7
         problems.append("another handler entry changed")
     if problems:
         fail("WP-D6: " + "; ".join(problems))
     print(f"   WP-D6: StatMAX record and handler (0x{handler:08X}) OK")
+
+
+def bl_target(data: bytes, addr: int) -> int:
+    """Target of the Thumb BL at addr, or 0 when it is not a BL."""
+    o = addr - 0x08000000
+    h1, h2 = int.from_bytes(data[o:o + 2], "little"), int.from_bytes(data[o + 2:o + 4], "little")
+    if h1 & 0xF800 != 0xF000 or h2 & 0xF800 != 0xF800:
+        return 0
+    off = ((h1 & 0x7FF) << 12) | ((h2 & 0x7FF) << 1)
+    return addr + 4 + (off - 0x800000 if off & 0x400000 else off)
+
+
+def verify_custom3(key: str, rom: Path) -> None:
+    """WP-D7: Custom3 is NaviCust item 0x144 (group 33, was Invisibl): Custom2's parameters, ElecWepn's 2x2
+    shapes, our handler; the four var 0x12 caps are 10; the three hooks reach their veneers; DarkChips cuts
+    any hand over 8."""
+    data, ncp = rom.read_bytes(), VERSIONS[key]["ncp"]
+    orig = VERSIONS[key]["rom"].read_bytes()
+    rec = lambda d, i: d[ncp["programs"] - 0x08000000 + 16 * i: ncp["programs"] - 0x08000000 + 16 * (i + 1)]
+    word = lambda d, a: int.from_bytes(d[a - 0x08000000: a - 0x08000000 + 4], "little")
+    half = lambda d, a: int.from_bytes(d[a - 0x08000000: a - 0x08000000 + 2], "little")
+    problems = []
+    ours = rec(data, 0x84)
+    if ours[:8] != rec(orig, 0x0F)[:8]:                     # Custom2, variant 3 (Yellow)
+        problems.append(f"record 0x144 is {ours[:8].hex()}")
+    if ours[8:] != rec(orig, 0x7C)[8:]:                     # ElecWepn: shapes 61/62 (2x2)
+        problems.append("record 0x144 does not use ElecWepn's 2x2 shapes")
+    if any(rec(data, 0x84 + v)[3] for v in (1, 2, 3)):
+        problems.append("a variant 0x145-0x147 has a colour")
+    handler = word(data, ncp["handlers"] + 33 * 4)
+    if not 0x087F0000 <= handler < 0x08800000 or not handler & 1:
+        problems.append(f"handler 33 is 0x{handler:08X}")
+    for fn in ncp["cap_fns"]:
+        if (half(orig, fn + 0xA), half(orig, fn + 0xE)) != (0x2908, 0x2108):
+            problems.append(f"0x{fn:08X}: original caps are not cmp/mov r1,#8")
+        if (half(data, fn + 0xA), half(data, fn + 0xE)) != (0x290A, 0x210A):
+            problems.append(f"0x{fn:08X}: caps are not 10")
+    for site, veneer in zip((*ncp["hooks"], 0x0801DCAE), (0x0800179C, 0x0800BA50, 0x0800BA58)):
+        if bl_target(data, site) != veneer:
+            problems.append(f"bl at 0x{site:08X} does not reach veneer 0x{veneer:08X}")
+    if data[0x1DF08:0x1DF0E] != bytes.fromhex("687c08280bdd") or orig[0x1DF08:0x1DF0E] != bytes.fromhex("e87b08280bd1"):
+        problems.append("DarkChips hand clamp at 0x0801DF08")
+    if problems:
+        fail("WP-D7: " + "; ".join(problems))
+    print(f"   WP-D7: Custom3 record, handler (0x{handler:08X}), caps, hooks and clamp OK")
 
 
 def check_inputs(key: str) -> dict:
@@ -337,6 +386,7 @@ def build(key: str, hello: bool, public: bool = False) -> None:
     fix_header_checksum(out_rom)
     verify_wildcards(out_rom)
     verify_stat_program(key, out_rom)
+    verify_custom3(key, out_rom)
 
     original = v["rom"].read_bytes()
     built = out_rom.read_bytes()

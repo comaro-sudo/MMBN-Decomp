@@ -113,3 +113,17 @@ NCP_HANDLERS            equ 0x08041A58      ; dat_08041A50: apply-step handler p
 INVENTORY_ADD_NAVICUST  equ 0x0802D6B0      ; r0 base id (0xC0 + 4 x group), r1 colour, r2 count
 NCP_SHAPE_1CELL         equ 0x0804689F      ; Speed+1's one-cell shapes (+8 / +0xC of its record)
 NCP_SHAPE_1CELL_ALT     equ 0x080468B8
+
+; WP-D7 Custom3 (wp_d7_custom3.asm; plan/custom-ten.md)
+NCP_SHAPE_2X2           equ 0x08046809      ; ElecWepn's 2x2 shapes (shape 61 / 62)
+NCP_SHAPE_2X2_ALT       equ 0x08046822
+NCP_CUSTOM1_FN          equ 0x08041B20      ; Custom1 (and HubBatc) apply handler: var 0x12 + 1, cap 8 at +0xA/+0xE
+NCP_CUSTOM2_FN          equ 0x08041B38      ; Custom2: + 2
+NCP_MODCARD_C2_FN       equ 0x0804213C      ; ModCard_CustomPlus2
+NCP_MODCARD_C3_FN       equ 0x080429E0      ; ModCard_CustomPlus3
+NCP_LOAD_WORKBUF        equ 0x08046DC0      ; NaviCustLoadToWorkBuf
+NCP_MENU_LOAD_BL        equ 0x080353D8      ; sub_08035348 (NaviCust menu init): bl NCP_LOAD_WORKBUF
+NCP_RULE5               equ 0x0804764C      ; NaviCustCompileBugs' last rule (too many colours)
+NCP_RULE5_BL            equ 0x08047382      ; NaviCustCompileBugs: bl NCP_RULE5, then pop {r4-r7,pc}
+LIB_COUNT_STANDARD      equ 0x080373B0      ; GetLibraryCountStandard (complete = 150)
+LIB_COUNT_MEGA          equ 0x080373F8      ; GetLibraryCountMega (complete = 60)

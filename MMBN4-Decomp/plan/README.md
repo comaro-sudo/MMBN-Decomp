@@ -34,6 +34,7 @@ M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-
 | — | [rust-tools-port.md](rust-tools-port.md) | **Rust host tools:** R-1 to R-4 results (Rust is main for regen, emitters and QA; `patch/build.py` stays Python) and the regen re-baseline |
 | — | [stat-program.md](stat-program.md) | **WP-D6 (built, in-game test pending):** `StatMAX`, a 1x1 NaviCust plus part with Attack, Speed and Charge +4, reusing the unobtainable WeapLV+1 slot; also HP +400, White; given once for beating Duo V1 (the story's final battle); owner decisions made 2026-12-26 |
 | — | [text-insertion.md](text-insertion.md) | Inserting text archives into the ROM (verified round trip) |
+| — | [custom-ten.md](custom-ten.md) | **WP-D7 (built, in-game test pending):** a NaviCust program for a 10-chip Custom screen: a new "Custom3" (+5, 10 chips on its own, Yellow, 2×2), a bug if placed with Custom1 or Custom2, unlocked by the Standard + Mega Libraries; caps raised 8 → 10. The engine already deals 10 in one emotion state; slot 8/9 drawing still to confirm |
 | — | [wildcard-chips.md](wildcard-chips.md) | **WP-D5 (planned):** a `*` version of every chip, sold expensive at Higsby's once the chip is in the Library; all decisions made (D5: a choice in Higsby's chip-order menu); PAs with three `*` (§3.5) |
 
 ## The plan in one paragraph
