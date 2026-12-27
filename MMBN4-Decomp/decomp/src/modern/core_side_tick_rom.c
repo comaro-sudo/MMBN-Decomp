@@ -21,20 +21,39 @@
  * Total: 42 direct ROM callers + dispatch entries, 0 CPSR-flag callers.
  */
 
-/* 0x08022D68 (BM 0x08022D6C, cprep5 B3): subtract `amount` from [BN4_SIDE_RECORD(side)+0x28],
- * clamped at 0 via signed `subs; bge`. Returns resulting u16. */
+/* 0x08022D68 (BM 0x08022D6C, cprep5 B3, fixed cprep13 B1): subtract `amount` from
+ * [BN4_SIDE_RECORD(side)+0x28], clamped at 0 via ARM7TDMI `subs; bge` (signed compare
+ * (s32)cur >= amount, wrapping u32 subtract, zero signed-overflow UB). Works for any
+ * `side` whose record lies in EWRAM (including side >= 2). Returns resulting u16. */
 u16 RomGbaSideRecordSubHp28(u8 *ewram, u32 side, s32 amount) {
     u32 addr = 0x020374B0u + side * 0x1B0u + 0x28u;
-    s32 v;
+    u32 cur;
+    u32 res;
     if (!ewram || !ew_ok(addr, 2u, 2u)) {
         return 0u;
     }
-    v = (s32)ew_r16(ewram, addr) - amount;
-    if (v < 0) {
-        v = 0;
+    cur = ew_r16(ewram, addr);
+    res = ((s32)cur >= amount) ? (cur - (u32)amount) : 0u;
+    ew_w16(ewram, addr, (u16)res);
+    return (u16)res;
+}
+
+/* 0x08022D68 (BM 0x08022D6C, cprep13 B1): full 32-bit r0 result variant */
+u32 RomGbaSideRecordSubHp28Ex(u8 *ewram, u32 side, u32 amount, u32 *outRecAddr) {
+    u32 rec = 0x020374B0u + side * 0x1B0u;
+    u32 addr = rec + 0x28u;
+    u32 cur;
+    u32 res;
+    if (outRecAddr) {
+        *outRecAddr = rec;
     }
-    ew_w16(ewram, addr, (u16)v);
-    return (u16)v;
+    if (!ewram || !ew_ok(addr, 2u, 2u)) {
+        return 0u;
+    }
+    cur = ew_r16(ewram, addr);
+    res = ((s32)cur >= (s32)amount) ? (cur - amount) : 0u;
+    ew_w16(ewram, addr, (u16)res);
+    return res;
 }
 
 /* sub_08022D8A (BN4_SIDE_RECORD): 0x020374B0 + side * 0x1B0 */

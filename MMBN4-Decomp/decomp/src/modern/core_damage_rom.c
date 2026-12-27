@@ -38,6 +38,24 @@ u32 RomElemWeaknessShift(u8 defenderElem, u8 attackerElem) {
     return (u32)s_elemWeakness[defenderElem][attackerElem];
 }
 
+/* 0x08012C94 (cprep13 B3): unbounded ROM/bus read at 0x08012CA4 + defenderElem*5 + attackerElem,
+ * matching asm `movs r2,#5; muls r0,r2,r0; adds r0,r0,r1; ldrb r0,[r1,r0]` for any 32-bit inputs. */
+u32 RomGbaElemWeaknessShiftEx(const u8 *rom, u32 romSize,
+                              u32 defenderElem, u32 attackerElem,
+                              RomGbaBusRead8Fn busRead8, void *ctx) {
+    u32 addr = 0x08012CA4u + defenderElem * 5u + attackerElem;
+    if (busRead8) {
+        return (u32)busRead8(addr, ctx);
+    }
+    if (rom && addr >= 0x08000000u && (addr - 0x08000000u) < romSize) {
+        return (u32)rom[addr - 0x08000000u];
+    }
+    if (defenderElem < 5u && attackerElem < 5u) {
+        return (u32)s_elemWeakness[defenderElem][attackerElem];
+    }
+    return 0u;
+}
+
 /* 0x08012CC0: EmotionDamageScaleQ4 (returns 0x10 or 0x18) */
 u32 RomEmotionDamageScaleQ4(u8 defenderCounterFlag, u8 attackerChipFlags, u32 attackerEmotion) {
     if (defenderCounterFlag != 0u && (attackerChipFlags & 0x7Fu) != 0u && attackerEmotion < 6u) {

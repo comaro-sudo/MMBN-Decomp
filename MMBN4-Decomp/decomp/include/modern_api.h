@@ -3664,6 +3664,12 @@ void RomCustomHandleInput(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32
 void RomBattleHudSetFlags(u8 *ewram, u32 mask);
 void RomBattleHudClearFlags(u8 *ewram, u32 mask);
 
+/* --- cprep13: Part B prototypes (N11 fixes) --- */
+u32  RomGbaSideRecordSubHp28Ex(u8 *ewram, u32 side, u32 amount, u32 *outRecAddr);
+u32  RomGbaElemWeaknessShiftEx(const u8 *rom, u32 romSize,
+                               u32 defenderElem, u32 attackerElem,
+                               RomGbaBusRead8Fn busRead8, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

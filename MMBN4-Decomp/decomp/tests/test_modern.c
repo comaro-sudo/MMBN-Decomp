@@ -4794,6 +4794,58 @@ int main(void) {
                     assert((ngEwram[0x02036439u - 0x02000000u] & 0x20u) == 0u);
                 }
             }
+            /* cprep13: Part B N11 edge-case unit tests */
+            {
+                /* B1: SideRecordSubHp28 & BattleSubHpClamped — large negative/positive amounts & side >= 2 */
+                u32 rec2 = 0x020374B0u + 2u * 0x1B0u;
+                u32 outRec = 0u;
+                ngEwram[(rec2 + 0x28u) - 0x02000000u] = 10u;
+                ngEwram[(rec2 + 0x29u) - 0x02000000u] = 0u;
+                /* amount = 0x80000000 (-2147483648): (s32)10 >= -2^31 -> wrapping 10 - 0x80000000 = 0x8000000A (u16=10) */
+                assert(RomGbaSideRecordSubHp28(ngEwram, 2u, (s32)0x80000000u) == 10u);
+                assert(RomGbaSideRecordSubHp28Ex(ngEwram, 2u, 0x80000000u, &outRec) == 0x8000000Au);
+                assert(outRec == rec2);
+                /* amount = 0x7FFFFFFF (large positive): (s32)10 < 0x7FFFFFFF -> floors at 0 */
+                assert(RomGbaSideRecordSubHp28(ngEwram, 2u, 0x7FFFFFFF) == 0u);
+                assert(ngEwram[(rec2 + 0x28u) - 0x02000000u] == 0u);
+                /* BattleMegaManSubHP helper with large negative amount (no UB) */
+                assert(RomBattleSubHpClamped(10, (s32)0x80000000u) == 10);
+                assert(RomBattleSubHpClamped(10, 0x7FFFFFFF) == 0);
+
+                /* B2: BattlePanelDirection — 32-bit subtraction overflow cases */
+                assert(RomBattlePanelDirection(0x70000000, 0, -0x20000000, 0) == 4u);
+                assert(RomBattlePanelDirection(-0x70000000, 0, 0x20000000, 0) == 3u);
+                assert(RomBattlePanelDirection(5, 0x70000000, 5, -0x20000000) == 2u);
+                assert(RomBattlePanelDirection(5, -0x70000000, 5, 0x20000000) == 1u);
+                assert(RomBattlePanelDirection(-0x80000000, 0x7FFFFFFF, -0x80000000, 0x7FFFFFFF) == 0u);
+
+                /* B3: ElemWeaknessShiftEx — elements 5, 6, 7 reading past dat_08012CA4 into sub_08012CC0 */
+                {
+                    /* Exact ROM bytes at 0x08012CA4..0x08012CC8 (RS == BM): 25B table + 3B pad + sub_08012CC0 */
+                    static const u8 s_romTail[40] = {
+                        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+                        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+                        0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0xB5,
+                        0x06, 0x1C, 0x0F, 0x1C, 0xF2, 0x7A, 0x12, 0x42, 0x0A, 0xD0
+                    };
+                    /* Fake ROM slice placed at offset 0x12CA4 via ngEwram scratch or small shifted buffer */
+                    u8 *fakeRom13 = ngEwram; /* 256 KB >= 0x12CD0 */
+                    memcpy(fakeRom13 + 0x12CA4u, s_romTail, sizeof(s_romTail));
+                    assert(RomGbaElemWeaknessShiftEx(fakeRom13, 0x40000u, 1u, 2u, NULL, NULL) == 1u);
+                    assert(RomGbaElemWeaknessShiftEx(fakeRom13, 0x40000u, 5u, 0u, NULL, NULL) == 0x00u);
+                    assert(RomGbaElemWeaknessShiftEx(fakeRom13, 0x40000u, 5u, 3u, NULL, NULL) == 0xC0u);
+                    assert(RomGbaElemWeaknessShiftEx(fakeRom13, 0x40000u, 6u, 0u, NULL, NULL) == 0x06u);
+                    assert(RomGbaElemWeaknessShiftEx(fakeRom13, 0x40000u, 7u, 0u, NULL, NULL) == 0x7Au);
+                }
+
+                /* B4: BattleInvisStep — 1 -> 0 transition returns 1 (SFX 0xB0 indicator) */
+                {
+                    u16 invT = 1u;
+                    u32 invSt = 0u;
+                    assert(RomBattleActorInvisStep(&invT, &invSt, 0u) == 1u);
+                    assert(invT == 0u);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

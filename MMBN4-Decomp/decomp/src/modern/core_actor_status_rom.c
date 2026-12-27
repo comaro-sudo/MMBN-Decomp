@@ -60,22 +60,20 @@ u32 RomBattleConfuseStep(u16 *confuseTimer, u32 *statusFlags, u32 confuseBit) {
     return 1u;
 }
 
-/* 0x0800AF90: BN4_DIRECTION (0=same, 1=up, 2=down, 3=left, 4=right) */
+/* 0x0800AF90: BN4_DIRECTION (0=same, 1=up, 2=down, 3=left, 4=right).
+ * Matches ARM7TDMI `subs r0, r0, r2; bgt; blt` (signed comparison N==V / N!=V,
+ * immune to 32-bit subtraction overflow; fixed cprep13 B2). */
 u32 RomBattlePanelDirection(s32 dstCol, s32 dstRow, s32 srcCol, s32 srcRow) {
-    s32 dc = dstCol - srcCol;
-    s32 dr;
-
-    if (dc > 0) {
+    if (dstCol > srcCol) {
         return 4u;
     }
-    if (dc < 0) {
+    if (dstCol < srcCol) {
         return 3u;
     }
-    dr = dstRow - srcRow;
-    if (dr > 0) {
+    if (dstRow > srcRow) {
         return 2u;
     }
-    if (dr < 0) {
+    if (dstRow < srcRow) {
         return 1u;
     }
     return 0u;
