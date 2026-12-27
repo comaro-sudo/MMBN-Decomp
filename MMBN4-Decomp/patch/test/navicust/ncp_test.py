@@ -26,7 +26,6 @@ battle, both versions).
 import argparse
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -263,7 +262,7 @@ class Emu:
             cmd += ["--state-out", str(state_out)]
         if self.shots:
             cmd += ["--shot", str(self.shots / f"{name}.bmp")]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        r = smoke.run_exe(cmd, timeout=900)  # sleep-safe deadline (smoke.Deadline), not subprocess's timeout
         if r.returncode != 0 or "dump=" not in r.stdout or "could not load state" in r.stderr:
             raise RuntimeError(f"mmbn4.exe failed ({r.returncode}): {r.stdout[-200:]} {r.stderr[-200:]}")
         return Ram(dump.read_bytes())
