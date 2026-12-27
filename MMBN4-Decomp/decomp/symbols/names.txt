@@ -1920,7 +1920,6 @@
 080D1658 080D1664 code   GEMINI       AquaMan_SpawnWaterBomb           Kind-3 type 0x24 WaterBomb spawner
 080D1BF4 080D1C00 code   GEMINI       AquaMan_SpawnPipe                Kind-3 type 0x27 AquaPipe spawner
 # cprep37
-08025FD4 08025FD8 code   GEMINI       Camera_SetPos                    sets camera target world position [cam+0x2C/+0x30/+0x34] directly
 # cprep39
 08110C08 08110C1C code   GEMINI       MultiSio_Disable                 disables Serial/Timer3 IRQs, sets SIOCNT=0x2000, zeroes MultiSioArea (0x02010D00)
 08110C88 08110C9C code   GEMINI       MultiSio_Init                    initializes 16-bit Multi-Play SIO (RCNT=0, SIOCNT=0x6003 115200 bps, IE|=0x80)

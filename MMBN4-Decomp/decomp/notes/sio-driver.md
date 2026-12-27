@@ -81,7 +81,7 @@ Verified from US Red Sun (`0x08110C08..0x08111864`) and US Blue Moon (all `BM = 
 - **`wp_b6_waiting_room_guard.asm`:** Patches the first 8 bytes of `WaitingRoomReceiveTradedNavi` (`0x0803FA90` / BM `0x0803FA98`) to validate `1 <= r6 <= 7` before `(r6 - 1) * 2`, returning `r0 = 1` on invalid slot. Vanilla C keeps the vanilla control flow (with host `ew_ok` safety).
 - **`wp_d4_free_tournament.asm` / `wp_b1_friendly_matches.asm`:** Read `BN4_TRADED_NAVIS` (`0x02006F40`) / `IsNaviTraded` (`0x08044618`) / `FreeTournamentClassifyEntrant` (`0x08044AFC`) without altering their vanilla code.
 
-## 6. NetBattle Sync (`core_netbattle_rom.c`, `0x08006BFC..0x08008A22`, `0x08017AE8..0x08017C64`, RS == BM)
+## 7. NetBattle Sync (`core_netbattle_rom.c`, `0x08006BFC..0x08008A22`, `0x08017AE8..0x08017C64`, RS == BM)
 
 ### Answers to Open Issues
 1. **Symmetric vs. Parent-driven:** **Symmetric lockstep at the game layer.** Every frame, BOTH consoles pack their own 16-byte packet at `0x02037BC0`, call `Comm_MainStep` (`0x080482F0`), and unpack BOTH P0 (`0x0203AC10`) and P1 (`0x0203AC20`) into `sub_08007964(side, keys)`. Only the underlying `MultiSio` wire framing is Timer-3-paced by P0.
