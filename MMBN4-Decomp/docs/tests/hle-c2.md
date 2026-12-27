@@ -374,7 +374,7 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | **First run FAIL:** `--hle check --hle-fuzz 200` exited with an access violation (`0xC0000005`). `MMBN_HLE_FUZZ_TRACE=1` (new: prints each function's name before its fuzz) put it in `SoulBoostHandWind10`, the 417th of 421: the `hand_boost` wrapper (`soul_rules.c`) left no `0xFFFF` terminator for a full 6-chip hand, and the C walks to the terminator with no slot limit, off the struct into the host stack. **Fix:** the wrapper writes the ROM's sentinel at `+0x0E` for a full hand (Gemini's cprep20 also bounds the C to 6 slots; that comes with round 3). **Rerun PASS**, Python and Rust the same line: 2,233,810 calls of 421 functions match the asm, the 134 required reached, a broken GetRNG caught |
 | PET menu check and `--diff`, RS and BM | Check OK in RS and BM; diff converged (RS 6..5853, BM 6..5852) |
 
-## Round 3 prep (merging; gate pending)
+## Round 3: RT-1, gemini/cprep16-20, `HLE_MAX_DEFS` 1024 (2026-12-27)
 
 2026-12-27, branch `claude-agent/s2-r3prep` (from `claude/step0` `09aff2c`, so round 2 is in). Not on `main` or `claude/step0`.
 
@@ -400,6 +400,19 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 Every run exits 0. In the fuzz run every row has at least one checked call (no `ok=0`); about half of all calls are declined, so not checked.
 
 Not run here: the RS fuzz pass, `--diff`, the mutation check, the smoke test, the PET menu runs and the GCC syntax check. They are part of the full gate when this branch is merged.
+
+**Full gate on the merge with round 2 (`d1662da`, 2026-12-27):**
+
+| Check | Result |
+|---|---|
+| Corpus RS walk, BM battle, RS forced; fuzz RS and BM (300 per function) | 421 rows in each, 0 bad |
+| `--diff --hle all` | Converged, the reference ranges: RS walk 6..2185, BM battle 6..1727, RS forced 6..802 |
+| GCC `-Wall -Wextra` | Clean |
+| `modern-check`, `modern-test`, `compare` RS and BM (now through RT-1's `mmbn-split`) | OK (140 files), ALL PASSED, both ROMs OK |
+| Smoke `-k hle`, Rust | PASS |
+| Smoke `-k hle`, Python | First run: "timed out after -21262 s", a negative timeout: the machine slept for about six hours during the run, so its deadline passed. Not a test failure. Rerun alone: **PASS**, the same line as Rust: 2,233,810 calls of 421 functions match the asm, the 134 required reached, a broken GetRNG caught |
+| PET menu check and `--diff`, RS and BM | Check OK; diff converged (RS 6..5853, BM 6..5852) |
+| Wii U | Not needed: `emu_mgba.c` unchanged |
 
 ## Open
 
