@@ -4846,6 +4846,52 @@ int main(void) {
                     assert(invT == 0u);
                 }
             }
+            /* cprep14: N8 B6, B7, B8 edge-case unit tests */
+            {
+                /* B6: offsetof(RomBattleHandQueueDmg, dmg) == 0x26 */
+                struct RomBattleHandQueueDmg hq14;
+                assert((u32)((const u8 *)&hq14.dmg[0] - (const u8 *)&hq14) == 0x26u);
+
+                /* B7: hand queue with no 0xFFFF until slot 8 (past slot 6!) */
+                {
+                    u8 qBuf[0x80];
+                    struct RomChipRecord44 ctab14[4];
+                    u32 k;
+                    memset(qBuf, 0, sizeof(qBuf));
+                    memset(ctab14, 0, sizeof(ctab14));
+                    ctab14[1].flags09 = 0x02u; ctab14[1].subKind = 0x0Cu; /* Null */
+                    ctab14[2].flags09 = 0x02u; ctab14[2].subKind = 0x08u; /* Break */
+                    ctab14[3].flags09 = 0x02u; ctab14[3].subKind = 0x0Au; /* Wind */
+                    qBuf[0] = 0u; /* cursor = 0 */
+                    for (k = 0u; k < 8u; k++) {
+                        u16 cid = (k == 7u) ? 1u : ((k == 6u) ? 3u : 2u);
+                        qBuf[2u + (k << 1)] = (u8)(cid & 0xFFu);
+                        qBuf[3u + (k << 1)] = (u8)(cid >> 8);
+                        qBuf[0x26u + (k << 1)] = 100u;
+                    }
+                    qBuf[2u + (8u << 1)] = 0xFFu;
+                    qBuf[3u + (8u << 1)] = 0xFFu;
+                    assert(RomSoulBoostHandNull10((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 1u);
+                    assert((u16)((u16)qBuf[0x26u + (7u << 1)] | ((u16)qBuf[0x27u + (7u << 1)] << 8)) == 110u);
+                    assert(RomSoulBoostHandWind10((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 1u);
+                    assert((u16)((u16)qBuf[0x26u + (6u << 1)] | ((u16)qBuf[0x27u + (6u << 1)] << 8)) == 110u);
+                    assert(RomSoulBoostHandNullBreak30((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 7u);
+                    assert((u16)((u16)qBuf[0x26u + (7u << 1)] | ((u16)qBuf[0x27u + (7u << 1)] << 8)) == 140u);
+                }
+
+                /* B8: full 32-bit side / soulId comparisons */
+                {
+                    int p14 = 1, e14 = 2;
+                    void *opps14[3] = { NULL, &e14, NULL };
+                    assert(RomBattleFindPlayerEx(0x100u, 0u, &p14, opps14) == &e14);
+                    assert(RomBattleFindPlayerEx(0u, 0u, &p14, opps14) == &p14);
+                    assert(RomSoulChipSpecialBonusEx(0x0Bu, 0x109u) == 0u);
+                    assert(RomSoulChipSpecialBonusEx(0x0Bu, 9u) == 0x8000u);
+                    assert(RomSoulProtoSwordBonusEx(2u, 0x02u, 0x106u) == 0u);
+                    assert(RomSoulProtoSwordBonusEx(2u, 0x02u, 0x1FFu) == 0u);
+                    assert(RomSoulProtoSwordBonusEx(2u, 0x02u, 6u) == 0x4000u);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

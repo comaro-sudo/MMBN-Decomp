@@ -2813,10 +2813,11 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
 
 /* --- core_soul_rules_rom.c (ROM-traced: 0x0801FFC6, 0x0800E194..E28A, 0x0800D554..D634, 0x0800D98A; C3-B4 prep) --- */
 struct RomBattleHandQueueDmg {
-    u8 cursor;    /* +0x00 */
-    u8 pad01;
-    u16 chips[6]; /* +0x02..+0x0D (0xFFFF terminated) */
-    u16 dmg[6];   /* +0x26..+0x31 (+0x24 relative to chips[k] in ROM) */
+    u8 cursor;      /* +0x00 */
+    u8 pad01;       /* +0x01 */
+    u16 chips[6];   /* +0x02..+0x0D (0xFFFF terminated) */
+    u8 pad0E[0x18]; /* +0x0E..+0x25 (ROM intermediate fields so dmg[0] sits at +0x26) */
+    u16 dmg[6];     /* +0x26..+0x31 (+0x24 relative to chips[k] in ROM) */
 };
 
 u8 RomSoulUniteFindForKind(u8 chipSubKind07,
@@ -3669,6 +3670,14 @@ u32  RomGbaSideRecordSubHp28Ex(u8 *ewram, u32 side, u32 amount, u32 *outRecAddr)
 u32  RomGbaElemWeaknessShiftEx(const u8 *rom, u32 romSize,
                                u32 defenderElem, u32 attackerElem,
                                RomGbaBusRead8Fn busRead8, void *ctx);
+
+/* --- cprep14: N8 B8 u32 Ex prototypes --- */
+void *RomBattleFindPlayerEx(u32 side,
+                            u8 battleSide,
+                            void *playerActor,
+                            void *const opponents[3]);
+u32   RomSoulChipSpecialBonusEx(u8 chipSubKind07, u32 soulId);
+u32   RomSoulProtoSwordBonusEx(u8 chipSubKind07, u8 chipFlags09, u32 soulId);
 
 #ifdef __cplusplus
 }

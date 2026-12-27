@@ -1,4 +1,12 @@
 #include "core_ewram_rom.h"
+#include <stddef.h>
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(offsetof(struct RomBattleHandQueueDmg, dmg) == 0x26u,
+               "RomBattleHandQueueDmg.dmg must sit at +0x26 (chip + 0x24)");
+#else
+typedef char rom_hand_queue_dmg_offset_ok[(offsetof(struct RomBattleHandQueueDmg, dmg) == 0x26u) ? 1 : -1];
+#endif
 
 /*
  * core_soul_rules_rom.c
@@ -62,47 +70,60 @@ u8 RomSoulUniteFindForKind(u8 chipSubKind07,
     return 0u;
 }
 
-/* 0x0800E194 (BattleBoostHandNull10 — NumberSoul):
- * Walks hand queue from cursor to 0xFFFF sentinel; adds +10 (0x0A) to dmg[k]
- * (+0x24 relative to chip slot) for every chip with (flags09 & 2) && subKind == 0x0C. */
+static u16 hq_read_u16(const u8 *p)
+{
+    return (u16)((u16)p[0] | ((u16)p[1] << 8));
+}
+
+static void hq_write_u16(u8 *p, u16 v)
+{
+    p[0] = (u8)(v & 0xFFu);
+    p[1] = (u8)(v >> 8);
+}
+
+/* 0x0800E194 (BattleBoostHandNull10 — NumberSoul, fixed cprep14 B7):
+ * Walks hand queue from cursor until 0xFFFF sentinel (no slot-6 limit); adds +10 (0x0A)
+ * to u16 at chip+0x24 for every chip with (flags09 & 2) && subKind == 0x0C. */
 u32 RomSoulBoostHandNull10(struct RomBattleHandQueueDmg *hq,
                            const struct RomChipRecord44 *chipTable,
                            u32 chipCount)
 {
     u32 boosted = 0u;
-    u32 idx;
+    u8 *p;
     if (!hq || !chipTable) {
         return 0u;
     }
-    for (idx = (u32)hq->cursor; idx < 6u; idx++) {
-        u16 chipId = hq->chips[idx];
+    p = (u8 *)hq + 2u + ((u32)hq->cursor << 1);
+    for (;; p += 2u) {
+        u16 chipId = hq_read_u16(p);
         const struct RomChipRecord44 *rec;
         if (chipId == 0xFFFFu) {
             break;
         }
         rec = RomGetChipRecord(chipTable, chipCount, chipId);
         if (rec && (rec->flags09 & 0x02u) != 0u && rec->subKind == 0x0Cu) {
-            hq->dmg[idx] = (u16)(hq->dmg[idx] + 0x0Au);
+            hq_write_u16(p + 0x24u, (u16)(hq_read_u16(p + 0x24u) + 0x0Au));
             boosted++;
         }
     }
     return boosted;
 }
 
-/* 0x0800E1CA (BattleBoostHandNullBreak30 — GutsSoul):
- * Adds +30 (0x1E) to dmg[k] for every hand chip with (flags09 & 2)
- * and subKind == 0x0C (Null) OR subKind == 0x08 (Break). */
+/* 0x0800E1CA (BattleBoostHandNullBreak30 — GutsSoul, fixed cprep14 B7):
+ * Walks until 0xFFFF sentinel (no slot-6 limit); adds +30 (0x1E) to u16 at chip+0x24
+ * for every hand chip with (flags09 & 2) and subKind == 0x0C (Null) OR 0x08 (Break). */
 u32 RomSoulBoostHandNullBreak30(struct RomBattleHandQueueDmg *hq,
                                 const struct RomChipRecord44 *chipTable,
                                 u32 chipCount)
 {
     u32 boosted = 0u;
-    u32 idx;
+    u8 *p;
     if (!hq || !chipTable) {
         return 0u;
     }
-    for (idx = (u32)hq->cursor; idx < 6u; idx++) {
-        u16 chipId = hq->chips[idx];
+    p = (u8 *)hq + 2u + ((u32)hq->cursor << 1);
+    for (;; p += 2u) {
+        u16 chipId = hq_read_u16(p);
         const struct RomChipRecord44 *rec;
         if (chipId == 0xFFFFu) {
             break;
@@ -110,33 +131,35 @@ u32 RomSoulBoostHandNullBreak30(struct RomBattleHandQueueDmg *hq,
         rec = RomGetChipRecord(chipTable, chipCount, chipId);
         if (rec && (rec->flags09 & 0x02u) != 0u &&
             (rec->subKind == 0x0Cu || rec->subKind == 0x08u)) {
-            hq->dmg[idx] = (u16)(hq->dmg[idx] + 0x1Eu);
+            hq_write_u16(p + 0x24u, (u16)(hq_read_u16(p + 0x24u) + 0x1Eu));
             boosted++;
         }
     }
     return boosted;
 }
 
-/* 0x0800E208 (BattleBoostHandWind10 — WindSoul):
- * Adds +10 (0x0A) to dmg[k] for every hand chip with (flags09 & 2) && subKind == 0x0A. */
+/* 0x0800E208 (BattleBoostHandWind10 — WindSoul, fixed cprep14 B7):
+ * Walks until 0xFFFF sentinel (no slot-6 limit); adds +10 (0x0A) to u16 at chip+0x24
+ * for every hand chip with (flags09 & 2) && subKind == 0x0A. */
 u32 RomSoulBoostHandWind10(struct RomBattleHandQueueDmg *hq,
                            const struct RomChipRecord44 *chipTable,
                            u32 chipCount)
 {
     u32 boosted = 0u;
-    u32 idx;
+    u8 *p;
     if (!hq || !chipTable) {
         return 0u;
     }
-    for (idx = (u32)hq->cursor; idx < 6u; idx++) {
-        u16 chipId = hq->chips[idx];
+    p = (u8 *)hq + 2u + ((u32)hq->cursor << 1);
+    for (;; p += 2u) {
+        u16 chipId = hq_read_u16(p);
         const struct RomChipRecord44 *rec;
         if (chipId == 0xFFFFu) {
             break;
         }
         rec = RomGetChipRecord(chipTable, chipCount, chipId);
         if (rec && (rec->flags09 & 0x02u) != 0u && rec->subKind == 0x0Au) {
-            hq->dmg[idx] = (u16)(hq->dmg[idx] + 0x0Au);
+            hq_write_u16(p + 0x24u, (u16)(hq_read_u16(p + 0x24u) + 0x0Au));
             boosted++;
         }
     }

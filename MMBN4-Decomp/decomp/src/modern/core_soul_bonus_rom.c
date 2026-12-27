@@ -86,3 +86,54 @@ void RomBattleResetSoulCounter(u32 *ioCounter) {
         *ioCounter = 0u;
     }
 }
+
+/* --- cprep14 B8: full 32-bit register Ex variants (keep u8 callers working) --- */
+
+/* 0x0800C456: BN4_FIND_PLAYER — full 32-bit r0 side compare (`eors r1, r0`) */
+void *RomBattleFindPlayerEx(u32 side,
+                            u8 battleSide,
+                            void *playerActor,
+                            void *const opponents[3]) {
+    u32 i;
+
+    if ((side ^ (u32)battleSide) == 0u) {
+        return playerActor;
+    }
+    if (!opponents) {
+        return 0;
+    }
+    for (i = 0u; i < 3u; i++) {
+        if (opponents[i] != 0) {
+            return opponents[i];
+        }
+    }
+    return 0;
+}
+
+/* 0x0800C47A: DoubleSoul chip special flag — full 32-bit soulId compare */
+u32 RomSoulChipSpecialBonusEx(u8 chipSubKind07, u32 soulId) {
+    if (soulId == 9u && (chipSubKind07 == 0x0Bu || chipSubKind07 == 0x0Cu)) {
+        return 0x00008000u;
+    }
+    if (soulId == 11u && chipSubKind07 == 1u) {
+        return 0x00008000u;
+    }
+    if (soulId == 7u && chipSubKind07 == 6u) {
+        return 0x00008000u;
+    }
+    return 0u;
+}
+
+/* 0x0800C4C4: ProtoSoul Sword bonus flag — full 32-bit soulId compare */
+u32 RomSoulProtoSwordBonusEx(u8 chipSubKind07, u8 chipFlags09, u32 soulId) {
+    if (soulId != 6u) {
+        return 0u;
+    }
+    if ((chipFlags09 & 0x02u) == 0u || (chipFlags09 & 0x01u) != 0u) {
+        return 0u;
+    }
+    if (chipSubKind07 == 0x0Cu || chipSubKind07 == 2u) {
+        return 0x00004000u;
+    }
+    return 0u;
+}
