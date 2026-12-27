@@ -12,19 +12,19 @@
  *   0 CPSR flag-branch callers across sub_080202A4, sub_080202D6, sub_08020306.
  */
 
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
-/* 0x0801F9E0: CustomRecomputeSelectable
- * Evaluates which of the 10 Custom Screen hand slots (flags bit 0x04 = greyed out,
- * bit 0x08 = special button/untouched) remain selectable given the currently picked chips.
- */
-void RomCustomRecomputeSelectable(const u16 *pickedChips, const u8 *pickedIsSoul,
-                                  u32 pickCount,
-                                  const u16 handChips[10], u8 handFlags[10]) {
-    u32 idState = 0u;      /* 0 = all picked share firstId, 1 = mixed IDs, 2 = no non-Soul picked */
-    u32 codeMismatch = 0u; /* 0 = all picked share a code (modulo '*'), 1 = mixed codes */
+/* 0x0801F9E0 (D4): CustomRecomputeSelectable with uninitialized stack locals for 5 picks.
+ * When pickCount == 5, ROM sets [sp+8] = 4 and jumps directly to _0801FA5E without writing
+ * [sp+4] (initSp04) or [sp+0xC] (initSp0C). */
+void RomCustomRecomputeSelectableEx(const u16 *pickedChips, const u8 *pickedIsSoul,
+                                    u32 pickCount,
+                                    const u16 handChips[10], u8 handFlags[10],
+                                    u32 initSp04, u32 initSp0C) {
+    u32 idState = 4u;
+    u32 codeMismatch = initSp0C;
     u16 firstId = 0u;
-    u16 lockedCode = 0u;
+    u32 lockedCode = initSp04;
     u32 haveFirst = 0u;
     u32 i;
 
@@ -32,42 +32,47 @@ void RomCustomRecomputeSelectable(const u16 *pickedChips, const u8 *pickedIsSoul
         return;
     }
 
-    if (pickedChips && pickCount > 0u) {
-        for (i = pickCount; i > 0u; --i) {
-            u32 idx = i - 1u;
-            u16 packed = pickedChips[idx];
-            u16 cid = (u16)(packed & 0x01FFu);
-            u16 ccode = (u16)(packed >> 9);
+    if (pickCount != 5u) {
+        idState = 2u;
+        if (pickedChips && pickCount > 0u) {
+            idState = 0u;
+            codeMismatch = 0u;
+            for (i = pickCount; i > 0u; --i) {
+                u32 idx = i - 1u;
+                u16 packed = pickedChips[idx];
+                u16 cid = (u16)(packed & 0x01FFu);
+                u32 ccode = (u32)(packed >> 9);
 
-            if (pickedIsSoul && pickedIsSoul[idx] != 0u) {
-                continue; /* 0x0801FACC: skip kind-15 Soul pseudo-chips */
+                if (pickedIsSoul && pickedIsSoul[idx] != 0u) {
+                    continue; /* 0x0801FACC: skip kind-15 Soul pseudo-chips */
+                }
+                if (haveFirst == 0u) {
+                    firstId = cid;
+                    lockedCode = ccode;
+                    haveFirst = 1u;
+                } else {
+                    if (cid != firstId) {
+                        idState = 1u;
+                    }
+                    if (lockedCode == 0x1Au) {
+                        lockedCode = ccode;
+                    }
+                    if (ccode != 0x1Au && ccode != lockedCode) {
+                        codeMismatch = 1u;
+                    }
+                }
             }
             if (haveFirst == 0u) {
-                firstId = cid;
-                lockedCode = ccode;
-                haveFirst = 1u;
-            } else {
-                if (cid != firstId) {
-                    idState = 1u;
-                }
-                if (lockedCode == 0x1Au) {
-                    lockedCode = ccode;
-                }
-                if (ccode != 0x1Au && ccode != lockedCode) {
-                    codeMismatch = 1u;
-                }
+                idState = 2u;
             }
         }
-    }
-    if (haveFirst == 0u) {
-        idState = 2u;
     }
 
     for (i = 0u; i < 10u; ++i) {
         u8 fl = handFlags[i];
         u16 cand = handChips[i];
         u16 candId = (u16)(cand & 0x01FFu);
-        u16 candCode = (u16)(cand >> 9);
+        u32 candCode = (u32)(cand >> 9);
         u32 ok = 0u;
 
         if ((fl & 0x08u) != 0u) {
@@ -96,26 +101,97 @@ void RomCustomRecomputeSelectable(const u16 *pickedChips, const u8 *pickedIsSoul
     }
 }
 
-/* 0x080202A4: CustomComputeRefillCount */
+/* 0x0801F9E0: CustomRecomputeSelectable (default stack locals = 0) */
+void RomCustomRecomputeSelectable(const u16 *pickedChips, const u8 *pickedIsSoul,
+                                  u32 pickCount,
+                                  const u16 handChips[10], u8 handFlags[10]) {
+    RomCustomRecomputeSelectableEx(pickedChips, pickedIsSoul, pickCount, handChips, handFlags, 0u, 0u);
+}
+
+/* 0x080202A4 (D6): CustomComputeRefillCount (goes negative when pickedCount > avail) */
 u32 RomCustomComputeRefillCount(u8 customHandSize, u8 deckRemaining, u8 pickedCount,
                                 u8 hasRegChip, u8 slot0Picked, u8 *outRegChipLocked) {
     u32 avail = (deckRemaining < customHandSize) ? (u32)deckRemaining : (u32)customHandSize;
-    u32 count;
+    s32 count = (s32)avail - (s32)pickedCount;
 
     if (outRegChipLocked) {
         *outRegChipLocked = 0u;
     }
-    if (avail <= (u32)pickedCount) {
+    if (count == 0) {
         return 0u;
     }
-    count = avail - (u32)pickedCount;
     if (hasRegChip != 0u && slot0Picked == 0u) {
         if (outRegChipLocked) {
             *outRegChipLocked = 1u;
         }
-        count -= 1u;
+        count -= 1;
     }
-    return count;
+    return (u32)count;
+}
+
+/* 0x080085F4 (RS == BM, D8): callee of BN4_PICK_GATE (0x08020306).
+ * Pure EWRAM/ROM leaf combining sub_08007E46, sub_08022DB0/08007A8C, BN4_GET_CHIP,
+ * RomGbaNaviStatGetU8 (0x0800D772), and sub_0800642C/080063C8 (SAVE_XOR_KEY_1: 0x47 RS / 0x64 BM).
+ * Returns r6 ((mode >= 0x46) | (u16[st+0x32] & 0x10)); sets *outGatePassed = 1 (CPSR Z=1) or 0 (Z=0). */
+u32 RomGbaPickGateCheck(const u8 *ewram,
+                        u32 slAddr,
+                        u16 packedChip,
+                        const struct RomChipRecord44 *chipTable,
+                        u32 chipCount,
+                        u8 isBlueMoon,
+                        u32 *outGatePassed) {
+    u32 r6 = 0u;
+    u32 stAddr = 0u;
+    u32 code = (u32)(packedChip >> 9);
+    u32 chipId = (u32)(packedChip & 0x01FFu);
+    const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, (u16)chipId);
+    u32 passed = 1u;
+
+    if (ewram && ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        stAddr = ew_r32(ewram, slAddr + 0x18u);
+        if (ew_ok(stAddr + 0x0Fu, 1u, 1u) && (s32)(u32)ew_r8(ewram, stAddr + 0x0Fu) >= 0x46) {
+            r6 = 1u;
+        }
+        if (ew_ok(stAddr + 0x32u, 2u, 2u)) {
+            r6 |= ((u32)ew_r16(ewram, stAddr + 0x32u) & 0x10u);
+        }
+    }
+
+    if (code != 0x1Bu && rec) {
+        u8 chipClass = rec->chipClass;
+        if (chipClass == 1u || chipClass == 2u) {
+            u32 side = (ewram && ew_ok(stAddr + 0x0Du, 1u, 1u)) ? (u32)ew_r8(ewram, stAddr + 0x0Du) : 0u;
+            s32 limit = (s32)RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, 0x12u + (u32)chipClass);
+            s32 used = (ewram && ew_ok(0x02037BD8u + (u32)chipClass, 1u, 1u))
+                           ? (s32)(u32)ew_r8(ewram, 0x02037BD8u + (u32)chipClass)
+                           : 0;
+            if (used > limit) {
+                passed = 0u;
+            }
+        }
+    }
+
+    if (passed != 0u) {
+        u32 checkCode = (code == 0x1Bu || chipId >= 0x160u) ? 0xFFu : code;
+        u8 xorKey = (isBlueMoon != 0u) ? 0x64u : 0x47u;
+        u32 keyBuf = (ewram && ew_ok(slAddr + 0x84u, 4u, 4u)) ? ew_r32(ewram, slAddr + 0x84u) : 0u;
+        u8 b1 = (ewram && ew_ok(0x02000670u + chipId, 1u, 1u)) ? (u8)(ew_r8(ewram, 0x02000670u + chipId) ^ xorKey) : 0u;
+        u8 b2 = (ewram && ew_ok(keyBuf + chipId, 1u, 1u)) ? ew_r8(ewram, keyBuf + chipId) : 0u;
+        if (b1 != b2) {
+            passed = 0u;
+        } else if (checkCode != 0xFFu) {
+            if (!rec ||
+                (rec->codes[0] != checkCode && rec->codes[1] != checkCode &&
+                 rec->codes[2] != checkCode && rec->codes[3] != checkCode)) {
+                passed = 0u;
+            }
+        }
+    }
+
+    if (outGatePassed) {
+        *outGatePassed = passed;
+    }
+    return r6;
 }
 
 /* 0x08020306: BN4_PICK_GATE (0x1FF passes; refused chip returns 0x3784) */

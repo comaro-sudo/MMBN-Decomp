@@ -102,7 +102,7 @@ u16 RomCustomSlotReadChip(const u8 *customRam,
     return deck ? deck[idx] : 0u;
 }
 
-/* sub_0801EFC2: shift 0xFFFF-terminated u16 deck left by 1 entry from byteOff */
+/* sub_0801EFC2: shift 0xFFFF-terminated u16 deck left by 1 entry from byteOff (D5: exact ROM do-while) */
 void RomDeckShiftLeft(u16 *deck, u32 byteOff, u32 maxBytes)
 {
     u32 dst;
@@ -115,12 +115,6 @@ void RomDeckShiftLeft(u16 *deck, u32 byteOff, u32 maxBytes)
     dst = byteOff >> 1;
     src = dst + 1u;
     maxEntries = maxBytes >> 1;
-    if (src >= maxEntries) {
-        if (dst < maxEntries) {
-            deck[dst] = 0xFFFFu;
-        }
-        return;
-    }
 
     for (;;) {
         u16 val = deck[src];
@@ -388,7 +382,8 @@ u32 RomCustomStepUniteArrowAnim(u32 step,
     }
 
     if (skipCopy != 0u) {
-        return step; /* ROM early return before IwramBgCopyTilemap1 */
+        /* D1/D7: ROM jumps directly to pop {r4,r5,r6,pc} leaving r0 = tile table pointer */
+        return 0x080200C4u + ((u32)entry * 12u);
     }
 
     if (outDidCopy) {

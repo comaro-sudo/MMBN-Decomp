@@ -260,3 +260,136 @@ u8 RomNaviGetSpecialPalette(u8 naviId) {
     }
     return RomNaviGetPaletteNumber(naviId);
 }
+
+/* 0x0800C08E (RS == BM, cprep8 B1): apply navi palette from 0x0800BFFE to sprite obj (+4) via 0x08002DEC */
+void RomGbaEnemyApplyNaviPalette(u8 *ewram, u32 actorAddr, u8 palIdx)
+{
+    u32 sprOff;
+    if (!ewram || !ew_ok(actorAddr + 2u, 1u, 1u)) {
+        return;
+    }
+    sprOff = ((u32)ew_r8(ewram, actorAddr + 2u) & 0xF0u);
+    if (ew_ok(actorAddr + sprOff + 4u, 1u, 1u)) {
+        ew_w8(ewram, actorAddr + sprOff + 4u, palIdx);
+    }
+}
+
+/* 0x080B3878 (cprep8 B1 helper): dat_080B3860 panel walkability flags by actor side (+0x16) */
+void RomEnemyMettaurPanelFlags(const u8 *ewram, u32 actorAddr, u32 *outReq, u32 *outForbid)
+{
+    static const u32 s_req[2]    = { 0x00000010u, 0x00000030u };
+    static const u32 s_forbid[2] = { 0x0F8800A0u, 0x0F880080u };
+    u32 side = (ewram && ew_ok(actorAddr + 0x16u, 1u, 1u)) ? ((u32)ew_r8(ewram, actorAddr + 0x16u) & 1u) : 0u;
+    if (outReq) { *outReq = s_req[side]; }
+    if (outForbid) { *outForbid = s_forbid[side]; }
+}
+
+/* 0x080B3824 (cprep8 B1): Mettaur random adjacent-row pick (calls GetPositiveSignedRNG & 0x08009EAC) */
+u32 RomEnemyMettaurPickRandRow(const u8 *ewram, u32 actorAddr, u32 rngVal,
+                               RomPanelCheckFn walkFn, void *ctx,
+                               u32 *outCol, u32 *outRow)
+{
+    static const s8 s_deltas[4] = { 1, -1, 1, 0 }; /* dat_080B3874: 0x0001FF01 */
+    u32 idx = rngVal & 1u;
+    u32 req = 0u, forbid = 0u;
+    u32 col, row;
+
+    if (!ewram || !ew_ok(actorAddr + 0x14u, 1u, 1u)) {
+        return 0u;
+    }
+    RomEnemyMettaurPanelFlags(ewram, actorAddr, &req, &forbid);
+    col = (u32)ew_r8(ewram, actorAddr + 0x12u);
+    row = (u32)ew_r8(ewram, actorAddr + 0x13u);
+
+    while (idx < 4u && s_deltas[idx] != 0) {
+        u32 candRow = (u32)((s32)row + (s32)s_deltas[idx]);
+        idx++;
+        if (walkFn && walkFn(col, candRow, req, forbid, ctx) != 0u) {
+            if (outCol) { *outCol = col; }
+            if (outRow) { *outRow = candRow; }
+            return col;
+        }
+    }
+    return 0u;
+}
+
+/* 0x080B3758 (cprep8 B1): Mettaur chase-player-row step [CALLS UNHOOKED: sub_080B38B0] */
+void RomEnemyMettaurChaseStep(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                              u32 targetCol, u32 targetRow,
+                              RomEnemyStepFn moveStepFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr + 0x0Cu, 1u, 1u) || !ew_ok(aiAddr + 6u, 1u, 1u)) {
+        return;
+    }
+    if (targetCol == 0u) {
+        ew_w8(ewram, actorAddr + 9u, 9u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    } else {
+        ew_w8(ewram, aiAddr + 4u, (u8)targetCol);
+        ew_w8(ewram, aiAddr + 5u, (u8)targetRow);
+        ew_w8(ewram, actorAddr + 9u, 8u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        if (moveStepFn) {
+            moveStepFn(ctx);
+        }
+    }
+    ew_w8(ewram, aiAddr + 0u, 0u);
+    ew_w16(ewram, aiAddr + 2u, 0u);
+}
+
+/* 0x080B37A0 (cprep8 B1): Mettaur wander step [CALLS UNHOOKED: sub_080B38B0] */
+void RomEnemyMettaurWanderStep(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                               u32 rngVal, RomPanelCheckFn walkFn,
+                               RomEnemyStepFn moveStepFn, void *ctx)
+{
+    u32 c = 0u, r = 0u;
+    if (!ewram || !ew_ok(actorAddr + 0x0Cu, 1u, 1u) || !ew_ok(aiAddr + 6u, 1u, 1u)) {
+        return;
+    }
+    if (RomEnemyMettaurPickRandRow(ewram, actorAddr, rngVal, walkFn, ctx, &c, &r) != 0u) {
+        ew_w8(ewram, aiAddr + 4u, (u8)c);
+        ew_w8(ewram, aiAddr + 5u, (u8)r);
+        ew_w8(ewram, actorAddr + 9u, 8u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        if (moveStepFn) {
+            moveStepFn(ctx);
+        }
+    }
+    ew_w16(ewram, aiAddr + 2u, 4u);
+}
+
+/* 0x080B3786 (cprep8 B1): Mettaur idle substate dispatcher (0 -> 0x080B37A0, 4 -> 0x080B37C0) */
+void RomEnemyMettaurIdleDispatch(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                                 u32 rngVal, RomPanelCheckFn walkFn,
+                                 RomEnemyStepFn moveStepFn, void *ctx)
+{
+    u8 sub;
+    if (!ewram || !ew_ok(aiAddr + 4u, 1u, 1u) || !ew_ok(actorAddr + 0x22u, 1u, 1u)) {
+        return;
+    }
+    sub = ew_r8(ewram, aiAddr + 2u);
+    if (sub == 0u) {
+        RomEnemyMettaurWanderStep(ewram, actorAddr, aiAddr, rngVal, walkFn, moveStepFn, ctx);
+    } else if (sub == 4u) {
+        /* 0x080B37C0: wait timer / 2-in-16 chance to attack (state 9) */
+        if (ew_r8(ewram, aiAddr + 3u) == 0u) {
+            ew_w8(ewram, aiAddr + 3u, 1u);
+            if ((rngVal & 0x0Fu) < 2u) {
+                ew_w8(ewram, actorAddr + 9u, 9u);
+                ew_w16(ewram, actorAddr + 0x0Au, 0u);
+                ew_w8(ewram, aiAddr + 0u, 0u);
+                ew_w16(ewram, aiAddr + 2u, 0u);
+                return;
+            }
+            ew_w16(ewram, actorAddr + 0x20u, 0x32u);
+        }
+        {
+            u16 t = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+            ew_w16(ewram, actorAddr + 0x20u, t);
+            if (t == 0u) {
+                ew_w8(ewram, aiAddr + 0u, 0u);
+                ew_w16(ewram, aiAddr + 2u, 0u);
+            }
+        }
+    }
+}

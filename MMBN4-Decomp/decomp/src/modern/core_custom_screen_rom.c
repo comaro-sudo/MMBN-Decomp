@@ -68,13 +68,15 @@ void RomCustomTilemapFillRect(u8 *ewram, u32 col, u32 row,
     }
 }
 
-/* 0x0801F1FE: OR (1 << soulId) >> 1 into [0x0203BF88] */
+/* 0x0801F1FE: OR (1 << soulId) >> 1 into [0x0203BF88] (D2: ARM shift >= 32 gives 0) */
 void RomCustomMarkUsedSoulBit(u8 *ewram, u32 soulId) {
+    u32 sh;
     u32 bit;
     if (!ewram || !ew_ok(CUSTOM_USED_SOULS, 4u, 4u)) {
         return;
     }
-    bit = (1u << (soulId & 0xFFu)) >> 1;
+    sh = soulId & 0xFFu;
+    bit = (sh < 32u) ? ((1u << sh) >> 1) : 0u;
     ew_w32(ewram, CUSTOM_USED_SOULS, ew_r32(ewram, CUSTOM_USED_SOULS) | bit);
 }
 
@@ -105,25 +107,31 @@ u32 RomCustomCodeTileAddr(s32 code, u32 codeTableAddr, u32 darkTileAddr) {
     return codeTableAddr + ((u32)code << 6);
 }
 
-/* 0x0801F63C: returns 1 if any active hand slot (& 0x0200) already holds deckByteOff */
-u32 RomCustomHandHasDeckOff(const u8 *ewram, u32 deckByteOff) {
-    u32 count;
+/* 0x0801F63C (D3): returns 1 if any hand slot (& maskR7) holds deckByteOff;
+ * exact ROM do-while still reads slot at off=-2 (0x0203645E) when hand size is 0. */
+u32 RomCustomHandHasDeckOffEx(const u8 *ewram, u32 deckByteOff, u32 maskR7) {
     s32 off;
 
     if (!ewram || !ew_ok(CUSTOM_STATE_ADDR, 0x38u, 4u)) {
         return 0u;
     }
-    count = (u32)ew_r8(ewram, CUSTOM_STATE_ADDR + 0x11u);
-    if (count == 0u) {
-        return 0u;
-    }
-    for (off = (s32)((count << 1) - 2u); off >= 0; off -= 2) {
-        u16 slot = ew_r16(ewram, CUSTOM_STATE_ADDR + 0x20u + (u32)off);
-        if ((slot & 0x0200u) != 0u && (u32)(slot & 0xFFu) == deckByteOff) {
-            return 1u;
+    off = (s32)((u32)ew_r8(ewram, CUSTOM_STATE_ADDR + 0x11u) << 1) - 2;
+    do {
+        u32 addr = (CUSTOM_STATE_ADDR + 0x20u + (u32)off) & ~1u;
+        if (ew_ok(addr, 2u, 2u)) {
+            u16 slot = ew_r16(ewram, addr);
+            if (((u32)slot & maskR7) != 0u && (u32)(slot & 0xFFu) == deckByteOff) {
+                return 1u;
+            }
         }
-    }
+        off -= 2;
+    } while (off >= 0);
     return 0u;
+}
+
+/* 0x0801F63C: default mask 0x0200 wrapper */
+u32 RomCustomHandHasDeckOff(const u8 *ewram, u32 deckByteOff) {
+    return RomCustomHandHasDeckOffEx(ewram, deckByteOff, 0x0200u);
 }
 
 /* 0x0801F5EC: deal non-duplicate chips from deck 0x0203BE80 into empty hand slots */

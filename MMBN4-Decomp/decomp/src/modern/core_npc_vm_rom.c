@@ -1,4 +1,4 @@
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
  * core_npc_vm_rom.c
@@ -234,28 +234,58 @@ u32 RomNpcStepOpcode(struct RomNpcObjRam *npc,
     case 0x02u: /* 0x080A8708: jump */
         *ioPc = RomNpcReadU32(code + 1u);
         return 1u;
-    case 0x04u: /* 0x080A8732: NpcCmd_JumpIfFlagSet */
-        if (mem && mem->eventFlags && RomEventFlagTest(mem->eventFlags, RomNpcReadU16(code + 1u)) != 0u) {
+    case 0x03u: /* 0x080A8714 (BM 0x080A8720): DeleteAndLoadSprite [CALLS UNHOOKED: 0x0800287C, 0x0800283C, 0x0800427A] */
+        if (!mem || !mem->ext || !mem->ext->spriteLoad || !mem->ext->spriteCall632C || !mem->ext->objKind2Delete) {
+            return 0u;
+        }
+        npc->raw[0x00] = 1u;
+        mem->ext->spriteLoad(0x80u, 0x1Cu, 0x6Du, mem->ext->ctx);
+        mem->ext->spriteCall632C(mem->ext->ctx);
+        mem->ext->objKind2Delete(mem->ext->ctx);
+        RomNpcYieldScript(npc);
+        return 1u;
+    case 0x04u: /* 0x080A8732: NpcCmd_JumpIfFlagSet (A1: unbounded EWRAM flags when mem->ewram set) */
+        if (mem && mem->ewram) {
+            u32 fb = (mem->flagsBaseAddr != 0u) ? mem->flagsBaseAddr : 0x02000180u;
+            if (RomGbaEventFlagTest(mem->ewram, fb, (u32)RomNpcReadU16(code + 1u)) != 0u) {
+                *ioPc = RomNpcReadU32(code + 3u);
+            } else {
+                *ioPc += 7u;
+            }
+        } else if (mem && mem->eventFlags && RomEventFlagTest(mem->eventFlags, RomNpcReadU16(code + 1u)) != 0u) {
             *ioPc = RomNpcReadU32(code + 3u);
         } else {
             *ioPc += 7u;
         }
         return 1u;
-    case 0x05u: /* 0x080A8750: NpcCmd_JumpIfFlagClear */
-        if (!mem || !mem->eventFlags || RomEventFlagTest(mem->eventFlags, RomNpcReadU16(code + 1u)) == 0u) {
+    case 0x05u: /* 0x080A8750: NpcCmd_JumpIfFlagClear (A1: unbounded EWRAM flags when mem->ewram set) */
+        if (mem && mem->ewram) {
+            u32 fb = (mem->flagsBaseAddr != 0u) ? mem->flagsBaseAddr : 0x02000180u;
+            if (RomGbaEventFlagTest(mem->ewram, fb, (u32)RomNpcReadU16(code + 1u)) == 0u) {
+                *ioPc = RomNpcReadU32(code + 3u);
+            } else {
+                *ioPc += 7u;
+            }
+        } else if (!mem || !mem->eventFlags || RomEventFlagTest(mem->eventFlags, RomNpcReadU16(code + 1u)) == 0u) {
             *ioPc = RomNpcReadU32(code + 3u);
         } else {
             *ioPc += 7u;
         }
         return 1u;
-    case 0x06u: /* 0x080A876E: SetFlag */
-        if (mem && mem->eventFlags) {
+    case 0x06u: /* 0x080A876E: SetFlag (A1: unbounded EWRAM flags when mem->ewram set) */
+        if (mem && mem->ewram) {
+            u32 fb = (mem->flagsBaseAddr != 0u) ? mem->flagsBaseAddr : 0x02000180u;
+            RomGbaEventFlagSet(mem->ewram, fb, (u32)RomNpcReadU16(code + 1u));
+        } else if (mem && mem->eventFlags) {
             RomEventFlagSet(mem->eventFlags, RomNpcReadU16(code + 1u));
         }
         *ioPc += 3u;
         return 1u;
-    case 0x07u: /* 0x080A8780: ClearFlag */
-        if (mem && mem->eventFlags) {
+    case 0x07u: /* 0x080A8780: ClearFlag (A1: unbounded EWRAM flags when mem->ewram set) */
+        if (mem && mem->ewram) {
+            u32 fb = (mem->flagsBaseAddr != 0u) ? mem->flagsBaseAddr : 0x02000180u;
+            RomGbaEventFlagClear(mem->ewram, fb, (u32)RomNpcReadU16(code + 1u));
+        } else if (mem && mem->eventFlags) {
             RomEventFlagClear(mem->eventFlags, RomNpcReadU16(code + 1u));
         }
         *ioPc += 3u;
@@ -336,6 +366,33 @@ u32 RomNpcStepOpcode(struct RomNpcObjRam *npc,
         npc->raw[0x14] = code[1];
         *ioPc += 2u;
         return 1u;
+    case 0x17u: { /* 0x080A8880 (BM 0x080A888C): NpcCmd_SetCharSprite (pure leaf; scans BN4_NPC_CHAR_SPRITES) */
+        u8 charId = code[1];
+        u32 tblAddr = (mem && mem->isBlueMoon != 0u) ? 0x080A8068u : 0x080A805Cu;
+        const u8 *tbl = NpcResolveRom(mem, tblAddr);
+        NpcRamWriteU16(npc, 0x3Cu, (u16)charId);
+        npc->raw[0x16] = 0u;
+        NpcRamWriteU32(npc, 0x68u, 0u);
+        if (tbl) {
+            u32 off = 0u;
+            while (off + 2u < 0x1000u) {
+                u8 entry = tbl[off];
+                if (entry == charId) {
+                    NpcRamWriteU32(npc, 0x68u, ((u32)tbl[off + 1u]) << 24);
+                    npc->raw[0x16] = tbl[off + 2u];
+                    break;
+                }
+                if (entry == 0xFFu) {
+                    break;
+                }
+                off += 3u;
+            }
+        }
+        NpcRamWriteU32(npc, 0x78u, 0x18u);
+        NpcRamWriteU32(npc, 0x60u, NpcRamReadU32(npc, 0x60u) & ~0x80u);
+        *ioPc += 2u;
+        return 1u;
+    }
     case 0x18u: /* 0x080A88C0: set talk index (+0x1C) */
         npc->raw[0x1C] = code[1];
         *ioPc += 2u;
@@ -372,6 +429,30 @@ u32 RomNpcStepOpcode(struct RomNpcObjRam *npc,
         return 1u;
     case 0x20u: /* 0x080A8926: +0x60 &= ~4 */
         NpcRamWriteU32(npc, 0x60u, NpcRamReadU32(npc, 0x60u) & ~4u);
+        *ioPc += 1u;
+        return 1u;
+    case 0x21u: /* 0x080A8934 (BM 0x080A8940): [CALLS UNHOOKED: SpriteObj_SetFlag3Bit2 0x08002FE2] */
+        if (!mem || !mem->ext || !mem->ext->spriteSetFlag3Bit2) {
+            return 0u;
+        }
+        NpcRamWriteU32(npc, 0x60u, NpcRamReadU32(npc, 0x60u) & ~0x80u);
+        mem->ext->spriteSetFlag3Bit2(mem->ext->ctx);
+        *ioPc += 1u;
+        return 1u;
+    case 0x22u: /* 0x080A8946 (BM 0x080A8952): [CALLS UNHOOKED: SpriteObj_PauseAnim 0x08002E96] */
+        if (!mem || !mem->ext || !mem->ext->spritePauseAnim) {
+            return 0u;
+        }
+        NpcRamWriteU32(npc, 0x60u, NpcRamReadU32(npc, 0x60u) | 0x180u);
+        mem->ext->spritePauseAnim(mem->ext->ctx);
+        *ioPc += 1u;
+        return 1u;
+    case 0x23u: /* 0x080A8958 (BM 0x080A8964): [CALLS UNHOOKED: SpriteObj_ResumeAnim 0x08002EAC] */
+        if (!mem || !mem->ext || !mem->ext->spriteResumeAnim) {
+            return 0u;
+        }
+        NpcRamWriteU32(npc, 0x60u, (NpcRamReadU32(npc, 0x60u) | 0x80u) & ~0x100u);
+        mem->ext->spriteResumeAnim(mem->ext->ctx);
         *ioPc += 1u;
         return 1u;
     case 0x24u: /* 0x080A897C: ROM nop (quirk: does not advance pc) */
@@ -585,6 +666,419 @@ u32 RomNpcRunSecondary(struct RomNpcObjRam *npc,
             break;
         }
         NpcRamWriteU32(npc, 0x5Cu, pc);
+    }
+    return steps;
+}
+
+/* --- GBA EWRAM NPC VM helpers (cprep7 A1/A2/Part B: ARM7TDMI rotated ldr/ldrh, aligned str/strh) --- */
+static u32 NpcArmLdr(const u8 *ewram, u32 addr)
+{
+    u32 aligned = addr & ~3u;
+    u32 rot = (addr & 3u) << 3;
+    u32 w = (ewram && ew_ok(aligned, 4u, 4u)) ? ew_r32(ewram, aligned) : 0u;
+    return rot ? ((w >> rot) | (w << (32u - rot))) : w;
+}
+
+static u32 NpcArmLdrh(const u8 *ewram, u32 addr)
+{
+    u32 aligned = addr & ~1u;
+    u16 hw = (ewram && ew_ok(aligned, 2u, 2u)) ? ew_r16(ewram, aligned) : 0u;
+    if ((addr & 1u) != 0u) {
+        return (((u32)(hw & 0xFFu)) << 24) | ((u32)hw >> 8);
+    }
+    return (u32)hw;
+}
+
+static void NpcArmStr(u8 *ewram, u32 addr, u32 val)
+{
+    u32 aligned = addr & ~3u;
+    if (ewram && ew_ok(aligned, 4u, 4u)) {
+        ew_w32(ewram, aligned, val);
+    }
+}
+
+static void NpcArmStrh(u8 *ewram, u32 addr, u16 val)
+{
+    u32 aligned = addr & ~1u;
+    if (ewram && ew_ok(aligned, 2u, 2u)) {
+        ew_w16(ewram, aligned, val);
+    }
+}
+
+static void NpcArmStrb(u8 *ewram, u32 addr, u8 val)
+{
+    if (ewram && ew_ok(addr, 1u, 1u)) {
+        ew_w8(ewram, addr, val);
+    }
+}
+
+static u8 NpcArmLdrb(const u8 *ewram, u32 addr)
+{
+    return (ewram && ew_ok(addr, 1u, 1u)) ? ew_r8(ewram, addr) : 0u;
+}
+
+/* 0x080A85BC (GBA EWRAM, A2) */
+void RomGbaNpcWaitTimerStep(u8 *ewram, u32 npcAddr)
+{
+    u32 t = NpcArmLdrh(ewram, npcAddr + 0x22u) - 1u;
+    NpcArmStrh(ewram, npcAddr + 0x22u, (u16)(t & 0xFFFFu));
+    if (t == 0u) {
+        NpcArmStrb(ewram, npcAddr + 0x1Fu, 0u);
+    }
+}
+
+/* 0x080A8E44 (GBA EWRAM, A2) */
+u32 RomGbaNpcCheckInteractHit(const u8 *ewram, u32 npcAddr)
+{
+    u32 mask = ((~NpcArmLdr(ewram, npcAddr + 0x4Cu)) & 0xFFFF0000u) | 1u;
+    return ((NpcArmLdr(ewram, npcAddr + 0x58u) & mask) != 0u) ? 1u : 0u;
+}
+
+/* 0x080A8D7C (BM 0x080A8D88): NpcPushCollision [CALLS: CylinderCol_Push 0x0800366C] */
+void RomGbaNpcPushCollision(u8 *ewram, u32 npcAddr, RomNpcCylinderPushFn pushFn, void *ctx)
+{
+    if (!ewram) {
+        return;
+    }
+    if ((NpcArmLdrb(ewram, npcAddr) & 1u) != 0u && pushFn) {
+        u32 mask4c = NpcArmLdr(ewram, npcAddr + 0x4Cu);
+        u32 r5 = ~mask4c;
+        u32 r4 = ((NpcArmLdr(ewram, npcAddr + 0x60u) & 4u) != 0u) ? 0u : mask4c;
+        u32 x = NpcArmLdr(ewram, npcAddr + 0x24u) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x11u)) << 16);
+        u32 y = NpcArmLdr(ewram, npcAddr + 0x28u) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x12u)) << 16);
+        u32 z = NpcArmLdr(ewram, npcAddr + 0x2Cu) + ((u32)((s32)(s8)NpcArmLdrb(ewram, npcAddr + 0x13u)) << 16);
+        u32 r3 = NpcArmLdrh(ewram, npcAddr + 0x0Cu);
+        pushFn(x, y, z, r3, r4, r5, npcAddr + 0x54u, ctx);
+    }
+    NpcArmStr(ewram, npcAddr + 0x54u, 0u);
+}
+
+/* GBA EWRAM NPC opcode stepper (cprep7 A1/A2/Part B): handles unaligned r5 (rotated ldr/ldrh, aligned str/strh) */
+u32 RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, const u8 *code, u32 *ioPc)
+{
+    u8 op;
+    u32 w;
+    u32 fb = (mem && mem->flagsBaseAddr != 0u) ? mem->flagsBaseAddr : 0x02000180u;
+
+    if (!ewram || !code || !ioPc) {
+        return 0u;
+    }
+    op = code[0];
+
+    switch (op) {
+    case 0x00u:
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        return 1u;
+    case 0x02u:
+        *ioPc = RomNpcReadU32(code + 1u);
+        return 1u;
+    case 0x03u:
+        if (!mem || !mem->ext || !mem->ext->spriteLoad || !mem->ext->spriteCall632C || !mem->ext->objKind2Delete) {
+            return 0u;
+        }
+        NpcArmStrb(ewram, npcAddr, 1u);
+        mem->ext->spriteLoad(0x80u, 0x1Cu, 0x6Du, mem->ext->ctx);
+        mem->ext->spriteCall632C(mem->ext->ctx);
+        mem->ext->objKind2Delete(mem->ext->ctx);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        return 1u;
+    case 0x04u:
+        if (RomGbaEventFlagTest(ewram, fb, (u32)RomNpcReadU16(code + 1u)) != 0u) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
+    case 0x05u:
+        if (RomGbaEventFlagTest(ewram, fb, (u32)RomNpcReadU16(code + 1u)) == 0u) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
+    case 0x06u:
+        RomGbaEventFlagSet(ewram, fb, (u32)RomNpcReadU16(code + 1u));
+        *ioPc += 3u;
+        return 1u;
+    case 0x07u:
+        RomGbaEventFlagClear(ewram, fb, (u32)RomNpcReadU16(code + 1u));
+        *ioPc += 3u;
+        return 1u;
+    case 0x08u: NpcArmStrb(ewram, npcAddr, 3u); *ioPc += 1u; return 1u;
+    case 0x09u: NpcArmStrb(ewram, npcAddr, 1u); *ioPc += 1u; return 1u;
+    case 0x0Au: NpcArmStrb(ewram, npcAddr + 0x0Cu, code[1]); *ioPc += 2u; return 1u;
+    case 0x0Bu: NpcArmStrb(ewram, npcAddr + 0x0Du, code[1]); *ioPc += 2u; return 1u;
+    case 0x0Cu:
+        NpcArmStrb(ewram, npcAddr + 0x11u, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x12u, code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x13u, code[3]);
+        *ioPc += 4u;
+        return 1u;
+    case 0x0Du: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~1u); *ioPc += 1u; return 1u;
+    case 0x0Eu: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 1u); *ioPc += 1u; return 1u;
+    case 0x0Fu: NpcArmStrb(ewram, npcAddr + 0x16u, code[1]); *ioPc += 2u; return 1u;
+    case 0x10u:
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStrh(ewram, npcAddr + 0x20u, (u16)code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 2u;
+        return 1u;
+    case 0x11u:
+        NpcArmStrb(ewram, npcAddr + 0x04u, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x05u, code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x09u, 8u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 3u;
+        return 1u;
+    case 0x12u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~2u); *ioPc += 1u; return 1u;
+    case 0x13u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 2u); *ioPc += 1u; return 1u;
+    case 0x14u:
+        NpcArmStr(ewram, npcAddr + 0x24u, ((u32)RomNpcReadU16(code + 1u)) << 16);
+        NpcArmStr(ewram, npcAddr + 0x28u, ((u32)RomNpcReadU16(code + 3u)) << 16);
+        NpcArmStr(ewram, npcAddr + 0x2Cu, ((u32)RomNpcReadU16(code + 5u)) << 16);
+        *ioPc += 7u;
+        return 1u;
+    case 0x15u:
+        NpcArmStrb(ewram, npcAddr + 0x0Eu, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x04u, code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x05u, code[3]);
+        NpcArmStrb(ewram, npcAddr + 0x09u, 4u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 4u;
+        return 1u;
+    case 0x16u: NpcArmStrb(ewram, npcAddr + 0x14u, code[1]); *ioPc += 2u; return 1u;
+    case 0x17u: {
+        u8 charId = code[1];
+        u32 tblAddr = (mem && mem->isBlueMoon != 0u) ? 0x080A8068u : 0x080A805Cu;
+        const u8 *tbl = NpcResolveRom(mem, tblAddr);
+        NpcArmStrh(ewram, npcAddr + 0x3Cu, (u16)charId);
+        NpcArmStrb(ewram, npcAddr + 0x16u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x68u, 0u);
+        if (tbl) {
+            u32 off = 0u;
+            while (off + 2u < 0x1000u) {
+                u8 entry = tbl[off];
+                if (entry == charId) {
+                    NpcArmStr(ewram, npcAddr + 0x68u, ((u32)tbl[off + 1u]) << 24);
+                    NpcArmStrb(ewram, npcAddr + 0x16u, tbl[off + 2u]);
+                    break;
+                }
+                if (entry == 0xFFu) {
+                    break;
+                }
+                off += 3u;
+            }
+        }
+        NpcArmStr(ewram, npcAddr + 0x78u, 0x18u);
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x80u);
+        *ioPc += 2u;
+        return 1u;
+    }
+    case 0x18u: NpcArmStrb(ewram, npcAddr + 0x1Cu, code[1]); *ioPc += 2u; return 1u;
+    case 0x19u: NpcArmStr(ewram, npcAddr + 0x64u, 0u); *ioPc += 1u; return 1u;
+    case 0x1Au: NpcArmStr(ewram, npcAddr + 0x64u, 2u); *ioPc += 1u; return 1u;
+    case 0x1Bu: NpcArmStr(ewram, npcAddr + 0x64u, 3u); *ioPc += 1u; return 1u;
+    case 0x1Cu: NpcArmStr(ewram, npcAddr + 0x68u, RomNpcReadU32(code + 1u)); *ioPc += 5u; return 1u;
+    case 0x1Du:
+        w = (code[1] < 32u) ? (0x80000000u >> code[1]) : 0u;
+        NpcArmStr(ewram, npcAddr + 0x68u, NpcArmLdr(ewram, npcAddr + 0x68u) | w);
+        *ioPc += 2u;
+        return 1u;
+    case 0x1Eu:
+        w = (code[1] < 32u) ? (0x80000000u >> code[1]) : 0u;
+        NpcArmStr(ewram, npcAddr + 0x68u, NpcArmLdr(ewram, npcAddr + 0x68u) & ~w);
+        *ioPc += 2u;
+        return 1u;
+    case 0x1Fu: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 4u); *ioPc += 1u; return 1u;
+    case 0x20u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~4u); *ioPc += 1u; return 1u;
+    case 0x21u:
+        if (!mem || !mem->ext || !mem->ext->spriteSetFlag3Bit2) { return 0u; }
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x80u);
+        mem->ext->spriteSetFlag3Bit2(mem->ext->ctx);
+        *ioPc += 1u;
+        return 1u;
+    case 0x22u:
+        if (!mem || !mem->ext || !mem->ext->spritePauseAnim) { return 0u; }
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x180u);
+        mem->ext->spritePauseAnim(mem->ext->ctx);
+        *ioPc += 1u;
+        return 1u;
+    case 0x23u:
+        if (!mem || !mem->ext || !mem->ext->spriteResumeAnim) { return 0u; }
+        NpcArmStr(ewram, npcAddr + 0x60u, (NpcArmLdr(ewram, npcAddr + 0x60u) | 0x80u) & ~0x100u);
+        mem->ext->spriteResumeAnim(mem->ext->ctx);
+        *ioPc += 1u;
+        return 1u;
+    case 0x24u: return 1u;
+    case 0x25u:
+        NpcArmStrh(ewram, npcAddr + 0x3Cu, (u16)code[1]);
+        NpcArmStr(ewram, npcAddr + 0x78u, (u32)code[2]);
+        NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x80u);
+        *ioPc += 3u;
+        return 1u;
+    case 0x26u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) ^ 8u); *ioPc += 1u; return 1u;
+    case 0x27u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x10u); *ioPc += 1u; return 1u;
+    case 0x32u: NpcArmStr(ewram, npcAddr + 0x5Cu, RomNpcReadU32(code + 1u)); *ioPc += 5u; return 1u;
+    case 0x33u:
+        NpcArmStrb(ewram, npcAddr + 0x0Bu, 0u);
+        NpcArmStrh(ewram, npcAddr + 0x22u, (u16)code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x1Fu, 1u);
+        *ioPc += 2u;
+        return 1u;
+    case 0x34u:
+        NpcArmStr(ewram, npcAddr + 0x5Cu, 0u);
+        NpcArmStrh(ewram, npcAddr + 0x22u, 0u);
+        *ioPc = 0u;
+        return 1u;
+    case 0x35u:
+        NpcArmStr(ewram, npcAddr + 0x8Cu, *ioPc + 5u);
+        NpcArmStr(ewram, npcAddr + 0x7Cu, RomNpcReadU32(code + 1u));
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0x10u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStr(ewram, npcAddr + 0x80u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x84u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x88u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x8Cu, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 5u;
+        return 1u;
+    case 0x36u:
+        NpcArmStr(ewram, npcAddr + 0x8Cu, *ioPc + 5u);
+        *ioPc = RomNpcReadU32(code + 1u);
+        return 1u;
+    case 0x37u:
+        NpcArmStr(ewram, npcAddr + 0x8Cu, *ioPc + 9u);
+        NpcArmStrb(ewram, npcAddr + 0x0Eu, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x04u, code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x05u, code[3]);
+        NpcArmStrh(ewram, npcAddr + 0x20u, (u16)code[4]);
+        NpcArmStr(ewram, npcAddr + 0x7Cu, RomNpcReadU32(code + 5u));
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0x10u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStr(ewram, npcAddr + 0x80u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x84u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x88u, 0u);
+        NpcArmStr(ewram, npcAddr + 0x8Cu, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 9u;
+        return 1u;
+    case 0x38u:
+        NpcArmStr(ewram, npcAddr + 0x8Cu, *ioPc + 8u);
+        NpcArmStrb(ewram, npcAddr + 0x81u, code[1]);
+        NpcArmStrb(ewram, npcAddr + 0x82u, code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x83u, code[3]);
+        *ioPc = RomNpcReadU32(code + 4u);
+        return 1u;
+    case 0x39u:
+        NpcArmStrb(ewram, npcAddr + 0x0Eu, (u8)((NpcArmLdrb(ewram, npcAddr + 0x81u) + code[1]) & 7u));
+        NpcArmStrb(ewram, npcAddr + 0x04u, NpcArmLdrb(ewram, npcAddr + 0x82u));
+        NpcArmStrb(ewram, npcAddr + 0x05u, NpcArmLdrb(ewram, npcAddr + 0x83u));
+        NpcArmStrb(ewram, npcAddr + 0x09u, 4u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 2u;
+        return 1u;
+    case 0x3Au: *ioPc = NpcArmLdr(ewram, npcAddr + 0x8Cu); return 1u;
+    case 0x3Bu: {
+        s32 phase = (mem && mem->gameState) ? (s32)mem->gameState[0x06] : 0;
+        if (phase >= (s32)code[1] && phase <= (s32)code[2]) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
+    }
+    case 0x3Cu:
+        if (mem && mem->cutsceneRam) { mem->cutsceneRam[code[1]] = code[2]; }
+        *ioPc += 3u;
+        return 1u;
+    case 0x3Du:
+        if (mem && mem->cutsceneRam && mem->cutsceneRam[code[1]] == code[2]) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
+    case 0x3Eu:
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0x14u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStr(ewram, npcAddr + 0x80u, (u32)code[1]);
+        NpcArmStr(ewram, npcAddr + 0x84u, (u32)code[2]);
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 3u;
+        return 1u;
+    case 0x3Fu: {
+        u32 idx = (mem && mem->progress) ? (u32)mem->progress[0x0C] : 0u;
+        *ioPc = RomNpcReadU32(code + 1u + (idx << 2));
+        return 1u;
+    }
+    case 0x40u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x200u); *ioPc += 1u; return 1u;
+    case 0x41u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x200u); *ioPc += 1u; return 1u;
+    case 0x45u:
+        NpcArmStrb(ewram, npcAddr + 0x09u, 0x18u);
+        NpcArmStrh(ewram, npcAddr + 0x0Au, 0u);
+        NpcArmStr(ewram, npcAddr + 0x80u, (u32)RomNpcReadU16(code + 1u));
+        NpcArmStrb(ewram, npcAddr + 0x19u, 1u);
+        *ioPc += 3u;
+        return 1u;
+    case 0x4Bu:
+        if (NpcArmLdrb(ewram, npcAddr + 0x14u) == code[1]) {
+            *ioPc += 6u;
+        } else {
+            *ioPc = RomNpcReadU32(code + 2u);
+        }
+        return 1u;
+    default:
+        return 0u;
+    }
+}
+
+/* 0x080A857C (GBA EWRAM, Part B) */
+u32 RomGbaNpcRunPrimary(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, u32 maxSteps, u8 *outUnhandledOp)
+{
+    u32 steps = 0u;
+    if (outUnhandledOp) { *outUnhandledOp = 0xFFu; }
+    if (!ewram || !mem) { return 0u; }
+    while (steps < maxSteps && NpcArmLdrb(ewram, npcAddr + 0x19u) == 0u) {
+        u32 pc = NpcArmLdr(ewram, npcAddr + 0x50u);
+        const u8 *code = NpcResolveRom(mem, pc);
+        if (!code) { break; }
+        steps++;
+        if (RomGbaNpcStepOpcode(ewram, npcAddr, mem, code, &pc) == 0u) {
+            if (outUnhandledOp) { *outUnhandledOp = code[0]; }
+            break;
+        }
+        NpcArmStr(ewram, npcAddr + 0x50u, pc);
+    }
+    return steps;
+}
+
+/* 0x080A8598 (GBA EWRAM, Part B) */
+u32 RomGbaNpcRunSecondary(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, u32 maxSteps, u8 *outUnhandledOp)
+{
+    u32 steps = 0u;
+    if (outUnhandledOp) { *outUnhandledOp = 0xFFu; }
+    if (!ewram || !mem) { return 0u; }
+    while (steps < maxSteps) {
+        u32 pc;
+        const u8 *code;
+        if (NpcArmLdrb(ewram, npcAddr + 0x1Fu) != 0u) {
+            RomGbaNpcWaitTimerStep(ewram, npcAddr);
+            break;
+        }
+        pc = NpcArmLdr(ewram, npcAddr + 0x5Cu);
+        if (pc == 0u) { break; }
+        code = NpcResolveRom(mem, pc);
+        if (!code) { break; }
+        steps++;
+        if (RomGbaNpcStepOpcode(ewram, npcAddr, mem, code, &pc) == 0u) {
+            if (outUnhandledOp) { *outUnhandledOp = code[0]; }
+            break;
+        }
+        NpcArmStr(ewram, npcAddr + 0x5Cu, pc);
     }
     return steps;
 }

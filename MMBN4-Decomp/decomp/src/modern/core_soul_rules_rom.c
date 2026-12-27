@@ -1,4 +1,4 @@
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
  * core_soul_rules_rom.c
@@ -283,4 +283,123 @@ u8 RomEmotionCheckSynchroAura(u8 naviId23,
         *ioStatusBits |= 1u;
     }
     return spawnAura;
+}
+
+/* 0x0800E240 (RS == BM, cprep8 B2): pure leaf returning 0 */
+u32 RomSoulStubReturnZero(void)
+{
+    return 0u;
+}
+
+/* 0x0800D4B4 (RS == BM, cprep8 B2): BN4_CHIP_ATTACK full port.
+ * Reuses RomEmotionApplyChip2xRule & RomChipCheckKarmaUse470 (0x0800D554..0x0800D600).
+ * [CALLS UNHOOKED: PlaySoundEffect 0x08000560, sub_0800EC68, sub_0800C47A, sub_0800C4C4,
+ *  sub_0800C5EA, sub_0800ECFE, sub_08019348 (dynamic chip power)] via optional ext callbacks. */
+u8 RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                           u8 useFlagR0,
+                           const struct RomChipRecord44 *chipTable, u32 chipCount,
+                           const struct RomChipAttackExtCallbacks *ext)
+{
+    u32 side;
+    u32 handAddr;
+    u32 cur;
+    u32 slotAddr;
+    u16 chipId;
+    u16 dmg;
+    const struct RomChipRecord44 *rec;
+    u8 form24;
+    u16 bonus;
+    u8 emotion;
+    u8 clearAnger = 0u;
+    u8 karmaFailed = 0u;
+    s32 karma;
+    u8 resultFamily;
+
+    if (!ewram || !ew_ok(actorAddr + 0x17u, 1u, 1u) || !ew_ok(atkOutAddr + 0x16u, 1u, 1u)) {
+        return 0u;
+    }
+    ew_w8(ewram, atkOutAddr + 4u, useFlagR0);
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    handAddr = 0x020374B0u + side * 0x4Cu; /* sub_0800BFEA */
+    cur = (u32)ew_r8(ewram, handAddr);
+    slotAddr = handAddr + 2u + (cur << 1);
+    chipId = ew_r16(ewram, slotAddr);
+    ew_w16(ewram, atkOutAddr + 0x14u, chipId);
+
+    if (chipId == 0xBCu && ext && ext->chipPower) {
+        dmg = (u16)ext->chipPower(chipId, side, ext->ctx);
+    } else {
+        dmg = ew_r16(ewram, slotAddr + 0x0Cu);
+    }
+    ew_w16(ewram, atkOutAddr + 8u, dmg);
+    ew_w16(ewram, atkOutAddr + 6u, (u16)(ew_r16(ewram, slotAddr + 0x18u) + ew_r16(ewram, slotAddr + 0x24u)));
+
+    if (ext && ext->onChipSelectEC68) {
+        ext->onChipSelectEC68(chipId, ew_r8(ewram, handAddr + cur + 0x44u), ew_r8(ewram, handAddr + cur + 0x3Eu), ext->ctx);
+    }
+
+    rec = RomGetChipRecord(chipTable, chipCount, chipId);
+    if (!rec) {
+        return 0u;
+    }
+    ew_w16(ewram, atkOutAddr + 0x0Au, (u16)rec->mb);
+    ew_w8(ewram, atkOutAddr + 2u, rec->element);
+    ew_w8(ewram, atkOutAddr + 3u, (u8)(rec->power & 0xFFu));
+    ew_w32(ewram, atkOutAddr + 0x0Cu,
+           ((u32)rec->rest[0]) | ((u32)rec->rest[1] << 8) | ((u32)rec->rest[2] << 16) | ((u32)rec->rest[3] << 24));
+    ew_w8(ewram, atkOutAddr + 5u, rec->rest[4]);
+
+    form24 = RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, 0x24u);
+    bonus = 0u;
+    if (useFlagR0 != 0u) {
+        if (ext && ext->soulBonusC47A) {
+            bonus = (u16)ext->soulBonusC47A(chipId, form24, ext->ctx);
+        }
+        if ((bonus & 0x8000u) != 0u && ext && ext->playSfx) {
+            ext->playSfx(0x1BBu, ext->ctx);
+        }
+    } else if (ext && ext->soulBonusC4C4) {
+        bonus = (u16)ext->soulBonusC4C4(chipId, form24, ext->ctx);
+    }
+    dmg = (u16)(ew_r16(ewram, atkOutAddr + 8u) + bonus);
+    ew_w16(ewram, atkOutAddr + 8u, dmg);
+
+    emotion = (ext && ext->getEmotionF49C) ? (u8)ext->getEmotionF49C(side, ext->ctx) : 0u;
+    {
+        u8 mood = emotion;
+        u8 playSfx2x = RomEmotionApplyChip2xRule(rec->flags09, emotion, &dmg, &mood, &clearAnger);
+        ew_w16(ewram, atkOutAddr + 8u, dmg);
+        if (playSfx2x != 0u) {
+            if (ext && ext->setEmotionF4DE) { ext->setEmotionF4DE(side, 0x99u, ext->ctx); }
+            if (ext && ext->playSfx) { ext->playSfx(0x1BBu, ext->ctx); }
+        } else if (clearAnger != 0u && ext && ext->clearAngerC5EA) {
+            ext->clearAngerC5EA(ext->ctx);
+        }
+    }
+
+    if ((rec->flags09 & 4u) != 0u) {
+        RomBattleSideCounterAddSat(ewram, side, 6u, 1u);
+    }
+    if ((ew_r8(ewram, handAddr + cur + 0x44u) & 2u) == 0u && (rec->flags09 & 0x20u) != 0u) {
+        if (ext && ext->incCounter8020) { ext->incCounter8020(side, 2u, 1u, ext->ctx); }
+        if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
+            u32 st = ew_r32(ewram, slAddr + 0x18u);
+            u32 enc = ew_ok(st + 0x3Cu, 4u, 4u) ? ew_r32(ewram, st + 0x3Cu) : 0u;
+            if (ew_ok(enc + 6u, 1u, 1u) && (ew_r8(ewram, enc + 6u) & 0x40u) == 0u) {
+                if (ext && ext->setEmotionF4DE) { ext->setEmotionF4DE(side, 0u, ext->ctx); }
+                if (ext && ext->clearAngerC5EA) { ext->clearAngerC5EA(ext->ctx); }
+            }
+        }
+    }
+
+    if (ext && ext->onChipFinishECFE) {
+        ext->onChipFinishECFE(chipId, ext->ctx);
+    }
+
+    karma = (s32)RomBattleGetSideKarma(ewram, side);
+    resultFamily = RomChipCheckKarmaUse470(karma, rec->rest[5], rec->unk0B, &karmaFailed);
+    if (karmaFailed != 0u) {
+        ew_w8(ewram, atkOutAddr + 3u, 4u);
+    }
+    return resultFamily;
 }

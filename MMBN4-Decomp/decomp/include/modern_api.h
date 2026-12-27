@@ -2737,6 +2737,8 @@ struct RomNpcObjRam {
     u8 raw[0x98]; /* exact 0x98-byte GBA NPC object layout (+0x19=yield, +0x1F=wait, +0x50=pc, +0x5C=auxPc) */
 };
 
+struct RomNpcExtCallbacks;
+
 struct RomNpcVmMemView {
     const u8 *rom;
     u32 romSize;
@@ -2744,6 +2746,11 @@ struct RomNpcVmMemView {
     u8 *gameState;
     u8 *progress;
     u8 *cutsceneRam;
+    /* Optional cprep7 A1/Part B extensions; zero-init preserves old behavior */
+    u8 *ewram;
+    u32 flagsBaseAddr;
+    const struct RomNpcExtCallbacks *ext;
+    u8 isBlueMoon;
 };
 
 u16 RomNpcReadU16(const u8 *p);
@@ -2772,7 +2779,7 @@ struct RomCutsceneVmRam {
     u8 raw[0x84]; /* exact 0x84-byte GBA Cutscene VM layout ([sl+0x10]: +0x1C..+0x28=4 threads, +0x2C=waitBits) */
 };
 
-typedef void (*RomCutsceneAuxFn)(void *ctx);
+typedef u32 (*RomCutsceneAuxFn)(void *ctx);
 
 void RomCutsceneStart(struct RomCutsceneVmRam *vm, u32 scriptAddr, u32 arg, u8 isBlueMoon);
 void RomCutsceneEnd(struct RomCutsceneVmRam *vm, u8 isBlueMoon);
@@ -3165,6 +3172,119 @@ u32 RomMsOp3C_Call08036CC0And0F59C(const struct RomMapScriptExtCallbacks *ext, u
 u32 RomMsOp3D_ObjectSpawnOrDelete(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
 u32 RomMsOp3E_SetFlagLoggedRange(const u8 *code, const struct RomMapScriptMemView *mem, u32 *ioPc);
 u32 RomMsOp3F_WriteChipKey(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+
+/* --- cprep7: Parts A, B, C, D prototypes --- */
+struct RomNpcExtCallbacks {
+    void *ctx;
+    void (*spriteLoad)(u32 r0, u32 r1, u32 r2, void *ctx);      /* 0x03: BN4_SPRITE_LOAD 0x0800287C */
+    void (*spriteCall632C)(void *ctx);                          /* 0x03: IwramSpriteCall_632C_Obj 0x0800283C */
+    void (*objKind2Delete)(void *ctx);                          /* 0x03: ObjectKind2_Delete 0x0800427A */
+    void (*spriteSetFlag3Bit2)(void *ctx);                      /* 0x21: SpriteObj_SetFlag3Bit2 0x08002FE2 */
+    void (*spritePauseAnim)(void *ctx);                         /* 0x22: SpriteObj_PauseAnim 0x08002E96 */
+    void (*spriteResumeAnim)(void *ctx);                        /* 0x23: SpriteObj_ResumeAnim 0x08002EAC */
+};
+
+typedef void (*RomNpcCylinderPushFn)(u32 x, u32 y, u32 z, u32 r3, u32 r4, u32 r5, u32 hitOutAddr, void *ctx);
+
+void RomGbaNpcWaitTimerStep(u8 *ewram, u32 npcAddr);
+u32  RomGbaNpcCheckInteractHit(const u8 *ewram, u32 npcAddr);
+void RomGbaNpcPushCollision(u8 *ewram, u32 npcAddr, RomNpcCylinderPushFn pushFn, void *ctx);
+u32  RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, const u8 *code, u32 *ioPc);
+u32  RomGbaNpcRunPrimary(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, u32 maxSteps, u8 *outUnhandledOp);
+u32  RomGbaNpcRunSecondary(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *mem, u32 maxSteps, u8 *outUnhandledOp);
+
+u32 RomGbaCsOp02_WaitFramesU8(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+u32 RomGbaCsOp03_WaitFramesU16(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+u32 RomGbaCsOp09_WaitRegEq(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+u32 RomGbaCsOp0D_WaitFlagSet(const u8 *ewram, u32 flagsBaseAddr, const u8 *code, u32 *ioPc);
+u32 RomGbaCsOp0E_WaitFlagClear(const u8 *ewram, u32 flagsBaseAddr, const u8 *code, u32 *ioPc);
+u32 RomGbaCsOp1B_JumpIfRegEq(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+
+u32  RomCustomHandHasDeckOffEx(const u8 *ewram, u32 deckByteOff, u32 maskR7);
+void RomCustomRecomputeSelectableEx(const u16 *pickedChips, const u8 *pickedIsSoul,
+                                    u32 pickCount,
+                                    const u16 handChips[10], u8 handFlags[10],
+                                    u32 initSp04, u32 initSp0C);
+u32  RomGbaPickGateCheck(const u8 *ewram,
+                         u32 slAddr,
+                         u16 packedChip,
+                         const struct RomChipRecord44 *chipTable,
+                         u32 chipCount,
+                         u8 isBlueMoon,
+                         u32 *outGatePassed);
+
+/* --- cprep8: Parts A2/A3, B1/B2/B3/B5, Part C prototypes --- */
+typedef void (*RomEnemyStepFn)(void *ctx);
+typedef void (*RomStatusMoodFn)(u32 side, u32 val, void *ctx);
+typedef void (*RomStatusVfxSpawnFn)(u32 actorAddr, void *ctx);
+typedef void (*RomStatusCounterBannerFn)(void *ctx);
+typedef void (*RomStatusPlaySfxFn)(u32 sfxId, void *ctx);
+typedef void (*RomCsLz77Fn)(u32 srcAddr, u32 dstAddr, void *ctx);
+
+struct RomChipAttackExtCallbacks {
+    void *ctx;
+    u32  (*chipPower)(u16 chipId, u32 side, void *ctx);                     /* 0x08019348 */
+    void (*onChipSelectEC68)(u16 chipId, u8 f44, u8 f3e, void *ctx);        /* 0x0800EC68 */
+    u32  (*soulBonusC47A)(u16 chipId, u8 form24, void *ctx);                /* 0x0800C47A */
+    u32  (*soulBonusC4C4)(u16 chipId, u8 form24, void *ctx);                /* 0x0800C4C4 */
+    u32  (*getEmotionF49C)(u32 side, void *ctx);                            /* 0x0800F49C */
+    void (*setEmotionF4DE)(u32 side, u32 mood, void *ctx);                  /* 0x0800F4DE */
+    void (*clearAngerC5EA)(void *ctx);                                      /* 0x0800C5EA */
+    void (*incCounter8020)(u32 side, u32 idx, u32 delta, void *ctx);        /* 0x08008020 */
+    void (*onChipFinishECFE)(u16 chipId, void *ctx);                        /* 0x0800ECFE */
+    void (*playSfx)(u32 sfxId, void *ctx);                                  /* 0x08000560 */
+};
+
+u32  RomBattleGetMode(const u8 *ewram, u32 slAddr);
+u32  RomBattleSideCounterGet(const u8 *ewram, u32 side, u32 idx);
+u32  RomBattleSideCounterAddSat(u8 *ewram, u32 side, u32 idx, u32 delta);
+void RomGbaBattleQueueMoveUp(u8 *ewram, u32 slAddr);
+void RomGbaWriteChipKey(u8 *ewram, u32 slAddr, u32 chipId, u8 isBlueMoon);
+
+void RomGbaEnemyApplyNaviPalette(u8 *ewram, u32 actorAddr, u8 palIdx);
+void RomEnemyMettaurPanelFlags(const u8 *ewram, u32 actorAddr, u32 *outReq, u32 *outForbid);
+u32  RomEnemyMettaurPickRandRow(const u8 *ewram, u32 actorAddr, u32 rngVal,
+                                RomPanelCheckFn walkFn, void *ctx,
+                                u32 *outCol, u32 *outRow);
+void RomEnemyMettaurChaseStep(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                              u32 targetCol, u32 targetRow,
+                              RomEnemyStepFn moveStepFn, void *ctx);
+void RomEnemyMettaurWanderStep(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                               u32 rngVal, RomPanelCheckFn walkFn,
+                               RomEnemyStepFn moveStepFn, void *ctx);
+void RomEnemyMettaurIdleDispatch(u8 *ewram, u32 actorAddr, u32 aiAddr,
+                                 u32 rngVal, RomPanelCheckFn walkFn,
+                                 RomEnemyStepFn moveStepFn, void *ctx);
+
+u32  RomSoulStubReturnZero(void);
+u8   RomGbaChipAttackResolve(u8 *ewram, u32 slAddr, u32 actorAddr, u32 atkOutAddr,
+                             u8 useFlagR0,
+                             const struct RomChipRecord44 *chipTable, u32 chipCount,
+                             const struct RomChipAttackExtCallbacks *ext);
+
+void RomStatusBeginStep(u8 *ewram, const u8 *rom, u32 romSize,
+                        u32 actorAddr, u32 timeStopActive,
+                        u32 patternsTableAddr, u32 masksTableAddr,
+                        RomPanelCheckFn panelCheckFn, RomPanelMarkFn panelMarkFn, void *ctx);
+void RomStatusApplyMoodDamage(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 actorAddr,
+                              RomStatusMoodFn moodHitFn, RomStatusMoodFn moodDmgFn, void *ctx);
+u32  RomStatusSpawnAilmentVfx(const u8 *ewram, u32 actorAddr, RomStatusVfxSpawnFn spawnFn, void *ctx);
+u32  RomStatusCheckCounterHit(u8 *ewram, u32 actorAddr,
+                              RomStatusCounterBannerFn bannerFn, RomStatusPlaySfxFn sfxFn, void *ctx);
+
+u32  RomCutsceneIsScript9D694(const struct RomCutsceneVmRam *vm, u32 targetScriptAddr);
+u32  RomCutsceneIsScript9D2C0(const struct RomCutsceneVmRam *vm, u32 targetScriptAddr);
+u32  RomCutsceneIsSkipPressed(const u8 *ewram, u32 slAddr);
+s32  RomCutsceneCamEaseDelta(s32 delta);
+u8   RomCsCamReadU8(const u8 *code, u32 off);
+s8   RomCsCamReadS8(const u8 *code, u32 off);
+u16  RomCsCamReadU16(const u8 *code, u32 off);
+s16  RomCsCamReadS16(const u8 *code, u32 off);
+u32  RomCsCamReadU32(const u8 *code, u32 off);
+u32  RomCsOp34_WriteNpcPtrByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+u32  RomCsOp35_WriteVmByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
+u32  RomCsOp3A_LoadTextArchive(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                               RomCsLz77Fn lz77Fn, void *ctx);
 
 #ifdef __cplusplus
 }

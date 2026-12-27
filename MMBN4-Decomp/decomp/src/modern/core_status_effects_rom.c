@@ -681,3 +681,120 @@ void RomStatusApplyPanelShape(u8 *ewram, const u8 *rom, u32 romSize,
         }
     }
 }
+
+/* 0x08012D62 (RS == BM, cprep8 B5 — 0/254/467 calls): RomStatusBeginStep.
+ * Unblocked by cprep6 A1 (ZeroFillByHalfword 0x08000918) + A2 (RomStatusApplyPanelShape 0x08012894). */
+void RomStatusBeginStep(u8 *ewram, const u8 *rom, u32 romSize,
+                        u32 actorAddr, u32 timeStopActive,
+                        u32 patternsTableAddr, u32 masksTableAddr,
+                        RomPanelCheckFn panelCheckFn, RomPanelMarkFn panelMarkFn, void *ctx)
+{
+    u32 coll = actor_coll(ewram, actorAddr);
+    if (!ewram || !ew_ok(coll, 0x84u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, coll + 0x80u, ew_r32(ewram, coll + 0x80u) | ew_r32(ewram, coll + 0x54u));
+    if (timeStopActive == 0u) {
+        ew_w8(ewram, coll + 0x0Du, 0u);
+        ew_w8(ewram, coll + 0x26u, 0u);
+        ew_w32(ewram, coll + 0x80u, 0u);
+    }
+    ew_w8(ewram, coll + 0x0Fu, 0u);
+    RomGbaZeroFillByHalfword(ewram, coll + 0x28u, 0x30u);
+    RomStatusApplyPanelShape(ewram, rom, romSize, patternsTableAddr, masksTableAddr, coll,
+                             panelCheckFn, panelMarkFn, ctx);
+}
+
+/* 0x080131E4 (RS == BM, cprep8 B5 — 0/254/467 calls): RomStatusApplyMoodDamage.
+ * Unblocked by cprep6 A3 (0x08007A12 & 0x080406A4) + N3 (0x0800F4FA & 0x0800F546). */
+void RomStatusApplyMoodDamage(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 actorAddr,
+                              RomStatusMoodFn moodHitFn, RomStatusMoodFn moodDmgFn, void *ctx)
+{
+    u32 coll;
+    u16 hit38;
+    u16 dmg36;
+    u32 side;
+
+    if (!ewram || !ew_ok(actorAddr + 0x58u, 4u, 4u)) {
+        return;
+    }
+    if (RomBattleIsBlockedByState(ewram, slAddr) != 0u) {
+        return;
+    }
+    if (RomBattleIsDemoOrLockedFlag(ewram, flagsBaseAddr) != 0u) {
+        return;
+    }
+    coll = actor_coll(ewram, actorAddr);
+    if (!ew_ok(coll, 0x3Au, 4u)) {
+        return;
+    }
+    side = (u32)ew_r8(ewram, actorAddr + 0x16u);
+    hit38 = ew_r16(ewram, coll + 0x38u);
+    if (hit38 != 0u && moodHitFn) {
+        moodHitFn(side ^ 1u, (u32)hit38, ctx);
+    }
+    dmg36 = ew_r16(ewram, coll + 0x36u);
+    if (moodDmgFn) {
+        moodDmgFn(side, (u32)dmg36, ctx);
+    }
+}
+
+/* 0x080133CE (RS == BM, cprep8 B5 — 0/254/467 calls): RomStatusSpawnAilmentVfx.
+ * Pure early-out on elem without timer or timer == 0.
+ * [CALLS UNHOOKED: sub_0800AB88, sub_08011878, VFX spawn 0x080E9988] via optional spawnFn.
+ * Returns 1 if VFX spawn was needed (and invoked if spawnFn != NULL), 0 on early-out. */
+u32 RomStatusSpawnAilmentVfx(const u8 *ewram, u32 actorAddr, RomStatusVfxSpawnFn spawnFn, void *ctx)
+{
+    static const u8 s_elemOff[8] = { 0xFFu, 0x2Eu, 0x30u, 0x32u, 0x2Cu, 0u, 0u, 0u }; /* dat_08013408 */
+    u32 coll = actor_coll(ewram, actorAddr);
+    u8 elem;
+    u8 off;
+
+    if (!ewram || !ew_ok(coll, 0x34u, 4u)) {
+        return 0u;
+    }
+    elem = ew_r8(ewram, coll + 2u);
+    if (elem >= 8u) {
+        return 0u;
+    }
+    off = s_elemOff[elem];
+    if (off == 0xFFu || ew_r16(ewram, coll + (u32)off) == 0u) {
+        return 0u;
+    }
+    if (spawnFn) {
+        spawnFn(actorAddr, ctx);
+    }
+    return 1u;
+}
+
+/* 0x08013410 (RS == BM, cprep8 B5 — 0/254/467 calls): RomStatusCheckCounterHit.
+ * Pure early-out when (u32[coll + 0x54] & 0x40) == 0.
+ * [CALLS UNHOOKED: HUD banner 0x080162CC, PlaySoundEffect 0x08000560] via optional callbacks.
+ * Returns 1 if counter-hit branch fired, 0 on early-out. */
+u32 RomStatusCheckCounterHit(u8 *ewram, u32 actorAddr,
+                             RomStatusCounterBannerFn bannerFn, RomStatusPlaySfxFn sfxFn, void *ctx)
+{
+    u32 coll = actor_coll(ewram, actorAddr);
+    u32 flags54;
+
+    if (!ewram || !ew_ok(coll, 0x58u, 4u)) {
+        return 0u;
+    }
+    flags54 = ew_r32(ewram, coll + 0x54u);
+    if ((flags54 & 0x40u) == 0u) {
+        return 0u;
+    }
+    ew_w8(ewram, coll + 0x0Bu, 0u);
+    if (bannerFn) {
+        bannerFn(ctx);
+    }
+    if (sfxFn) {
+        sfxFn(0x10Au, ctx); /* 0xB + 0xFF */
+    }
+    if (ew_r16(ewram, coll + 0x28u) != 0u && (flags54 & 0x80u) != 0u) {
+        if (sfxFn) {
+            sfxFn(0x73u, ctx);
+        }
+    }
+    return 1u;
+}
