@@ -1634,9 +1634,9 @@
 08103389 08103395 data   CLAUDE       BN4_NAV_RECORDS                  36 x 4 bytes of neighbour item numbers (0xFF none); pointer lists at 0x08103200 / 0x08103214
 08106720 0810672C data   CLAUDE       BN4_FLAGS_8106720                32-byte flag array, first byte 6 (pointer table dat_081066F8)
 08106740 0810674C data   CLAUDE       BN4_FLAGS_8106740                32-byte flag array, 7 bytes of 4
-08106760 0810676C data   CLAUDE       BN4_FLAGS_8106760                32-byte flag array, first byte 3
-0800D78A 0800D78A code   GEMINI       SetNaviStat8                     r0 offset, r1 byte: stores u8 to [eToolkit+0x78] + r0 (battle var setter)
-0800D792 0800D792 code   GEMINI       GetNaviStat8                     r0 offset: loads u8 from [eToolkit+0x78] + r0 (battle var getter)
+08106760 0810676C data   CLAUDE       BN4_FLAGS_8106760                32-byte flag array, 3 bytes of 3
+0800D78A 0800D78A code   GEMINI       NaviCustVarSet8                  r0 offset, r1 byte: stores u8 to [eToolkit+0x78] + r0 (save NaviCust var block)
+0800D792 0800D792 code   GEMINI       NaviCustVarGet8                  r0 offset: loads u8 from [eToolkit+0x78] + r0 (save NaviCust var block)
 08041A50 08041A58 rom    GEMINI       NaviCustApplyHandlers            47-entry Thumb handler table indexed by NaviCust exclusivity group (progId >> 2)
 08042B18 08042B20 rom    GEMINI       NaviCustBugEffectTable           16 x 4 Thumb handler table for NaviCust bug levels 0..3
 08041B18 08041B20 code   GEMINI       NaviCustApply_Custom1            var 0x12 += 1, capped at 8 (Custom1; also called by HubBatc)
@@ -1668,3 +1668,8 @@
 08020D8C 08020D90 code   GEMINI       CustomScreen_DrawHandCursor      sub-state 4 cursor OAM: Shuffle at (0x38,0x80) or chip at ((2*col+1)*8,(3*row+13)*8)
 08020DBC 08020DC0 code   GEMINI       CustomScreen_DrawOkCursor        sub-state 8 cursor OAM: OK button at (88,112)
 08020DD0 08020DD4 code   GEMINI       CustomScreen_DrawUniteCursor     sub-state 0xC cursor OAM: UNITE button at (88,136)
+080374B0 080374B8 code   GEMINI       GetLibraryCountSecret            counts registered Secret chips (flags09&0x40, flags16&1)
+08008708 08008708 code   GEMINI       BattleSync_PackLocalStats        copies 0x40 B from [eToolkit+0x78] verbatim to 0x0203BD4C (no clamp on +0x12)
+080087A8 080087A8 code   GEMINI       BattleSync_UnpackToBattleStats   copies 0x40 B from 0x0203E39C verbatim to 0x0203BEC0 (no clamp on +0x12)
+08007BE4 08007BE4 code   GEMINI       BattleGetFrameClock              returns [[eToolkit+0x18]+0x40]
+08007E6E 08007E6E code   GEMINI       BattleCollectEnemyIds            collects active opponent enemy IDs ([actor+0x0F]) into r0 buffer

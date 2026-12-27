@@ -2073,3 +2073,273 @@ void RomBattleHudClearFlags(u8 *ewram, u32 mask) {
         ew_w32(ewram, 0x020363F0u + 0x48u, ew_r32(ewram, 0x020363F0u + 0x48u) & ~mask);
     }
 }
+
+/* ============================================================================
+ * cprep18 Part A: Custom Screen slot-8/9 owners & hand-size init (RS == BM)
+ *   0x0801DC90..0x0801DCB4  RomCustomInitHandSize
+ *   0x0801DD18..0x0801DD46  RomCustomInitSearchSoulShuffle
+ *   0x0801DE90              RomCustomCheckDarkChips
+ *   0x0801DF38              RomCustomSpawnDarkChips
+ *   0x0801DFBC              RomCustomSpawnJunkSoulChips (+ 0x0801E040, 0x0801E064)
+ * All EWRAM-only (zero VRAM, OAM, or I/O writes; zero new cross-file C deps).
+ * ============================================================================ */
+
+static u32 cs18_test_flag(const u8 *ewram, u32 flagsBaseAddr, u32 flag) {
+    u32 byteOff = flag >> 3;
+    u8 mask = (u8)(0x80u >> (flag & 7u));
+    if (!ewram || !ew_ok(flagsBaseAddr + byteOff, 1u, 1u)) { return 0u; }
+    return (ew_r8(ewram, flagsBaseAddr + byteOff) & mask) != 0u ? 1u : 0u;
+}
+
+static u32 cs18_rom_r32(const u8 *rom, u32 romSize, u32 addr) {
+    u32 o;
+    if (!rom || addr < 0x08000000u) { return 0u; }
+    o = addr - 0x08000000u;
+    if (o + 4u > romSize) { return 0u; }
+    return ((u32)rom[o]) | ((u32)rom[o + 1u] << 8) |
+           ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+}
+
+static u8 cs18_rom_r8(const u8 *rom, u32 romSize, u32 addr) {
+    if (!rom || addr < 0x08000000u || (addr - 0x08000000u) >= romSize) { return 0u; }
+    return rom[addr - 0x08000000u];
+}
+
+/* 0x0801DC90..0x0801DCB4 (RS == BM): hand-size decision block from CustomScreen_Init.
+ * NumberSoul (form 8) -> 10; tutorial modes 0x40..0x43 -> 5; else battle NaviStat 0x12 (no cap). */
+u8 RomCustomInitHandSize(u8 *ewram, u32 slAddr, u32 customAddr) {
+    u8 form, mode, handSize;
+    if (!ewram || !ew_ok(customAddr, 0x20u, 2u)) { return 0u; }
+    form = (u8)ew_r8(ewram, customAddr + 0x0Fu);
+    if (form == 8u) {
+        handSize = 10u;
+    } else {
+        mode = (u8)ew_r8(ewram, customAddr + 0x1Du);
+        if (mode >= 0x40u && mode <= 0x43u) {
+            handSize = 5u;
+        } else {
+            u32 bState, player;
+            u8 side = 0u;
+            if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
+                bState = ew_r32(ewram, slAddr + 0x18u);
+                if (ew_ok(bState + 0x44u, 4u, 4u)) {
+                    player = ew_r32(ewram, bState + 0x44u);
+                    if (ew_ok(player + 0x16u, 1u, 1u)) {
+                        side = (u8)ew_r8(ewram, player + 0x16u);
+                    }
+                }
+            }
+            handSize = ew_ok(0x0203BEC0u + ((u32)side * 0x40u) + 0x12u, 1u, 1u)
+                       ? (u8)ew_r8(ewram, 0x0203BEC0u + ((u32)side * 0x40u) + 0x12u)
+                       : 0u;
+        }
+    }
+    ew_w8(ewram, customAddr + 0x11u, handSize);
+    return handSize;
+}
+
+/* 0x0801DD18..0x0801DD46 (RS == BM): SearchSoul SHUFFLE setup on slots 8 & 9 (+0x31/+0x33). */
+u32 RomCustomInitSearchSoulShuffle(u8 *ewram, u32 customAddr) {
+    if (!ewram || !ew_ok(customAddr, 0x34u, 2u)) { return 0u; }
+    if (ew_r8(ewram, customAddr + 0x0Fu) != 4u) { return 0u; }
+    ew_w8(ewram, customAddr + 0x31u, 9u);
+    ew_w8(ewram, customAddr + 0x33u, 9u);
+    ew_w8(ewram, customAddr + 0x1Au, 3u);
+    ew_w8(ewram, customAddr + 0x13u, 0u);
+    RomCustomTilemapFillRect(ewram, 7u, 0x10u, 0x910Eu, 4u, 3u, 0u);
+    return 1u;
+}
+
+/* 0x0801DF38 (RS == BM): CustomScreen_SpawnDarkChips (writes DarkChips into slots 8 & 9). */
+void RomCustomSpawnDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 customAddr,
+                             u32 tableIdx, u32 modeR4,
+                             RomCustomRngFn rngNextFn, void *ctx) {
+    u32 c0, c1, darkCount;
+    if (!ewram || !ew_ok(customAddr, 0x34u, 2u)) { return; }
+    if (modeR4 == 3u) {
+        c0 = 0xBCu;
+        c1 = 0xBCu;
+        darkCount = 0u;
+    } else {
+        u32 bState, player, tblAddr, tries;
+        u16 curHp = 0u, maxHp = 0u;
+        if (!rom || !rngNextFn) { return; }
+        if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
+            bState = ew_r32(ewram, slAddr + 0x18u);
+            if (ew_ok(bState + 0x44u, 4u, 4u)) {
+                player = ew_r32(ewram, bState + 0x44u);
+                if (ew_ok(player + 0x24u, 4u, 2u)) {
+                    curHp = ew_r16(ewram, player + 0x24u);
+                    maxHp = ew_r16(ewram, player + 0x26u);
+                }
+            }
+        }
+        if ((s32)((u32)curHp << 1) <= (s32)(u32)maxHp) {
+            tableIdx += 1u;
+        }
+        tblAddr = cs18_rom_r32(rom, romSize, 0x0801DF9Cu + (tableIdx << 2));
+        if (tblAddr < 0x08000000u) { return; }
+        c1 = cs18_rom_r8(rom, romSize, tblAddr + (rngNextFn(ctx) & 0x3Fu));
+        c0 = c1;
+        for (tries = 0u; tries < 256u; tries++) {
+            c0 = cs18_rom_r8(rom, romSize, tblAddr + (rngNextFn(ctx) & 0x3Fu));
+            if (c0 != c1) { break; }
+        }
+        darkCount = ew_ok(0x0203F6D0u, 1u, 1u) ? (u32)ew_r8(ewram, 0x0203F6D0u) : 0u;
+        if (darkCount >= 10u) { return; }
+    }
+    ew_w16(ewram, customAddr + 6u, (u16)(c1 | 0x3600u));
+    ew_w16(ewram, customAddr + 8u, (u16)(c0 | 0x3600u));
+    if (darkCount == 9u) {
+        ew_w16(ewram, customAddr + 0x30u, 0x2106u);
+    } else {
+        ew_w32(ewram, customAddr + 0x30u, 0x21082106u);
+    }
+}
+
+/* 0x0801DE90 (RS == BM): CustomScreen_CheckDarkChips.
+ * Clamps [customAddr+0x11] to 8 ONLY when [customAddr+0x0F] == 8 (NumberSoul). */
+u32 RomCustomCheckDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 flagsBaseAddr, u32 customAddr,
+                            RomCustomRngFn rngNextFn, void *ctx) {
+    u32 r4, bState = 0u;
+    u8 mode, emo;
+    if (!ewram || !ew_ok(customAddr, 0x34u, 2u)) { return 0u; }
+    if (!cs18_test_flag(ewram, flagsBaseAddr, 0x0074u)) { return 0u; }
+    if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        bState = ew_r32(ewram, slAddr + 0x18u);
+    }
+    r4 = 2u;
+    mode = (u8)ew_r8(ewram, customAddr + 0x1Du);
+    if (mode < 0x46u) {
+        r4 = 0u;
+        if ((RomBattleGetModeFlags(mode) & 8u) != 0u) {
+            u8 enemies[4] = { 0u, 0u, 0u, 0u };
+            u32 cnt = 0u, i;
+            if (bState != 0u && ew_ok(bState + 0x48u, 16u, 4u)) {
+                for (i = 0u; i < 4u; i++) {
+                    u32 act = ew_r32(ewram, bState + 0x48u + (i << 2));
+                    if (act != 0u && ew_ok(act + 0x0Fu, 1u, 1u)) {
+                        enemies[cnt++] = (u8)ew_r8(ewram, act + 0x0Fu);
+                    }
+                }
+            }
+            if (enemies[0] < 0xF0u) {
+                if (enemies[0] >= 0xE0u && enemies[0] <= 0xE3u) { return 0u; }
+                if (enemies[0] >= 0xB4u && enemies[0] <= 0xB6u) {
+                    if (!cs18_test_flag(ewram, flagsBaseAddr, 0x0416u)) { return 0u; }
+                    r4 = 3u;
+                }
+            }
+        }
+    }
+    emo = (u8)ew_r8(ewram, customAddr + 0x10u);
+    if (emo != 5u) {
+        if (r4 == 2u) { return 0u; }
+        if (r4 == 1u) {
+            u32 clockVal;
+            if (emo == 2u || emo == 4u) { return 0u; }
+            clockVal = (bState != 0u && ew_ok(bState + 0x40u, 4u, 4u))
+                       ? ew_r32(ewram, bState + 0x40u) : 0u;
+            if ((s32)clockVal < 0x528) { return 0u; }
+        } else if (emo != 1u) {
+            u8 turn;
+            if (r4 == 0u) { return 0u; }
+            turn = (bState != 0u && ew_ok(bState + 8u, 1u, 1u))
+                   ? (u8)ew_r8(ewram, bState + 8u) : 0u;
+            if ((s32)(u32)turn < 3) { return 0u; }
+            if (ew_r8(ewram, customAddr + 0x0Fu) == 8u) {
+                ew_w8(ewram, customAddr + 0x11u, 8u);
+            }
+        }
+    }
+    RomCustomSpawnDarkChips(ewram, rom, romSize, slAddr, customAddr,
+                            r4 << 1, r4, rngNextFn, ctx);
+    return 1u;
+}
+
+static u32 cs18_junk_pick_class(const u8 counts[3], u32 weightRow,
+                                RomCustomRngFn rngNextFn, void *ctx) {
+    static const u8 s_weights[2][8] = {
+        { 0u, 0u, 0u, 0u, 1u, 1u, 1u, 2u }, /* dat_0801E0A4 (HP > 50%) */
+        { 0u, 0u, 0u, 1u, 1u, 1u, 2u, 2u }  /* dat_0801E0AC (HP <= 50%) */
+    };
+    u32 cls = s_weights[weightRow & 1u][rngNextFn(ctx) & 7u];
+    u32 tries;
+    for (tries = 0u; tries < 4u; tries++) {
+        if (counts[cls] != 0u) { return cls; }
+        cls = (cls == 0u) ? 2u : (cls - 1u);
+    }
+    return cls;
+}
+
+static u16 cs18_junk_find_slot(const u8 *ewram, u32 poolAddr, u32 exclOff, u32 wantCls,
+                               const struct RomChipRecord44 *chipTable, u32 chipCount) {
+    u32 off;
+    for (off = 0u; off < 0x100u; off += 2u) {
+        u16 entry;
+        u16 cid;
+        if (off == exclOff) { continue; }
+        if (!ew_ok(poolAddr + off, 2u, 2u)) { break; }
+        entry = ew_r16(ewram, poolAddr + off);
+        if (entry == 0u) { continue; }
+        cid = (u16)(entry & 0x01FFu);
+        if (cid < chipCount && chipTable[cid].chipClass == wantCls) {
+            return (u16)(0x1100u | (off & 0xFFu));
+        }
+    }
+    return 0x1100u;
+}
+
+/* 0x0801DFBC (RS == BM): CustomScreen_SpawnJunkSoulChips (+ 0x0801E040 & 0x0801E064). */
+void RomCustomSpawnJunkSoulChips(u8 *ewram, u32 slAddr, u32 customAddr,
+                                 const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                 RomShuffleU16Fn shuffleFn,
+                                 RomCustomRngFn rngNextFn, void *ctx) {
+    u8 counts[3] = { 0u, 0u, 0u };
+    u32 poolAddr = 0x0203DB70u;
+    u32 n, i, weightRow = 0u, cls;
+    u16 curHp = 0u, maxHp = 0u, slot8;
+
+    if (!ewram || !chipTable || !rngNextFn || !ew_ok(customAddr, 0x34u, 2u)) { return; }
+    if (!ew_ok(0x020364A8u, 1u, 1u)) { return; }
+    n = ew_r8(ewram, 0x020364A8u);
+    if (n == 0u) { return; }
+
+    if (shuffleFn) {
+        shuffleFn(poolAddr, n, 0x40u, ctx);
+    }
+    for (i = 0u; i < n; i++) {
+        u16 entry, cid;
+        if (!ew_ok(poolAddr + (i << 1), 2u, 2u)) { break; }
+        entry = ew_r16(ewram, poolAddr + (i << 1));
+        cid = (u16)(entry & 0x01FFu);
+        if (cid < chipCount && chipTable[cid].chipClass < 3u) {
+            counts[chipTable[cid].chipClass]++;
+        }
+    }
+    if (ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        u32 bState = ew_r32(ewram, slAddr + 0x18u);
+        if (ew_ok(bState + 0x44u, 4u, 4u)) {
+            u32 player = ew_r32(ewram, bState + 0x44u);
+            if (ew_ok(player + 0x24u, 4u, 2u)) {
+                curHp = ew_r16(ewram, player + 0x24u);
+                maxHp = ew_r16(ewram, player + 0x26u);
+            }
+        }
+    }
+    if ((s32)((u32)curHp << 1) <= (s32)(u32)maxHp) { weightRow = 1u; }
+
+    cls = cs18_junk_pick_class(counts, weightRow, rngNextFn, ctx);
+    if (counts[cls] > 0u) { counts[cls]--; }
+    slot8 = cs18_junk_find_slot(ewram, poolAddr, 0xFFFFFFFFu, cls, chipTable, chipCount);
+    ew_w16(ewram, customAddr + 0x30u, slot8);
+
+    if (n != 1u) {
+        u16 slot9;
+        cls = cs18_junk_pick_class(counts, weightRow, rngNextFn, ctx);
+        slot9 = cs18_junk_find_slot(ewram, poolAddr, (u32)(slot8 & 0xFFu), cls, chipTable, chipCount);
+        ew_w16(ewram, customAddr + 0x32u, slot9);
+    }
+}

@@ -3711,6 +3711,12 @@ static u8 test_cprep16_r8(u32 addr, void *ctx) {
     return buf[addr & 0xFFFu];
 }
 
+static u32 test_cprep18_rng(void *ctx) {
+    u32 *st = (u32 *)ctx;
+    *st = (*st * 1103515245u) + 12345u;
+    return (*st >> 16) & 0x7FFFu;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -5144,6 +5150,154 @@ int main(void) {
                     RomGbaModCardCustomMinus2(ngEwram, sl17);
                     assert(ngEwram[(var17 + 0x12u) - 0x02000000u] == 2u);
                     assert(ngEwram[(bug17 + 0x0Bu) - 0x02000000u] == 6u);
+                }
+
+                /* cprep18 Part A: slot-8/9 owners (NumberSoul, JunkSoul, SearchSoul, DarkChips)
+                 * vs RomCustomDealHandFromDeck for hand sizes 8, 9, and 10. */
+                {
+                    static u8 fakeRom18[0x20000];
+                    struct RomChipRecord44 chips18[16];
+                    u32 sl18 = 0x02001000u;
+                    u32 bState18 = 0x02001400u;
+                    u32 player18 = 0x02001500u;
+                    u32 enemy18 = 0x02001580u;
+                    u32 flags18 = 0x02001800u;
+                    u32 cust18 = 0x02036440u;
+                    u32 deck18 = 0x0203BE80u;
+                    u32 rng18 = 0x12345678u;
+                    u32 i;
+
+                    memset(fakeRom18, 0, sizeof(fakeRom18));
+                    memset(chips18, 0, sizeof(chips18));
+                    chips18[1].chipClass = 0u;
+                    chips18[2].chipClass = 1u;
+                    chips18[3].chipClass = 2u;
+
+                    /* Build minimal fake ROM DarkChip pick table pointer at 0x0801DF9C..0x0801DFB3 -> 0x0801EBB0 */
+                    for (i = 0u; i < 6u; i++) {
+                        u32 tAddr = 0x0801EBB0u;
+                        u32 pOff = 0x1DF9Cu + (i << 2);
+                        fakeRom18[pOff + 0u] = (u8)(tAddr & 0xFFu);
+                        fakeRom18[pOff + 1u] = (u8)((tAddr >> 8) & 0xFFu);
+                        fakeRom18[pOff + 2u] = (u8)((tAddr >> 16) & 0xFFu);
+                        fakeRom18[pOff + 3u] = (u8)((tAddr >> 24) & 0xFFu);
+                    }
+                    for (i = 0u; i < 64u; i++) {
+                        fakeRom18[0x1EBB0u + i] = (u8)((i & 1u) ? 0xBCu : 0xBDu);
+                    }
+
+                    /* Wire sl -> bState -> player & enemy, flags, and 12-chip deck */
+                    memset(ngEwram + (sl18 - 0x02000000u), 0, 0x1000u);
+                    ngEwram[(sl18 + 0x18u) - 0x02000000u] = (u8)(bState18 & 0xFFu);
+                    ngEwram[(sl18 + 0x19u) - 0x02000000u] = (u8)((bState18 >> 8) & 0xFFu);
+                    ngEwram[(sl18 + 0x1Au) - 0x02000000u] = (u8)((bState18 >> 16) & 0xFFu);
+                    ngEwram[(sl18 + 0x1Bu) - 0x02000000u] = (u8)((bState18 >> 24) & 0xFFu);
+                    ngEwram[(bState18 + 0x44u) - 0x02000000u] = (u8)(player18 & 0xFFu);
+                    ngEwram[(bState18 + 0x45u) - 0x02000000u] = (u8)((player18 >> 8) & 0xFFu);
+                    ngEwram[(bState18 + 0x46u) - 0x02000000u] = (u8)((player18 >> 16) & 0xFFu);
+                    ngEwram[(bState18 + 0x47u) - 0x02000000u] = (u8)((player18 >> 24) & 0xFFu);
+                    ngEwram[(bState18 + 0x48u) - 0x02000000u] = (u8)(enemy18 & 0xFFu);
+                    ngEwram[(bState18 + 0x49u) - 0x02000000u] = (u8)((enemy18 >> 8) & 0xFFu);
+                    ngEwram[(bState18 + 0x4Au) - 0x02000000u] = (u8)((enemy18 >> 16) & 0xFFu);
+                    ngEwram[(bState18 + 0x4Bu) - 0x02000000u] = (u8)((enemy18 >> 24) & 0xFFu);
+                    ngEwram[(player18 + 0x16u) - 0x02000000u] = 0u; /* side 0 */
+                    ngEwram[(player18 + 0x24u) - 0x02000000u] = 100u; /* curHp */
+                    ngEwram[(player18 + 0x26u) - 0x02000000u] = 100u; /* maxHp */
+                    ngEwram[(enemy18 + 0x0Fu) - 0x02000000u] = 0xB5u; /* DarkChip-eligible enemy */
+                    ngEwram[(bState18 + 8u) - 0x02000000u] = 3u; /* turn 3 */
+                    /* Deck: 12 chips + 0xFFFF terminator */
+                    for (i = 0u; i < 12u; i++) {
+                        ngEwram[(deck18 + (i << 1)) - 0x02000000u] = (u8)(1u + i);
+                        ngEwram[(deck18 + (i << 1) + 1u) - 0x02000000u] = 0u;
+                    }
+                    ngEwram[(deck18 + 24u) - 0x02000000u] = 0xFFu;
+                    ngEwram[(deck18 + 25u) - 0x02000000u] = 0xFFu;
+
+                    /* 1) NumberSoul (form 8), DarkChips OFF -> handSize 10, all 10 slots dealt */
+                    memset(ngEwram + (cust18 - 0x02000000u), 0, 0x68u);
+                    ngEwram[(cust18 + 0x0Fu) - 0x02000000u] = 8u;
+                    ngEwram[(0x0203BEC0u + 0x12u) - 0x02000000u] = 5u;
+                    assert(RomCustomInitHandSize(ngEwram, sl18, cust18) == 10u);
+                    assert(RomCustomCheckDarkChips(ngEwram, fakeRom18, sizeof(fakeRom18),
+                                                   sl18, flags18, cust18, test_cprep18_rng, &rng18) == 0u);
+                    RomCustomDealHandFromDeck(ngEwram);
+                    assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == 1u);
+
+                    /* 2) NumberSoul (form 8), DarkChips ON -> clamps +0x11 to 8, slots 8 & 9 stay DarkChips (0x21) */
+                    memset(ngEwram + (cust18 - 0x02000000u), 0, 0x68u);
+                    ngEwram[(cust18 + 0x0Fu) - 0x02000000u] = 8u;
+                    ngEwram[(cust18 + 0x1Du) - 0x02000000u] = 0x01u; /* modeFlags & 8 != 0 */
+                    ngEwram[(flags18 + (0x0074u >> 3)) - 0x02000000u] = (u8)(0x80u >> (0x0074u & 7u));
+                    ngEwram[(flags18 + (0x0416u >> 3)) - 0x02000000u] = (u8)(0x80u >> (0x0416u & 7u));
+                    ngEwram[0x0203F6D0u - 0x02000000u] = 0u;
+                    assert(RomCustomInitHandSize(ngEwram, sl18, cust18) == 10u);
+                    assert(RomCustomCheckDarkChips(ngEwram, fakeRom18, sizeof(fakeRom18),
+                                                   sl18, flags18, cust18, test_cprep18_rng, &rng18) == 1u);
+                    assert(ngEwram[(cust18 + 0x11u) - 0x02000000u] == 8u);
+                    RomCustomDealHandFromDeck(ngEwram);
+                    assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == 0x21u);
+                    assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == 0x21u);
+
+                    /* 3) Normal form (0) + handSize 9 & 10 with DarkChips ON:
+                     *    vanilla CheckDarkChips does NOT clamp +0x11 -> DealHandFromDeck overwrites slot 8 (and 9). */
+                    {
+                        u8 hs;
+                        for (hs = 8u; hs <= 10u; hs++) {
+                            memset(ngEwram + (cust18 - 0x02000000u), 0, 0x68u);
+                            ngEwram[(cust18 + 0x0Fu) - 0x02000000u] = 0u;
+                            ngEwram[(cust18 + 0x1Du) - 0x02000000u] = 0x01u;
+                            ngEwram[(0x0203BEC0u + 0x12u) - 0x02000000u] = hs;
+                            assert(RomCustomInitHandSize(ngEwram, sl18, cust18) == hs);
+                            assert(RomCustomCheckDarkChips(ngEwram, fakeRom18, sizeof(fakeRom18),
+                                                           sl18, flags18, cust18, test_cprep18_rng, &rng18) == 1u);
+                            assert(ngEwram[(cust18 + 0x11u) - 0x02000000u] == hs);
+                            RomCustomDealHandFromDeck(ngEwram);
+                            assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == (hs >= 9u ? 0x01u : 0x21u));
+                            assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == (hs >= 10u ? 0x01u : 0x21u));
+                        }
+                    }
+
+                    /* 4) JunkSoul (0x0A) with handSize 8, 9, 10:
+                     *    8 preserves recycled chips (0x11); 9/10 overwrite slot 8 (and 9). */
+                    {
+                        u8 hs;
+                        ngEwram[0x020364A8u - 0x02000000u] = 2u;
+                        ngEwram[(0x0203DB70u + 0u) - 0x02000000u] = 1u; ngEwram[(0x0203DB70u + 1u) - 0x02000000u] = 0u;
+                        ngEwram[(0x0203DB70u + 2u) - 0x02000000u] = 2u; ngEwram[(0x0203DB70u + 3u) - 0x02000000u] = 0u;
+                        for (hs = 8u; hs <= 10u; hs++) {
+                            memset(ngEwram + (cust18 - 0x02000000u), 0, 0x68u);
+                            ngEwram[(cust18 + 0x0Fu) - 0x02000000u] = 0x0Au;
+                            ngEwram[(0x0203BEC0u + 0x12u) - 0x02000000u] = hs;
+                            assert(RomCustomInitHandSize(ngEwram, sl18, cust18) == hs);
+                            RomCustomSpawnJunkSoulChips(ngEwram, sl18, cust18, chips18, 16u,
+                                                        NULL, test_cprep18_rng, &rng18);
+                            assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == 0x11u);
+                            assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == 0x11u);
+                            RomCustomDealHandFromDeck(ngEwram);
+                            assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == (hs >= 9u ? 0x01u : 0x11u));
+                            assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == (hs >= 10u ? 0x01u : 0x11u));
+                        }
+                    }
+
+                    /* 5) SearchSoul (0x04) with handSize 8, 9, 10:
+                     *    8 preserves SHUFFLE (0x09); 9/10 overwrite slot 8 (and 9). */
+                    {
+                        u8 hs;
+                        for (hs = 8u; hs <= 10u; hs++) {
+                            memset(ngEwram + (cust18 - 0x02000000u), 0, 0x68u);
+                            ngEwram[(cust18 + 0x0Fu) - 0x02000000u] = 4u;
+                            ngEwram[(0x0203BEC0u + 0x12u) - 0x02000000u] = hs;
+                            assert(RomCustomInitHandSize(ngEwram, sl18, cust18) == hs);
+                            assert(RomCustomInitSearchSoulShuffle(ngEwram, cust18) == 1u);
+                            assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == 0x09u);
+                            assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == 0x09u);
+                            assert(ngEwram[(cust18 + 0x1Au) - 0x02000000u] == 3u);
+                            RomCustomDealHandFromDeck(ngEwram);
+                            assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == (hs >= 9u ? 0x01u : 0x09u));
+                            assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == (hs >= 10u ? 0x01u : 0x09u));
+                        }
+                    }
                 }
             }
         }

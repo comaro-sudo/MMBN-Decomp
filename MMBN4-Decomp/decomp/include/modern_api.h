@@ -3725,6 +3725,22 @@ void RomGbaModCardCustomPlus3(u8 *ewram, u32 slAddr);
 void RomGbaModCardCustomMinus1(u8 *ewram, u32 slAddr);
 void RomGbaModCardCustomMinus2(u8 *ewram, u32 slAddr);
 
+/* --- cprep18: Part A prototypes (Custom Screen slot-8/9 owners in core_custom_screen_rom.c) --- */
+typedef u32 (*RomCustomRngFn)(void *ctx);
+u8   RomCustomInitHandSize(u8 *ewram, u32 slAddr, u32 customAddr);
+u32  RomCustomInitSearchSoulShuffle(u8 *ewram, u32 customAddr);
+void RomCustomSpawnDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 customAddr,
+                             u32 tableIdx, u32 modeR4,
+                             RomCustomRngFn rngNextFn, void *ctx);
+u32  RomCustomCheckDarkChips(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 slAddr, u32 flagsBaseAddr, u32 customAddr,
+                             RomCustomRngFn rngNextFn, void *ctx);
+void RomCustomSpawnJunkSoulChips(u8 *ewram, u32 slAddr, u32 customAddr,
+                                 const struct RomChipRecord44 *chipTable, u32 chipCount,
+                                 RomShuffleU16Fn shuffleFn,
+                                 RomCustomRngFn rngNextFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif
