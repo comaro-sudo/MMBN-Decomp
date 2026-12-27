@@ -1673,3 +1673,16 @@
 080087A8 080087A8 code   GEMINI       BattleSync_UnpackToBattleStats   copies 0x40 B from 0x0203E39C verbatim to 0x0203BEC0 (no clamp on +0x12)
 08007BE4 08007BE4 code   GEMINI       BattleGetFrameClock              returns [[eToolkit+0x18]+0x40]
 08007E6E 08007E6E code   GEMINI       BattleCollectEnemyIds            collects active opponent enemy IDs ([actor+0x0F]) into r0 buffer
+0800F59C 0800F59C code   GEMINI       NaviCustClearMoodVar0            sets [[eToolkit+0x78]+0] = 0
+08007A12 08007A12 code   GEMINI       BattleIsNotActive                returns 0 iff bState[+0x12]!=0 && [+0x13]!=0 && [+0x0B]==0, else 1
+08007A8C 08007A8C code   GEMINI       BattleGetState32                 returns u16 [[eToolkit+0x18]+0x32]
+08007CE6 08007CE6 code   GEMINI       BattleCountEnemiesInIdRange      counts active opponents in [bState+0x48..+0x57] with r1 <= [actor+0x0F] <= r2
+08008020 08008020 code   GEMINI       BattleSetSideFlag                writes r2 to [0x0203DC80 + r0*8 + r1]
+0800C67E 0800C67E code   GEMINI       ClearAngerActionBuf              zeroes 0x300 B at 0x02039600 and writes 0xB3 to 0x02039600 and 0x02039780
+0800C5EA 0800C5EA code   GEMINI       BattleCalmAnger                  clears status bit 0x200000, anger buf/timers, and resets mood to 0x80 via BN4_MOOD_SET
+0800C560 0800C560 code   GEMINI       BattleStepAngerMode              triggers/ticks/ends 600-frame Anger mode (status2 bit 0x200 -> status bit 0x200000)
+0800D836 0800D836 code   GEMINI       BattleInitActorMoodAndFlags      initializes actor starting mood from karma (0x0800F56A), FstBarr, and coll+0x12
+0800EBC8 0800EBC8 code   GEMINI       BattleCheckDarkSoulAutoFlag      arms side flag 1 & ai[+0x1B]=1 when Evil emotion & no excluded enemies (0xE0..0xE3)
+080131E4 080131E4 code   GEMINI       BattleApplyHitMoodDelta          Full Synchro counter-hit trigger: MoodAddClampedFF(side^1, [coll+0x38]) + MoodSubClamped1(side, [coll+0x36])
+08013318 08013318 code   GEMINI       BattleCheckDarkHoleCleanse       cleanses Dark Hole panel (0x0B -> 2) when actor karma > 499
+080CD1E8 080CD1F4 code   GEMINI       FullSynchroAura_Step             state-4 tick of full_synchro_aura.code: syncs pos/visibility, deletes when emotion != 2

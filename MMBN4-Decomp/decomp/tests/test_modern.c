@@ -3735,6 +3735,20 @@ static u32 test_cprep20_inject_5_folds(void *ctx) {
     return 0u;
 }
 
+static u32 test_cprep21_spawn_aura(u8 kindId, void *ctx) {
+    assert(kindId == 0x5Eu);
+    return *(u32 *)ctx;
+}
+
+static void test_cprep21_delete_obj(u32 objAddr, void *ctx) {
+    *(u32 *)ctx = objAddr;
+}
+
+static void test_cprep21_barrier_cb(u8 kind, u32 actorAddr, void *ctx) {
+    (void)actorAddr;
+    *(u8 *)ctx = kind;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -5409,6 +5423,148 @@ int main(void) {
                         assert(ngEwram[qBase20 + 2u] == 0xFFu && ngEwram[qBase20 + 3u] == 0xFFu);
                         assert(ngEwram[qBase20 + 0x18u] == 40u && ngEwram[qBase20 + 0x19u] == 0u);
                     }
+                }
+
+                /* cprep21: Emotion/Mood callers, Full Synchro counter-hit trigger & aura */
+                {
+                    u32 sl21 = 0x02001000u;
+                    u32 bState21 = 0x02001400u;
+                    u32 flags21 = 0x02001800u;
+                    u32 var21 = 0x02001C00u;
+                    u32 actor21 = 0x02002000u;
+                    u32 coll21 = 0x02002100u;
+                    u32 ai21 = 0x020358B0u; /* side 0 AI record */
+                    u32 aura21 = 0x02002200u;
+                    u32 enemy21 = 0x02002300u;
+                    u32 delAddr = 0u;
+                    u8 barOut = 0u;
+                    u32 s;
+
+                    memset(ngEwram + (sl21 - 0x02000000u), 0, 0x1500u);
+                    memset(ngEwram + (0x0203BEC0u - 0x02000000u), 0, 0x80u);
+                    memset(ngEwram + (ai21 - 0x02000000u), 0, 0x180u);
+                    memset(ngEwram + (0x0203DC80u - 0x02000000u), 0, 0x10u);
+
+                    /* Wire sl -> bState, var21; actor -> coll, ai */
+                    ngEwram[(sl21 + 0x18u) - 0x02000000u] = (u8)(bState21 & 0xFFu);
+                    ngEwram[(sl21 + 0x19u) - 0x02000000u] = (u8)((bState21 >> 8) & 0xFFu);
+                    ngEwram[(sl21 + 0x1Au) - 0x02000000u] = (u8)((bState21 >> 16) & 0xFFu);
+                    ngEwram[(sl21 + 0x1Bu) - 0x02000000u] = (u8)((bState21 >> 24) & 0xFFu);
+                    ngEwram[(sl21 + 0x78u) - 0x02000000u] = (u8)(var21 & 0xFFu);
+                    ngEwram[(sl21 + 0x79u) - 0x02000000u] = (u8)((var21 >> 8) & 0xFFu);
+                    ngEwram[(sl21 + 0x7Au) - 0x02000000u] = (u8)((var21 >> 16) & 0xFFu);
+                    ngEwram[(sl21 + 0x7Bu) - 0x02000000u] = (u8)((var21 >> 24) & 0xFFu);
+                    ngEwram[(actor21 + 0x54u) - 0x02000000u] = (u8)(coll21 & 0xFFu);
+                    ngEwram[(actor21 + 0x55u) - 0x02000000u] = (u8)((coll21 >> 8) & 0xFFu);
+                    ngEwram[(actor21 + 0x56u) - 0x02000000u] = (u8)((coll21 >> 16) & 0xFFu);
+                    ngEwram[(actor21 + 0x57u) - 0x02000000u] = (u8)((coll21 >> 24) & 0xFFu);
+                    ngEwram[(actor21 + 0x58u) - 0x02000000u] = (u8)(ai21 & 0xFFu);
+                    ngEwram[(actor21 + 0x59u) - 0x02000000u] = (u8)((ai21 >> 8) & 0xFFu);
+                    ngEwram[(actor21 + 0x5Au) - 0x02000000u] = (u8)((ai21 >> 16) & 0xFFu);
+                    ngEwram[(actor21 + 0x5Bu) - 0x02000000u] = (u8)((ai21 >> 24) & 0xFFu);
+
+                    /* 0x0800F59C: NaviCustClearMoodVar0 */
+                    ngEwram[var21 - 0x02000000u] = 0x99u;
+                    RomGbaNaviCustClearMoodVar0(ngEwram, sl21);
+                    assert(ngEwram[var21 - 0x02000000u] == 0u);
+
+                    /* 0x08007A12 & 0x08007A8C: BattleIsNotActive & BattleGetState32 */
+                    assert(RomGbaBattleIsNotActive(ngEwram, sl21) == 1u);
+                    ngEwram[(bState21 + 0x12u) - 0x02000000u] = 1u;
+                    ngEwram[(bState21 + 0x13u) - 0x02000000u] = 1u;
+                    ngEwram[(bState21 + 0x0Bu) - 0x02000000u] = 0u;
+                    assert(RomGbaBattleIsNotActive(ngEwram, sl21) == 0u);
+                    ngEwram[(bState21 + 0x32u) - 0x02000000u] = 0x05u;
+                    assert(RomGbaBattleGetState32(ngEwram, sl21) == 5u);
+
+                    /* 0x08007CE6: BattleCountEnemiesInIdRange */
+                    ngEwram[(bState21 + 0x48u) - 0x02000000u] = (u8)(enemy21 & 0xFFu);
+                    ngEwram[(bState21 + 0x49u) - 0x02000000u] = (u8)((enemy21 >> 8) & 0xFFu);
+                    ngEwram[(bState21 + 0x4Au) - 0x02000000u] = (u8)((enemy21 >> 16) & 0xFFu);
+                    ngEwram[(bState21 + 0x4Bu) - 0x02000000u] = (u8)((enemy21 >> 24) & 0xFFu);
+                    ngEwram[(enemy21 + 0x0Fu) - 0x02000000u] = 0xE1u;
+                    assert(RomGbaBattleCountEnemiesInIdRange(ngEwram, sl21, 0xE0, 0xE3) == 1u);
+                    ngEwram[(enemy21 + 0x0Fu) - 0x02000000u] = 0x10u;
+                    assert(RomGbaBattleCountEnemiesInIdRange(ngEwram, sl21, 0xE0, 0xE3) == 0u);
+
+                    /* 0x080131E4 (THE Full Synchro counter-hit trigger): side 0 & side 1, dark stays 0 */
+                    for (s = 0u; s < 2u; s++) {
+                        u32 defNavi = 0x0203BEC0u + s * 0x40u;
+                        u32 atkNavi = 0x0203BEC0u + (s ^ 1u) * 0x40u;
+                        ngEwram[(actor21 + 0x16u) - 0x02000000u] = (u8)s;
+                        ngEwram[defNavi - 0x02000000u] = 0x80u;
+                        ngEwram[atkNavi - 0x02000000u] = 0x80u;
+                        ngEwram[(coll21 + 0x38u) - 0x02000000u] = 0xFFu; /* counter-hit gain */
+                        ngEwram[(coll21 + 0x36u) - 0x02000000u] = 0x90u; /* victim loss -> clamped to 1 */
+                        RomGbaBattleApplyHitMoodDelta(ngEwram, sl21, flags21, actor21);
+                        assert(ngEwram[atkNavi - 0x02000000u] == 0xFFu); /* Full Synchro! */
+                        assert(ngEwram[defNavi - 0x02000000u] == 1u);
+                        /* Dark mood (0) is never lifted by counter hit */
+                        ngEwram[atkNavi - 0x02000000u] = 0u;
+                        RomGbaBattleApplyHitMoodDelta(ngEwram, sl21, flags21, actor21);
+                        assert(ngEwram[atkNavi - 0x02000000u] == 0u);
+                    }
+
+                    /* 0x0800C560 & 0x0800C5EA & 0x0800C67E: Anger trigger -> tick -> calm */
+                    ngEwram[(actor21 + 0x16u) - 0x02000000u] = 0u;
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0xFFu; /* Full Synchro before Anger */
+                    ngEwram[(coll21 + 0x64u) - 0x02000000u] = 0u;
+                    ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] = 0x02u; /* bit 0x200 trigger */
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(ai21 + 0x2Eu) - 0x02000000u] == 0x58u &&
+                           ngEwram[(ai21 + 0x2Fu) - 0x02000000u] == 0x02u); /* 600 frames */
+                    assert(ngEwram[0x0203BEC0u - 0x02000000u] == 0x80u); /* reset to neutral */
+                    /* Tick down from 1 -> 0 calls CalmAnger -> clears anger buf & sets 0xB3 */
+                    ngEwram[(ai21 + 0x2Eu) - 0x02000000u] = 1u;
+                    ngEwram[(ai21 + 0x2Fu) - 0x02000000u] = 0u;
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(ai21 + 0x2Eu) - 0x02000000u] == 0u);
+                    assert(ngEwram[0x02039600u - 0x02000000u] == 0xB3u &&
+                           ngEwram[0x02039780u - 0x02000000u] == 0xB3u);
+                    /* With Soul form set (+0x24 != 0), Anger is cleared immediately */
+                    ngEwram[(0x0203BEC0u + 0x24u) - 0x02000000u] = 1u;
+                    ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] = 0x02u;
+                    RomGbaBattleStepAngerMode(ngEwram, flags21, actor21);
+                    assert(ngEwram[(coll21 + 0x68u + 1u) - 0x02000000u] == 0u);
+                    ngEwram[(0x0203BEC0u + 0x24u) - 0x02000000u] = 0u;
+
+                    /* 0x0800EBC8: BattleCheckDarkSoulAutoFlag (Evil mood 0 -> sets side flag 1 & ai[+0x1B]=1) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0u; /* Evil */
+                    assert(RomGbaBattleCheckDarkSoulAutoFlag(ngEwram, sl21, actor21) == 1u);
+                    assert(ngEwram[(0x0203DC80u + 1u) - 0x02000000u] == 1u);
+                    assert(ngEwram[(ai21 + 0x1Bu) - 0x02000000u] == 1u);
+                    assert(RomGbaBattleCheckDarkSoulAutoFlag(ngEwram, sl21, actor21) == 0u); /* already armed */
+
+                    /* 0x08013318: BattleCheckDarkHoleCleanse (karma > 499 cleanses 0x0B -> 2) */
+                    ngEwram[(actor21 + 0x12u) - 0x02000000u] = 2u;
+                    ngEwram[(actor21 + 0x13u) - 0x02000000u] = 2u;
+                    ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 0x0Bu;
+                    ngEwram[(actor21 + 8u) - 0x02000000u] = 2u;
+                    ngEwram[(actor21 + 9u) - 0x02000000u] = 2u;
+                    RomBattleSetSideKarma(ngEwram, 0u, 499u);
+                    assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 0u);
+                    RomBattleSetSideKarma(ngEwram, 0u, 500u);
+                    assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 1u);
+                    assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u);
+
+                    /* 0x0800D836: BattleInitActorMoodAndFlags (karma 500 -> mood 0x99; FstBarr; coll+0x12=0x2D0) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0x80u;
+                    ngEwram[(0x0203BEC0u + 0x21u) - 0x02000000u] = 1u; /* FstBarr */
+                    ngEwram[(0x0203BEC0u + 0x0Du) - 0x02000000u] = 0xFFu;
+                    RomGbaBattleInitActorMoodAndFlags(ngEwram, actor21, 0u, 0u, NULL, test_cprep21_barrier_cb, &barOut);
+                    assert(ngEwram[0x0203BEC0u - 0x02000000u] == 0x99u);
+                    assert(barOut == 1u);
+                    assert(ngEwram[(coll21 + 0x12u) - 0x02000000u] == 0xD0u &&
+                           ngEwram[(coll21 + 0x13u) - 0x02000000u] == 0x02u);
+
+                    /* 0x080CD276 & 0x080CD1E8: FullSynchroAura Spawn & Step (stays while 0xFF, deletes when != 2) */
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0xFFu; /* Full Synchro */
+                    assert(RomGbaSynchroAuraSpawn(ngEwram, actor21, ai21 + 0x60u, test_cprep21_spawn_aura, &aura21) == aura21);
+                    assert(RomGbaSynchroAuraStep(ngEwram, sl21, aura21, 1u, 0u, test_cprep21_delete_obj, &delAddr) == 0u);
+                    assert(delAddr == 0u);
+                    ngEwram[0x0203BEC0u - 0x02000000u] = 0x80u; /* dropped out of Full Synchro */
+                    assert(RomGbaSynchroAuraStep(ngEwram, sl21, aura21, 1u, 0u, test_cprep21_delete_obj, &delAddr) == 1u);
+                    assert(delAddr == aura21);
                 }
             }
         }

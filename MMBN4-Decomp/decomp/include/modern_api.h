@@ -3741,6 +3741,29 @@ void RomCustomSpawnJunkSoulChips(u8 *ewram, u32 slAddr, u32 customAddr,
                                  RomShuffleU16Fn shuffleFn,
                                  RomCustomRngFn rngNextFn, void *ctx);
 
+/* --- cprep21: Emotion/Mood callers, Full Synchro trigger & aura (core_karma_rom.c) --- */
+void RomGbaNaviCustClearMoodVar0(u8 *ewram, u32 slAddr);
+u32  RomGbaBattleIsNotActive(const u8 *ewram, u32 slAddr);
+u16  RomGbaBattleGetState32(const u8 *ewram, u32 slAddr);
+u32  RomGbaBattleCountEnemiesInIdRange(const u8 *ewram, u32 slAddr, s32 minId, s32 maxId);
+void RomGbaBattleSetSideFlag(u8 *ewram, u32 side, u32 flagIdx, u8 val);
+void RomGbaClearAngerActionBuf(u8 *ewram);
+void RomGbaBattleCalmAnger(u8 *ewram, u32 flagsBaseAddr, u32 actorAddr);
+void RomGbaBattleStepAngerMode(u8 *ewram, u32 flagsBaseAddr, u32 actorAddr);
+u32  RomGbaBattleCheckDarkSoulAutoFlag(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleApplyHitMoodDelta(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 actorAddr);
+u32  RomGbaBattleCheckDarkHoleCleanse(u8 *ewram, u32 actorAddr, u32 targetObjAddr, u8 timeStop);
+void RomGbaBattleInitActorMoodAndFlags(u8 *ewram, u32 actorAddr,
+                                       u8 battleMode, u16 battleModeFlags,
+                                       void (*altInitFn)(void *ctx),
+                                       void (*barrierSpawnFn)(u8 barrierKind, u32 actorAddr, void *ctx),
+                                       void *ctx);
+u32  RomGbaSynchroAuraSpawn(u8 *ewram, u32 actorAddr, u32 slotPtrAddr,
+                            u32 (*spawnObj1Fn)(u8 kindId, void *ctx), void *ctx);
+u32  RomGbaSynchroAuraStep(u8 *ewram, u32 slAddr, u32 auraAddr,
+                           u32 oppFlagOk, u8 pausedBlinkHide,
+                           void (*deleteObjFn)(u32 objAddr, void *ctx), void *ctx);
+
 #ifdef __cplusplus
 }
 #endif
