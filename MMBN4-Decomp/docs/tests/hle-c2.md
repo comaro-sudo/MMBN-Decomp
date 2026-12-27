@@ -446,6 +446,24 @@ Not run here: the RS fuzz pass, `--diff`, the mutation check, the smoke test, th
   - PET: check exit 0 on both; diff RS 6..5853, BM 6..5852, as the reference;
   - Wii U: built, because `emu_mgba.c` changed (see the commit after this one).
 
+## Merge of Gemini's cprep21-44 stack (2026-12-27): gate PASS on the rerun, after two wrapper fixes
+
+Merged tips: `gemini/cprep32b`, `cprep38`, `cprep41`, `cprep42`, `cprep44`, `cprep31b` and `cprep33`, which bring in cprep21-31, 31b, 32, 32b, 33, 34-37, 37b, 38 and 39-44. No new hooks: this is Gemini's C that later batches (N15-N32) will hook.
+
+- **Shared files conflicted, as expected** (`modern_api.h`, `names.txt`, `test_modern.c`, `sio-driver.md`); both sides were kept. In `test_modern.c` each conflict shared the closing `}` of a test block, so keeping both dropped one per conflict; the merges copy it back (`0e57314`, then a brace-aware resolver). `sio-driver.md`'s second §6 became §7; `0x08025FD4` keeps one name (`FieldCamSetTargetPos`). Gemini's handoff: `decomp/notes/handoff-claude-to-gemini-2026-12-27-stack-merge.md`.
+- **First gate: FAIL** on 4 hooks, all wrapper code that hadn't followed Gemini's cprep23 fixes:
+  - `WriteChipKey`, `PaUnlock`, `PaCheck`: N14's wrapper passed `isBlueMoon = (key == 0x64)` to undo the old swapped keys in `RomGbaWriteChipKey`; cprep23 A1 fixed the C, so the key was swapped again (asm `0x15`, C `0x36`: they differ by `0x64 ^ 0x47`);
+  - `StatusPanelBitClear`: `RomStatusPanelBitClear` now returns the old word, as the asm does; the wrapper read it as the was-set flag.
+- **Fix `668fe5f`:** pass `key == 0x47`; take the flag from `RomStatusPanelBitClearEx`.
+- **Rerun: PASS** (`gate-r6b`, 16:39-17:05):
+  - corpus and fuzz: 521 rows each, 0 bad;
+  - `--diff --hle all` converged on the reference ranges (18, 16, 42 divergent frames);
+  - decomp: `modern-check` OK (151 files), `modern-test` ALL PASSED, both ROMs OK;
+  - smoke `-k hle`: 2,680,570 calls of 521 functions, Python and Rust the same;
+  - PET: both checks exit 0, diffs RS 6..5853, BM 6..5852;
+  - Wii U: not needed (`emu_mgba.c` unchanged).
+- **For the relax batch:** the custom-screen gate wrappers still decline calls where the C and asm disagree because of the old key swap (`custom_screen.c`, "core_custom_pick_rom.c ... has the two games' chip keys swapped"). With cprep23 those declines can go.
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
