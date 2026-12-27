@@ -1919,3 +1919,5 @@
 080D1420 080D142C code   GEMINI       AquaMan_SpawnAquaShot            Kind-3 type 0x23 AquaShot spawner
 080D1658 080D1664 code   GEMINI       AquaMan_SpawnWaterBomb           Kind-3 type 0x24 WaterBomb spawner
 080D1BF4 080D1C00 code   GEMINI       AquaMan_SpawnPipe                Kind-3 type 0x27 AquaPipe spawner
+# cprep37
+08025FD4 08025FD8 code   GEMINI       Camera_SetPos                    sets camera target world position [cam+0x2C/+0x30/+0x34] directly

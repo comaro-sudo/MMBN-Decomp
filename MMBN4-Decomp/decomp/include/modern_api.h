@@ -4476,6 +4476,18 @@ u32  RomGbaSpawnWaterBomb(u8 *ewram, u32 actorAddr, u32 px, u32 py, u32 pz,
                           u32 r4, u32 dmg, RomGbaSpawnObjFn spawn3, void *ctx);
 u32  RomGbaSpawnAquaPipe(u8 *ewram, u32 actorAddr, u8 col, u8 row, u8 elem,
                          u32 r3, u32 r4, u32 dmg, u32 slotAddr, RomGbaSpawnObjFn spawn3, void *ctx);
+/* cprep37: scripted cameras, follow/project dispatch, TileAnim & ScreenFade EWRAM leaves */
+typedef void (*RomGbaTileAnimHandlerFn)(u8 handlerIdx, u32 slotAddr, u32 framePtr, void *ctx);
+
+void RomGbaCameraSetPos(u8 *ewram, u32 slAddr, s32 x, s32 y, s32 z);
+u32  RomGbaCameraFollowDispatch(u8 *ewram, u32 slAddr);
+u32  RomGbaCameraProjectAndClampDispatch(u8 *ewram, u32 slAddr);
+void RomGbaTileAnimClearAll(u8 *ewram);
+void RomGbaTileAnimStop(u8 *ewram, u32 slotIdx);
+u8   RomGbaTileAnimIsActive(const u8 *ewram, u32 slotIdx);
+void RomGbaTileAnimStart(u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
+                         RomGbaTileAnimHandlerFn handlerFn, void *ctx);
+u32  RomGbaScreenFadeIsBusyCh0(const u8 *ewram);
 
 #ifdef __cplusplus
 }

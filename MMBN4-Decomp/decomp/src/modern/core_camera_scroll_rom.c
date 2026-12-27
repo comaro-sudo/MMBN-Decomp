@@ -1186,3 +1186,65 @@ void RomNpcSpawnList(u8 *ewram, u32 slAddr, u32 listAddr,
         (void)RomNpcSpawnEntry(ewram, (u8)i, scriptPtr, spawnKind2Cb, ctx);
     }
 }
+
+/* ============================================================================
+ * cprep37: Scripted Cameras, Follow-Mode & Projection Dispatch, Direct Setters
+ * ============================================================================ */
+
+/* 0x08025FD4 (BM 0x08025FD8): sets camera target world position [cam+0x2C/+0x30/+0x34] directly. */
+void RomGbaCameraSetPos(u8 *ewram, u32 slAddr, s32 x, s32 y, s32 z) {
+    u32 cam;
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam + 0x2Cu, 12u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, cam + 0x2Cu, (u32)x);
+    ew_w32(ewram, cam + 0x30u, (u32)y);
+    ew_w32(ewram, cam + 0x34u, (u32)z);
+}
+
+/* 0x08025E40 follow-mode dispatch (dat_08025E80: mode 0 = FieldCamFollowNoop 0x08025F5A,
+ * mode 1 = FieldCamFollowTarget 0x08025F5C). Returns 1 if mode 1 ran, 0 otherwise. */
+u32 RomGbaCameraFollowDispatch(u8 *ewram, u32 slAddr) {
+    u32 cam;
+    u8 mode;
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        return 0u;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam, 0x38u, 4u)) {
+        return 0u;
+    }
+    mode = ew_r8(ewram, cam + 3u);
+    if (mode == 1u) {
+        RomFieldCamFollowTarget(ewram, cam);
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x08025EA0 (BM 0x08025EA4): dispatches dat_08025EB4 by [cam+2] (mode 3 -> Ortho+Clamp 0x08025EF8,
+ * modes 0/1/2/4 -> Iso 0x08025EC8). Returns 1 if Ortho+Clamp ran, 0 if Iso ran. */
+u32 RomGbaCameraProjectAndClampDispatch(u8 *ewram, u32 slAddr) {
+    u32 cam;
+    u8 projMode;
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        return 0u;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam, 0x44u, 4u)) {
+        return 0u;
+    }
+    projMode = ew_r8(ewram, cam + 2u);
+    if (projMode == 0x0Cu) { /* byte index 3 * 4 = 0x0C in dat_08025EB4 */
+        RomFieldCamProjectOrthoClamp(ewram, cam);
+        return 1u;
+    }
+    if ((projMode & 3u) == 0u && (projMode >> 2) < 5u) {
+        RomFieldCamProjectIso(ewram, cam);
+    }
+    return 0u;
+}
