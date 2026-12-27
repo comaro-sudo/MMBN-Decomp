@@ -73,7 +73,12 @@ Shared helpers it needs go in `hle_util.h`. That is a shared file, so name such 
 2. **Size:** 15–30 functions per batch, or one subsystem if it is smaller.
 3. **Leaves first.** A function that calls unhooked game code can't be checked as one call. Its parents wait until its callees are hooked, or are split into a pure function and a caller.
 4. **The integrator surveys first.** Before an agent starts, it lists the functions, RS addresses, Blue Moon deltas, first words, exits, the C files, and which corpus run reaches what. The brief carries that list, so the agent doesn't spend half its time finding the scope.
-5. **At most 4 agents at once** (owner, 2026-12-26). Timing A/Bs wait for a moment with no agents running.
+5. **3 Claude agents at once, plus Gemini: at most 4 in total** (owner, 2026-12-27; was "at most 4 agents", 2026-12-26). The default mix:
+   - **2 hook-batch agents**, picked so they don't touch the same areas;
+   - **1 side agent** for tests, docs or merge prep, which uses far less CPU;
+   - **Gemini** on its cprep round, in its own branch.
+
+   Why: the laptop has 12 cores, each gate runs several `mmbn4.exe` check runs plus CMake and WSL builds, and integration is serial (one review and one gate of about an hour per batch). More agents slow every run and queue up behind the gate. Timing A/Bs and benchmarks wait for a moment with **no** agents running; a merge gate is best with at most 1-2 others running.
 6. **Every agent starts from the current `main`**, after the last merge, so it has the newest harness.
 
 ## The batch queue
@@ -186,4 +191,4 @@ gate numbers; files touched outside your area file; open questions.
 ## Owner decisions (2026-12-26)
 
 - **Agents may write new C in `decomp/src/modern/`** where a batch needs it, e.g. the GBA-address object list and sprite cache for C2-B6. They do it in new files, keep `make modern-test` and `make -B compare` passing, and leave a handoff for Gemini.
-- **Up to 4 agents at once.**
+- **Up to 4 agents at once.** Refined 2026-12-27: **3 Claude agents plus Gemini** (2 hook batches, 1 side agent, Gemini on its cprep); see assignment rule 5.
