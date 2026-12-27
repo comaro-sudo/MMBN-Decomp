@@ -95,7 +95,7 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | C4-B2 | Map, NPC and cutscene script VMs | `core_map_script_vm.c`, `core_npc_vm.c`, `core_cutscene_vm.c` (check which are ROM-traced) | C4-B1 | C3-B4 | open |
 | C4-B3 | Boss and Navi AI | `core_boss_*.c`, `core_soul_navi_ai*.c`, `core_virus_ai.c` | C3-B3 (damage), C4-B2 | — | open |
 
-**The next batches are N1-N12** in [07-batch-survey.md](07-batch-survey.md) (2026-12-26); they replace the open C3-B2/B3, C4-B2/B3 rows above with smaller scopes. Status 2026-12-26: cprep2 merged with adapted wrappers; LZ77 exact cost merged (LZ77 back in run-mode `all`); **N3** (C3-B4a, `navi_stats.c`) and **N4** (C4-B2a, `map_script.c`) running; N1, N2, N5, N7, N12 can start now that cprep2 is in; N10 and N2 wait for Gemini's cprep3 fixes.
+**The next batches are N1-N12** in [07-batch-survey.md](07-batch-survey.md) (2026-12-26); they replace the open C3-B2/B3, C4-B2/B3 rows above with smaller scopes. Status 2026-12-26: cprep2, decomp b11 and cprep3 merged; LZ77 exact cost merged (LZ77 back in run-mode `all`); C-2 exit gate met; **N3** (C3-B4a, 21 hooks, [hle-c3-b4a.md](../../docs/tests/hle-c3-b4a.md)) and **N4** (C4-B2a, 36 hooks, [hle-c4-b2a.md](../../docs/tests/hle-c4-b2a.md)) merged: 198 hooks; **N1** (C2-B7, `ngplus.c`) running. Open: N2, N5-N12 (N9 after N6, N10 after N4, N8/N11 after N2).
 
 Files without `_rom` in their name may be behavioural C rather than ROM-traced. Each batch's survey checks which functions have C that follows the asm, and lists the rest as work for Gemini.
 
