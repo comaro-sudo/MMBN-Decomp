@@ -4341,6 +4341,87 @@ int main(void) {
                 assert(RomCustomGetCursorDescBank(cs6, dk6, NULL, NULL, 1u, 1u, 0x0874CBE0u, 0x0874F03Cu, &outIdx) == 0x0874F03Cu);
                 assert(outIdx == 5u);
             }
+
+            /* cprep6 Part B: 36 remaining map script opcodes */
+            {
+                struct RomMapScriptVmRam vmB;
+                struct RomMapScriptMemView memB;
+                u8 gsB[0x60];
+                u8 progB[0x20];
+                u8 unOp = 0xFFu;
+                u32 pcB;
+                /* Pure opcodes script in EWRAM at 0x02019000:
+                 * +0: 0x0A 0x05 -> jump +12 (0x0201900C) if gs[0x10]==5
+                 * +6: 0x00 End (skipped)
+                 * +12: 0x10 0x07 -> jump +20 (0x02019014) if gs[0x0A]==7
+                 * +18: 0x00 End (skipped)
+                 * +20: 0x11 0x09 -> jump +28 (0x0201901C) if prog[0x0A]!=9
+                 * +26: 0x00 End (skipped)
+                 * +28: 0x3E 0x05 0x12 0x00 -> do-while sets flag 0x1205 once even with count=0
+                 * +32: 0x00 End
+                 */
+                const u8 scriptPure[] = {
+                    0x0Au, 0x05u, 0x0Cu, 0x90u, 0x01u, 0x02u,
+                    0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+                    0x10u, 0x07u, 0x14u, 0x90u, 0x01u, 0x02u,
+                    0x00u, 0x00u,
+                    0x11u, 0x09u, 0x1Cu, 0x90u, 0x01u, 0x02u,
+                    0x00u, 0x00u,
+                    0x3Eu, 0x05u, 0x12u, 0x00u,
+                    0x00u
+                };
+                /* Unhooked opcode 0x2C (PlaySfx) with ext=NULL must report unhandled 0x2C */
+                const u8 scriptExt[] = { 0x2Cu, 0x66u, 0x00u, 0x00u };
+
+                memset(&vmB, 0, sizeof(vmB));
+                memset(&memB, 0, sizeof(memB));
+                memset(gsB, 0, sizeof(gsB));
+                memset(progB, 0, sizeof(progB));
+                memset(ngEwram + (0x02000180u - 0x02000000u), 0, 0x400u);
+                memset(ngEwram + (0x02001500u - 0x02000000u), 0, 0x400u);
+                memcpy(ngEwram + (0x02019000u - 0x02000000u), scriptPure, sizeof(scriptPure));
+                memcpy(ngEwram + (0x02019100u - 0x02000000u), scriptExt, sizeof(scriptExt));
+
+                gsB[0x10] = 5u;
+                gsB[0x0A] = 7u;
+                progB[0x0A] = 2u;
+                memB.ewram = ngEwram;
+                memB.gameState = gsB;
+                memB.progress = progB;
+                memB.flagsBaseAddr = 0x02000180u;
+
+                assert(RomMapScriptRunAt(&vmB, &memB, 0x02019000u, 16u, &unOp) == 5u);
+                assert(unOp == 0xFFu);
+                assert(RomGbaEventFlagTest(ngEwram, 0x02000180u, 0x1205u) != 0u);
+                assert(RomGbaEventFlagTest(ngEwram, 0x02000180u, 0x1405u) != 0u);
+                assert(ngEwram[0x020017A0u - 0x02000000u] == 5u);
+                assert(ngEwram[0x02001500u - 0x02000000u] == 1u);
+
+                /* Op 0x2C with ext=NULL cleanly stops and flags unhandled op 0x2C */
+                assert(RomMapScriptRunAt(&vmB, &memB, 0x02019100u, 16u, &unOp) == 1u);
+                assert(unOp == 0x2Cu);
+
+                /* Op 0x33 SwapOpponentProgress save/restore round-trip */
+                gsB[0x06] = 0x11u;
+                gsB[0x07] = 0x22u;
+                pcB = 0x02019200u;
+                {
+                    const u8 op33Save[2] = { 0x33u, 0x00u };
+                    const u8 op33Rest[2] = { 0x33u, 0x01u };
+                    assert(RomMsOp33_SwapOpponentProgress(op33Save, &memB, &pcB) == 1u);
+                    assert(pcB == 0x02019202u && progB[0x0E] == 0x11u && progB[0x0F] == 0x22u);
+                    assert(RomMsOp33_SwapOpponentProgress(op33Rest, &memB, &pcB) == 1u);
+                    assert(pcB == 0x02019204u && gsB[0x06] == 0x11u && gsB[0x07] == 0x22u);
+                }
+
+                /* Op 0x2F MusicFadeOut sets gameState[0x19] = 0xFF */
+                pcB = 0x02019300u;
+                {
+                    const u8 op2F[3] = { 0x2Fu, 0x00u, 0x10u };
+                    assert(RomMsOp2F_MusicFadeOut(op2F, gsB, NULL, &pcB) == 1u);
+                    assert(pcB == 0x02019303u && gsB[0x19] == 0xFFu);
+                }
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

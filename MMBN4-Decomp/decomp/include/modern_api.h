@@ -2618,6 +2618,8 @@ typedef void (*RomGbaBusWrite8Fn)(u32 addr, u8 val, void *ctx);
 typedef void (*RomGbaBusWrite16Fn)(u32 alignedAddr, u16 val, void *ctx);
 typedef void (*RomGbaBusWrite32Fn)(u32 alignedAddr, u32 val, void *ctx);
 
+struct RomMapScriptExtCallbacks;
+
 struct RomMapScriptMemView {
     const u8 *rom;
     u32 romSize;
@@ -2635,6 +2637,10 @@ struct RomMapScriptMemView {
     RomGbaBusWrite16Fn busWrite16;
     RomGbaBusWrite32Fn busWrite32;
     void *busCtx;
+    /* Optional cprep6 Part B extensions; zero-init keeps pure-only behavior */
+    const struct RomMapScriptExtCallbacks *ext;
+    u32 flagsBaseAddr;
+    u8  isBlueMoon;
 };
 
 u32 RomGbaVmReadRegU16(const u8 *ewram, u32 vmAddr, u8 off);
@@ -3081,6 +3087,84 @@ void RomCustomPushPreviewAddDma(const u8 *ewram, u32 customAddr,
                                 u32 blankTileAddr, u32 previewGfxAddr, u32 previewPalAddr,
                                 u32 padTileAddr, u32 digitTableAddr,
                                 RomDmaPushFn dmaPushFn, void *ctx);
+
+/* --- cprep6 Part B: 36 remaining map script opcodes (core_map_script_vm_rom.c) --- */
+struct RomMapScriptExtCallbacks {
+    void *ctx;
+    s32  (*getItemCount)(u32 itemId, void *ctx);                            /* 0x08: sub_0802D4A8 */
+    s32  (*chipPackCountById)(u32 chipId, void *ctx);                       /* 0x09: sub_0801922C */
+    s32  (*chipPackCount)(u32 chipId, u32 code, void *ctx);                 /* 0x09: sub_08019214 */
+    u32  (*queryMapCol)(u32 *outR1, void *ctx);                             /* 0x0C/0x0D: sub_080276F2 */
+    u32  (*screenFadeIsBusy)(void *ctx);                                    /* 0x17: sub_08005B7C */
+    u32  (*screenEffectIsActive)(void *ctx);                                /* 0x18: sub_0800266C */
+    u32  (*camWaitCheck)(u32 arg0, void *ctx);                              /* 0x19: sub_0802DA1C */
+    void (*screenFadeStart)(u32 mode, u32 speed, void *ctx);                /* 0x1A: sub_08005AFC */
+    void (*callNative)(u32 fnAddr, u32 arg0, void *ctx);                    /* 0x22: bx r4 */
+    void (*startCutscene)(u32 scriptAddr, u32 arg1, void *ctx);             /* 0x23: sub_0802BD10 */
+    void (*tileAnimStart)(u32 arg0, void *ctx);                             /* 0x29: sub_08002048 */
+    void (*tileAnimStartList)(u32 arg0, void *ctx);                         /* 0x2A: sub_08002500 */
+    void (*tileAnimStop)(u32 slot, void *ctx);                              /* 0x2B: sub_08002098 */
+    void (*playSfx)(u32 sfxId, void *ctx);                                  /* 0x2C: sub_08000560 */
+    void (*playMusic)(u32 songId, void *ctx);                               /* 0x2D: sub_08000568 */
+    void (*restoreAreaMusic)(void *ctx);                                    /* 0x2D: sub_0802BCCC+0802BD00 */
+    void (*playMusicFaded)(u32 songId, u32 a1, u32 a2, void *ctx);          /* 0x2E: sub_080005F2 */
+    void (*musicFadeOut)(u32 speed, u32 player, void *ctx);                 /* 0x2F: sub_080005DA */
+    void (*stopAllSound)(void *ctx);                                        /* 0x30: sub_080006D4 */
+    void (*itemAdd)(u32 itemId, u32 qty, void *ctx);                        /* 0x31: sub_0802D42C */
+    void (*itemRemove)(u32 itemId, u32 qty, void *ctx);                     /* 0x31: sub_0802D488 */
+    void (*mapHelper297AC)(u32 arg0, void *ctx);                            /* 0x32: sub_080297AC */
+    void (*screenEffectStart)(u32 r0, u32 r1, u32 r2, void *ctx);           /* 0x34: sub_08002614 */
+    void (*screenEffectStop)(void *ctx);                                    /* 0x35: sub_08002630 */
+    void (*overlayTaskStart)(u32 taskId, void *ctx);                        /* 0x37: sub_08003808 */
+    void (*overlayTaskStop)(void *ctx);                                     /* 0x38: sub_08003834 */
+    void (*call0800F59C)(void *ctx);                                        /* 0x39: sub_0800F59C */
+    void (*call08035130And2D4C4)(void *ctx);                                /* 0x3A: sub_08035130+0802D4C4 */
+    void (*call0800D67E)(u32 arg0, void *ctx);                              /* 0x3B: sub_0800D67E */
+    void (*call08036CC0And0F59C)(void *ctx);                                /* 0x3C: sub_08036CC0+0800F59C */
+    void (*objectSpawnList)(u32 listAddr, void *ctx);                       /* 0x3D: sub_080034E4 */
+    void (*objectDeleteKindsByMask)(u32 mask, void *ctx);                   /* 0x3D: sub_08003516 */
+    void (*setFlagLogged1200)(u32 flag, void *ctx);                         /* 0x3E optional override */
+    void (*writeChipKey)(u32 key, void *ctx);                               /* 0x3F: sub_080063B4 */
+};
+
+void RomGbaSetEventFlagLogged1200(u8 *ewram, u32 flagsBaseAddr, u32 flag);
+
+u32 RomMsOp08_JumpIfItemCountInRange(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp09_JumpIfChipPackCountInRange(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp0A_JumpIfGs10Eq(const u8 *code, u8 gsVal10, u32 *ioPc);
+u32 RomMsOp0B_JumpIfGs10Ne(const u8 *code, u8 gsVal10, u32 *ioPc);
+u32 RomMsOp0C_JumpIfMapColEq(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp0D_JumpIfMapColNe(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp10_JumpIfGs0AEq(const u8 *code, u8 gsVal0A, u32 *ioPc);
+u32 RomMsOp11_JumpIfProgress0ANe(const u8 *code, u8 progVal0A, u32 *ioPc);
+u32 RomMsOp17_JumpIfFadeNotBusy(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp18_JumpIfScreenEffectActive(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp19_JumpIfCamWaitActive(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp1A_StartScreenFade(const u8 *code, const struct RomMapScriptVmRam *vm, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp22_CallNative(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp23_StartCutscene(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp29_TileAnimStart(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2A_TileAnimStartList(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2B_TileAnimStop(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2C_PlaySfx(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2D_PlayMusic(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2E_PlayMusicFaded(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp2F_MusicFadeOut(const u8 *code, u8 *gameState, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp30_StopAllSound(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp31_ItemAddOrRemove(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp32_MapHelper297AC(const u8 *code, const struct RomMapScriptVmRam *vm, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp33_SwapOpponentProgress(const u8 *code, const struct RomMapScriptMemView *mem, u32 *ioPc);
+u32 RomMsOp34_ScreenEffectStart(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp35_ScreenEffectStop(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp37_OverlayTaskStart(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp38_OverlayTaskStop(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp39_Call0800F59C(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp3A_Call08035130And2D4C4(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp3B_Call0800D67E(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp3C_Call08036CC0And0F59C(const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp3D_ObjectSpawnOrDelete(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
+u32 RomMsOp3E_SetFlagLoggedRange(const u8 *code, const struct RomMapScriptMemView *mem, u32 *ioPc);
+u32 RomMsOp3F_WriteChipKey(const u8 *code, const struct RomMapScriptExtCallbacks *ext, u32 *ioPc);
 
 #ifdef __cplusplus
 }
