@@ -60,3 +60,32 @@ Verified from US Red Sun (`0x08110C08..0x08111864`) and US Blue Moon (all `BM = 
 ### Screen Dispatch (`CommState[+2]`)
 - `rxMode=0` (`dat_08048584`): `1` -> `0x08034BA8` (NetBattle), `2` -> `0x0803B430` (Trade/Waiting Room), `0/3/4` -> noop (`0x08048598`).
 - `rxMode=4` (`dat_080485B0`): `1` -> `0x08034D18` (NetBattle payload — cprep41 entry point), `2` -> `0x0803B580` (Trade payload — cprep42 entry point), `0/3/4` -> `Comm_DeinterleaveRecv` (`0x080485C4`).
+
+## 6. NetBattle Sync (`core_netbattle_rom.c`, `0x08006BFC..0x08008A22`, `0x08017AE8..0x08017C64`, RS == BM)
+
+### Answers to Open Issues
+1. **Symmetric vs. Parent-driven:** **Symmetric lockstep at the game layer.** Every frame, BOTH consoles pack their own 16-byte packet at `0x02037BC0`, call `Comm_MainStep` (`0x080482F0`), and unpack BOTH P0 (`0x0203AC10`) and P1 (`0x0203AC20`) into `sub_08007964(side, keys)`. Only the underlying `MultiSio` wire framing is Timer-3-paced by P0.
+2. **RNG Seed:** **Parent's `BN4_RNG_PRIMARY` (`0x02001790`) is synced at battle start** (NOT a fixed constant). `BattleSync_PackLocalStats` (`0x08008708`) packs `0x02001790` into bulk word 1; once both sides receive magic `0x12345678`, `BattleSync_UnpackToBattleStats` (`0x080087A8`) writes **P0's** `0x0203E394` into `0x02001790` on both consoles. `BN4_RNG_SECONDARY` (`0x020015D4`, visual) and `eTertiaryRngSeed` (`0x02001E98`) are not synced.
+
+### Per-Frame 16-Byte Packet (`0x02037BC0` send / `0x0203AC10` P0 recv / `0x0203AC20` P1 recv)
+| Offset | Size | Field | Unpack Target |
+|---|---|---|---|
+| `+0x00` | `u16` | Held keypad bitmask (`[sl+4]+0`; `keys & 0xFC00` != 0 marks valid packet) | `sub_08007964(side, keys)` |
+| `+0x02` | `s8` | Piggybacked bulk-transfer word index (`count-1..0`, or `-1` idle) | Index into `0x0203E390` (P0) / `0x0203E490` (P1) |
+| `+0x04` | `u32` | Bulk-transfer payload word (`[0x0203BD40 + idx*4]`) | `[0x0203E390 + idx*4]` / `[0x0203E490 + idx*4]` |
+| `+0x08` | `u8` | Local battle state (`[battleState+0x11]`) | `[battleState+0x14]` (P0) / `[battleState+0x15]` (P1) |
+| `+0x0A` | `u16` | Debounced peer word (`[0x0200A3D0+0x16]`) | `sideRecord[side]+0x2C` (`0x020374DC` / `0x0203768C`) |
+| `+0x0C` | `u16` | `MultiSio_GetSendErrCount` (`0x02010CF0`) | Telemetry |
+| `+0x0E` | `u16` | `MultiSio_GetRecvErrCount` (`0x02010CF4`) | Telemetry |
+
+### Stall Rule & Turn Sequence
+- **Late/transient frame (`commStatus == 8`):** `RomGbaNetBattleExchangeFrame` (`0x08017B8E`) skips unpacking both sides (frame stalls/repeats local pack) until next valid frame (`commStatus == 2`).
+- **Disconnect (`commStatus == 4`):** Triggered by `MultiSio` 7-VBlank timeout (`0x08111118`), `>5` errors (`0x08111850`), or P0/P3 missing in mode `0x47` (`0x08017B20`) -> battle aborts.
+- **Battle Start & Turn Sequence:**
+  1. `0x08006BF0`: `RomGbaNetBattleInitLink` (`0x08017AE8`) activates link (`[0x0203F6D4] = 1`).
+  2. `0x08006BFC`: `RomGbaNetBattleAssignLocalSide` sets `[battleState+0xD]` & mirror flag `0x0200A3C8` (`0`=P0, `1`=P1), then `BattleSync_PackLocalStats` (`0x08008708`) queues stats + `0x02001790` RNG with magic `0x12345678`.
+  3. `0x08006C24`: Waits for `CheckSyncMagic(0x12345678)` -> unpacks stats & P0 RNG (`0x080087A8`) -> `PackFolderSync` (`0x080088AE`, magic `0x23456789`, `0x39` words = 57 frames).
+  4. `0x08006C48`: Waits for `CheckSyncMagic(0x23456789)` -> unpacks both 0xE0-byte folders (`0x080088CA`) -> enters battle loop.
+  5. **Each Custom Screen / Turn:** `PackCustomSync` (`0x080088EA`, `0x25` words = 37 frames) exchanges selected chips & hand state; combat frames run 1:1 lockstep via `0x08017B20` + `0x08017B8E`.
+  6. **Cross-version (RS ↔ BM):** Chip IDs in `0x020358B0`/`5990` and Soul IDs in `BattleSync_PackLocalStats` are transmitted raw (no XOR chip key `0x64`/`0x47` in battle packets — chip key is save-only).
+- **Patch interaction (`wp_b1_friendly_matches.asm`):** WP-B1 launches offline friendly matches (`mode 0x3D < 0x46`) and does NOT touch any `0x08006BFC..0x08008A22` or `0x08017AE8..0x08017C64` address.

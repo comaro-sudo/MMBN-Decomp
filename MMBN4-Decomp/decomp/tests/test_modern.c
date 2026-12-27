@@ -7372,6 +7372,58 @@ int main(void) {
                     assert(RomGbaCommStepActive(ngEwram, 0x00010068u) == 4u);
                     assert(RomGbaCommMainStep(ngEwram, &cbs40, NULL) == 0u);
                 }
+
+                /* cprep41: NetBattle symmetric lockstep 2-side round-trip & bulk-transfer tests */
+                {
+                    u32 sl41 = 0x02009E70u;
+                    u32 bs41 = 0x02006100u;
+                    u32 joy41 = 0x02006180u;
+                    u32 i;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    ngEwram[(sl41 + 4u) - 0x02000000u] = (u8)(joy41 & 0xFFu);
+                    ngEwram[(sl41 + 5u) - 0x02000000u] = (u8)((joy41 >> 8) & 0xFFu);
+                    ngEwram[(sl41 + 6u) - 0x02000000u] = (u8)((joy41 >> 16) & 0xFFu);
+                    ngEwram[(sl41 + 7u) - 0x02000000u] = (u8)((joy41 >> 24) & 0xFFu);
+                    ngEwram[(sl41 + 0x18u) - 0x02000000u] = (u8)(bs41 & 0xFFu);
+                    ngEwram[(sl41 + 0x19u) - 0x02000000u] = (u8)((bs41 >> 8) & 0xFFu);
+                    ngEwram[(sl41 + 0x1Au) - 0x02000000u] = (u8)((bs41 >> 16) & 0xFFu);
+                    ngEwram[(sl41 + 0x1Bu) - 0x02000000u] = (u8)((bs41 >> 24) & 0xFFu);
+
+                    /* Local side assignment & mirror flag (0x0200A3C8) */
+                    ngEwram[(0x0200A3D0u + 0x48u) - 0x02000000u] = 1u; /* child */
+                    RomGbaNetBattleAssignLocalSide(ngEwram, bs41, 0x46u);
+                    assert(ngEwram[(bs41 + 0x0Du) - 0x02000000u] == 1u && ngEwram[0x0200A3C8u - 0x02000000u] == 1u);
+
+                    /* 2-word bulk sync (magic 0x12345678 + RNG 0xAABBCCDD) streamed over 2 frames */
+                    ngEwram[joy41 - 0x02000000u] = 0x01u;
+                    ngEwram[joy41 + 1u - 0x02000000u] = 0x04u; /* keys & 0xFC00 != 0 */
+                    RomGbaNetBattleQueueCtrlSync(ngEwram, 0x12345678u, 0xAABBCCDDu);
+                    for (i = 0u; i < 3u; ++i) {
+                        RomGbaNetBattleExchangeFrame(ngEwram, sl41, 2u, NULL);
+                        /* Offline StepComm mirrors 0x02037BC0 -> P0 (0x0203AC10) & P1 (0x0203AC20) */
+                        assert(RomGbaNetBattleStepComm(ngEwram, sl41, 0u, NULL, NULL) == 2u);
+                    }
+                    assert(RomGbaNetBattleCheckSyncMagic(ngEwram, 0x12345678u) == 1u);
+                    assert(ngEwram[0x0203E394u - 0x02000000u] == 0xDDu &&
+                           ngEwram[0x0203E494u - 0x02000000u] == 0xDDu);
+
+                    /* Stall rule: commStatus == 8 skips unpack */
+                    RomGbaNetBattleClearSyncMagic(ngEwram);
+                    assert(RomGbaNetBattleCheckSyncMagic(ngEwram, 0x12345678u) == 0u);
+                    RomGbaNetBattleExchangeFrame(ngEwram, sl41, 8u, NULL);
+                    assert(RomGbaNetBattleCheckSyncMagic(ngEwram, 0x12345678u) == 0u);
+
+                    /* Init/Active/Deactivate & UnpackFolderSync */
+                    ngEwram[(bs41 + 0x0Fu) - 0x02000000u] = 0x46u;
+                    RomGbaNetBattleInitLink(ngEwram, sl41, 0u, NULL, NULL);
+                    assert(RomGbaNetBattleIsActive(ngEwram) == 1u);
+                    RomGbaNetBattleUnpackFolderSync(ngEwram, 0x46u);
+                    assert(ngEwram[0x020358B0u - 0x02000000u] == 0xDDu &&
+                           ngEwram[0x02035990u - 0x02000000u] == 0xDDu);
+                    RomGbaNetBattleDeactivate(ngEwram);
+                    assert(RomGbaNetBattleIsActive(ngEwram) == 0u);
+                }
             }
         }
     }

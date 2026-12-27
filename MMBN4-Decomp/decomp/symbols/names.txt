@@ -1915,3 +1915,19 @@
 08048728 08048730 code   GEMINI       Comm_IsPlayerActive              returns 1 iff MultiSio_GetPlayerStatus(idx-1) != 2 and != 0xFF
 08048740 08048748 code   GEMINI       Comm_ReadPeerWord                reads peer word from 0x0200A340 mirror using peer table dat_08048798
 0804879C 080487A4 code   GEMINI       Comm_DebouncePeerWord            8-frame stability debounce on peer word into CommState[+0x10..+0x18]
+# cprep41
+08006BFC 08006BFC code   GEMINI       NetBattle_AssignLocalSide        sets [battleState+0xD] & mirror flag 0x0200A3C8 (0=P0, 1=P1) then packs stats
+080088AE 080088AE code   GEMINI       NetBattle_PackFolderSync         packs folder into 0x0203BD40 with magic 0x23456789 and arms 0x39-word bulk tx
+080088CA 080088CA code   GEMINI       NetBattle_UnpackFolderSync       copies 0xE0 B received folders from 0x0203E394/E494 to 0x020358B0/5990
+080088EA 080088EA code   GEMINI       NetBattle_PackCustomSync         packs 0x25-word Custom Screen hand/chip state into 0x0203BD40
+080089BE 080089BE code   GEMINI       NetBattle_QueueCtrlSync          queues 2-word control sync packet in 0x0203BD40
+080089D4 080089D4 code   GEMINI       NetBattle_UnpackSideFlags        copies 2-byte sync flags from 0x0203E394/E494 into side records (+6/+7)
+08008A00 08008A00 code   GEMINI       NetBattle_ClearSyncMagic         zeroes P0 (0x0203E390) and P1 (0x0203E490) bulk-transfer sync magic words
+08008A0C 08008A0C code   GEMINI       NetBattle_CheckSyncMagic         returns 1 iff both 0x0203E390 and 0x0203E490 equal r0 magic word
+08017AE8 08017AE8 code   GEMINI       NetBattle_InitLink               clears comm buffers & sets [0x0203F6D4]=1 for link battle (mode >= 0x46)
+08017B12 08017B12 code   GEMINI       NetBattle_IsActive               returns [0x0203F6D4] link battle active flag
+08017B18 08017B18 code   GEMINI       NetBattle_Deactivate             clears [0x0203F6D4] = 0
+08017B20 08017B20 code   GEMINI       NetBattle_StepComm               per-frame Comm_MainStep + mode-0x47 disconnect check (offline mirrors local pkt)
+08017B88 08017B88 code   GEMINI       NetBattle_GetLastStatus          returns [0x0203F6D5] last Comm_MainStep status byte
+08017B8E 08017B8E code   GEMINI       NetBattle_ExchangeFrame          unpacks P0/P1 16B packets (inputs, state, bulk word) & packs local 0x02037BC0
+08017C58 08017C58 code   GEMINI       NetBattle_ArmBulkTx              arms [0x0203F6D7]=count & [0x0203F6D6]|=1 for 4B/frame bulk stream

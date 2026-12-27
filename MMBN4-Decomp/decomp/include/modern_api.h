@@ -4415,6 +4415,38 @@ u32  RomGbaCommUnpackRecv(u8 *ewram, s32 nPlayers, const struct RomGbaCommCbs *c
 u32  RomGbaCommStepActive(u8 *ewram, u32 sioStatus);
 u32  RomGbaCommMainStep(u8 *ewram, const struct RomGbaSioIoCbs *io, const struct RomGbaCommCbs *cbs);
 
+/* cprep41 */
+typedef void (*RomGbaNetBattlePackDeckFn)(u32 deckSrcAddr, u32 dstAddr, void *ctx);
+typedef u32  (*RomGbaNetBattleSideBufFn)(u8 side, void *ctx);
+typedef void (*RomGbaNetBattleSetupCommFn)(u32 a0, u32 a1, u32 a2, u32 a3, void *ctx);
+
+struct RomGbaNetBattleExchangeCbs {
+    void *ctx;
+    void (*push_side_input)(u8 side, u16 keys, void *ctx);
+};
+
+void RomGbaNetBattleClearSyncMagic(u8 *ewram);
+u32  RomGbaNetBattleCheckSyncMagic(const u8 *ewram, u32 magic);
+u8   RomGbaNetBattleIsActive(const u8 *ewram);
+void RomGbaNetBattleDeactivate(u8 *ewram);
+u8   RomGbaNetBattleGetLastStatus(const u8 *ewram);
+void RomGbaNetBattleArmBulkTx(u8 *ewram, u8 wordCount);
+void RomGbaNetBattleQueueCtrlSync(u8 *ewram, u32 magic, u32 word1);
+void RomGbaNetBattlePackFolderSync(u8 *ewram, u32 slAddr,
+                                   RomGbaNetBattlePackDeckFn packDeckFn, void *ctx);
+void RomGbaNetBattleUnpackFolderSync(u8 *ewram, u32 battleMode);
+void RomGbaNetBattlePackCustomSync(u8 *ewram, u32 slAddr, u32 magic,
+                                   RomGbaNetBattleSideBufFn getSideBufFn, void *ctx);
+void RomGbaNetBattleUnpackSideFlags(u8 *ewram, u32 battleMode);
+void RomGbaNetBattleInitLink(u8 *ewram, u32 slAddr, u32 forceLink,
+                             RomGbaNetBattleSetupCommFn setupCommFn, void *ctx);
+u8   RomGbaNetBattleStepComm(u8 *ewram, u32 slAddr, u32 flag1187,
+                             const struct RomGbaSioIoCbs *io,
+                             const struct RomGbaCommCbs *commCbs);
+void RomGbaNetBattleExchangeFrame(u8 *ewram, u32 slAddr, u32 commStatus,
+                                  const struct RomGbaNetBattleExchangeCbs *cbs);
+void RomGbaNetBattleAssignLocalSide(u8 *ewram, u32 battleStateAddr, u32 battleMode);
+
 #ifdef __cplusplus
 }
 #endif
