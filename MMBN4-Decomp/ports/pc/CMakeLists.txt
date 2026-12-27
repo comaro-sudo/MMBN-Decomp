@@ -58,6 +58,8 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_queues_rom.c
     ../../decomp/src/modern/core_records_rom.c
     ../../decomp/src/modern/core_side_tick_rom.c
+    ../../decomp/src/modern/core_soul_bonus_rom.c
+    ../../decomp/src/modern/core_soul_rules_rom.c
     ../../decomp/src/modern/core_sprite_cache_rom.c
     ../../decomp/src/modern/core_sprite_loader_rom.c
     ../../decomp/src/modern/core_sram_save_rom.c
