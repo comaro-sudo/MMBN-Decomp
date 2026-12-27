@@ -759,6 +759,16 @@ void RomCustomExitRestoreState(u8 *ewram, u32 slAddr, u32 customAddr) {
     RomBattleStateSetFlags11(ewram, slAddr, 1u);
 }
 
+/* 0x080205B8 (RS == BM, cprep25 Part B): Select-button hide Custom Screen preview (pure leaf). */
+void RomCustomHidePreview(u8 *ewram, u32 customAddr) {
+    if (!ewram || !ew_ok(customAddr, 0x1Au, 2u)) {
+        return;
+    }
+    ew_w8(ewram, customAddr + 0x18u, ew_r8(ewram, customAddr + 2u));
+    ew_w8(ewram, customAddr + 1u, 0x0Cu);
+    ew_w16(ewram, customAddr + 2u, 0u);
+}
+
 /* --- cprep11 Part A3: 5 Custom Screen functions unblocked by EWRAM IWRAM tilemap routines --- */
 
 /* 0x0801EEB8 (RS == BM): clear 7x2 ADD button tilemap rect in BG3 shadow buffer (pure EWRAM) */

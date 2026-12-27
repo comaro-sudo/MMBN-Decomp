@@ -229,7 +229,12 @@ u32 RomGbaPickGateCheckIcon(const u8 *ewram,
                            ? (s32)(u32)ew_r8(ewram, 0x02037BD8u + (u32)chipClass)
                            : 0;
             if (used > limit) {
-                passed = 0u;
+                /* cprep25 A6 (V): asm does `movs r0,#0; cmp r0,#1; b _080085EE` where `cmp r0,r0`
+                 * overwrites CPSR to Z=1 (pass!), then `pop {r0}` restores r6 into r0. */
+                if (outGatePassed) {
+                    *outGatePassed = 1u;
+                }
+                return r6;
             }
         }
     }

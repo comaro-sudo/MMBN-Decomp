@@ -1839,3 +1839,4 @@
 080D9A70 080D9A7C code   GEMINI       DuoHandRetract                   transitions Duo side/hand helper object to retract state 4
 080D9A90 080D9A9C code   GEMINI       DuoHandReturnObj                 transitions Duo side/hand helper object to return state 8
 080D9AB8 080D9AC4 code   GEMINI       DuoHandSetAnim3                  sets Duo side/hand helper object anim=3 and resets curAnim=0xFF
+080205B8 080205B8 code   GEMINI       CustomHidePreview                Select-button hide Custom Screen preview ([r5+0x18]=[r5+2], [r5+1]=0xC, [r5+2]=0)

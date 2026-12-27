@@ -204,8 +204,9 @@ static u16 TmReadSrcU16(const u8 *ewram, const u8 *rom, u32 romSize, u32 addr)
 }
 
 /* 0x08001DFC (IwramBgCopyTilemap1 -> IWRAM 0x030059E9 Thumb, ROM 0x082128E8):
- * Pure EWRAM copy loop! Writes to BG shadow tilemap at [sl + 0x28] + (layer << 11) (ZERO VRAM writes).
- * Exact ROM nested do-while loops; clips tiles where ((x | y) & ~31) != 0. */
+ * SUPERSEDED (cprep25 A9): N13 added IWRAM-capable versions in `src/modern/core_tilemap_iwram_rom.c`
+ * (`include/modern_tilemap_iwram.h`) because `[sl + 0x28]` points to IWRAM `0x03000000` in-game.
+ * Kept here only for existing EWRAM-only unit tests until callers migrate. */
 void RomGbaIwramBgCopyTilemap1(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr,
                                s32 x, s32 y, u32 layer, u32 srcAddr, s32 width, s32 height)
 {

@@ -4256,6 +4256,22 @@ void RomGbaDuoLaserFireStep(u8 *ewram, u32 actorAddr,
                             RomGbaDuoHighlightPanelFn hlFn,
                             RomGbaDuoSpawnAttackFn spawnLaserFn, void *ctx);
 
+/* --- cprep25: Part A fixes (*Ex variants) & Part B leaf --- */
+u8   RomAiTargetRowOrSelfEx(const u8 *ewram, u32 actorAddr, u32 targetActorAddr,
+                            RomGbaReadMem8Fn readMem8Fn, void *ctx);
+void RomEnemyMettaurPanelFlagsEx(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u32 actorAddr,
+                                 u32 *outReq, u32 *outForbid);
+u16  RomGbaBattleCurrentQueuedChipEx(const u8 *ewram, u32 side);
+u32  RomStatusPanelBitClearEx(u8 *ewram, u32 col, u32 row, u32 collAddr, u32 *outWasSet);
+void RomStatusApplyPanelShapeEx(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 patternsTableAddr, u32 masksTableAddr,
+                                u32 collAddr, u32 *ioR8,
+                                RomPanelCheckFn panelCheckFn,
+                                RomPanelMarkFn panelMarkFn,
+                                void *ctx);
+void RomCustomHidePreview(u8 *ewram, u32 customAddr);
+
 #ifdef __cplusplus
 }
 #endif

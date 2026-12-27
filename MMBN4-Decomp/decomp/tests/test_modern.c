@@ -4029,6 +4029,29 @@ static void test_cprep29_pick_target_cb(u32 actorAddr, u16 *outCol, u16 *outRow,
     *outRow = 2u;
 }
 
+static u8 test_cprep25_bus_read8_cb(u32 addr, void *ctx) {
+    (void)addr;
+    return *(const u8 *)ctx;
+}
+
+struct TestCprep25MarkCtx {
+    u32 lastR0;
+    u32 lastR1;
+    u32 count;
+};
+
+static u32 test_cprep25_panel_check_cb(u32 col, u32 row, u32 m0, u32 m1, void *ctx) {
+    (void)m0; (void)m1; (void)ctx;
+    return (col == 2u && row == 3u) ? 1u : 0u;
+}
+
+static void test_cprep25_panel_mark_cb(u32 r0, u32 r1, void *ctx) {
+    struct TestCprep25MarkCtx *c = (struct TestCprep25MarkCtx *)ctx;
+    c->lastR0 = r0;
+    c->lastR1 = r1;
+    c->count++;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -4665,7 +4688,7 @@ int main(void) {
                 memset(ngEwram + (0x020360C0u - 0x02000000u), 0, 0xA0u);
                 ngEwram[(col6 + 0x78u) - 0x02000000u] = 0x40u;
                 RomStatusPanelBitOr(ngEwram, 2u, 1u, col6);
-                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 1u);
+                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 0x40u);
                 assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 0u);
 
                 memset(ngEwram + (sl6 - 0x02000000u), 0, 0x600u);
@@ -7016,6 +7039,85 @@ int main(void) {
                     ngEwram[(duo29 + 0x61u) - 0x02000000u] = 4u;
                     assert(RomGbaDuoBarrageFireStep(ngEwram, duo29, NULL, NULL,
                         test_cprep29_spawn_atk_cb, test_cprep29_spawn_atk_cb, test_cprep29_spawn_fx_cb, &c29) == 4u);
+                }
+                /* === cprep25: N12/N13 C-vs-asm regression fixes (A1-A8) + Part B leaf === */
+                {
+                    u32 act25 = 0x02006000u;
+                    u32 col25 = 0x02006200u;
+                    u32 sl25  = 0x02006400u;
+                    u32 st25  = 0x02006500u;
+                    u32 pAddr = 0x0203AC70u + (((2u << 3) + 4u) << 5); /* (col=4,row=2) */
+                    u8 fakeRom25[32];
+                    u32 req25 = 0u, forb25 = 0u, wasSet25 = 0u, ioR8 = 0xCAFEBABEu;
+                    u8 extRow25 = 3u;
+                    struct TestCprep25MarkCtx m25;
+                    struct RomChipRecord44 tbl25[2];
+                    u32 passed25 = 0u, r0_25;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(fakeRom25, 0, sizeof(fakeRom25));
+                    memset(&m25, 0, sizeof(m25));
+                    memset(tbl25, 0, sizeof(tbl25));
+
+                    /* A1: RomGbaPanelReserve/Unreserve write to 0x0203AC70 + ((row*8+col)*0x20) + 0x14 */
+                    assert(RomGbaPanelReserve(ngEwram, 4u, 2u, act25) == 1u);
+                    assert(ngEwram[(pAddr + 0x14u) - 0x02000000u] == (u8)(act25 & 0xFFu));
+                    assert((ngEwram[(pAddr + 4u) - 0x02000000u] & 0x80u) == 0x80u);
+                    assert(RomGbaPanelUnreserve(ngEwram, 4u, 2u, act25) == 1u);
+                    assert(ngEwram[(pAddr + 0x14u) - 0x02000000u] == 0u);
+
+                    /* A2: RomGbaActorSnapPosToPanel uses (col*40 - 140)<<16, (row*24 - 20)<<16 */
+                    ngEwram[(act25 + 0x12u) - 0x02000000u] = 4u; /* 4*40-140 = +20 */
+                    ngEwram[(act25 + 0x13u) - 0x02000000u] = 2u; /* 2*24-20 = +28 */
+                    RomGbaActorSnapPosToPanel(ngEwram, act25);
+                    assert(ngEwram[(act25 + 0x36u) - 0x02000000u] == 20u &&
+                           ngEwram[(act25 + 0x3Au) - 0x02000000u] == 28u);
+
+                    /* A3: RomEnemyMettaurPanelFlagsEx reads unmasked side=2 from ROM table */
+                    fakeRom25[16] = 0x55u; fakeRom25[20] = 0xAAu;
+                    ngEwram[(act25 + 0x16u) - 0x02000000u] = 2u;
+                    RomEnemyMettaurPanelFlagsEx(ngEwram, fakeRom25, sizeof(fakeRom25), 0x08000000u, act25, &req25, &forb25);
+                    assert(req25 == 0x55u && forb25 == 0xAAu);
+
+                    /* A4: RomGbaBattleCurrentQueuedChipEx reads past 0x50 when idx >= 0x28 */
+                    ngEwram[0x02035CB0u - 0x02000000u] = 0x30u; /* off = 2 + 0x60 = 0x62 > 0x50 */
+                    ngEwram[(0x02035CB0u + 0x62u) - 0x02000000u] = 0x34u;
+                    ngEwram[(0x02035CB0u + 0x63u) - 0x02000000u] = 0x12u;
+                    assert(RomGbaBattleCurrentQueuedChipEx(ngEwram, 0u) == 0x1234u);
+
+                    /* A5: RomAiTargetRowOrSelfEx uses bus callback for non-EWRAM target */
+                    ngEwram[(act25 + 0x13u) - 0x02000000u] = 1u;
+                    assert(RomAiTargetRowOrSelfEx(ngEwram, act25, 0x03001000u, test_cprep25_bus_read8_cb, &extRow25) == 3u);
+
+                    /* A6: RomGbaPickGateCheckIcon over Mega limit returns r6 with outGatePassed=1 (Z=1) */
+                    ngEwram[(sl25 + 0x18u) - 0x02000000u] = (u8)(st25 & 0xFFu);
+                    ngEwram[(sl25 + 0x19u) - 0x02000000u] = (u8)((st25 >> 8) & 0xFFu);
+                    ngEwram[(sl25 + 0x1Au) - 0x02000000u] = (u8)((st25 >> 16) & 0xFFu);
+                    ngEwram[(sl25 + 0x1Bu) - 0x02000000u] = (u8)((st25 >> 24) & 0xFFu);
+                    ngEwram[(st25 + 0x0Fu) - 0x02000000u] = 0x46u; /* r6 = 1 */
+                    tbl25[1].chipClass = 1u; /* Mega */
+                    ngEwram[(0x0203BEC0u + 0x13u) - 0x02000000u] = 2u; /* limit = 2 */
+                    ngEwram[(0x02037BD8u + 1u) - 0x02000000u] = 3u;    /* used = 3 > 2 */
+                    r0_25 = RomGbaPickGateCheckIcon(ngEwram, sl25, 1u, tbl25, 2u, 0u, &passed25);
+                    assert(r0_25 == 1u && passed25 == 1u);
+
+                    /* A7: RomStatusPanelBitClear & Ex return old word (not 1/0) */
+                    ngEwram[(col25 + 0x78u) - 0x02000000u] = 0x20u;
+                    ngEwram[(0x020360C0u + (((1u << 3) + 3u) << 2)) - 0x02000000u] = 0x60u;
+                    assert(RomStatusPanelBitClearEx(ngEwram, 3u, 1u, col25, &wasSet25) == 0x60u && wasSet25 == 1u);
+
+                    /* A8: RomStatusApplyPanelShapeEx mask path passes (row, callerR8) and sets ioR8=collAddr */
+                    ngEwram[(col25 + 1u) - 0x02000000u] = 0x80u;
+                    RomStatusApplyPanelShapeEx(ngEwram, fakeRom25, sizeof(fakeRom25), 0x08000000u, 0x08000000u,
+                        col25, &ioR8, test_cprep25_panel_check_cb, test_cprep25_panel_mark_cb, &m25);
+                    assert(m25.count == 1u && m25.lastR0 == 3u && m25.lastR1 == 0xCAFEBABEu && ioR8 == col25);
+
+                    /* Part B leaf: 0x080205B8 RomCustomHidePreview */
+                    ngEwram[(act25 + 2u) - 0x02000000u] = 7u;
+                    RomCustomHidePreview(ngEwram, act25);
+                    assert(ngEwram[(act25 + 0x18u) - 0x02000000u] == 7u &&
+                           ngEwram[(act25 + 1u) - 0x02000000u] == 0x0Cu &&
+                           ngEwram[(act25 + 2u) - 0x02000000u] == 0u);
                 }
             }
         }
