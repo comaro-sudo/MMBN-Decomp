@@ -1,10 +1,14 @@
-//! mmbn-split: fast zero-dependency Rust port of `decomp/tools/split.py` (R2).
+//! mmbn-split: fast zero-dependency Rust port of `decomp/tools/split.py` (R2),
+//! plus `tools/c_to_inc.py` as the `c-to-inc` subcommand (RT-1, see c2inc.rs).
 //!
 //! Generates `rom.s`, `externs.inc`, and `symbols.inc` byte-identically to
 //! `decomp/tools/split.py` for both `rs` and `bm` versions.
 //!
 //! Usage:
 //!   mmbn-split [--decomp <MMBN4-Decomp/decomp>] [--out-dir <dir>] [rs|bm]
+//!   mmbn-split c-to-inc [--agbcc|--old-agbcc] [--O1] <in.c> <out.s>
+
+mod c2inc;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::env;
@@ -298,7 +302,7 @@ impl BmMapper {
             if rest_after_kw.starts_with(|c: char| c.is_ascii_whitespace()) {
                 let ws_prefix_len = line.len() - trimmed.len();
                 let after_ws = rest_after_kw.trim_start();
-                if let Some(hex_start) = after_ws.strip_prefix("0x").or_else(|| after_ws.strip_prefix("0X")) {
+                if let Some(hex_start) = after_ws.strip_prefix("0x") {
                     let hex_len = hex_start.bytes().take_while(|b| b.is_ascii_hexdigit()).count();
                     let tail = &hex_start[hex_len..];
                     if hex_len > 0 && tail.trim_start().starts_with(',') {
@@ -542,6 +546,9 @@ fn find_decomp_dir() -> PathBuf {
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     let mut decomp = find_decomp_dir();
+    if args.first().map(String::as_str) == Some("c-to-inc") {
+        return c2inc::run(&args[1..], decomp);
+    }
     let mut custom_out_dir: Option<PathBuf> = None;
     let mut version = "rs".to_string();
 
