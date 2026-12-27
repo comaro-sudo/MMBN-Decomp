@@ -431,6 +431,21 @@ Not run here: the RS fuzz pass, `--diff`, the mutation check, the smoke test, th
 | PET menu check and `--diff`, RS and BM | Check OK; diff converged (RS 6..5853, BM 6..5852) |
 | Wii U | Not needed: `emu_mgba.c` unchanged |
 
+## Merge of N13 (2026-12-27): gate PASS on the rerun, after raising `HLE_MAX`
+
+`claude/n13` `c12fbee` (status steps and Custom Screen, 49 hooks) merged as `4ffabea`. The conflicts in `docs/README.md` and the CMake source list were resolved keeping both sides; no hook is in two areas.
+
+- **First gate: FAIL.** Every `--hle check` run exited 2 with "hle: checking -1 function(s)". With about 521 rows, entry plus exit hooks passed `HLE_MAX` (1,024) in `emu_mgba.c`, so check mode's install failed. `--hle all` has no exit hooks, so it still ran.
+- **Fix `0867a21`:** `HLE_MAX` 4096. The harness limits row below says so.
+- **Rerun: PASS** (`gate-r5b`):
+  - corpus and fuzz: 521 rows each in all five files, 0 bad;
+  - `--diff --hle all` converged on the reference ranges: RS walk 6..2185, BM battle 6..1727, RS forced 6..802;
+  - GCC clean;
+  - decomp: `modern-check` OK (142 files), `modern-test` ALL PASSED, both ROMs OK;
+  - smoke `-k hle`: **2,680,570 calls of 521 functions** match the asm. The Python and Rust lines are the same;
+  - PET: check exit 0 on both; diff RS 6..5853, BM 6..5852, as the reference;
+  - Wii U: built, because `emu_mgba.c` changed (see the commit after this one).
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
