@@ -7489,6 +7489,39 @@ int main(void) {
                     ngEwram[0x0200A7A3u - 0x02000000u] = 0u; /* finished */
                     (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37);
                     assert(ngEwram[0x0200A4E0u - 0x02000000u] == 1u); /* advanced */
+
+                    /* cprep37b: cam sub-VM opcodes 0x28, 0x38, 0x3C direct EWRAM fallbacks & 0x18 callback-only */
+                    {
+                        u32 gs37b = 0x02005300u;
+                        u8 unhand37b = 0xFFu;
+                        ngEwram[(sl37 + 0x40u) - 0x02000000u] = (u8)(gs37b & 0xFFu);
+                        ngEwram[(sl37 + 0x41u) - 0x02000000u] = (u8)((gs37b >> 8) & 0xFFu);
+                        ngEwram[(sl37 + 0x42u) - 0x02000000u] = (u8)((gs37b >> 16) & 0xFFu);
+                        ngEwram[(sl37 + 0x43u) - 0x02000000u] = (u8)((gs37b >> 24) & 0xFFu);
+                        ngEwram[(gs37b + 0x19u) - 0x02000000u] = 0xFFu;
+
+                        /* 0x28 ScreenFade_Start (mode=4, speed=0xFF -> 0x100) */
+                        camScr37[0] = 0x28u; camScr37[1] = 4u; camScr37[2] = 0xFFu;
+                        /* 0x38 SoundQueue_MPlayFadeOut (player=0, speed=8) */
+                        camScr37[3] = 0x38u; camScr37[4] = 0u; camScr37[5] = 8u;
+                        /* 0x3C BN4_PLAY_MUSIC (song=0x12) */
+                        camScr37[6] = 0x3Cu; camScr37[7] = 0x12u; camScr37[8] = 0u;
+                        /* 0x18 OpenCustomDialogue -> stays unhandled when ext==NULL */
+                        camScr37[9] = 0x18u;
+                        ngEwram[0x0200A4E0u - 0x02000000u] = 0u;
+                        ngEwram[0x0200A4E3u - 0x02000000u] = 0x08u;
+
+                        (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37b);
+                        assert(unhand37b == 0xFFu && ngEwram[0x0200A7A0u - 0x02000000u] == 1u &&
+                               ngEwram[0x0200A7A5u - 0x02000000u] == 1u); /* speed 0x100 */
+                        (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37b);
+                        assert(unhand37b == 0xFFu && ngEwram[0x0200A800u - 0x02000000u] == 1u);
+                        (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37b);
+                        assert(unhand37b == 0xFFu && ngEwram[0x0200A800u - 0x02000000u] == 2u &&
+                               ngEwram[(gs37b + 0x19u) - 0x02000000u] == 0x12u);
+                        (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37b);
+                        assert(unhand37b == 0x18u);
+                    }
                 }
             }
         }

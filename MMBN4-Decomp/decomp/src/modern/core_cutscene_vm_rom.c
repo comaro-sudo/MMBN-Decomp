@@ -1015,9 +1015,14 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
         }
         pc += 2u;
         break;
-    case 0x28u: /* 0x0802C03A [CALLS: ScreenFadeStart 0x08005AFC] */
-        if (!ext || !ext->screenFadeStart) { goto cam_unhandled; }
-        ext->screenFadeStart((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+    case 0x28u: /* 0x0802C03A: ScreenFade_Start (0x08005AFC; direct EWRAM+ROM fallback in cprep37b) */
+        if (ext && ext->screenFadeStart) {
+            ext->screenFadeStart((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+        } else {
+            RomGbaScreenFadeStartCh0(ewram, rom, romSize,
+                                     (u32)RomCsCamReadU8(code, 1u),
+                                     (u32)RomCsCamReadU8(code, 2u));
+        }
         pc += 3u;
         break;
     case 0x2Cu: /* 0x0802C05A: wait until ScreenFade Ch0 not busy (0x08005B7C; direct EWRAM in cprep37) */
@@ -1037,14 +1042,22 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
         RomGbaEventFlagClear(ewram, fb, (u32)RomCsCamReadU16(code, 1u));
         pc += 3u;
         break;
-    case 0x38u: /* 0x0802C0A0 [CALLS UNHOOKED: SoundQueue_MPlayFadeOut 0x080005DA] */
-        if (!ext || !ext->musicFadeOut) { goto cam_unhandled; }
-        ext->musicFadeOut((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+    case 0x38u: /* 0x0802C0A0: SoundQueue_MPlayFadeOut (0x080005DA; direct EWRAM queue fallback in cprep37b) */
+        if (ext && ext->musicFadeOut) {
+            ext->musicFadeOut((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+        } else {
+            RomGbaSoundQueueMPlayFadeOut(ewram, rom, romSize, slAddr,
+                                         (u32)RomCsCamReadU8(code, 1u),
+                                         (u32)RomCsCamReadU8(code, 2u));
+        }
         pc += 3u;
         break;
-    case 0x3Cu: /* 0x0802C0C0 [CALLS UNHOOKED: BN4_PLAY_MUSIC 0x08000568] */
-        if (!ext || !ext->playMusic) { goto cam_unhandled; }
-        ext->playMusic((u32)RomCsCamReadU16(code, 1u), ext->ctx);
+    case 0x3Cu: /* 0x0802C0C0: BN4_PLAY_MUSIC (0x08000568; direct EWRAM queue fallback in cprep37b) */
+        if (ext && ext->playMusic) {
+            ext->playMusic((u32)RomCsCamReadU16(code, 1u), ext->ctx);
+        } else {
+            RomGbaPlayMusic(ewram, rom, romSize, slAddr, (u32)RomCsCamReadU16(code, 1u));
+        }
         pc += 3u;
         break;
     case 0x40u: /* 0x0802C0D6: CameraSetFollow(1, u32[+1]) */
@@ -2187,4 +2200,102 @@ u32 RomGbaCsOp57_LoadPresetFolder(u8 *ewram, const u8 *rom, u32 romSize,
                            RomMapScriptReadU8(code, 1u), chipTable, chipCount);
     *ioPc += 2u;
     return 1u;
+}
+
+/* cprep37b: 0x08005AFC (RS == BM) ScreenFade_Start (Ch0 at 0x0200A7A0, desc dat_0800597C). */
+void RomGbaScreenFadeStartCh0(u8 *ewram, const u8 *rom, u32 romSize, u32 mode, u32 speed) {
+    const u32 slot = 0x0200A7A0u;
+    u32 descOff;
+    if (!ewram || mode == 0xFFu || !ew_ok(slot, 0x20u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, slot + 0x0Cu, 0u);
+    ew_w8(ewram, slot + 0x03u, 0u);
+    ew_w8(ewram, slot + 0x00u, 0u);
+    ew_w8(ewram, slot + 0x02u, 0u);
+    ew_w8(ewram, slot + 0x0Du, 0u);
+    if (ew_ok(0x0200A230u + 0x12u * 0x0Cu, 1u, 1u)) ew_w8(ewram, 0x0200A230u + 0x12u * 0x0Cu, 0u);
+    if (ew_ok(0x0200A230u + 0x13u * 0x0Cu, 1u, 1u)) ew_w8(ewram, 0x0200A230u + 0x13u * 0x0Cu, 0u);
+
+    ew_w8(ewram, slot + 0x01u, (u8)mode);
+    descOff = 0x0000597Cu + (mode << 2);
+    if (rom && descOff + 0x10u <= romSize) {
+        u32 w0 = (u32)rom[descOff] | ((u32)rom[descOff + 1u] << 8)
+               | ((u32)rom[descOff + 2u] << 16) | ((u32)rom[descOff + 3u] << 24);
+        u32 w1 = (u32)rom[descOff + 4u] | ((u32)rom[descOff + 5u] << 8)
+               | ((u32)rom[descOff + 6u] << 16) | ((u32)rom[descOff + 7u] << 24);
+        ew_w32(ewram, slot + 0x10u, w0);
+        ew_w32(ewram, slot + 0x14u, w1);
+        ew_w16(ewram, slot + 0x18u, (u16)rom[descOff + 0x0Cu]);
+        ew_w16(ewram, slot + 0x1Cu, (u16)rom[descOff + 0x0Du]);
+        ew_w16(ewram, slot + 0x08u, (u16)rom[descOff + 0x0Eu]);
+        ew_w16(ewram, slot + 0x0Au, (u16)((u32)rom[descOff + 0x0Fu] << 4));
+    }
+    ew_w8(ewram, slot + 0x00u, 1u);
+    ew_w8(ewram, slot + 0x03u, 1u);
+    ew_w8(ewram, slot + 0x02u, 0u);
+    ew_w16(ewram, slot + 0x04u, (u16)(speed == 0xFFu ? 0x100u : speed));
+}
+
+/* cprep37b: 0x0800073C (RS == BM) SoundQueue_Enqueue — push {r0,r1,r2,r3} to 0x0200A800 (cap 0x20). */
+u32 RomGbaSoundQueueEnqueue(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3) {
+    u32 cnt, dst;
+    if (!ewram || !ew_ok(0x0200A800u, 0x204u, 4u)) {
+        return 0u;
+    }
+    cnt = ew_r32(ewram, 0x0200A800u);
+    if ((s32)cnt >= 0x20) {
+        return 0u;
+    }
+    ew_w32(ewram, 0x0200A800u, cnt + 1u);
+    dst = 0x0200A804u + (cnt << 4);
+    ew_w32(ewram, dst + 0x00u, r0);
+    ew_w32(ewram, dst + 0x04u, r1);
+    ew_w32(ewram, dst + 0x08u, r2);
+    ew_w32(ewram, dst + 0x0Cu, r3);
+    return 1u;
+}
+
+static u32 cprep37b_rom_u32(const u8 *rom, u32 romSize, u32 off, u32 fallback) {
+    if (rom && off + 4u <= romSize) {
+        return (u32)rom[off] | ((u32)rom[off + 1u] << 8)
+             | ((u32)rom[off + 2u] << 16) | ((u32)rom[off + 3u] << 24);
+    }
+    return fallback;
+}
+
+/* cprep37b: 0x080005DA (RS == BM) SoundQueue_MPlayFadeOut — enqueues MPlayFadeOut to 0x0200A800. */
+u32 RomGbaSoundQueueMPlayFadeOut(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 slAddr, u32 playerIdx, u32 speed) {
+    static const u32 kPlayers[12] = {
+        0x020118A0u, 0x02011B20u, 0x02011B60u, 0x02011E30u,
+        0x02011D60u, 0x02011760u, 0x02011860u, 0x02011AE0u,
+        0x02011DF0u, 0x02011820u, 0x02011BA0u, 0x02011E70u
+    };
+    u32 mpPtr = cprep37b_rom_u32(rom, romSize, 0x00000654u + (playerIdx << 2),
+                                 (playerIdx < 12u) ? kPlayers[playerIdx] : 0u);
+    u32 fnPtr = cprep37b_rom_u32(rom, romSize, 0x0000076Cu, 0x081127A5u);
+    return RomGbaSoundQueueEnqueue(ewram, mpPtr, speed, slAddr, fnPtr);
+}
+
+/* cprep37b: 0x08000568 (RS == BM) BN4_PLAY_MUSIC — updates [gs+0x19] & enqueues start/stop. */
+u32 RomGbaPlayMusic(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 songId) {
+    u32 gs, fnPtr;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 4u, 4u)) {
+        return 0u;
+    }
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    if (!ew_ok(gs + 0x19u, 1u, 1u)) {
+        return 0u;
+    }
+    if ((songId & 0xFFu) == ew_r8(ewram, gs + 0x19u)) {
+        return 0u;
+    }
+    ew_w8(ewram, gs + 0x19u, (u8)songId);
+    if (songId == 0xFFu) {
+        fnPtr = cprep37b_rom_u32(rom, romSize, 0x00000764u, 0x0811297Du);
+    } else {
+        fnPtr = cprep37b_rom_u32(rom, romSize, 0x00000760u, 0x08112849u);
+    }
+    return RomGbaSoundQueueEnqueue(ewram, songId, slAddr, 0u, fnPtr);
 }

@@ -4489,6 +4489,13 @@ void RomGbaTileAnimStart(u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
                          RomGbaTileAnimHandlerFn handlerFn, void *ctx);
 u32  RomGbaScreenFadeIsBusyCh0(const u8 *ewram);
 
+/* cprep37b */
+void RomGbaScreenFadeStartCh0(u8 *ewram, const u8 *rom, u32 romSize, u32 mode, u32 speed);
+u32  RomGbaSoundQueueEnqueue(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3);
+u32  RomGbaSoundQueueMPlayFadeOut(u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 slAddr, u32 playerIdx, u32 speed);
+u32  RomGbaPlayMusic(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 songId);
+
 #ifdef __cplusplus
 }
 #endif
