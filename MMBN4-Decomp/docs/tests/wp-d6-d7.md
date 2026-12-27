@@ -2,7 +2,7 @@
 
 Date: 2026-12-27. Script: [`patch/test/navicust/ncp_test.py`](../../patch/test/navicust/ncp_test.py). Procedures: [`plan/stat-program.md`](../../plan/stat-program.md) §5 and [`plan/custom-ten.md`](../../plan/custom-ten.md) §7.
 
-**Result (S3, 2026-12-27): one patch bug. With Custom3 (10-chip hand), DarkChips are never shown: FAIL on Red Sun and Blue Moon** ([below](#open-bug-darkchips-are-overwritten-by-the-10-chip-hand)). Every other automated row passes on both, including the cursor over all 10 slots, picks from slots 8-9 and real Soul Unisons. The Duo grant for StatMAX and New Game+ are not covered (SKIP rows).
+**Result (2026-12-27): PASS on Red Sun and Blue Moon.** S3 found one patch bug: with Custom3 (10-chip hand), DarkChips were never shown ([below](#fixed-bug-darkchips-were-overwritten-by-the-10-chip-hand)). The main session fixed it the same day, and `-k dark` passes on both. Every other automated row passes on both, including the cursor over all 10 slots, picks from slots 8-9 and real Soul Unisons. The Duo grant for StatMAX and New Game+ are not covered (SKIP rows).
 
 Builds: patch and PC port from `232d92f` (`bn4_rs_overhaul.gba` SHA-1 `aebde1280c329d8e44ad7ce651838836a9cd1308`, `bn4_bm_overhaul.gba` `f2168174b21545e9eefe42cde046b8cdb7086138`), `pc-arm64`. S3 re-ran every row on `d31fc5c`: the same two ROM SHA-1s.
 
@@ -50,7 +50,7 @@ The values are the same on RS and BM unless a row says otherwise.
 | 4 Real AquaSoul (11) Unison, next turn | — | PASS | hand 10, slots 8-9 `0110 0112` |
 | 4 Real JunkSoul (10) Unison, next turn | — | PASS | hand 8, slot 8 `1100` (a recycled chip), slot 9 `0000` (one chip to recycle); slots 0-7 dealt |
 | 4 DarkChips, control: no Custom3 | PASS | PASS | emotion 1, hand 5, slots 8-9 `2106 2108` |
-| 4 DarkChips offered with a hand of 10 | **FAIL** | **FAIL** | emotion 1, DarkChips chosen (`[+6]`, `[+8]` = `0xBF`, `0xC1`) but hand stays 10 and slots 8-9 = `0110 0112` (deck chips) |
+| 4 DarkChips offered with a hand of 10 | PASS | PASS | emotion 1, hand 8, slots 8-9 `2106 2108`, DarkChips chosen `0xBF`, `0xC1` (after the fix; before it: hand 10, slots 8-9 `0110 0112`, FAIL on both) |
 | 5 Control: StatMAX owned, not placed | PASS | PASS | vars 5-7 = 0,0,0; HP bonus `[[sl+0x6C]]`=0 |
 | 5 Off the Command Line: levels | PASS | PASS | vars 5-7 = 4,4,4; bug counters all 0 |
 | 5 Off the Command Line: HP | PASS | PASS | HP bonus 0 → 400 |
@@ -59,7 +59,7 @@ The values are the same on RS and BM unless a row says otherwise.
 | Grant: beating Duo gives one StatMAX (flag `0x0E73`), once | SKIP | SKIP | manual: a scripted win against Duo isn't available |
 | New Game+ keeps the programs and gives no second copy | SKIP | SKIP | manual |
 
-## Open bug: DarkChips are overwritten by the 10-chip hand
+## Fixed bug: DarkChips were overwritten by the 10-chip hand
 
 **Route (nothing forced):** Custom3 placed, first Custom screen: OK with no pick, take hits for 1,500 frames, press R. MegaMan is worried (`[custom+0x10]`=1, mood `0x1` RS / `0xA` BM), so the game offers DarkChips.
 
@@ -71,7 +71,7 @@ The values are the same on RS and BM unless a row says otherwise.
 
 **Cause (read from `decomp/asm/code_01.s`, `sub_0801DE90`):** the patched clamp at `0x0801DF08` is only on the path with `r4 == 3` (enemies `0xB4`-`0xB6`, turn 3 or later). A worried (emotion 1) or dark (5) MegaMan branches straight to `_0801DF26`, past it. `SpawnDarkChips` writes slots 8-9, then `DealHandFromDeck` fills all 10 slots over them. `verify_custom3` checks the bytes, not the path, so it passes.
 
-**Fix (tentative, for `patch/src/common/wp_d7_custom3.asm`):** clamp where all spawn paths meet, for example a veneer on the `bl sub_0801DF38` at `_0801DF26` that cuts `[r5+0x11]` to 8 and keeps `r0` and `r4`. Then re-run `-k dark`, and check the `r4 == 3` path by reading.
+**Fix (main session, 2026-12-27, `patch/src/common/wp_d7_custom3.asm`):** no veneer was free, and none was needed. The clamp at `0x0801DF08` already cuts `[r5+0x11]` to 8 and ends in `b _0801DF26`. The worried and dark paths' `beq _0801DF26` now go to it instead: `0x0801DEEC` `1BD0` → `0CD0` (emotion 5), `0x0801DEF8` `15D0` → `06D0` (emotion 1), RS == BM. `sub_0801DF38` reads only `r0` and `r4`, and the clamp keeps `r4`. `verify_custom3` checks both branches. **Verified:** `-k dark` PASS on RS and BM, and the full `ncp_test.py` on both (see the result line). **Tentative:** the dark (emotion 5) branch is checked by reading only (row for S5).
 
 ## How the Custom-screen rows work (S3)
 
