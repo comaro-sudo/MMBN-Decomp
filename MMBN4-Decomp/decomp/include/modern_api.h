@@ -4495,6 +4495,113 @@ u32  RomGbaSoundQueueEnqueue(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3);
 u32  RomGbaSoundQueueMPlayFadeOut(u8 *ewram, const u8 *rom, u32 romSize,
                                   u32 slAddr, u32 playerIdx, u32 speed);
 u32  RomGbaPlayMusic(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 songId);
+/* cprep39: Nintendo AGB MultiSio (16-bit Multi-Play SIO) driver (core_sio_rom.c) */
+typedef u16  (*RomGbaSioRead16Fn)(u32 regAddr, void *ctx);
+typedef void (*RomGbaSioWrite16Fn)(u32 regAddr, u16 val, void *ctx);
+typedef void (*RomGbaSioWrite32Fn)(u32 regAddr, u32 val, void *ctx);
+typedef void (*RomGbaSioBufCopyFn)(u32 bufAddr, void *ctx);
+
+struct RomGbaSioIoCbs {
+    RomGbaSioRead16Fn  read16;
+    RomGbaSioWrite16Fn write16;
+    RomGbaSioWrite32Fn write32;
+    void *ctx;
+};
+
+void RomGbaMultiSioDisable(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioInit(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioReset(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioCheckParent(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerInit(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaMultiSioMain(u8 *ewram, u32 cmdAddr, u32 sendBufAddr, u32 recvBufAddr,
+                        const struct RomGbaSioIoCbs *io,
+                        RomGbaSioBufCopyFn sendCopyFn,
+                        RomGbaSioBufCopyFn recvCopyFn, void *ctx);
+void RomGbaMultiSioStartTransfer(const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerStop(const u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerIntr(const u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioTimerRestartOrReset(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioClearSendBuf(u8 *ewram);
+void RomGbaMultiSioClearRecvBuf(u8 *ewram);
+u8   RomGbaMultiSioGetState(const u8 *ewram);
+u8   RomGbaMultiSioGetRecvIdx(const u8 *ewram);
+void RomGbaMultiSioSetRetryCounter(u8 *ewram, u8 val);
+u8   RomGbaMultiSioGetPlayerStatus(const u8 *ewram, u8 idx);
+u8   RomGbaMultiSioGetSendErrCount(const u8 *ewram);
+u8   RomGbaMultiSioGetRecvErrCount(const u8 *ewram);
+u32  RomGbaMultiSioHasLinkError(const u8 *ewram);
+
+/* cprep40 */
+typedef void (*RomGbaSioRecvMirrorFn)(u16 word, u8 playerIdx, u8 wordIdx, void *ctx);
+
+struct RomGbaCommCbs {
+    void *ctx;
+    u32  (*multi_sio_main)(void *ctx, u32 cmdAddr, u32 sendBufAddr, u32 recvBufAddr);
+    u32  (*get_link_state)(void *ctx);
+    u32  (*test_event_flag_118b)(void *ctx);
+    u32  (*rx_screen_handler)(void *ctx, u8 rxMode, u8 screenType, s32 nPlayers);
+};
+
+void RomGbaMultiSioSendCopy(u8 *ewram, u32 sendBufAddr, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioRecvCopy(u8 *ewram, u32 recvBufAddr, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioVBlankSyncKick(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaMultiSioSyncHandshake(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioPacketRecv(u8 *ewram, const struct RomGbaSioIoCbs *io,
+                              RomGbaSioRecvMirrorFn mirrorFn, void *mirrorCtx);
+void RomGbaMultiSioPacketSend(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaMultiSioSioIntr(u8 *ewram, const struct RomGbaSioIoCbs *io,
+                           RomGbaSioRecvMirrorFn mirrorFn, void *mirrorCtx);
+
+void RomGbaCommMirrorRecvWord(u8 *ewram, u16 word, u8 playerIdx, u8 wordIdx);
+u32  RomGbaCommGetMyId(const u8 *ewram);
+u32  RomGbaCommIsChild(const u8 *ewram);
+void RomGbaCommEnableVBlankKick(u8 *ewram);
+void RomGbaCommDisableVBlankKick(u8 *ewram);
+void RomGbaCommVBlankKick(u8 *ewram, const struct RomGbaSioIoCbs *io);
+void RomGbaCommClearBuffers(u8 *ewram);
+void RomGbaCommResetDriver(u8 *ewram, const struct RomGbaSioIoCbs *io);
+u32  RomGbaCommDecodeStatusErrors(u32 sioStatus);
+u32  RomGbaCommIsPlayerActive(const u8 *ewram, u32 oneBasedIdx);
+u16  RomGbaCommReadPeerWord(const u8 *ewram, u32 wordIdx, u32 *outErr);
+void RomGbaCommDebouncePeerWord(u8 *ewram, u32 commAddr, u16 word);
+void RomGbaCommPackSend(u8 *ewram);
+u32  RomGbaCommDeinterleaveRecv(u8 *ewram);
+u32  RomGbaCommWaitReady62(u8 *ewram, s32 nPlayers);
+u32  RomGbaCommUnpackRecv(u8 *ewram, s32 nPlayers, const struct RomGbaCommCbs *cbs);
+u32  RomGbaCommStepActive(u8 *ewram, u32 sioStatus);
+u32  RomGbaCommMainStep(u8 *ewram, const struct RomGbaSioIoCbs *io, const struct RomGbaCommCbs *cbs);
+
+/* cprep41 */
+typedef void (*RomGbaNetBattlePackDeckFn)(u32 deckSrcAddr, u32 dstAddr, void *ctx);
+typedef u32  (*RomGbaNetBattleSideBufFn)(u8 side, void *ctx);
+typedef void (*RomGbaNetBattleSetupCommFn)(u32 a0, u32 a1, u32 a2, u32 a3, void *ctx);
+
+struct RomGbaNetBattleExchangeCbs {
+    void *ctx;
+    void (*push_side_input)(u8 side, u16 keys, void *ctx);
+};
+
+void RomGbaNetBattleClearSyncMagic(u8 *ewram);
+u32  RomGbaNetBattleCheckSyncMagic(const u8 *ewram, u32 magic);
+u8   RomGbaNetBattleIsActive(const u8 *ewram);
+void RomGbaNetBattleDeactivate(u8 *ewram);
+u8   RomGbaNetBattleGetLastStatus(const u8 *ewram);
+void RomGbaNetBattleArmBulkTx(u8 *ewram, u8 wordCount);
+void RomGbaNetBattleQueueCtrlSync(u8 *ewram, u32 magic, u32 word1);
+void RomGbaNetBattlePackFolderSync(u8 *ewram, u32 slAddr,
+                                   RomGbaNetBattlePackDeckFn packDeckFn, void *ctx);
+void RomGbaNetBattleUnpackFolderSync(u8 *ewram, u32 battleMode);
+void RomGbaNetBattlePackCustomSync(u8 *ewram, u32 slAddr, u32 magic,
+                                   RomGbaNetBattleSideBufFn getSideBufFn, void *ctx);
+void RomGbaNetBattleUnpackSideFlags(u8 *ewram, u32 battleMode);
+void RomGbaNetBattleInitLink(u8 *ewram, u32 slAddr, u32 forceLink,
+                             RomGbaNetBattleSetupCommFn setupCommFn, void *ctx);
+u8   RomGbaNetBattleStepComm(u8 *ewram, u32 slAddr, u32 flag1187,
+                             const struct RomGbaSioIoCbs *io,
+                             const struct RomGbaCommCbs *commCbs);
+void RomGbaNetBattleExchangeFrame(u8 *ewram, u32 slAddr, u32 commStatus,
+                                  const struct RomGbaNetBattleExchangeCbs *cbs);
+void RomGbaNetBattleAssignLocalSide(u8 *ewram, u32 battleStateAddr, u32 battleMode);
 
 #ifdef __cplusplus
 }
