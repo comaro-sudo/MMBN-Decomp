@@ -133,7 +133,7 @@ static int hle_world_to_screen_iso(Emu* emu, EmuCpu* c, void* user) {
 #define CYL_COUNT 0x0200B130u
 #define CYL_ENTRIES 0x02008930u
 
-static int hle_cylinder_push(Emu* emu, EmuCpu* c, void* user) {
+int hle_cylinder_push(Emu* emu, EmuCpu* c, void* user) {
     static struct RomCylinderQueue q;
     uint32_t count = emu_read32(emu, CYL_COUNT);
     if (count >= 32u && (int32_t) count < 0) return -1;  /* "negative": the asm would store, the C would not */

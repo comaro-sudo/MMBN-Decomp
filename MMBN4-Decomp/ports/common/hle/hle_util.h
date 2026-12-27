@@ -193,6 +193,9 @@ static inline bool read_src(Emu* emu, uint32_t addr, uint32_t len, uint8_t* buf,
     return true;
 }
 
+/* CylinderCol_Push (camera_col.c), for the areas whose functions call it */
+int hle_cylinder_push(Emu* emu, EmuCpu* c, void* user);
+
 #define HLE_MAX_EXITS 8  /* return instructions per hooked function (BN4_DIRECTION has 5) */
 /* ---- LZ77UnComp as mGBA's HLE BIOS runs it: the save_lz77 hooks and the sprite loaders
  * that call them ---- */
