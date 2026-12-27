@@ -352,6 +352,10 @@ static int hand_boost(Emu* emu, EmuCpu* c, void* user, BoostFn fn, uint32_t lr_q
         if (!read_src(emu, CHIP_TABLE + 0x2C * id, 0x2C, (uint8_t*) &records[id], 0x2C)) return -1;
     }
     for (uint32_t i = k; i < 6; ++i) hq.chips[i] = 0xFFFF;
+    /* A full hand (cursor or terminator at slot 6): the ROM's sentinel sits right after chips[5], at +0x0E.
+     * The C walks to the sentinel with no slot limit (cprep14 B7), so without this it runs past the struct
+     * into the host stack (the round-2 fuzz crash, 2026-12-27). */
+    if (k == 6) hq.pad0E[0] = hq.pad0E[1] = 0xFF;
     push3(emu, c->r[13], c->r[4], c->r[6], ret);
     fn(&hq, records, CHIP_IDS);
     if (MUTATE(user)) {

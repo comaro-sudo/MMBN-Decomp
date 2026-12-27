@@ -285,7 +285,7 @@ typedef struct {
 } HleArea;
 extern const HleArea hle_areas[];
 extern const int hle_n_areas;
-#define HLE_MAX_DEFS 512  /* rows in all areas together */
+#define HLE_MAX_DEFS 1024 /* rows in all areas together */
 
 /* ---- --hle-fuzz random inputs (the state is set per function by hle_check_fuzz) ---- */
 #define FUZZ_SCRATCH 0x0203F000u
