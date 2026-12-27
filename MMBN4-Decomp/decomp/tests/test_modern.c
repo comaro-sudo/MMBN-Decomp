@@ -3717,6 +3717,24 @@ static u32 test_cprep18_rng(void *ctx) {
     return (*st >> 16) & 0x7FFFu;
 }
 
+static u32 test_cprep20_inject_5_folds(void *ctx) {
+    u8 *ew = (u8 *)ctx;
+    u32 base = 0x02033000u - 0x02000000u;
+    u32 i;
+    /* Max valid 0x02033000 layout (6 slots = 0x0C B before dmg[] at +0x0C):
+     * slot 0 = chip 1, slots 1..4 = 0x95 (Atk+10, dmg=10 each), slot 5 = 0xFFFF */
+    memset(ew + base, 0, 0x48u);
+    ew[base + 0u] = 1u; ew[base + 1u] = 0u;
+    ew[base + 0x0Cu] = 40u; /* chip 1 base dmg = 40 */
+    for (i = 1u; i < 5u; i++) {
+        ew[base + (i << 1)] = 0x95u;
+        ew[base + (i << 1) + 1u] = 0u;
+        ew[base + 0x0Cu + (i << 1)] = 10u; /* Atk+10 power = 10 */
+    }
+    ew[base + 10u] = 0xFFu; ew[base + 11u] = 0xFFu;
+    return 0u;
+}
+
 static void test_cprep16_noop(void *ctx) { (void)ctx; }
 
 static void test_ewram_list_and_sprite_cache(void) {
@@ -4886,31 +4904,27 @@ int main(void) {
                 struct RomBattleHandQueueDmg hq14;
                 assert((u32)((const u8 *)&hq14.dmg[0] - (const u8 *)&hq14) == 0x26u);
 
-                /* B7: hand queue with no 0xFFFF until slot 8 (past slot 6!) */
+                /* B7 (updated cprep20): hand queue bounded at the 6 hand slots of RomBattleHandQueueDmg */
                 {
-                    u8 qBuf[0x80];
+                    struct RomBattleHandQueueDmg hq14b;
                     struct RomChipRecord44 ctab14[4];
                     u32 k;
-                    memset(qBuf, 0, sizeof(qBuf));
+                    memset(&hq14b, 0, sizeof(hq14b));
                     memset(ctab14, 0, sizeof(ctab14));
                     ctab14[1].flags09 = 0x02u; ctab14[1].subKind = 0x0Cu; /* Null */
                     ctab14[2].flags09 = 0x02u; ctab14[2].subKind = 0x08u; /* Break */
                     ctab14[3].flags09 = 0x02u; ctab14[3].subKind = 0x0Au; /* Wind */
-                    qBuf[0] = 0u; /* cursor = 0 */
-                    for (k = 0u; k < 8u; k++) {
-                        u16 cid = (k == 7u) ? 1u : ((k == 6u) ? 3u : 2u);
-                        qBuf[2u + (k << 1)] = (u8)(cid & 0xFFu);
-                        qBuf[3u + (k << 1)] = (u8)(cid >> 8);
-                        qBuf[0x26u + (k << 1)] = 100u;
+                    hq14b.cursor = 0u;
+                    for (k = 0u; k < 6u; k++) {
+                        hq14b.chips[k] = (k == 5u) ? 1u : ((k == 4u) ? 3u : 2u);
+                        hq14b.dmg[k] = 100u;
                     }
-                    qBuf[2u + (8u << 1)] = 0xFFu;
-                    qBuf[3u + (8u << 1)] = 0xFFu;
-                    assert(RomSoulBoostHandNull10((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 1u);
-                    assert((u16)((u16)qBuf[0x26u + (7u << 1)] | ((u16)qBuf[0x27u + (7u << 1)] << 8)) == 110u);
-                    assert(RomSoulBoostHandWind10((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 1u);
-                    assert((u16)((u16)qBuf[0x26u + (6u << 1)] | ((u16)qBuf[0x27u + (6u << 1)] << 8)) == 110u);
-                    assert(RomSoulBoostHandNullBreak30((struct RomBattleHandQueueDmg *)(void *)qBuf, ctab14, 4u) == 7u);
-                    assert((u16)((u16)qBuf[0x26u + (7u << 1)] | ((u16)qBuf[0x27u + (7u << 1)] << 8)) == 140u);
+                    assert(RomSoulBoostHandNull10(&hq14b, ctab14, 4u) == 1u);
+                    assert(hq14b.dmg[5] == 110u);
+                    assert(RomSoulBoostHandWind10(&hq14b, ctab14, 4u) == 1u);
+                    assert(hq14b.dmg[4] == 110u);
+                    assert(RomSoulBoostHandNullBreak30(&hq14b, ctab14, 4u) == 5u);
+                    assert(hq14b.dmg[5] == 140u && hq14b.dmg[0] == 130u);
                 }
 
                 /* B8: full 32-bit side / soulId comparisons */
@@ -5297,6 +5311,103 @@ int main(void) {
                             assert(ngEwram[(cust18 + 0x31u) - 0x02000000u] == (hs >= 9u ? 0x01u : 0x09u));
                             assert(ngEwram[(cust18 + 0x33u) - 0x02000000u] == (hs >= 10u ? 0x01u : 0x09u));
                         }
+                    }
+                }
+
+                /* cprep20: real-struct canary tests for RomSoulBoostHand* (6-slot bound)
+                 * and 31-entry all-folding test for RomCustomCommitPickedChips */
+                {
+                    struct {
+                        struct RomBattleHandQueueDmg hq;
+                        u8 canary[32];
+                    } box;
+                    struct RomChipRecord44 ctab20[4];
+                    u32 i;
+
+                    memset(ctab20, 0, sizeof(ctab20));
+                    ctab20[1].flags09 = 2u; ctab20[1].subKind = 0x0Cu; /* Null */
+                    ctab20[2].flags09 = 2u; ctab20[2].subKind = 0x08u; /* Break */
+                    ctab20[3].flags09 = 2u; ctab20[3].subKind = 0x0Au; /* Wind */
+
+                    /* (a) cursor 6 -> 0 boosted, struct & canary untouched */
+                    memset(&box.hq, 0, sizeof(box.hq));
+                    memset(box.canary, 0xA5, sizeof(box.canary));
+                    box.hq.cursor = 6u;
+                    assert(RomSoulBoostHandNull10(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandNullBreak30(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandWind10(&box.hq, ctab20, 4u) == 0u);
+                    for (i = 0u; i < 6u; i++) { assert(box.hq.dmg[i] == 0u); }
+                    for (i = 0u; i < 0x18u; i++) { assert(box.hq.pad0E[i] == 0u); }
+                    for (i = 0u; i < 32u; i++) { assert(box.canary[i] == 0xA5u); }
+
+                    /* (b) 6 matching chips, no terminator in chips[], pad0E == 0:
+                     *     6 boosted, pad0E & canary untouched */
+                    box.hq.cursor = 0u;
+                    for (i = 0u; i < 6u; i++) { box.hq.chips[i] = 1u; box.hq.dmg[i] = 50u; }
+                    assert(RomSoulBoostHandNull10(&box.hq, ctab20, 4u) == 6u);
+                    for (i = 0u; i < 6u; i++) { assert(box.hq.dmg[i] == 60u); }
+                    assert(RomSoulBoostHandNullBreak30(&box.hq, ctab20, 4u) == 6u);
+                    for (i = 0u; i < 6u; i++) { assert(box.hq.dmg[i] == 90u); }
+                    for (i = 0u; i < 6u; i++) { box.hq.chips[i] = 3u; }
+                    assert(RomSoulBoostHandWind10(&box.hq, ctab20, 4u) == 6u);
+                    for (i = 0u; i < 6u; i++) { assert(box.hq.dmg[i] == 100u); }
+                    for (i = 0u; i < 0x18u; i++) { assert(box.hq.pad0E[i] == 0u); }
+                    for (i = 0u; i < 32u; i++) { assert(box.canary[i] == 0xA5u); }
+
+                    /* (c) terminator at slot 3, cursor 1 -> only slots 1..2 boosted */
+                    for (i = 0u; i < 6u; i++) { box.hq.chips[i] = 1u; box.hq.dmg[i] = 10u; }
+                    box.hq.chips[3] = 0xFFFFu;
+                    box.hq.cursor = 1u;
+                    assert(RomSoulBoostHandNull10(&box.hq, ctab20, 4u) == 2u);
+                    assert(box.hq.dmg[0] == 10u && box.hq.dmg[1] == 20u &&
+                           box.hq.dmg[2] == 20u && box.hq.dmg[3] == 10u && box.hq.dmg[4] == 10u);
+
+                    /* (d) cursor 7 and cursor 255 -> 0 boosted, canary untouched */
+                    box.hq.cursor = 7u;
+                    assert(RomSoulBoostHandNull10(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandNullBreak30(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandWind10(&box.hq, ctab20, 4u) == 0u);
+                    box.hq.cursor = 255u;
+                    assert(RomSoulBoostHandNull10(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandNullBreak30(&box.hq, ctab20, 4u) == 0u);
+                    assert(RomSoulBoostHandWind10(&box.hq, ctab20, 4u) == 0u);
+                    for (i = 0u; i < 32u; i++) { assert(box.canary[i] == 0xA5u); }
+
+                    /* 2) RomGbaSpriteCacheLoadListEx with full cache (count=8): returns 0 cleanly */
+                    {
+                        static u8 fakeBus19[0x1000];
+                        memset(fakeBus19, 0, sizeof(fakeBus19));
+                        ngEwram[0x0200F720u - 0x02000000u] = 8u;
+                        assert(RomGbaSpriteCacheLoadListEx(ngEwram, 0x08000000u, 0x08000000u,
+                                                           test_cprep16_r8, test_cprep16_r32,
+                                                           NULL, fakeBus19) == 0u);
+                    }
+
+                    /* 3) RomCustomCommitPickedChips max valid folding hand (5 chips + 0xFFFF = 6 slots,
+                     *    since 0x02033000 + 0x0C is dmg[0..5], +0x18 bonus[0..5], +0x24 subKind[0..5]):
+                     *    slot 0 = chip 1 (flags09=2, dmg=40), slots 1..4 = 0x95 (Atk+10, dmg=10 each).
+                     *    All 4 Atk+10 chips must fold into slot 0 -> bonus[0] == 40, queue == [1, 0xFFFF]. */
+                    {
+                        struct RomChipRecord44 ctabFold[2];
+                        u32 sl20 = 0x02001000u;
+                        u32 bState20 = 0x02001400u;
+                        u32 cust20 = 0x02036440u;
+                        u32 qBase20 = 0x02033000u - 0x02000000u;
+                        memset(ctabFold, 0, sizeof(ctabFold));
+                        ctabFold[1].flags09 = 2u;
+                        memset(ngEwram + (sl20 - 0x02000000u), 0, 0x600u);
+                        memset(ngEwram + (cust20 - 0x02000000u), 0, 0x68u);
+                        ngEwram[(sl20 + 0x18u) - 0x02000000u] = (u8)(bState20 & 0xFFu);
+                        ngEwram[(sl20 + 0x19u) - 0x02000000u] = (u8)((bState20 >> 8) & 0xFFu);
+                        ngEwram[(sl20 + 0x1Au) - 0x02000000u] = (u8)((bState20 >> 16) & 0xFFu);
+                        ngEwram[(sl20 + 0x1Bu) - 0x02000000u] = (u8)((bState20 >> 24) & 0xFFu);
+                        ngEwram[(bState20 + 8u) - 0x02000000u] = 1u;
+                        assert(RomCustomCommitPickedChips(ngEwram, sl20, cust20, ctabFold, 2u,
+                                                          0u, NULL, test_cprep20_inject_5_folds, ngEwram, NULL) == 0u);
+                        /* Queue must collapse to [chip 1, 0xFFFF] and bonus[0] (0x02033018) == 40 */
+                        assert(ngEwram[qBase20 + 0u] == 1u && ngEwram[qBase20 + 1u] == 0u);
+                        assert(ngEwram[qBase20 + 2u] == 0xFFu && ngEwram[qBase20 + 3u] == 0xFFu);
+                        assert(ngEwram[qBase20 + 0x18u] == 40u && ngEwram[qBase20 + 0x19u] == 0u);
                     }
                 }
             }

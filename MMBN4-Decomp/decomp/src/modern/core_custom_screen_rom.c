@@ -1328,7 +1328,8 @@ u32 RomCustomCommitPickedChips(u8 *ewram, u32 slAddr, u32 customAddr,
     /* Copy non-dark, non-subKind-0xF chips into [0x02037A10 + 0x32..] */
     r4 = 0x02033000u;
     r6 = 0x02037A10u;
-    while (ew_r16(ewram, r4) != 0xFFFFu) {
+    while (ew_ok(r4, 0x3Eu, 2u) && ew_ok(r6, 0x34u, 2u) &&
+           (r4 - 0x02033000u) < 0x80u && ew_r16(ewram, r4) != 0xFFFFu) {
         if ((s16)ew_r16(ewram, r4 + 0x3Cu) < 2 && ew_r16(ewram, r4 + 0x24u) != 0x0Fu) {
             ew_w16(ewram, r6 + 0x32u, ew_r16(ewram, r4));
             r6 += 2u;
@@ -1343,32 +1344,39 @@ u32 RomCustomCommitPickedChips(u8 *ewram, u32 slAddr, u32 customAddr,
 
     /* Fold Atk+10 (0x95), Navi+20 (0x96), ColorPt/etc (0xCD) into preceding chip */
     r4 = 0x02033000u;
-    while (ew_r16(ewram, r4) != 0xFFFFu) {
-        u16 cid = ew_r16(ewram, r4);
-        if ((cid == 0x95u || cid == 0x96u || cid == 0xCDu) && (r4 & 0x0Fu) != 0u) {
-            u16 prevCid = ew_r16(ewram, r4 - 2u);
-            const struct RomChipRecord44 *prevRec = RomGetChipRecord(chipTable, chipCount, prevCid);
-            u8 needBit = (cid == 0x96u) ? 4u : 2u;
-            if (prevRec && (prevRec->flags09 & needBit) != 0u) {
-                u32 dst = r4;
-                u32 src = r4 + 2u;
-                ew_w16(ewram, r4 + 0x16u, (u16)(ew_r16(ewram, r4 + 0x0Cu) + ew_r16(ewram, r4 + 0x16u)));
-                ew_w16(ewram, r4 + 0x3Au, (u16)(ew_r16(ewram, r4 + 0x3Au) | (ew_r16(ewram, r4 + 0x3Cu) & 1u)));
-                for (;;) {
-                    u16 mv;
-                    ew_w16(ewram, dst + 0x3Cu, ew_r16(ewram, src + 0x3Cu));
-                    ew_w16(ewram, dst + 0x0Cu, ew_r16(ewram, src + 0x0Cu));
-                    ew_w16(ewram, dst + 0x24u, ew_r16(ewram, src + 0x24u));
-                    mv = ew_r16(ewram, src);
-                    ew_w16(ewram, dst, mv);
-                    src += 2u;
-                    dst += 2u;
-                    if (mv == 0xFFFFu) { break; }
+    {
+        u32 foldSteps = 0u;
+        while (foldSteps < 64u && ew_ok(r4, 0x3Eu, 2u) &&
+               (r4 - 0x02033000u) < 0x80u && ew_r16(ewram, r4) != 0xFFFFu) {
+            u16 cid = ew_r16(ewram, r4);
+            foldSteps++;
+            if ((cid == 0x95u || cid == 0x96u || cid == 0xCDu) && (r4 & 0x0Fu) != 0u) {
+                u16 prevCid = ew_r16(ewram, r4 - 2u);
+                const struct RomChipRecord44 *prevRec = RomGetChipRecord(chipTable, chipCount, prevCid);
+                u8 needBit = (cid == 0x96u) ? 4u : 2u;
+                if (prevRec && (prevRec->flags09 & needBit) != 0u) {
+                    u32 dst = r4;
+                    u32 src = r4 + 2u;
+                    u32 shSteps = 0u;
+                    ew_w16(ewram, r4 + 0x16u, (u16)(ew_r16(ewram, r4 + 0x0Cu) + ew_r16(ewram, r4 + 0x16u)));
+                    ew_w16(ewram, r4 + 0x3Au, (u16)(ew_r16(ewram, r4 + 0x3Au) | (ew_r16(ewram, r4 + 0x3Cu) & 1u)));
+                    while (shSteps < 64u && ew_ok(src, 0x3Eu, 2u) && ew_ok(dst, 0x3Eu, 2u)) {
+                        u16 mv;
+                        ew_w16(ewram, dst + 0x3Cu, ew_r16(ewram, src + 0x3Cu));
+                        ew_w16(ewram, dst + 0x0Cu, ew_r16(ewram, src + 0x0Cu));
+                        ew_w16(ewram, dst + 0x24u, ew_r16(ewram, src + 0x24u));
+                        mv = ew_r16(ewram, src);
+                        ew_w16(ewram, dst, mv);
+                        src += 2u;
+                        dst += 2u;
+                        shSteps++;
+                        if (mv == 0xFFFFu) { break; }
+                    }
+                    continue; /* re-check same r4 after shift */
                 }
-                continue; /* re-check same r4 after shift */
             }
+            r4 += 2u;
         }
-        r4 += 2u;
     }
 
     if (ew_r8(ewram, customAddr + 0x0Fu) == 0x0Cu) {
