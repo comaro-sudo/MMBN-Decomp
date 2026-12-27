@@ -75,6 +75,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/hle-c2-b7.md](tests/hle-c2-b7.md) | Plan C-2 batch 7 (N1): the 30 New Game+ backup/restore functions and the two event-flag pair entries |
 | [tests/hle-c3.md](tests/hle-c3.md) | Plan C-3 (battle engine): batch 1, 31 field-panel, battle-state, queue and actor-HP leaves; 6 C bugs fixed |
 | [tests/hle-c3-b3a.md](tests/hle-c3-b3a.md) | Plan C-3 batch 3a (N2): 27 status-bit, ailment-timer, barrier and shadow-timer functions |
+| [tests/hle-c3-b2.md](tests/hle-c3-b2.md) | Plan C-3 batch 2: 28 Custom Screen hand, deck and selection functions, the Program Advance matchers and `CopyHalfwords` |
 | [tests/hle-c3-b4a.md](tests/hle-c3-b4a.md) | Plan C-3 batch 4a: 21 navi stat, emotion, mood and karma functions and the chip record address |
 | [tests/hle-c4.md](tests/hle-c4.md) | Plan C-4 (overworld, scripts, AI): batch 1, 20 camera-shake, appear-bit, BG tile and BG scroll functions |
 | [tests/hle-c4-b2a.md](tests/hle-c4-b2a.md) | Plan C-4 batch 2a: the map script VM operand readers and 28 opcodes, and the 3 event flag range helpers (36 hooks) |

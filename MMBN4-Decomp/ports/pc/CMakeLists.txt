@@ -27,6 +27,9 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_battle_state_rom.c
     ../../decomp/src/modern/core_bgscroll_rom.c
     ../../decomp/src/modern/core_camera_rom.c
+    ../../decomp/src/modern/core_custom_pick_rom.c
+    ../../decomp/src/modern/core_custom_screen_rom.c
+    ../../decomp/src/modern/core_custom_unite_rom.c
     ../../decomp/src/modern/core_input.c
     ../../decomp/src/modern/core_karma_record_rom.c
     ../../decomp/src/modern/core_karma_rom.c
@@ -38,6 +41,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_ngplus_rom.c
     ../../decomp/src/modern/core_number_trader_rom.c   # event flags for core_sram_save_rom
     ../../decomp/src/modern/core_oam_rom.c
+    ../../decomp/src/modern/core_pa_rom.c
     ../../decomp/src/modern/core_object_list_rom.c
     ../../decomp/src/modern/core_panel_grid_rom.c
     ../../decomp/src/modern/core_panel_mut_rom.c
