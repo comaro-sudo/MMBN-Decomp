@@ -8,13 +8,13 @@ Written by Claude. The tick-list is [../docs/release-checklist.md](../docs/relea
 - WP-A5, WP-A6 and netplay E-3 after v1.0.0;
 - the DSi port on hold.
 
-## 1. Scope: the decision to make first
+## 1. Scope (decided 2026-12-27)
 
 | Package | State | In v1.0.0? |
 |---|---|---|
 | Tier A, B, D0-D5 (all of Phase 1 through Wildcard Chips) | Built; in-game PASS (C1-C5 matrix), except the Wildcard checks in §3 | Yes (decided) |
-| **WP-D6 StatMAX** | Built 2026-12-26; in-game test pending | **Open.** Recommended: yes if S1's tests and the manual Duo grant pass, otherwise v1.1.0 |
-| **WP-D7 Custom3** | Built 2026-12-27; in-game test pending | **Open.** Recommended: the same rule. It also changes the Custom screen for NumberSoul/JunkSoul/SearchSoul/DarkChips, so test those before saying yes |
+| **WP-D6 StatMAX** | Built 2026-12-26; in-game test pending | **Yes if its tests pass** (owner, 2026-12-27): S1's automated tests (T1) and the Duo V1 grant (T2). A failing test that can't be fixed before the playthrough moves it to v1.1.0 |
+| **WP-D7 Custom3** | Built 2026-12-27; in-game test pending | **Yes if its tests pass** (owner, 2026-12-27): the same rule, with the NumberSoul/JunkSoul/SearchSoul/DarkChips Custom-screen checks included (T3) |
 
 Both are small and stand alone. If one is deferred, take it out of `main.asm`, its text scripts and its `build.py` check for the release build, on a release branch, rather than shipping it half-tested.
 

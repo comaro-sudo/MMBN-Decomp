@@ -4,9 +4,9 @@ Every test that is still pending, in one list: what it checks, where the procedu
 
 | # | Test | Procedure | Who | Blocks |
 |---|---|---|---|---|
-| T1 | **StatMAX (WP-D6):** the stats after Run (vars 5-7 at 4, HP +400) | [plan/stat-program.md](../../plan/stat-program.md) §5 | Automated (agent S1, running) | v1.0.0 scope |
-| T2 | **StatMAX grant:** win against Duo V1; flag `0x0E73` set and item `0x160` at 1; a second win still 1 | stat-program §5 step 2 | Owner (or automated if a battle-record route is found) | v1.0.0 scope |
-| T3 | **Custom3 (WP-D7):** the grant on opening the Navi Customizer with both Libraries complete; 10 chips; the bug with Custom1/2; the cut to 8 in SearchSoul, JunkSoul and with DarkChips; BM | [plan/custom-ten.md](../../plan/custom-ten.md) §7 | Automated (S1) for most; the Soul and DarkChip cases may need the owner | v1.0.0 scope |
+| T1 | **StatMAX (WP-D6):** the stats after Run (vars 5-7 at 4, HP +400) | [plan/stat-program.md](../../plan/stat-program.md) §5 | Automated (agent S1, running) | v1.0.0: ships if T1+T2 pass (owner, 2026-12-27) |
+| T2 | **StatMAX grant:** win against Duo V1; flag `0x0E73` set and item `0x160` at 1; a second win still 1 | stat-program §5 step 2 | Owner (or automated if a battle-record route is found) | v1.0.0: ships if T1+T2 pass |
+| T3 | **Custom3 (WP-D7):** the grant on opening the Navi Customizer with both Libraries complete; 10 chips; the bug with Custom1/2; the cut to 8 in SearchSoul, JunkSoul and with DarkChips; BM | [plan/custom-ten.md](../../plan/custom-ten.md) §7 | Automated (S1) for most; the Soul and DarkChip cases may need the owner | v1.0.0: ships if T3 passes (owner, 2026-12-27) |
 | T4 | **Wildcard Chips:** the pack screen, Folder Edit, and re-saving in the original ROM | [docs/known-issues.md](../known-issues.md), [plan/wildcard-chips.md](../../plan/wildcard-chips.md) | Owner by eye; partly automatable | v1.0.0 |
 | T5 | **The `*` Program Advances not yet seen in-game** | `patch/test/wildcard/pa_battle.py` (RS needs the forced-battle ROM copy) | Automated | — |
 | T6 | **A full continuous playthrough, RS and BM**, new game to post-game | [v1.0.0-playthrough-checklist.md](v1.0.0-playthrough-checklist.md) | **Owner (long)** | v1.0.0 |
@@ -18,7 +18,7 @@ Every test that is still pending, in one list: what it checks, where the procedu
 
 ## Order
 
-T1, T3 and T5 (automated, now) → the owner decides the v1.0.0 scope → T2 and T4 → T7 → **T6** (the long one) → T8-T10 whenever hardware time allows.
+T1, T3 and T5 (automated, now) → T2 and T4 (scope decided 2026-12-27: StatMAX and Custom3 ship if their tests pass) → T7 → **T6** (the long one) → T8-T10 whenever hardware time allows.
 
 ## Done
 
