@@ -200,3 +200,50 @@ u32 RomDarkChipDrainMaxHp(u16 *baseMaxHp, u16 *darkHpDrained,
     *darkHpDrained = (u16)(*darkHpDrained + 1u);
     return 1u;
 }
+
+/* 0x08047694 (cprep9 C3): NaviCust bug level lookup (pure EWRAM leaf: clamp([[sl+0x64] + bugId], 3)) */
+u32 RomGbaNaviCustBugLevel(const u8 *ewram, u32 slAddr, u32 bugId)
+{
+    u32 base;
+    u8 val;
+    if (!ewram || !ew_ok(slAddr + 0x64u, 4u, 4u)) {
+        return 0u;
+    }
+    base = ew_r32(ewram, slAddr + 0x64u);
+    if (!ew_ok(base + bugId, 1u, 1u)) {
+        return 0u;
+    }
+    val = ew_r8(ewram, base + bugId);
+    return ((s32)(u32)val > 3) ? 3u : (u32)val;
+}
+
+/* 0x0802D4D4 (BM +4, cprep9 C3): RecalcMaxHp (pure EWRAM leaf; unblocks karma 0x0800F6C4) */
+void RomGbaRecalcMaxHp(u8 *ewram, u32 slAddr)
+{
+    u32 prog;
+    u32 gs;
+    u32 nc;
+    u16 maxHp;
+    if (!ewram || !ew_ok(slAddr + 0x6Cu, 4u, 4u)) {
+        return;
+    }
+    prog = ew_r32(ewram, slAddr + 0x44u);
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    nc = ew_r32(ewram, slAddr + 0x6Cu);
+    if (!ew_ok(prog + 0x14u, 4u, 2u) || !ew_ok(gs + 0x20u, 4u, 2u) || !ew_ok(nc, 2u, 2u)) {
+        return;
+    }
+    maxHp = ew_r16(ewram, prog + 0x16u);
+    if (RomGbaNaviCustBugLevel(ewram, slAddr, 0x0Au) != 0u) {
+        maxHp = (u16)(maxHp >> 1);
+        if (maxHp == 0u) {
+            maxHp = 1u;
+        }
+    }
+    maxHp = (u16)(maxHp + ew_r16(ewram, nc));
+    ew_w16(ewram, gs + 0x22u, maxHp);
+    if ((s32)(u32)maxHp < (s32)(u32)ew_r16(ewram, gs + 0x20u)) {
+        ew_w16(ewram, gs + 0x20u, maxHp);
+        ew_w16(ewram, prog + 0x14u, maxHp);
+    }
+}

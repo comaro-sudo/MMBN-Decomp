@@ -1,5 +1,7 @@
 /*
  * core_battle_col_rom.c — ROM-traced battle collision status, barrier, and poison/grass steps
+ * NOTE (cprep9 D2): For GBA EWRAM barrier & status-bit hooks (0x08012DCE..0x08012FB0),
+ * core_status_effects_rom.c (RomStatus*) is canonical; this host-struct copy stays until wrappers move.
  *
  * Directly translated from MMBN4 US (RS/BM) code_01.s:
  *   0x08012DCE  BN4_BARRIER_SET           (loads hp, auraThreshold, duration from BN4_BARRIER_KINDS)

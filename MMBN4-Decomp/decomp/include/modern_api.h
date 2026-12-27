@@ -3286,6 +3286,90 @@ u32  RomCsOp35_WriteVmByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc);
 u32  RomCsOp3A_LoadTextArchive(struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
                                RomCsLz77Fn lz77Fn, void *ctx);
 
+/* --- cprep9: Parts B, C, A, D prototypes --- */
+struct RomCsCamExtCallbacks {
+    void *ctx;
+    void (*openDialogue)(u32 textArc, u32 idx, void *ctx);          /* 0x18: OpenCustomDialogue 0x0804E3B4 */
+    void (*tileAnimStart)(u32 arg0, void *ctx);                     /* 0x20: TileAnim_Start 0x08002048 */
+    void (*tileAnimStop)(u32 slot, void *ctx);                      /* 0x24: TileAnim_Stop 0x08002098 */
+    void (*screenFadeStart)(u32 mode, u32 speed, void *ctx);        /* 0x28: ScreenFadeStart 0x08005AFC */
+    u32  (*screenFadeIsBusy)(void *ctx);                            /* 0x2C: ScreenFadeIsBusy 0x08005B7C */
+    void (*musicFadeOut)(u32 a0, u32 a1, void *ctx);                /* 0x38: SoundQueue_MPlayFadeOut 0x080005DA */
+    void (*playMusic)(u32 songId, void *ctx);                       /* 0x3C: BN4_PLAY_MUSIC 0x08000568 */
+};
+
+struct RomCsCamAuxCtx {
+    u8 *ewram;
+    const u8 *rom;
+    u32 romSize;
+    u32 slAddr;
+    u32 flagsBaseAddr;
+    const struct RomCsCamExtCallbacks *ext;
+    u8 lastUnhandledOp;
+};
+
+struct RomChipPowerExtCallbacks {
+    void *ctx;
+    u32 (*findPlayer)(u32 side, void *ctx);                         /* 0x0800C456 BN4_FIND_PLAYER */
+    u32 (*countHolePanels)(void *ctx);                              /* 0x08009F40 side 0 + side 1 */
+    u32 (*getEntry45Val)(u32 side, void *ctx);                      /* 0x08022D8A / 0x080168BE */
+};
+
+u32  RomGbaDialogueIsBusy(const u8 *ewram, u32 mask);
+u32  RomGbaDialogueGetChoice(const u8 *ewram);
+void RomGbaCameraSetFollow(u8 *ewram, u32 slAddr, u8 mode, u32 targetAddr);
+void RomGbaCutsceneCamStart(u8 *ewram, u32 slAddr, u32 scriptAddr);
+void RomGbaCutsceneCamStop(u8 *ewram, u32 slAddr);
+u32  RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 slAddr, u32 flagsBaseAddr,
+                                const struct RomCsCamExtCallbacks *ext,
+                                u8 *outUnhandledOp);
+u32  RomGbaCutsceneCamSubVmAuxAdapter(void *ctx);
+
+u32  RomGbaCsOp04_WaitDialogueMask(const u8 *ewram, const u8 *code, u32 *ioPc);
+u32  RomCsOp05_WaitSubA6F4CEq(const u8 *code, u32 curVal, u32 *ioPc);
+u32  RomCsOp06_WaitSubA6E38Zero(u32 curVal, u32 *ioPc);
+u32  RomCsOp07_WaitFadeDone(u32 fadeNotBusy, u32 *ioPc);
+u32  RomCsOp0B_WaitScreenEffectDone(u32 isActive, u32 *ioPc);
+u32  RomCsOp0C_WaitCam2DA1C(u32 isActive, u32 *ioPc);
+u32  RomCsOp0F_WaitOverlayTaskDone(u32 isActive, u32 *ioPc);
+u32  RomCsOp36_OpenDialogue(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                            void (*openDialogueFn)(u32 textArc, u32 idx, void *ctx), void *ctx);
+u32  RomGbaCsOp39_JumpChoice(const u8 *ewram, const u8 *code, u32 *ioPc);
+u32  RomGbaCsOp50_StartOrStopCamSubVm(struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
+                                      const u8 *code, u32 *ioPc);
+u32  RomGbaCsOp56_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc);
+
+u32  RomSoulChipBonus2xFlag(const struct RomChipRecord44 *rec, u8 form24);
+u32  RomSoulChipBonusChargeFlag(const struct RomChipRecord44 *rec, u8 form24);
+void RomGbaResetEmotionHistBuf(u8 *ewram);
+void RomGbaClearAngerState(u8 *ewram, u32 actorAddr,
+                           void (*setEmotionFn)(u32 side, u32 mood, void *ctx), void *ctx);
+void RomGbaChipUsageRecord(u8 *ewram, u32 slAddr, u32 actorAddr,
+                           u16 chipId, u8 handFlag44, u8 handFlag3E,
+                           const struct RomChipRecord44 *chipTable, u32 chipCount);
+void RomGbaChipComboHistPush(u8 *ewram, u32 actorAddr, u16 chipId,
+                             const struct RomChipRecord44 *chipTable, u32 chipCount,
+                             void (*flushFn)(void *ctx), void *ctx);
+
+u32  RomGbaChipPower_MaxHp500(const u8 *ewram, u32 slAddr, u32 side, u32 oppActorAddr);
+u32  RomGbaChipPower_SpPower(const u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 flagsBaseAddr, u32 side, u16 rawPower, u32 dsTableAddr);
+u32  RomGbaChipPower_DsPower(const u8 *rom, u32 romSize, u32 totalHolePanels, u16 rawPower, u32 dsTableAddr);
+u32  RomGbaChipPower_Entry45(u32 rawVal);
+u32  RomGbaChipPower_MissingHp(const u8 *ewram, u32 selfActorAddr);
+u32  RomGbaChipPower_CounterTier(const u8 *ewram, u32 flagsBaseAddr, u32 side, u32 baseVal);
+u32  RomGbaChipPower_HpMod100(const u8 *ewram, u32 selfActorAddr);
+u32  RomGbaChipPower_HalfMaxHp(const u8 *ewram, u32 slAddr, u32 oppActorAddr);
+u32  RomGbaChipPowerResolve(const u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 flagsBaseAddr, u32 dsTableAddr,
+                            u16 chipId, u32 side,
+                            const struct RomChipRecord44 *chipTable, u32 chipCount,
+                            const struct RomChipPowerExtCallbacks *ext);
+
+u32  RomGbaNaviCustBugLevel(const u8 *ewram, u32 slAddr, u32 bugId);
+void RomGbaRecalcMaxHp(u8 *ewram, u32 slAddr);
+
 #ifdef __cplusplus
 }
 #endif

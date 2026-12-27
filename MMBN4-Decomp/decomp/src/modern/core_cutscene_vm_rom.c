@@ -807,3 +807,396 @@ u32 RomCsOp3A_LoadTextArchive(struct RomCutsceneVmRam *vm, const u8 *code, u32 *
     *ioPc += 5u;
     return 1u;
 }
+
+/* --- cprep9 Part B: camera sub-VM 0x0802BE0C, setup 0x0802BDE8/BDFA, & B1 leaf callees --- */
+
+/* 0x08053918 (RS == BM, cprep9 B1): dialogue busy bitmask test (pure EWRAM leaf, 0x0200A600) */
+u32 RomGbaDialogueIsBusy(const u8 *ewram, u32 mask)
+{
+    if (!ewram || !ew_ok(0x0200A600u, 4u, 4u)) {
+        return 0u;
+    }
+    return mask & ew_r32(ewram, 0x0200A600u);
+}
+
+/* 0x08053928 (RS == BM, cprep9 B1/A2): GetDialogueChoiceResult (pure EWRAM leaf, 0x0200A600 & 7) */
+u32 RomGbaDialogueGetChoice(const u8 *ewram)
+{
+    if (!ewram || !ew_ok(0x0200A600u, 4u, 4u)) {
+        return 0u;
+    }
+    return ew_r32(ewram, 0x0200A600u) & 7u;
+}
+
+/* 0x08025FCA (BM +4, cprep9 B1): CameraSetFollow (pure EWRAM leaf: [cam+3]=mode, [cam+0x10]=target) */
+void RomGbaCameraSetFollow(u8 *ewram, u32 slAddr, u8 mode, u32 targetAddr)
+{
+    u32 cam;
+    if (!ewram || !ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        return;
+    }
+    cam = ew_r32(ewram, slAddr + 0x0Cu);
+    if (!ew_ok(cam, 0x14u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, cam + 3u, mode);
+    ew_w32(ewram, cam + 0x10u, targetAddr);
+}
+
+/* 0x0802BDE8 (BM +4, cprep9 B2): start camera sub-VM at 0x0200A4E0 and disable player follow */
+void RomGbaCutsceneCamStart(u8 *ewram, u32 slAddr, u32 scriptAddr)
+{
+    if (!ewram || !ew_ok(0x0200A4E0u, 8u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, 0x0200A4E0u, scriptAddr);
+    ew_w32(ewram, 0x0200A4E4u, 0u);
+    RomGbaCameraSetFollow(ewram, slAddr, 0u, 0u);
+}
+
+/* 0x0802BDFA (BM +4, cprep9 B2): stop camera sub-VM and restore player follow ([[[sl+0x40]+0x28]+0x24]) */
+void RomGbaCutsceneCamStop(u8 *ewram, u32 slAddr)
+{
+    u32 gs;
+    u32 player;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 4u, 4u)) {
+        return;
+    }
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    if (!ew_ok(gs + 0x28u, 4u, 4u)) {
+        return;
+    }
+    player = ew_r32(ewram, gs + 0x28u);
+    RomGbaCameraSetFollow(ewram, slAddr, 1u, player + 0x24u);
+}
+
+static const u8 *CsCamResolveCode(const u8 *ewram, const u8 *rom, u32 romSize, u32 pc)
+{
+    if (pc >= 0x08000000u && rom && (pc - 0x08000000u) < romSize) {
+        return &rom[pc - 0x08000000u];
+    }
+    if (pc >= 0x02000000u && pc < 0x02040000u && ewram) {
+        return &ewram[pc - 0x02000000u];
+    }
+    return 0;
+}
+
+/* 0x0802BE0C (BM +4, cprep9 B2): 17-opcode camera-cutscene sub-VM (dat_0802BE2C).
+ * Pure EWRAM opcodes (0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x30, 0x34, 0x40) run directly.
+ * External opcodes (0x18 Dialogue, 0x20/0x24 TileAnim, 0x28/0x2C Fade, 0x38/0x3C Sound/Music)
+ * use optional ext callbacks; if NULL, stops and sets *outUnhandledOp = opByte.
+ * Returns sub-VM status (1 = running, 0 = ended). */
+u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 flagsBaseAddr,
+                               const struct RomCsCamExtCallbacks *ext,
+                               u8 *outUnhandledOp)
+{
+    u32 pc;
+    const u8 *code;
+    u8 opByte;
+    u32 ret = 1u;
+    u32 cam = 0u;
+    u32 fb = (flagsBaseAddr != 0u) ? flagsBaseAddr : 0x02000180u;
+
+    if (outUnhandledOp) {
+        *outUnhandledOp = 0xFFu;
+    }
+    if (!ewram || !ew_ok(0x0200A4E0u, 8u, 4u)) {
+        return 0u;
+    }
+    pc = ew_r32(ewram, 0x0200A4E0u);
+    code = CsCamResolveCode(ewram, rom, romSize, pc);
+    if (!code) {
+        return 0u;
+    }
+    if (ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        cam = ew_r32(ewram, slAddr + 0x0Cu);
+    }
+    opByte = code[0];
+
+    switch (opByte) {
+    case 0x00u: /* 0x0802BE70: set camera Q16.16 pos (s16 << 12) */
+        if (ew_ok(cam, 0x38u, 4u)) {
+            ew_w32(ewram, cam + 0x2Cu, (u32)((s32)RomCsCamReadS16(code, 1u) << 12));
+            ew_w32(ewram, cam + 0x30u, (u32)((s32)RomCsCamReadS16(code, 3u) << 12));
+            ew_w32(ewram, cam + 0x34u, (u32)((s32)RomCsCamReadS16(code, 5u) << 12));
+        }
+        pc += 7u;
+        break;
+    case 0x04u: { /* 0x0802BE9A: move camera by velocity (s16 << 8) for N frames */
+        s16 t;
+        if (ew_r8(ewram, 0x0200A4E6u) == 0u) {
+            ew_w8(ewram, 0x0200A4E6u, 1u);
+            ew_w16(ewram, 0x0200A4E4u, RomCsCamReadU16(code, 1u));
+        }
+        if (ew_ok(cam, 0x38u, 4u)) {
+            ew_w32(ewram, cam + 0x2Cu, ew_r32(ewram, cam + 0x2Cu) + (u32)((s32)RomCsCamReadS16(code, 3u) << 8));
+            ew_w32(ewram, cam + 0x30u, ew_r32(ewram, cam + 0x30u) + (u32)((s32)RomCsCamReadS16(code, 5u) << 8));
+            ew_w32(ewram, cam + 0x34u, ew_r32(ewram, cam + 0x34u) + (u32)((s32)RomCsCamReadS16(code, 7u) << 8));
+        }
+        t = (s16)(ew_r16(ewram, 0x0200A4E4u) - 1u);
+        ew_w16(ewram, 0x0200A4E4u, (u16)t);
+        if (t <= 0) {
+            ew_w8(ewram, 0x0200A4E6u, 0u);
+            pc += 9u;
+        }
+        break;
+    }
+    case 0x08u: /* 0x0802BEF4: End (returns 0) */
+        ret = 0u;
+        break;
+    case 0x0Cu: { /* 0x0802BEF8: Wait N frames (completes when < 0) */
+        s32 t;
+        if (ew_r8(ewram, 0x0200A4E6u) == 0u) {
+            ew_w8(ewram, 0x0200A4E6u, 1u);
+            ew_w16(ewram, 0x0200A4E4u, RomCsCamReadU16(code, 1u));
+        }
+        t = (s32)(u32)ew_r16(ewram, 0x0200A4E4u) - 1;
+        ew_w16(ewram, 0x0200A4E4u, (u16)t);
+        if (t < 0) {
+            ew_w8(ewram, 0x0200A4E6u, 0u);
+            pc += 3u;
+        }
+        break;
+    }
+    case 0x10u: /* 0x0802BF24: CameraShakeSet (0x0802608C) */
+        if (ew_ok(cam, 0x10u, 4u)) {
+            ew_w16(ewram, cam + 0x0Eu, (u16)RomCsCamReadU8(code, 1u));
+            ew_w16(ewram, cam + 0x0Cu, (u16)RomCsCamReadU8(code, 2u));
+        }
+        pc += 3u;
+        break;
+    case 0x14u: /* 0x0802BF44: ease camera smoothly to player pos (0x0802BFA2) */
+        if (ew_ok(cam, 0x38u, 4u) && ew_ok(slAddr + 0x40u, 4u, 4u)) {
+            u32 gs = ew_r32(ewram, slAddr + 0x40u);
+            u32 pl = ew_ok(gs + 0x28u, 4u, 4u) ? ew_r32(ewram, gs + 0x28u) : 0u;
+            if (ew_ok(pl, 0x30u, 4u)) {
+                u32 cx = ew_r32(ewram, cam + 0x2Cu), px = ew_r32(ewram, pl + 0x24u);
+                u32 cy = ew_r32(ewram, cam + 0x30u), py = ew_r32(ewram, pl + 0x28u);
+                u32 cz = ew_r32(ewram, cam + 0x34u), pz = ew_r32(ewram, pl + 0x2Cu);
+                cx = (u32)((s32)cx + RomCutsceneCamEaseDelta((s32)(px - cx)));
+                cy = (u32)((s32)cy + RomCutsceneCamEaseDelta((s32)(py - cy)));
+                cz = (u32)((s32)cz + RomCutsceneCamEaseDelta((s32)(pz - cz)));
+                ew_w32(ewram, cam + 0x2Cu, cx);
+                ew_w32(ewram, cam + 0x30u, cy);
+                ew_w32(ewram, cam + 0x34u, cz);
+                if (cx == px && cy == py && cz == pz) {
+                    ew_w8(ewram, 0x0200A4E6u, 0u);
+                    ew_w16(ewram, 0x0200A4E4u, 0u);
+                    pc += 1u;
+                }
+            }
+        }
+        break;
+    case 0x18u: /* 0x0802BFD6 [CALLS UNHOOKED: OpenCustomDialogue 0x0804E3B4] */
+        if (!ext || !ext->openDialogue) { goto cam_unhandled; }
+        ext->openDialogue(RomCsCamReadU32(code, 2u), (u32)RomCsCamReadU8(code, 1u), ext->ctx);
+        pc += 6u;
+        break;
+    case 0x1Cu: /* 0x0802BFF6: wait until dialogue bit 0x80 clears (RomGbaDialogueIsBusy) */
+        if (RomGbaDialogueIsBusy(ewram, 0x80u) == 0u) {
+            pc += 1u;
+        }
+        break;
+    case 0x20u: /* 0x0802C00E [CALLS: TileAnim_Start 0x08002048] */
+        if (!ext || !ext->tileAnimStart) { goto cam_unhandled; }
+        ext->tileAnimStart(RomCsCamReadU32(code, 1u), ext->ctx);
+        pc += 5u;
+        break;
+    case 0x24u: /* 0x0802C024 [CALLS: TileAnim_Stop 0x08002098] */
+        if (!ext || !ext->tileAnimStop) { goto cam_unhandled; }
+        ext->tileAnimStop((u32)RomCsCamReadU8(code, 1u), ext->ctx);
+        pc += 2u;
+        break;
+    case 0x28u: /* 0x0802C03A [CALLS: ScreenFadeStart 0x08005AFC] */
+        if (!ext || !ext->screenFadeStart) { goto cam_unhandled; }
+        ext->screenFadeStart((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+        pc += 3u;
+        break;
+    case 0x2Cu: /* 0x0802C05A [CALLS: ScreenFadeIsBusy 0x08005B7C] */
+        if (!ext || !ext->screenFadeIsBusy) { goto cam_unhandled; }
+        if (ext->screenFadeIsBusy(ext->ctx) != 0u) {
+            pc += 1u;
+        }
+        break;
+    case 0x30u: /* 0x0802C070: SetEventFlag (direct RomGbaEventFlagSet) */
+        RomGbaEventFlagSet(ewram, fb, (u32)RomCsCamReadU16(code, 1u));
+        pc += 3u;
+        break;
+    case 0x34u: /* 0x0802C088: ClearEventFlag (direct RomGbaEventFlagClear) */
+        RomGbaEventFlagClear(ewram, fb, (u32)RomCsCamReadU16(code, 1u));
+        pc += 3u;
+        break;
+    case 0x38u: /* 0x0802C0A0 [CALLS UNHOOKED: SoundQueue_MPlayFadeOut 0x080005DA] */
+        if (!ext || !ext->musicFadeOut) { goto cam_unhandled; }
+        ext->musicFadeOut((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
+        pc += 3u;
+        break;
+    case 0x3Cu: /* 0x0802C0C0 [CALLS UNHOOKED: BN4_PLAY_MUSIC 0x08000568] */
+        if (!ext || !ext->playMusic) { goto cam_unhandled; }
+        ext->playMusic((u32)RomCsCamReadU16(code, 1u), ext->ctx);
+        pc += 3u;
+        break;
+    case 0x40u: /* 0x0802C0D6: CameraSetFollow(1, u32[+1]) */
+        RomGbaCameraSetFollow(ewram, slAddr, 1u, RomCsCamReadU32(code, 1u));
+        pc += 5u;
+        break;
+    default:
+    cam_unhandled:
+        if (outUnhandledOp) {
+            *outUnhandledOp = opByte;
+        }
+        return 1u;
+    }
+
+    ew_w32(ewram, 0x0200A4E0u, pc);
+    return ret;
+}
+
+/* cprep9 B3: RomCutsceneAuxFn adapter so RomCutsceneStepFrame calls RomGbaCutsceneCamSubVmStep directly */
+u32 RomGbaCutsceneCamSubVmAuxAdapter(void *ctx)
+{
+    struct RomCsCamAuxCtx *c = (struct RomCsCamAuxCtx *)ctx;
+    if (!c) {
+        return 0u;
+    }
+    return RomGbaCutsceneCamSubVmStep(c->ewram, c->rom, c->romSize,
+                                      c->slAddr, c->flagsBaseAddr,
+                                      c->ext, &c->lastUnhandledOp);
+}
+
+/* --- cprep9 Part A: remaining cutscene opcodes (A1, A2, A4; BM = RS + 4) --- */
+
+/* 0x0802C478 (A1): op 0x04 WaitDialogueMask (pure EWRAM leaf via RomGbaDialogueIsBusy) */
+u32 RomGbaCsOp04_WaitDialogueMask(const u8 *ewram, const u8 *code, u32 *ioPc)
+{
+    u8 mask = RomMapScriptReadU8(code, 1u);
+    if (RomGbaDialogueIsBusy(ewram, (u32)(mask & 0x80u)) == 0u ||
+        RomGbaDialogueIsBusy(ewram, (u32)(mask & 0x38u)) != 0u) {
+        *ioPc += 2u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C49E (A1): op 0x05 WaitSubA6F4CEq [CALLS UNHOOKED: sub_080A6F4C] */
+u32 RomCsOp05_WaitSubA6F4CEq(const u8 *code, u32 curVal, u32 *ioPc)
+{
+    if (curVal == (u32)RomMapScriptReadU8(code, 1u)) {
+        *ioPc += 2u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C4B8 (A1): op 0x06 WaitSubA6E38Zero [CALLS UNHOOKED: sub_080A6E38] */
+u32 RomCsOp06_WaitSubA6E38Zero(u32 curVal, u32 *ioPc)
+{
+    if (curVal == 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C4CC (A1): op 0x07 WaitFadeDone [CALLS: ScreenFadeIsBusy 0x08005B7C] */
+u32 RomCsOp07_WaitFadeDone(u32 fadeNotBusy, u32 *ioPc)
+{
+    if (fadeNotBusy != 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C528 (A1): op 0x0B WaitScreenEffectDone [CALLS UNHOOKED: ScreenEffect_IsActive 0x0800266C] */
+u32 RomCsOp0B_WaitScreenEffectDone(u32 isActive, u32 *ioPc)
+{
+    if (isActive == 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C53A (A1): op 0x0C WaitCam2DA1C [CALLS UNHOOKED: sub_0802DA1C(1)] */
+u32 RomCsOp0C_WaitCam2DA1C(u32 isActive, u32 *ioPc)
+{
+    if (isActive == 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C582 (A1): op 0x0F WaitOverlayTaskDone [CALLS UNHOOKED: OverlayTask_IsActive 0x080038C0] */
+u32 RomCsOp0F_WaitOverlayTaskDone(u32 isActive, u32 *ioPc)
+{
+    if (isActive == 0u) {
+        *ioPc += 1u;
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x0802C6DE (A2): op 0x36 OpenDialogue [CALLS UNHOOKED: OpenCustomDialogue 0x0804E3B4] */
+u32 RomCsOp36_OpenDialogue(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                           void (*openDialogueFn)(u32 textArc, u32 idx, void *ctx), void *ctx)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u32 textArc = CsReadU32(vm, 0x30u);
+    u32 idx;
+    if (regOff == 0xFFu) {
+        idx = (u32)RomMapScriptReadU8(code, 2u);
+        if (openDialogueFn) { openDialogueFn(textArc, idx, ctx); }
+        *ioPc += 3u;
+    } else {
+        idx = (u32)vm->raw[regOff];
+        if (openDialogueFn) { openDialogueFn(textArc, idx, ctx); }
+        *ioPc += 2u;
+    }
+    return 1u;
+}
+
+/* 0x0802C73C (A2): op 0x39 JumpChoice (pure EWRAM leaf via RomGbaDialogueGetChoice 0x08053928) */
+u32 RomGbaCsOp39_JumpChoice(const u8 *ewram, const u8 *code, u32 *ioPc)
+{
+    u32 choice = RomGbaDialogueGetChoice(ewram);
+    *ioPc = RomMapScriptReadU32(code, 1u + (choice << 2));
+    return 1u;
+}
+
+/* 0x0802CDB8 (A4): op 0x50 StartOrStopCamSubVm (pure EWRAM leaf via RomGbaCutsceneCamStart/Stop) */
+u32 RomGbaCsOp50_StartOrStopCamSubVm(struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
+                                     const u8 *code, u32 *ioPc)
+{
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (mode == 0u) {
+        u32 camScript = RomMapScriptReadU32(code, 2u);
+        CsWriteU32(vm, 0x3Cu, camScript);
+        RomGbaCutsceneCamStart(ewram, slAddr, camScript);
+        vm->raw[0x13] = 1u;
+        *ioPc += 6u;
+    } else {
+        CsWriteU32(vm, 0x3Cu, 0u);
+        RomGbaCutsceneCamStop(ewram, slAddr);
+        vm->raw[0x13] = 0u;
+        *ioPc += 2u;
+    }
+    return 1u;
+}
+
+/* 0x0802CEE0 (A4): op 0x56 CameraShake (pure EWRAM leaf; note asm advances pc by 4) */
+u32 RomGbaCsOp56_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc)
+{
+    u32 cam;
+    if (ewram && ew_ok(slAddr + 0x0Cu, 4u, 4u)) {
+        cam = ew_r32(ewram, slAddr + 0x0Cu);
+        if (ew_ok(cam, 0x10u, 4u)) {
+            ew_w16(ewram, cam + 0x0Eu, (u16)RomMapScriptReadU8(code, 1u));
+            ew_w16(ewram, cam + 0x0Cu, (u16)RomMapScriptReadU8(code, 2u));
+        }
+    }
+    *ioPc += 4u;
+    return 1u;
+}

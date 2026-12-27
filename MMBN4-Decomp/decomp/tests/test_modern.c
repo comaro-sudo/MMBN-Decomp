@@ -4575,6 +4575,75 @@ int main(void) {
                     assert(pc8 == 0x08003005u && cs8.raw[0x33] == 0x08u && cs8.raw[0x32] == 0x70u);
                 }
             }
+
+            /* cprep9: Parts B (cam sub-VM), C (ChipAttack/ChipPower/MaxHP), A (cutscene ops) */
+            {
+                u32 sl9 = 0x0201C000u;
+                u32 cam9 = 0x0201C100u;
+                u32 prog9 = 0x0201C200u;
+                u32 gs9 = 0x0201C300u;
+                u32 bug9 = 0x0201C400u;
+                u32 nc9 = 0x0201C500u;
+                u8 unOp9 = 0xFFu;
+                struct RomChipRecord44 rec9;
+                const u8 camScript[] = {
+                    0x00u, 0x02u, 0x00u, 0x03u, 0x00u, 0x04u, 0x00u, /* 0x00: SetPos (2,3,4)<<12 */
+                    0x30u, 0x10u, 0x00u,                             /* 0x30: SetEventFlag 0x10 */
+                    0x08u                                            /* 0x08: End -> returns 0 */
+                };
+
+                memset(ngEwram + (sl9 - 0x02000000u), 0, 0x700u);
+                memcpy(ngEwram + (0x0201C600u - 0x02000000u), camScript, sizeof(camScript));
+                ngEwram[(sl9 + 0x0Cu) - 0x02000000u] = (u8)(cam9 & 0xFFu);
+                ngEwram[(sl9 + 0x0Du) - 0x02000000u] = (u8)((cam9 >> 8) & 0xFFu);
+                ngEwram[(sl9 + 0x0Eu) - 0x02000000u] = (u8)((cam9 >> 16) & 0xFFu);
+                ngEwram[(sl9 + 0x0Fu) - 0x02000000u] = (u8)((cam9 >> 24) & 0xFFu);
+                ngEwram[(sl9 + 0x40u) - 0x02000000u] = (u8)(gs9 & 0xFFu);
+                ngEwram[(sl9 + 0x41u) - 0x02000000u] = (u8)((gs9 >> 8) & 0xFFu);
+                ngEwram[(sl9 + 0x42u) - 0x02000000u] = (u8)((gs9 >> 16) & 0xFFu);
+                ngEwram[(sl9 + 0x43u) - 0x02000000u] = (u8)((gs9 >> 24) & 0xFFu);
+                ngEwram[(sl9 + 0x44u) - 0x02000000u] = (u8)(prog9 & 0xFFu);
+                ngEwram[(sl9 + 0x45u) - 0x02000000u] = (u8)((prog9 >> 8) & 0xFFu);
+                ngEwram[(sl9 + 0x46u) - 0x02000000u] = (u8)((prog9 >> 16) & 0xFFu);
+                ngEwram[(sl9 + 0x47u) - 0x02000000u] = (u8)((prog9 >> 24) & 0xFFu);
+                ngEwram[(sl9 + 0x64u) - 0x02000000u] = (u8)(bug9 & 0xFFu);
+                ngEwram[(sl9 + 0x65u) - 0x02000000u] = (u8)((bug9 >> 8) & 0xFFu);
+                ngEwram[(sl9 + 0x66u) - 0x02000000u] = (u8)((bug9 >> 16) & 0xFFu);
+                ngEwram[(sl9 + 0x67u) - 0x02000000u] = (u8)((bug9 >> 24) & 0xFFu);
+                ngEwram[(sl9 + 0x6Cu) - 0x02000000u] = (u8)(nc9 & 0xFFu);
+                ngEwram[(sl9 + 0x6Du) - 0x02000000u] = (u8)((nc9 >> 8) & 0xFFu);
+                ngEwram[(sl9 + 0x6Eu) - 0x02000000u] = (u8)((nc9 >> 16) & 0xFFu);
+                ngEwram[(sl9 + 0x6Fu) - 0x02000000u] = (u8)((nc9 >> 24) & 0xFFu);
+
+                /* B2: Cutscene camera sub-VM steps 0x00 -> 0x30 -> 0x08 */
+                RomGbaCutsceneCamStart(ngEwram, sl9, 0x0201C600u);
+                assert(RomGbaCutsceneCamSubVmStep(ngEwram, NULL, 0u, sl9, 0x02000180u, NULL, &unOp9) == 1u && unOp9 == 0xFFu);
+                assert(RomGbaCutsceneCamSubVmStep(ngEwram, NULL, 0u, sl9, 0x02000180u, NULL, &unOp9) == 1u && unOp9 == 0xFFu);
+                assert(RomGbaEventFlagTest(ngEwram, 0x02000180u, 0x10u) != 0u);
+                assert(RomGbaCutsceneCamSubVmStep(ngEwram, NULL, 0u, sl9, 0x02000180u, NULL, &unOp9) == 0u);
+
+                /* C1: Soul chip bonus flags */
+                memset(&rec9, 0, sizeof(rec9));
+                rec9.subKind = 0x0Bu;
+                assert(RomSoulChipBonus2xFlag(&rec9, 9u) == 0x8000u);
+                rec9.subKind = 2u;
+                rec9.flags09 = 2u;
+                assert(RomSoulChipBonusChargeFlag(&rec9, 6u) == 0x4000u);
+
+                /* C2: Entry 45 piecewise scaling */
+                assert(RomGbaChipPower_Entry45(0u) == 0x0Au);
+                assert(RomGbaChipPower_Entry45(0x80u << 7) == 0u);
+
+                /* C3: NaviCustBugLevel & RecalcMaxHp (halves base 200 -> 100, +50 NC = 150) */
+                ngEwram[(bug9 + 0x0Au) - 0x02000000u] = 5u;
+                assert(RomGbaNaviCustBugLevel(ngEwram, sl9, 0x0Au) == 3u);
+                ngEwram[(prog9 + 0x16u) - 0x02000000u] = 200u;
+                ngEwram[(nc9 + 0u) - 0x02000000u] = 50u;
+                ngEwram[(gs9 + 0x20u) - 0x02000000u] = 180u;
+                RomGbaRecalcMaxHp(ngEwram, sl9);
+                assert(ngEwram[(gs9 + 0x22u) - 0x02000000u] == 150u);
+                assert(ngEwram[(gs9 + 0x20u) - 0x02000000u] == 150u);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

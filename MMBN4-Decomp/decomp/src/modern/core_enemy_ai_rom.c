@@ -17,6 +17,8 @@
  *   0x0800BFEA  RomAiQueueSlotAddr        (0x02035CB0 + side * 0x50)
  *   0x0800BFF4  RomAiOfSideAddr           (BN4_AI_OF_SIDE: 0x02035B20 + side * 0xC0)
  *   0x0800C052  RomAiKarmaPaletteTier     (karma -> 4 / 0 / 3 / 2)
+ *   NOTE (cprep9 D2): For 0x0800BFD6, 0x0800BFEA, 0x0800BFF4, and 0x0800C052,
+ *   core_navi_pal_rom.c is canonical (full 32-bit side / signed s32 karma); these stay until wrappers move.
  *   0x0800C09A  RomAiTakeSideData         (BN4_AI_TAKE: [actor+0x58] = AI_OF_SIDE)
  *
  * Reference Enemy AI pattern (Mettaur, code_07.s, RS addr; BM = RS + 0x0C):
