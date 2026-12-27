@@ -323,7 +323,11 @@ static uint8_t* g_snap_ew[CHECK_DEPTH];
 static uint8_t* g_snap_iw[CHECK_DEPTH];
 static int g_depth;
 static FILE* g_check_log;
-static bool def_unpacks(int i) { return !strncmp(DEFS[i].name, "LZ77UnComp", 10); }
+/* LZ77 and the sprite cache loaders that call it write a whole unpack per call */
+static bool def_unpacks(int i) {
+    const char* n = DEFS[i].name;
+    return !strncmp(n, "LZ77UnComp", 10) || !strncmp(n, "SpriteCache_Load", 16) || !strcmp(n, "SpriteCache_Preload");
+}
 
 /* Host pointer to a logged address's region, and the offset in it. */
 static uint8_t* region_of(uint32_t a, uint8_t* ew, uint8_t* iw, uint8_t* vr) {
