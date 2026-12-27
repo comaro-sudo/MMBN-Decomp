@@ -4339,6 +4339,19 @@ void RomGbaShrimpyAttackSpawn(u8 *ewram, u32 actorAddr,
                               RomGbaVirusCounterFlashFn counterFlashFn, void *ctx);
 void RomGbaShrimpyAttackRecover(u8 *ewram, u32 actorAddr);
 
+/* cprep37: scripted cameras, follow/project dispatch, TileAnim & ScreenFade EWRAM leaves */
+typedef void (*RomGbaTileAnimHandlerFn)(u8 handlerIdx, u32 slotAddr, u32 framePtr, void *ctx);
+
+void RomGbaCameraSetPos(u8 *ewram, u32 slAddr, s32 x, s32 y, s32 z);
+u32  RomGbaCameraFollowDispatch(u8 *ewram, u32 slAddr);
+u32  RomGbaCameraProjectAndClampDispatch(u8 *ewram, u32 slAddr);
+void RomGbaTileAnimClearAll(u8 *ewram);
+void RomGbaTileAnimStop(u8 *ewram, u32 slotIdx);
+u8   RomGbaTileAnimIsActive(const u8 *ewram, u32 slotIdx);
+void RomGbaTileAnimStart(u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
+                         RomGbaTileAnimHandlerFn handlerFn, void *ctx);
+u32  RomGbaScreenFadeIsBusyCh0(const u8 *ewram);
+
 #ifdef __cplusplus
 }
 #endif

@@ -999,14 +999,20 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
             pc += 1u;
         }
         break;
-    case 0x20u: /* 0x0802C00E [CALLS: TileAnim_Start 0x08002048] */
-        if (!ext || !ext->tileAnimStart) { goto cam_unhandled; }
-        ext->tileAnimStart(RomCsCamReadU32(code, 1u), ext->ctx);
+    case 0x20u: /* 0x0802C00E: TileAnim_Start (0x08002048; direct EWRAM fallback in cprep37) */
+        if (ext && ext->tileAnimStart) {
+            ext->tileAnimStart(RomCsCamReadU32(code, 1u), ext->ctx);
+        } else {
+            RomGbaTileAnimStart(ewram, rom, romSize, RomCsCamReadU32(code, 1u), NULL, NULL);
+        }
         pc += 5u;
         break;
-    case 0x24u: /* 0x0802C024 [CALLS: TileAnim_Stop 0x08002098] */
-        if (!ext || !ext->tileAnimStop) { goto cam_unhandled; }
-        ext->tileAnimStop((u32)RomCsCamReadU8(code, 1u), ext->ctx);
+    case 0x24u: /* 0x0802C024: TileAnim_Stop (0x08002098; direct EWRAM fallback in cprep37) */
+        if (ext && ext->tileAnimStop) {
+            ext->tileAnimStop((u32)RomCsCamReadU8(code, 1u), ext->ctx);
+        } else {
+            RomGbaTileAnimStop(ewram, (u32)RomCsCamReadU8(code, 1u));
+        }
         pc += 2u;
         break;
     case 0x28u: /* 0x0802C03A [CALLS: ScreenFadeStart 0x08005AFC] */
@@ -1014,9 +1020,12 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
         ext->screenFadeStart((u32)RomCsCamReadU8(code, 1u), (u32)RomCsCamReadU8(code, 2u), ext->ctx);
         pc += 3u;
         break;
-    case 0x2Cu: /* 0x0802C05A [CALLS: ScreenFadeIsBusy 0x08005B7C] */
-        if (!ext || !ext->screenFadeIsBusy) { goto cam_unhandled; }
-        if (ext->screenFadeIsBusy(ext->ctx) != 0u) {
+    case 0x2Cu: /* 0x0802C05A: wait until ScreenFade Ch0 not busy (0x08005B7C; direct EWRAM in cprep37) */
+        if (ext && ext->screenFadeIsBusy) {
+            if (ext->screenFadeIsBusy(ext->ctx) != 0u) {
+                pc += 1u;
+            }
+        } else if (RomGbaScreenFadeIsBusyCh0(ewram) == 0u) {
             pc += 1u;
         }
         break;
@@ -1054,7 +1063,96 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
     return ret;
 }
 
-/* cprep9 B3: RomCutsceneAuxFn adapter so RomCutsceneStepFrame calls RomGbaCutsceneCamSubVmStep directly */
+/* ============================================================================
+ * cprep37: TileAnim (0x08002028..0x080020B0) & ScreenFade Ch0 Busy (0x08005B7C)
+ *          EWRAM leaves for cutscene cam sub-VM opcodes 0x20 / 0x24 / 0x2C
+ * ============================================================================ */
+
+/* 0x08002028 (RS == BM, TileAnim_ClearAll): zeroes 0x1B0 bytes at 0x02009F50. */
+void RomGbaTileAnimClearAll(u8 *ewram) {
+    u32 i;
+    if (!ewram || !ew_ok(0x02009F50u, 0x1B0u, 4u)) {
+        return;
+    }
+    for (i = 0u; i < 0x1B0u; i += 4u) {
+        ew_w32(ewram, 0x02009F50u + i, 0u);
+    }
+}
+
+/* 0x08002098 (RS == BM, TileAnim_Stop): clears active byte at 0x02009F50 + idx*0x18 and stops pal-fx. */
+void RomGbaTileAnimStop(u8 *ewram, u32 slotIdx) {
+    u32 slot = 0x02009F50u + slotIdx * 0x18u;
+    if (!ewram || slotIdx >= 18u || !ew_ok(slot, 1u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, slot, 0u);
+    /* sub_08002546 (PaletteEffect_Stop): clears [0x0200A660 + slotIdx*0x0C] */
+    if (ew_ok(0x0200A660u + slotIdx * 0x0Cu, 1u, 1u)) {
+        ew_w8(ewram, 0x0200A660u + slotIdx * 0x0Cu, 0u);
+    }
+}
+
+/* 0x080020B0 (RS == BM, TileAnim_IsActive): returns [0x02009F50 + idx*0x18]. */
+u8 RomGbaTileAnimIsActive(const u8 *ewram, u32 slotIdx) {
+    u32 slot = 0x02009F50u + slotIdx * 0x18u;
+    if (!ewram || slotIdx >= 18u || !ew_ok(slot, 1u, 1u)) {
+        return 0u;
+    }
+    return ew_r8(ewram, slot);
+}
+
+/* 0x08002048 (RS == BM, TileAnim_Start): initializes TileAnim slot from ROM/EWRAM descriptor. */
+void RomGbaTileAnimStart(u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
+                         RomGbaTileAnimHandlerFn handlerFn, void *ctx) {
+    u8 idx;
+    u32 slot, w0, w4, w8, framePtr, delay;
+    if (!ewram) {
+        return;
+    }
+    if (descAddr >= 0x08000000u && rom && (descAddr - 0x08000000u) + 0x14u <= romSize) {
+        u32 o = descAddr - 0x08000000u;
+        w0 = (u32)rom[o] | ((u32)rom[o + 1u] << 8) | ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+        w4 = (u32)rom[o + 4u] | ((u32)rom[o + 5u] << 8) | ((u32)rom[o + 6u] << 16) | ((u32)rom[o + 7u] << 24);
+        w8 = (u32)rom[o + 8u] | ((u32)rom[o + 9u] << 8) | ((u32)rom[o + 10u] << 16) | ((u32)rom[o + 11u] << 24);
+        idx = rom[o + 9u];
+        framePtr = descAddr + 0x0Cu;
+        delay = (w8 == 8u) ? 1u :
+                ((u32)rom[o + 0x10u] | ((u32)rom[o + 0x11u] << 8) | ((u32)rom[o + 0x12u] << 16) | ((u32)rom[o + 0x13u] << 24));
+    } else if (ew_ok(descAddr, 0x14u, 4u)) {
+        w0 = ew_r32(ewram, descAddr + 0u);
+        w4 = ew_r32(ewram, descAddr + 4u);
+        w8 = ew_r32(ewram, descAddr + 8u);
+        idx = ew_r8(ewram, descAddr + 9u);
+        framePtr = descAddr + 0x0Cu;
+        delay = (w8 == 8u) ? 1u : ew_r32(ewram, framePtr + 4u);
+    } else {
+        return;
+    }
+    slot = 0x02009F50u + (u32)idx * 0x18u;
+    if (idx >= 18u || !ew_ok(slot, 0x18u, 4u)) {
+        return;
+    }
+    ew_w8(ewram, slot + 1u, idx);
+    ew_w32(ewram, slot + 0x0Cu, w0);
+    ew_w32(ewram, slot + 0x10u, w4);
+    ew_w32(ewram, slot + 0x14u, w8);
+    ew_w16(ewram, slot + 2u, (u16)delay);
+    ew_w8(ewram, slot + 0u, 1u);
+    ew_w32(ewram, slot + 4u, framePtr);
+    ew_w32(ewram, slot + 8u, framePtr);
+    if (handlerFn) {
+        handlerFn((u8)(w8 & 0xFFu), slot, framePtr, ctx);
+    }
+}
+
+/* 0x08005B7C (RS == BM, IsScreenFadeBusyCh0): returns 1 if [0x0200A7A3] == 1, else 0. */
+u32 RomGbaScreenFadeIsBusyCh0(const u8 *ewram) {
+    if (!ewram || !ew_ok(0x0200A7A3u, 1u, 1u)) {
+        return 0u;
+    }
+    return (ew_r8(ewram, 0x0200A7A3u) == 1u) ? 1u : 0u;
+}
+
 u32 RomGbaCutsceneCamSubVmAuxAdapter(void *ctx)
 {
     struct RomCsCamAuxCtx *c = (struct RomCsCamAuxCtx *)ctx;

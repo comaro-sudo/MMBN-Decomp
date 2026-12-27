@@ -7191,6 +7191,54 @@ int main(void) {
                     RomGbaShrimpyAttackRecover(ngEwram, v31);
                     assert(ngEwram[(v31 + 9u) - 0x02000000u] == 6u);
                 }
+                /* cprep37: scripted cameras, follow/project dispatch, TileAnim & ScreenFade */
+                {
+                    u32 sl37 = 0x02005000u, cam37 = 0x02005200u, tgt37 = 0x02005300u;
+                    u32 desc37 = 0x02005400u;
+                    u8 camScr37[16];
+                    u8 unhand37 = 0xFFu;
+
+                    memset(ngEwram, 0, sizeof(ngEwram));
+                    memset(camScr37, 0, sizeof(camScr37));
+                    ngEwram[(sl37 + 0x0Cu) - 0x02000000u] = (u8)(cam37 & 0xFFu);
+                    ngEwram[(sl37 + 0x0Du) - 0x02000000u] = (u8)((cam37 >> 8) & 0xFFu);
+                    ngEwram[(sl37 + 0x0Eu) - 0x02000000u] = (u8)((cam37 >> 16) & 0xFFu);
+                    ngEwram[(sl37 + 0x0Fu) - 0x02000000u] = (u8)((cam37 >> 24) & 0xFFu);
+
+                    /* 0x08025FD4: RomGbaCameraSetPos */
+                    RomGbaCameraSetPos(ngEwram, sl37, 0x00100000, 0x00200000, 0x00040000);
+                    assert(ngEwram[(cam37 + 0x2Eu) - 0x02000000u] == 0x10u &&
+                           ngEwram[(cam37 + 0x32u) - 0x02000000u] == 0x20u);
+
+                    /* 0x08025E40 follow dispatch (mode 0 noop vs mode 1 follow target) */
+                    ngEwram[(tgt37 + 2u) - 0x02000000u] = 0x55u;
+                    RomGbaCameraSetFollow(ngEwram, sl37, 1u, tgt37);
+                    assert(RomGbaCameraFollowDispatch(ngEwram, sl37) == 1u);
+                    assert(ngEwram[(cam37 + 0x2Eu) - 0x02000000u] == 0x55u);
+                    ngEwram[(cam37 + 2u) - 0x02000000u] = 0x0Cu; /* Ortho+Clamp */
+                    assert(RomGbaCameraProjectAndClampDispatch(ngEwram, sl37) == 1u);
+
+                    /* 0x08002028..0x080020B0: TileAnim Start/IsActive/Stop/ClearAll */
+                    RomGbaTileAnimClearAll(ngEwram);
+                    ngEwram[(desc37 + 9u) - 0x02000000u] = 3u; /* slot 3 */
+                    ngEwram[(desc37 + 0x10u) - 0x02000000u] = 7u; /* delay = 7 */
+                    RomGbaTileAnimStart(ngEwram, NULL, 0u, desc37, NULL, NULL);
+                    assert(RomGbaTileAnimIsActive(ngEwram, 3u) == 1u);
+                    RomGbaTileAnimStop(ngEwram, 3u);
+                    assert(RomGbaTileAnimIsActive(ngEwram, 3u) == 0u);
+
+                    /* 0x08005B7C + cam sub-VM op 0x2C (wait fade) with NULL ext */
+                    ngEwram[0x0200A7A3u - 0x02000000u] = 1u; /* busy */
+                    assert(RomGbaScreenFadeIsBusyCh0(ngEwram) == 1u);
+                    camScr37[0] = 0x2Cu;
+                    ngEwram[0x0200A4E0u - 0x02000000u] = 0u;
+                    ngEwram[0x0200A4E3u - 0x02000000u] = 0x08u; /* pc = 0x08000000 */
+                    (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37);
+                    assert(unhand37 == 0xFFu && ngEwram[0x0200A4E0u - 0x02000000u] == 0u); /* stalled */
+                    ngEwram[0x0200A7A3u - 0x02000000u] = 0u; /* finished */
+                    (void)RomGbaCutsceneCamSubVmStep(ngEwram, camScr37, sizeof(camScr37), sl37, 0u, NULL, &unhand37);
+                    assert(ngEwram[0x0200A4E0u - 0x02000000u] == 1u); /* advanced */
+                }
             }
         }
     }
