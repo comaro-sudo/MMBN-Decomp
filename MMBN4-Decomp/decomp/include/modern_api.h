@@ -14,9 +14,6 @@
 #include "gba_io.h"
 #include "toolkit.h"
 
-/* --- core_karma_record_rom.c (ROM-traced: 0x0800F480; adopted from N3 in cprep4) --- */
-void RomEmotionRecordArm(u8 *rec, u16 value, u32 word);
-
 #ifdef __cplusplus
 extern "C" {
 #endif
