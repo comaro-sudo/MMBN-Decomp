@@ -1,4 +1,4 @@
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
  * core_map_script_vm_rom.c
@@ -103,12 +103,69 @@ static u8 *MsResolveWrite(const struct RomMapScriptMemView *mem, u32 gbaAddr)
     return 0;
 }
 
-static u16 MsVmReadRegU16(const struct RomMapScriptVmRam *vm, u8 off)
+/* ARM7TDMI ldrh at `addr`: reads aligned halfword at (addr & ~1), rotates right by 8 if odd */
+static u32 MsArmLdrh(const struct RomMapScriptMemView *mem, u32 addr)
 {
-    if (!vm || (u32)off + 1u >= 0x34u) {
+    u32 aligned = addr & ~1u;
+    u16 hw;
+    const u8 *p;
+    if (mem && mem->busRead16) {
+        hw = mem->busRead16(aligned, mem->busCtx);
+    } else {
+        p = MsResolveRead(mem, aligned);
+        hw = p ? (u16)((u16)p[0] | ((u16)p[1] << 8)) : 0u;
+    }
+    if ((addr & 1u) != 0u) {
+        return (((u32)(hw & 0xFFu)) << 24) | ((u32)hw >> 8);
+    }
+    return (u32)hw;
+}
+
+/* ARM7TDMI ldr at `addr`: reads aligned word at (addr & ~3), rotates right by (addr & 3)*8 */
+static u32 MsArmLdr(const struct RomMapScriptMemView *mem, u32 addr)
+{
+    u32 aligned = addr & ~3u;
+    u32 w;
+    u32 rot = (addr & 3u) << 3;
+    const u8 *p;
+    if (mem && mem->busRead32) {
+        w = mem->busRead32(aligned, mem->busCtx);
+    } else {
+        p = MsResolveRead(mem, aligned);
+        w = p ? ((u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24)) : 0u;
+    }
+    return rot ? ((w >> rot) | (w << (32u - rot))) : w;
+}
+
+/* ARM7TDMI ldrh on the 0x34-byte host VM struct (rotates on odd offset) */
+static u32 MsVmReadRegU16(const struct RomMapScriptVmRam *vm, u8 off)
+{
+    u32 aligned = (u32)off & ~1u;
+    u16 hw;
+    if (!vm || aligned + 1u >= 0x34u) {
         return 0u;
     }
-    return (u16)((u16)vm->raw[off] | ((u16)vm->raw[(u32)off + 1u] << 8));
+    hw = (u16)((u16)vm->raw[aligned] | ((u16)vm->raw[aligned + 1u] << 8));
+    if ((off & 1u) != 0u) {
+        return (((u32)(hw & 0xFFu)) << 24) | ((u32)hw >> 8);
+    }
+    return (u32)hw;
+}
+
+/* GBA-EWRAM ldrh [vmAddr + off] (cprep4 A4: reads past 0x34B VM & rotates on odd address) */
+u32 RomGbaVmReadRegU16(const u8 *ewram, u32 vmAddr, u8 off)
+{
+    u32 addr = vmAddr + (u32)off;
+    u32 aligned = addr & ~1u;
+    u16 hw;
+    if (!ewram || !ew_ok(aligned, 2u, 2u)) {
+        return 0u;
+    }
+    hw = ew_r16(ewram, aligned);
+    if ((addr & 1u) != 0u) {
+        return (((u32)(hw & 0xFFu)) << 24) | ((u32)hw >> 8);
+    }
+    return (u32)hw;
 }
 
 static u32 MsVmReadU32(const struct RomMapScriptVmRam *vm, u32 off)
@@ -210,8 +267,21 @@ u32 RomMsOp03_JumpIfFlagSet(const u8 *code,
                             u32 *ioPc)
 {
     u8 regOff = RomMapScriptReadU8(code, 1u);
-    u16 flag = (regOff == 0xFFu) ? RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
     if (eventFlags && RomEventFlagTest(eventFlags, flag) != 0u) {
+        *ioPc = RomMapScriptReadU32(code, 4u);
+    } else {
+        *ioPc += 8u;
+    }
+    return 1u;
+}
+
+/* 0x0802A912 (GBA EWRAM, cprep4 A3/A4): handles past-VM offsets, odd ldrh rotation & flag >= 0x1F00 */
+u32 RomGbaMsOp03_JumpIfFlagSet(const u8 *code, const u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : RomGbaVmReadRegU16(ewram, vmAddr, regOff);
+    if (RomGbaEventFlagTest(ewram, flagsBaseAddr, flag) != 0u) {
         *ioPc = RomMapScriptReadU32(code, 4u);
     } else {
         *ioPc += 8u;
@@ -241,8 +311,21 @@ u32 RomMsOp05_JumpIfFlagClear(const u8 *code,
                               u32 *ioPc)
 {
     u8 regOff = RomMapScriptReadU8(code, 1u);
-    u16 flag = (regOff == 0xFFu) ? RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
     if (!eventFlags || RomEventFlagTest(eventFlags, flag) == 0u) {
+        *ioPc = RomMapScriptReadU32(code, 4u);
+    } else {
+        *ioPc += 8u;
+    }
+    return 1u;
+}
+
+/* 0x0802A96E (GBA EWRAM, cprep4 A3/A4) */
+u32 RomGbaMsOp05_JumpIfFlagClear(const u8 *code, const u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : RomGbaVmReadRegU16(ewram, vmAddr, regOff);
+    if (RomGbaEventFlagTest(ewram, flagsBaseAddr, flag) == 0u) {
         *ioPc = RomMapScriptReadU32(code, 4u);
     } else {
         *ioPc += 8u;
@@ -265,7 +348,7 @@ u32 RomMsOp06_JumpIfFlagRangeNotAllSet(const u8 *code,
     return 1u;
 }
 
-/* 0x0802A9CA: op 0x07 JumpIfMemEq (sizeMode 0=u8, 1=u16, 2=u32) */
+/* 0x0802A9CA: op 0x07 JumpIfMemEq (sizeMode 0=u8, 1=u16, 2=u32; ARM7TDMI rotated loads + bus callbacks) */
 u32 RomMsOp07_JumpIfMemEq(const u8 *code,
                           const struct RomMapScriptMemView *mem,
                           u32 *ioPc)
@@ -273,11 +356,10 @@ u32 RomMsOp07_JumpIfMemEq(const u8 *code,
     u8 sizeMode = RomMapScriptReadU8(code, 1u);
     u32 addr = RomMapScriptReadU32(code, 2u);
     u32 target = RomMapScriptReadU32(code, 6u);
-    const u8 *p = MsResolveRead(mem, addr);
 
     if (sizeMode == 1u) {
-        u16 imm = RomMapScriptReadU16(code, 0x0Au);
-        u16 val = p ? (u16)((u16)p[0] | ((u16)p[1] << 8)) : 0u;
+        u32 imm = (u32)RomMapScriptReadU16(code, 0x0Au);
+        u32 val = MsArmLdrh(mem, addr);
         if (val == imm) {
             *ioPc = target;
         } else {
@@ -285,7 +367,7 @@ u32 RomMsOp07_JumpIfMemEq(const u8 *code,
         }
     } else if (sizeMode == 2u) {
         u32 imm = RomMapScriptReadU32(code, 0x0Au);
-        u32 val = p ? ((u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24)) : 0u;
+        u32 val = MsArmLdr(mem, addr);
         if (val == imm) {
             *ioPc = target;
         } else {
@@ -293,7 +375,13 @@ u32 RomMsOp07_JumpIfMemEq(const u8 *code,
         }
     } else {
         u8 imm = RomMapScriptReadU8(code, 0x0Au);
-        u8 val = p ? p[0] : 0u;
+        u8 val;
+        if (mem && mem->busRead8) {
+            val = mem->busRead8(addr, mem->busCtx);
+        } else {
+            const u8 *p = MsResolveRead(mem, addr);
+            val = p ? p[0] : 0u;
+        }
         if (val == imm) {
             *ioPc = target;
         } else {
@@ -405,10 +493,20 @@ u32 RomMsOp1C_SetFlag(const u8 *code,
                       u32 *ioPc)
 {
     u8 regOff = RomMapScriptReadU8(code, 1u);
-    u16 flag = (regOff == 0xFFu) ? RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
     if (eventFlags) {
         RomEventFlagSet(eventFlags, flag);
     }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802ACB4 (GBA EWRAM, cprep4 A3/A4) */
+u32 RomGbaMsOp1C_SetFlag(const u8 *code, u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : RomGbaVmReadRegU16(ewram, vmAddr, regOff);
+    RomGbaEventFlagSet(ewram, flagsBaseAddr, flag);
     *ioPc += 4u;
     return 1u;
 }
@@ -420,10 +518,20 @@ u32 RomMsOp1D_ClearFlag(const u8 *code,
                         u32 *ioPc)
 {
     u8 regOff = RomMapScriptReadU8(code, 1u);
-    u16 flag = (regOff == 0xFFu) ? RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : MsVmReadRegU16(vm, regOff);
     if (eventFlags) {
         RomEventFlagClear(eventFlags, flag);
     }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802ACD6 (GBA EWRAM, cprep4 A3/A4) */
+u32 RomGbaMsOp1D_ClearFlag(const u8 *code, u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc)
+{
+    u8 regOff = RomMapScriptReadU8(code, 1u);
+    u32 flag = (regOff == 0xFFu) ? (u32)RomMapScriptReadU16(code, 2u) : RomGbaVmReadRegU16(ewram, vmAddr, regOff);
+    RomGbaEventFlagClear(ewram, flagsBaseAddr, flag);
     *ioPc += 4u;
     return 1u;
 }
@@ -504,50 +612,62 @@ u32 RomMsOp21_ClearFlagList(const u8 *code,
     return 1u;
 }
 
-/* 0x0802ADAA: op 0x24 WriteMemU8 */
+/* 0x0802ADAA: op 0x24 WriteMemU8 (uses busWrite8 when provided) */
 u32 RomMsOp24_WriteMemU8(const u8 *code,
                          const struct RomMapScriptMemView *mem,
                          u32 *ioPc)
 {
     u32 addr = RomMapScriptReadU32(code, 1u);
     u8 val = RomMapScriptReadU8(code, 5u);
-    u8 *p = MsResolveWrite(mem, addr);
-    if (p) {
-        p[0] = val;
+    if (mem && mem->busWrite8) {
+        mem->busWrite8(addr, val, mem->busCtx);
+    } else {
+        u8 *p = MsResolveWrite(mem, addr);
+        if (p) {
+            p[0] = val;
+        }
     }
     *ioPc += 6u;
     return 1u;
 }
 
-/* 0x0802ADC2: op 0x25 WriteMemU16 */
+/* 0x0802ADC2: op 0x25 WriteMemU16 (ARM7TDMI strh aligns addr & ~1; uses busWrite16 when provided) */
 u32 RomMsOp25_WriteMemU16(const u8 *code,
                           const struct RomMapScriptMemView *mem,
                           u32 *ioPc)
 {
-    u32 addr = RomMapScriptReadU32(code, 1u);
+    u32 addr = RomMapScriptReadU32(code, 1u) & ~1u;
     u16 val = RomMapScriptReadU16(code, 5u);
-    u8 *p = MsResolveWrite(mem, addr);
-    if (p) {
-        p[0] = (u8)(val & 0xFFu);
-        p[1] = (u8)((val >> 8) & 0xFFu);
+    if (mem && mem->busWrite16) {
+        mem->busWrite16(addr, val, mem->busCtx);
+    } else {
+        u8 *p = MsResolveWrite(mem, addr);
+        if (p) {
+            p[0] = (u8)(val & 0xFFu);
+            p[1] = (u8)((val >> 8) & 0xFFu);
+        }
     }
     *ioPc += 7u;
     return 1u;
 }
 
-/* 0x0802ADDA: op 0x26 WriteMemU32 */
+/* 0x0802ADDA: op 0x26 WriteMemU32 (ARM7TDMI str aligns addr & ~3; uses busWrite32 when provided) */
 u32 RomMsOp26_WriteMemU32(const u8 *code,
                           const struct RomMapScriptMemView *mem,
                           u32 *ioPc)
 {
-    u32 addr = RomMapScriptReadU32(code, 1u);
+    u32 addr = RomMapScriptReadU32(code, 1u) & ~3u;
     u32 val = RomMapScriptReadU32(code, 5u);
-    u8 *p = MsResolveWrite(mem, addr);
-    if (p) {
-        p[0] = (u8)(val & 0xFFu);
-        p[1] = (u8)((val >> 8) & 0xFFu);
-        p[2] = (u8)((val >> 16) & 0xFFu);
-        p[3] = (u8)((val >> 24) & 0xFFu);
+    if (mem && mem->busWrite32) {
+        mem->busWrite32(addr, val, mem->busCtx);
+    } else {
+        u8 *p = MsResolveWrite(mem, addr);
+        if (p) {
+            p[0] = (u8)(val & 0xFFu);
+            p[1] = (u8)((val >> 8) & 0xFFu);
+            p[2] = (u8)((val >> 16) & 0xFFu);
+            p[3] = (u8)((val >> 24) & 0xFFu);
+        }
     }
     *ioPc += 9u;
     return 1u;

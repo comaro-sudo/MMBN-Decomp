@@ -4161,6 +4161,87 @@ int main(void) {
                 assert(RomNaviGetSpecialPalette(2u) == 1u);
                 assert(RomNaviGetPaletteNumber(0u) == 1u);
             }
+
+            /* cprep4: A1-A6, B1-B5, and core_karma_record_rom.c */
+            {
+                struct RomEventFlags ef4;
+                u32 flBase = 0x02016000u;
+                u32 vmBase = 0x02016800u;
+                u32 stBase = 0x0203BEC0u;
+                u8 rec16[16];
+                u8 opBuf[16];
+                u32 pc4 = 0u;
+                struct RomMapScriptMemView mv4;
+
+                /* A1/A2: count <= 0 do-while semantics */
+                RomEventFlagsClearAll(&ef4);
+                RomEventFlagSetRange(&ef4, 10u, 0);
+                assert(RomEventFlagTest(&ef4, 10u) == 1u && RomEventFlagTest(&ef4, 11u) == 0u);
+                assert(RomEventFlagTestRangeAll(&ef4, 10u, 0) == 0u); /* 1 set != 0 */
+                RomEventFlagClearRange(&ef4, 10u, -5);
+                assert(RomEventFlagTest(&ef4, 10u) == 0u);
+                assert(RomEventFlagTestRangeAll(&ef4, 10u, 0) == 1u); /* 0 set == 0 */
+
+                /* A3: GBA EWRAM flags >= 0x1F00 */
+                memset(ngEwram + (flBase - 0x02000000u), 0, 0x500u);
+                RomGbaEventFlagSetRange(ngEwram, flBase, 0x1F00u, 0);
+                assert(RomGbaEventFlagTest(ngEwram, flBase, 0x1F00u) == 1u);
+                assert(RomGbaEventFlagTestRangeAll(ngEwram, flBase, 0x1F00u, 0) == 0u);
+                RomGbaEventFlagClearRange(ngEwram, flBase, 0x1F00u, 1);
+                assert(RomGbaEventFlagTest(ngEwram, flBase, 0x1F00u) == 0u);
+
+                /* A4: past-VM + odd ldrh rotation */
+                memset(ngEwram + (vmBase - 0x02000000u), 0, 0x100u);
+                ngEwram[(vmBase + 0x40u) - 0x02000000u] = 0x34u;
+                ngEwram[(vmBase + 0x41u) - 0x02000000u] = 0x12u;
+                assert(RomGbaVmReadRegU16(ngEwram, vmBase, 0x40u) == 0x00001234u);
+                assert(RomGbaVmReadRegU16(ngEwram, vmBase, 0x41u) == 0x34000012u);
+
+                /* A5/A6: ARM7TDMI rotated ldrh/ldr and aligned strh/str */
+                memset(&mv4, 0, sizeof(mv4));
+                mv4.ewram = ngEwram;
+                ngEwram[(vmBase + 0x80u) - 0x02000000u] = 0x78u;
+                ngEwram[(vmBase + 0x81u) - 0x02000000u] = 0x56u;
+                ngEwram[(vmBase + 0x82u) - 0x02000000u] = 0x34u;
+                ngEwram[(vmBase + 0x83u) - 0x02000000u] = 0x12u;
+                /* op 0x07 sizeMode=2 addr=vmBase+0x81 target=0x08001234 imm=0x78123456 (ror 8) */
+                memset(opBuf, 0, sizeof(opBuf));
+                opBuf[0] = 0x07u; opBuf[1] = 2u;
+                opBuf[2] = (u8)((vmBase + 0x81u) & 0xFFu); opBuf[3] = (u8)(((vmBase + 0x81u) >> 8) & 0xFFu);
+                opBuf[4] = (u8)(((vmBase + 0x81u) >> 16) & 0xFFu); opBuf[5] = (u8)(((vmBase + 0x81u) >> 24) & 0xFFu);
+                opBuf[6] = 0x34u; opBuf[7] = 0x12u; opBuf[8] = 0x00u; opBuf[9] = 0x08u;
+                opBuf[10] = 0x56u; opBuf[11] = 0x34u; opBuf[12] = 0x12u; opBuf[13] = 0x78u;
+                pc4 = 0u;
+                RomMsOp07_JumpIfMemEq(opBuf, &mv4, &pc4);
+                assert(pc4 == 0x08001234u);
+                /* op 0x25 WriteMemU16 at odd addr aligns down */
+                opBuf[0] = 0x25u;
+                opBuf[1] = (u8)((vmBase + 0x85u) & 0xFFu); opBuf[2] = (u8)(((vmBase + 0x85u) >> 8) & 0xFFu);
+                opBuf[3] = (u8)(((vmBase + 0x85u) >> 16) & 0xFFu); opBuf[4] = (u8)(((vmBase + 0x85u) >> 24) & 0xFFu);
+                opBuf[5] = 0xCDu; opBuf[6] = 0xABu;
+                RomMsOp25_WriteMemU16(opBuf, &mv4, &pc4);
+                assert(ngEwram[(vmBase + 0x84u) - 0x02000000u] == 0xCDu && ngEwram[(vmBase + 0x85u) - 0x02000000u] == 0xABu);
+
+                /* B1/B2: GBA NaviStat past side>=2, offset>=0x40, odd ldrh/strh */
+                memset(ngEwram + (stBase - 0x02000000u), 0, 0x120u);
+                RomGbaNaviStatSetU16(ngEwram, stBase, 2u, 0x45u, 0xBEEFu);
+                assert(RomGbaNaviStatGetU16(ngEwram, stBase, 2u, 0x44u) == 0x0000BEEFu);
+                assert(RomGbaNaviStatGetU16(ngEwram, stBase, 2u, 0x45u) == 0xEF0000BEu);
+
+                /* B3/B4/B5: full u32 delta, side, chipId */
+                assert(RomMoodAddClampedFF(0x80u, 0x00000100u, 0u) == 0xFFu);
+                assert(RomMoodAddClampedFF(0x80u, 0xFFFFFFF0u, 0u) == 0x70u); /* signed -16 */
+                assert(RomMoodSubClamped1(0x80u, 0x00000200u, 0u) == 1u);
+                assert(RomBattleChipQueueAddr(0x100u) == 0x02035CB0u + 0x100u * 0x50u);
+                assert(RomBattleAiAddrOfSide(0x100u) == 0x02035B20u + 0x100u * 0xC0u);
+                assert(RomGbaChipRecordAddr(0x080197ECu, 0x400u) == 0x080197ECu + 0x400u * 0x2Cu);
+
+                /* core_karma_record_rom.c */
+                memset(rec16, 0xAA, sizeof(rec16));
+                RomEmotionRecordArm(rec16, 0x1234u, 0xDEADBEEFu);
+                assert(rec16[0] == 0u && rec16[1] == 0u && rec16[2] == 0xAAu && rec16[3] == 0u);
+                assert(rec16[4] == 0x34u && rec16[5] == 0x12u && rec16[8] == 0xEFu && rec16[11] == 0xDEu);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

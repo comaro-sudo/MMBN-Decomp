@@ -14,6 +14,9 @@
 #include "gba_io.h"
 #include "toolkit.h"
 
+/* --- core_karma_record_rom.c (ROM-traced: 0x0800F480; adopted from N3 in cprep4) --- */
+void RomEmotionRecordArm(u8 *rec, u16 value, u32 word);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1374,9 +1377,9 @@ struct RomKarmaUpdateInput {
 
 u32 RomBattleGetEmotion(u8 moodByte, u8 formId, u16 angerTimer);
 u8 RomMoodSet(u8 curMood, u8 newMood, u8 locked);
-u8 RomMoodAddClampedFF(u8 curMood, u8 delta, u8 locked);
-u8 RomMoodAddClampedFE(u8 curMood, u8 delta, u8 locked);
-u8 RomMoodSubClamped1(u8 curMood, u8 delta, u8 locked);
+u8 RomMoodAddClampedFF(u8 curMood, u32 delta, u8 locked);
+u8 RomMoodAddClampedFE(u8 curMood, u32 delta, u8 locked);
+u8 RomMoodSubClamped1(u8 curMood, u32 delta, u8 locked);
 u8 RomKarmaToInitialMood(s32 karma, u32 forceFullSynchro);
 u16 RomKarmaPostBattleUpdate(const struct RomKarmaUpdateInput *in);
 u32 RomDarkChipDrainMaxHp(u16 *baseMaxHp, u16 *darkHpDrained,
@@ -1468,7 +1471,12 @@ void RomNaviBattleStatsClear(struct RomNaviBattleStatsTable *tbl);
 void RomNaviStatSetU8(struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset, u8 val);
 u8 RomNaviStatGetU8(const struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset);
 void RomNaviStatSetU16(struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset, u16 val);
-u16 RomNaviStatGetU16(const struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset);
+u32 RomNaviStatGetU16(const struct RomNaviBattleStatsTable *tbl, u32 side, u32 offset);
+u32 RomGbaNaviStatAddr(u32 tableBaseAddr, u32 side, u32 offset);
+u8  RomGbaNaviStatGetU8(const u8 *ewram, u32 tableBaseAddr, u32 side, u32 offset);
+void RomGbaNaviStatSetU8(u8 *ewram, u32 tableBaseAddr, u32 side, u32 offset, u8 val);
+u32 RomGbaNaviStatGetU16(const u8 *ewram, u32 tableBaseAddr, u32 side, u32 offset);
+void RomGbaNaviStatSetU16(u8 *ewram, u32 tableBaseAddr, u32 side, u32 offset, u16 val);
 void RomBattleApplyNaviPassives(const struct RomNaviBattleStatsTable *tbl, u32 side,
                                 struct RomNaviPassiveOut *out);
 void RomBattleResetFormPassives(const struct RomNaviBattleStatsTable *tbl, u32 side,
@@ -1769,10 +1777,18 @@ void RomEventFlagSet(struct RomEventFlags *ef, u32 flag);
 void RomEventFlagClear(struct RomEventFlags *ef, u32 flag);
 void RomEventFlagToggle(struct RomEventFlags *ef, u32 flag);
 u32 RomEventFlagTest(const struct RomEventFlags *ef, u32 flag);
-void RomEventFlagSetRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
-void RomEventFlagClearRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
-void RomEventFlagToggleRange(struct RomEventFlags *ef, u32 firstFlag, u32 count);
-u32 RomEventFlagTestRangeAll(const struct RomEventFlags *ef, u32 firstFlag, u32 count);
+void RomEventFlagSetRange(struct RomEventFlags *ef, u32 firstFlag, s32 count);
+void RomEventFlagClearRange(struct RomEventFlags *ef, u32 firstFlag, s32 count);
+void RomEventFlagToggleRange(struct RomEventFlags *ef, u32 firstFlag, s32 count);
+u32 RomEventFlagTestRangeAll(const struct RomEventFlags *ef, u32 firstFlag, s32 count);
+void RomGbaEventFlagSet(u8 *ewram, u32 flagsBaseAddr, u32 flag);
+void RomGbaEventFlagClear(u8 *ewram, u32 flagsBaseAddr, u32 flag);
+void RomGbaEventFlagToggle(u8 *ewram, u32 flagsBaseAddr, u32 flag);
+u32 RomGbaEventFlagTest(const u8 *ewram, u32 flagsBaseAddr, u32 flag);
+void RomGbaEventFlagSetRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count);
+void RomGbaEventFlagClearRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count);
+void RomGbaEventFlagToggleRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count);
+u32 RomGbaEventFlagTestRangeAll(const u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count);
 void RomEventFlagSetLogged15C0(struct RomEventFlags *ef, u32 flag,
                                u8 logBuf[0x80], u32 *ioLogCount);
 u8 RomNumberTraderEncodeDigit(u8 digit0to9);
@@ -2132,8 +2148,8 @@ u32 RomBattleSanitizeQueuedChip(u16 *ioChipId,
                                 u8 keyValid);
 
 /* --- core_navi_pal_rom.c (ROM-traced: 0x0800BFD6..0x0800C078; 72 ROM callers) --- */
-u32 RomBattleChipQueueAddr(u8 side);
-u32 RomBattleAiAddrOfSide(u8 side);
+u32 RomBattleChipQueueAddr(u32 side);
+u32 RomBattleAiAddrOfSide(u32 side);
 u16 RomBattleCurrentQueuedChip(const u8 queueBuf[0x50]);
 u32 RomKarmaToPaletteIndex(s32 karma);
 u32 RomNaviGetBasePaletteIndex(u8 altFlag,
@@ -2170,6 +2186,7 @@ struct RomEnemyRecord12 {
 const struct RomChipRecord44 *RomGetChipRecord(const struct RomChipRecord44 *chipTable,
                                                u32 chipCount,
                                                u16 chipId);
+u32 RomGbaChipRecordAddr(u32 tableBaseAddr, u32 chipId);
 const struct RomEnemyRecord12 *RomGetEnemyRecord(const struct RomEnemyRecord12 *enemyTable,
                                                  u32 enemyCount,
                                                  u16 enemyId);
@@ -2594,6 +2611,13 @@ struct RomMapScriptVmRam {
     u8 raw[0x34]; /* exact 0x34-byte GBA RAM layout at 0x0200B490 (+8=init, +0xC=cont, +0x10=sec) */
 };
 
+typedef u8  (*RomGbaBusRead8Fn)(u32 addr, void *ctx);
+typedef u16 (*RomGbaBusRead16Fn)(u32 alignedAddr, void *ctx);
+typedef u32 (*RomGbaBusRead32Fn)(u32 alignedAddr, void *ctx);
+typedef void (*RomGbaBusWrite8Fn)(u32 addr, u8 val, void *ctx);
+typedef void (*RomGbaBusWrite16Fn)(u32 alignedAddr, u16 val, void *ctx);
+typedef void (*RomGbaBusWrite32Fn)(u32 alignedAddr, u32 val, void *ctx);
+
 struct RomMapScriptMemView {
     const u8 *rom;
     u32 romSize;
@@ -2603,7 +2627,21 @@ struct RomMapScriptMemView {
     u8 *gameState;
     u8 *progress;
     s32 playerZ;
+    /* Optional full-bus callbacks for A5/A6 (non-ROM/RAM addresses); zero-init leaves unused */
+    RomGbaBusRead8Fn   busRead8;
+    RomGbaBusRead16Fn  busRead16;
+    RomGbaBusRead32Fn  busRead32;
+    RomGbaBusWrite8Fn  busWrite8;
+    RomGbaBusWrite16Fn busWrite16;
+    RomGbaBusWrite32Fn busWrite32;
+    void *busCtx;
 };
+
+u32 RomGbaVmReadRegU16(const u8 *ewram, u32 vmAddr, u8 off);
+u32 RomGbaMsOp03_JumpIfFlagSet(const u8 *code, const u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp05_JumpIfFlagClear(const u8 *code, const u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp1C_SetFlag(const u8 *code, u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp1D_ClearFlag(const u8 *code, u8 *ewram, u32 vmAddr, u32 flagsBaseAddr, u32 *ioPc);
 
 u8 RomMapScriptReadU8(const u8 *code, u32 off);
 s8 RomMapScriptReadS8(const u8 *code, u32 off);
@@ -2965,6 +3003,9 @@ u16  RomCustomReadHandOrSpecialChip(const u8 *customRam,
                                     const u16 *darkPool,
                                     const u16 *extraPool,
                                     u8 *outFromDarkPool);
+
+/* --- core_karma_record_rom.c (ROM-traced: 0x0800F480; adopted from N3 in cprep4) --- */
+void RomEmotionRecordArm(u8 *rec, u16 value, u32 word);
 
 #ifdef __cplusplus
 }

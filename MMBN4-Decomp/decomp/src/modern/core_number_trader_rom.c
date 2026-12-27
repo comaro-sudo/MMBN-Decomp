@@ -16,7 +16,7 @@
  */
 
 #include <string.h>
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x0804DFC8: BN4_NUMBER_TRADER_LUT (0..9 -> scrambled byte, RS == BM) */
 static const u8 s_numberTraderLut[10] = {
@@ -53,41 +53,110 @@ u32 RomEventFlagTest(const struct RomEventFlags *ef, u32 flag) {
     return (ef->bytes[flag >> 3] & (0x80u >> (flag & 7u))) != 0u ? 1u : 0u;
 }
 
-/* 0x080250BA: SetEventFlagRange */
-void RomEventFlagSetRange(struct RomEventFlags *ef, u32 firstFlag, u32 count) {
-    u32 i;
-    for (i = 0u; i < count; ++i) {
-        RomEventFlagSet(ef, firstFlag + i);
-    }
+/* 0x080250BA: SetEventFlagRange (asm: do-while `subs r2, #1; bgt`, writes 1 flag for count <= 0) */
+void RomEventFlagSetRange(struct RomEventFlags *ef, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomEventFlagSet(ef, f);
+        f++;
+    } while (--count > 0);
 }
 
-/* 0x080250E4: ClearEventFlagRange */
-void RomEventFlagClearRange(struct RomEventFlags *ef, u32 firstFlag, u32 count) {
-    u32 i;
-    for (i = 0u; i < count; ++i) {
-        RomEventFlagClear(ef, firstFlag + i);
-    }
+/* 0x080250E4: ClearEventFlagRange (asm: do-while `subs r2, #1; bgt`, writes 1 flag for count <= 0) */
+void RomEventFlagClearRange(struct RomEventFlags *ef, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomEventFlagClear(ef, f);
+        f++;
+    } while (--count > 0);
 }
 
-/* 0x0802510E: ToggleEventFlagRange */
-void RomEventFlagToggleRange(struct RomEventFlags *ef, u32 firstFlag, u32 count) {
-    u32 i;
-    for (i = 0u; i < count; ++i) {
-        RomEventFlagToggle(ef, firstFlag + i);
-    }
+/* 0x0802510E: ToggleEventFlagRange (asm: do-while `subs r2, #1; bgt`, toggles 1 flag for count <= 0) */
+void RomEventFlagToggleRange(struct RomEventFlags *ef, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomEventFlagToggle(ef, f);
+        f++;
+    } while (--count > 0);
 }
 
-/* 0x08025138: TestEventFlagRangeAll */
-u32 RomEventFlagTestRangeAll(const struct RomEventFlags *ef, u32 firstFlag, u32 count) {
-    u32 i;
-    u32 setCount = 0u;
+/* 0x08025138: TestEventFlagRangeAll (asm: do-while, tests 1 flag for count <= 0 and compares setCount == origCount) */
+u32 RomEventFlagTestRangeAll(const struct RomEventFlags *ef, u32 firstFlag, s32 count) {
+    s32 orig = count;
+    s32 setCount = 0;
+    u32 f = firstFlag;
 
-    for (i = 0u; i < count; ++i) {
-        if (RomEventFlagTest(ef, firstFlag + i) != 0u) {
+    do {
+        if (RomEventFlagTest(ef, f) != 0u) {
             setCount++;
         }
-    }
-    return (setCount == count) ? 1u : 0u;
+        f++;
+    } while (--count > 0);
+    return (setCount == orig) ? 1u : 0u;
+}
+
+/* GBA-EWRAM event flag helpers (0x0802504C..0x08025138): match asm even for flag >= 0x1F00
+ * by addressing ewram directly at flagsBaseAddr + (flag >> 3) (cprep4 A3). */
+void RomGbaEventFlagSet(u8 *ewram, u32 flagsBaseAddr, u32 flag) {
+    u32 addr = flagsBaseAddr + (flag >> 3);
+    if (!ewram || !ew_ok(addr, 1u, 1u)) return;
+    ew_w8(ewram, addr, (u8)(ew_r8(ewram, addr) | (0x80u >> (flag & 7u))));
+}
+
+void RomGbaEventFlagClear(u8 *ewram, u32 flagsBaseAddr, u32 flag) {
+    u32 addr = flagsBaseAddr + (flag >> 3);
+    if (!ewram || !ew_ok(addr, 1u, 1u)) return;
+    ew_w8(ewram, addr, (u8)(ew_r8(ewram, addr) & ~(0x80u >> (flag & 7u))));
+}
+
+void RomGbaEventFlagToggle(u8 *ewram, u32 flagsBaseAddr, u32 flag) {
+    u32 addr = flagsBaseAddr + (flag >> 3);
+    if (!ewram || !ew_ok(addr, 1u, 1u)) return;
+    ew_w8(ewram, addr, (u8)(ew_r8(ewram, addr) ^ (0x80u >> (flag & 7u))));
+}
+
+u32 RomGbaEventFlagTest(const u8 *ewram, u32 flagsBaseAddr, u32 flag) {
+    u32 addr = flagsBaseAddr + (flag >> 3);
+    if (!ewram || !ew_ok(addr, 1u, 1u)) return 0u;
+    return (ew_r8(ewram, addr) & (0x80u >> (flag & 7u))) != 0u ? 1u : 0u;
+}
+
+void RomGbaEventFlagSetRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomGbaEventFlagSet(ewram, flagsBaseAddr, f);
+        f++;
+    } while (--count > 0);
+}
+
+void RomGbaEventFlagClearRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomGbaEventFlagClear(ewram, flagsBaseAddr, f);
+        f++;
+    } while (--count > 0);
+}
+
+void RomGbaEventFlagToggleRange(u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count) {
+    u32 f = firstFlag;
+    do {
+        RomGbaEventFlagToggle(ewram, flagsBaseAddr, f);
+        f++;
+    } while (--count > 0);
+}
+
+u32 RomGbaEventFlagTestRangeAll(const u8 *ewram, u32 flagsBaseAddr, u32 firstFlag, s32 count) {
+    s32 orig = count;
+    s32 setCount = 0;
+    u32 f = firstFlag;
+
+    do {
+        if (RomGbaEventFlagTest(ewram, flagsBaseAddr, f) != 0u) {
+            setCount++;
+        }
+        f++;
+    } while (--count > 0);
+    return (setCount == orig) ? 1u : 0u;
 }
 
 /* 0x0802516E: SetEventFlagLogged15C0 */

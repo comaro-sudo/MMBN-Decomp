@@ -8,8 +8,6 @@
 
 #include "modern_api.h"
 
-void RomEmotionRecordArm(u8 *rec, u16 value, u32 word);
-
 void RomEmotionRecordArm(u8 *rec, u16 value, u32 word) {
     if (!rec) {
         return;

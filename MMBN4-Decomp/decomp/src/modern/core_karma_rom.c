@@ -45,42 +45,42 @@ u8 RomMoodSet(u8 curMood, u8 newMood, u8 locked) {
     return newMood;
 }
 
-/* 0x0800F4FA: MoodAddClampedFF */
-u8 RomMoodAddClampedFF(u8 curMood, u8 delta, u8 locked) {
-    u32 v;
-
-    if (locked != 0u || curMood == 0u) {
-        return curMood;
-    }
-    v = (u32)curMood + (u32)delta;
-    if (v > 0xFFu) {
-        v = 0xFFu;
-    }
-    return (u8)v;
-}
-
-/* 0x0800F51E: MoodAddClampedFE */
-u8 RomMoodAddClampedFE(u8 curMood, u8 delta, u8 locked) {
-    u32 v;
-
-    if (locked != 0u || curMood == 0u || curMood == 0xFFu) {
-        return curMood;
-    }
-    v = (u32)curMood + (u32)delta;
-    if (v > 0xFEu) {
-        v = 0xFEu;
-    }
-    return (u8)v;
-}
-
-/* 0x0800F546: MoodSubClamped1 */
-u8 RomMoodSubClamped1(u8 curMood, u8 delta, u8 locked) {
+/* 0x0800F4FA: MoodAddClampedFF (asm: adds r1, r4; cmp r1, #0xFF; ble -> signed compare on full u32 r1) */
+u8 RomMoodAddClampedFF(u8 curMood, u32 delta, u8 locked) {
     s32 v;
 
     if (locked != 0u || curMood == 0u) {
         return curMood;
     }
-    v = (s32)curMood - (s32)delta;
+    v = (s32)((u32)curMood + delta);
+    if (v > 0xFF) {
+        v = 0xFF;
+    }
+    return (u8)v;
+}
+
+/* 0x0800F51E: MoodAddClampedFE (asm: adds r1, r4; cmp r1, #0xFE; ble -> signed compare on full u32 r1) */
+u8 RomMoodAddClampedFE(u8 curMood, u32 delta, u8 locked) {
+    s32 v;
+
+    if (locked != 0u || curMood == 0u || curMood == 0xFFu) {
+        return curMood;
+    }
+    v = (s32)((u32)curMood + delta);
+    if (v > 0xFE) {
+        v = 0xFE;
+    }
+    return (u8)v;
+}
+
+/* 0x0800F546: MoodSubClamped1 (asm: subs r1, r4; cmp r1, #1; bge -> signed compare on full u32 r1) */
+u8 RomMoodSubClamped1(u8 curMood, u32 delta, u8 locked) {
+    s32 v;
+
+    if (locked != 0u || curMood == 0u) {
+        return curMood;
+    }
+    v = (s32)((u32)curMood - delta);
     if (v < 1) {
         v = 1;
     }
