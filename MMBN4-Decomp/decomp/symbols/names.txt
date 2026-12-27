@@ -1724,3 +1724,19 @@
 08010FAE 08010FAE code   GEMINI       BattleNaviState5FreezeDispatch   Generic Navi state 5: dispatches [actor+0x0D] via dat_08010FC0
 080124C8 080124C8 code   GEMINI       BattleCollFreeRecord             zeros [coll] and clears bit [coll+0x78] in 0x020364AC
 08022218 0802221C code   GEMINI       BattleSharedDamageClearActor     clears actor ptr from shared-damage slot 0x0203C050 + side*0x0C
+080C04E2 080C04EE code   GEMINI       DuoFrameTick                     Duo top-level frame tick: BN4_NAVI_PRESTEP_DUO -> BN4_NAVI_RUNNER(dat_080C04F8) -> 0x08012D62
+080C0538 080C0544 code   GEMINI       DuoState1Idle                    Duo state 1: sets +0x10=0/+0x11=0xFF, calls BattleNaviState1IdleWrapper
+080C0548 080C0554 code   GEMINI       DuoState4StunHold                Duo state 4: zeroes z on init, runs State4StunHold, redirects recovery to state 0x0F
+080C0568 080C0574 code   GEMINI       DuoState6DecisionDispatch        Duo state 6: dispatches [actor+0x80] via dat_080C0580
+080C0584 080C0590 code   GEMINI       DuoDecisionPhaseDispatch         Duo decision sub-dispatcher via [actor+0x81] into dat_080C0598
+080C05A0 080C05AC code   GEMINI       DuoDecisionChooseAction          Duo main AI decision: HP<=half phase-2 init, move vs attacks (states 8/9/0xA/0xC/0xD/0xE)
+080C0640 080C064C code   GEMINI       DuoDecisionFollowUp              Duo follow-up decision: rolls 6/16 for state 0x0B, resets [actor+0x81]=0
+080C0658 080C0664 code   GEMINI       DuoStartMove                     Duo move launcher: advances [actor+0x88], picks up/down panel, enters state 8
+080C06A4 080C06B0 code   GEMINI       DuoRoll6In16                     Duo 6/16 RNG roll: returns 1 if (GetPositiveSignedRNG & 0xF) >= 10
+080C092C 080C0938 code   GEMINI       DuoState7WaitTimer               Duo state 7: decrements [actor+0x20] then returns to state 6
+080C0986 080C0992 code   GEMINI       DuoState8MoveDispatch            Duo state 8: dispatches [actor+0x0A] via 5-entry dat_080C0998
+080C09AC 080C09B8 code   GEMINI       DuoMoveInit                      Duo move sub-state 0: sets vy/vz and 12f rise, or falls back to state 7
+080C09F0 080C09FC code   GEMINI       DuoMoveRise                      Duo move sub-state 4: 12f rise, reserves target panel, deactivates coll
+080C0A38 080C0A44 code   GEMINI       DuoMoveSlide                     Duo move sub-state 8: 40f vertical slide, snaps panel & unreserves
+080C0A70 080C0A7C code   GEMINI       DuoMoveDrop                      Duo move sub-state 0xC: 6f drop, reactivates coll, camera shake, SFX 0x151
+080C0ABC 080C0AC8 code   GEMINI       DuoMoveLandWait                  Duo move sub-state 0x10: land wait, clears 0x40, sets 0x80000, returns to state 6

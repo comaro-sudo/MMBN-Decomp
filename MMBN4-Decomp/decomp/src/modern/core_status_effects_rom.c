@@ -2486,3 +2486,401 @@ u32 RomGbaBattleNaviState5FreezeDispatch(const u8 *ewram, u32 actorAddr,
     }
     return target;
 }
+
+/* ============================================================================
+ * cprep27: Duo 1 — Frame, Decision, Wait & 5-Stage Move State Machine
+ *   (code_07.s, all BM = RS + 0x0C)
+ *   0x080C0538 (BM 0x080C0544)  RomGbaDuoState1Idle
+ *   0x080C0548 (BM 0x080C0554)  RomGbaDuoState4StunHold
+ *   0x080C0568 (BM 0x080C0574)  RomGbaDuoState6DecisionDispatch
+ *   0x080C0584 (BM 0x080C0590)  RomGbaDuoDecisionPhaseDispatch
+ *   0x080C06A4 (BM 0x080C06B0)  RomGbaDuoRoll6In16
+ *   0x080C05A0 (BM 0x080C05AC)  RomGbaDuoDecisionChooseAction
+ *   0x080C0640 (BM 0x080C064C)  RomGbaDuoDecisionFollowUp
+ *   0x080C0658 (BM 0x080C0664)  RomGbaDuoStartMove
+ *   0x080C092C (BM 0x080C0938)  RomGbaDuoState7WaitTimer
+ *   0x080C0986 (BM 0x080C0992)  RomGbaDuoState8MoveDispatch
+ *   0x080C09AC (BM 0x080C09B8)  RomGbaDuoMoveInit
+ *   0x080C09F0 (BM 0x080C09FC)  RomGbaDuoMoveRise
+ *   0x080C0A38 (BM 0x080C0A44)  RomGbaDuoMoveSlide
+ *   0x080C0A70 (BM 0x080C0A7C)  RomGbaDuoMoveDrop
+ *   0x080C0ABC (BM 0x080C0AC8)  RomGbaDuoMoveLandWait
+ * ============================================================================ */
+
+/* 0x080143A8: BN4_RESERVE_PANEL (EWRAM) */
+static u32 cprep27_reserve_panel(u8 *ewram, u32 actorAddr, u8 col, u8 row)
+{
+    u32 pAddr;
+    if (!ewram || col < 1u || col > 6u || row < 1u || row > 3u) {
+        return 0u;
+    }
+    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    if (!ew_ok(pAddr, 0x18u, 4u) || ew_r32(ewram, pAddr + 0x14u) != 0u) {
+        return 0u;
+    }
+    ew_w32(ewram, pAddr + 0x14u, actorAddr);
+    ew_w32(ewram, pAddr + 4u, ew_r32(ewram, pAddr + 4u) | 0x80u);
+    return 1u;
+}
+
+/* 0x080C0538 (BM 0x080C0544): Duo State 1 (Idle) */
+u32 RomGbaDuoState1Idle(u8 *ewram, u32 actorAddr,
+                        RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x12u, 1u)) {
+        return 0u;
+    }
+    ew_w8(ewram, actorAddr + 0x10u, 0u);
+    ew_w8(ewram, actorAddr + 0x11u, 0xFFu);
+    return RomGbaBattleNaviState1IdleWrapper(actorAddr, dispatchFn, ctx);
+}
+
+/* 0x080C0548 (BM 0x080C0554): Duo State 4 (Stun hold; redirects to state 0x0F on recovery) */
+void RomGbaDuoState4StunHold(u8 *ewram, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    if (ew_r8(ewram, actorAddr + 0x0Au) == 0u) {
+        ew_w32(ewram, actorAddr + 0x3Cu, 0u);
+    }
+    RomGbaBattleNaviState4StunHold(ewram, actorAddr);
+    if (ew_r8(ewram, actorAddr + 9u) != 4u) {
+        ew_w8(ewram, actorAddr + 9u, 0x0Fu);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C0568 (BM 0x080C0574): Duo State 6 dispatcher via [actor+0x80] into dat_080C0580 */
+u32 RomGbaDuoState6DecisionDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    u8 idx;
+    if (!ewram || !ew_ok(actorAddr, 0x81u, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x80u);
+    if (idx != 0u) {
+        return 0u;
+    }
+    if (dispatchFn) {
+        dispatchFn(0x080C0585u, actorAddr, ctx);
+    }
+    return 0x080C0585u;
+}
+
+/* 0x080C0584 (BM 0x080C0590): Duo decision sub-dispatcher via [actor+0x81] into dat_080C0598 */
+u32 RomGbaDuoDecisionPhaseDispatch(const u8 *ewram, u32 actorAddr,
+                                   RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[2] = { 0x080C05A0u, 0x080C0640u };
+    u8 idx;
+    u32 target;
+
+    if (!ewram || !ew_ok(actorAddr, 0x82u, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x81u);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 2u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C06A4 (BM 0x080C06B0): rolls 6/16 (returns 1 if (GetPositiveSignedRNG & 0xF) >= 10, else 0). */
+u32 RomGbaDuoRoll6In16(u8 *ewram)
+{
+    u32 r = cprep22_get_rng(ewram) & 0x7FFFFFFFu;
+    return ((r & 0x0Fu) >= 0x0Au) ? 1u : 0u;
+}
+
+/* 0x080C05A0 (BM 0x080C05AC): Duo main decision state (HP<=half phase switch, move vs attack).
+ * Reads curHP [actor+0x24] and maxHP [actor+0x26] (WP-D6 StatMAX awareness). */
+void RomGbaDuoDecisionChooseAction(u8 *ewram, u32 actorAddr,
+                                   RomGbaDuoPhaseInitFn phaseInitFn,
+                                   RomGbaBattleActorCbFn startMoveFn,
+                                   void *ctx)
+{
+    u32 r6;
+    if (!ewram || !ew_ok(actorAddr, 0x8Cu, 1u)) {
+        return;
+    }
+    r6 = actorAddr + 0x80u;
+    if (ew_r16(ewram, actorAddr + 0x6Eu) == 0u) {
+        u16 curHp = ew_r16(ewram, actorAddr + 0x24u);
+        u16 halfMax = (u16)(ew_r16(ewram, actorAddr + 0x26u) >> 1);
+        if ((s32)curHp <= (s32)halfMax && phaseInitFn) {
+            phaseInitFn(actorAddr, 1u, ctx);
+        }
+    }
+    if (ew_r8(ewram, r6 + 9u) < 3u) {
+        if (ew_r8(ewram, r6 + 8u) < 2u) {
+            if (startMoveFn) {
+                startMoveFn(actorAddr, ctx);
+            }
+            return;
+        }
+        ew_w8(ewram, r6 + 9u, (u8)(ew_r8(ewram, r6 + 9u) + 1u));
+        ew_w8(ewram, r6 + 8u, 0u);
+        ew_w8(ewram, r6 + 1u, 4u);
+        if (ew_r8(ewram, actorAddr + 0x13u) == 2u && RomGbaDuoRoll6In16(ewram) == 1u) {
+            ew_w8(ewram, actorAddr + 9u, 0x0Au);
+            ew_w16(ewram, actorAddr + 0x0Au, 0u);
+            return;
+        }
+        ew_w8(ewram, actorAddr + 9u, 9u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        return;
+    }
+    ew_w8(ewram, r6 + 9u, 0u);
+    if (ew_r8(ewram, r6 + 0x0Au) < 2u) {
+        ew_w8(ewram, actorAddr + 9u, 0x0Du);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+        ew_w8(ewram, r6 + 0x0Au, (u8)(ew_r8(ewram, r6 + 0x0Au) + 1u));
+        return;
+    }
+    ew_w8(ewram, r6 + 0x0Au, 0u);
+    {
+        u16 curHp = ew_r16(ewram, actorAddr + 0x24u);
+        u16 halfMax = (u16)(ew_r16(ewram, actorAddr + 0x26u) >> 1);
+        if ((s32)curHp <= (s32)halfMax && RomGbaDuoRoll6In16(ewram) != 1u) {
+            ew_w8(ewram, actorAddr + 9u, 0x0Eu);
+            ew_w16(ewram, actorAddr + 0x0Au, 0u);
+            return;
+        }
+    }
+    ew_w8(ewram, actorAddr + 9u, 0x0Cu);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+}
+
+/* 0x080C0640 (BM 0x080C064C): Duo follow-up decision (rolls 6/16 -> state 0x0B, resets [r6+1]=0). */
+void RomGbaDuoDecisionFollowUp(u8 *ewram, u32 actorAddr)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x82u, 1u)) {
+        return;
+    }
+    if (RomGbaDuoRoll6In16(ewram) != 0u) {
+        ew_w8(ewram, actorAddr + 9u, 0x0Bu);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+    ew_w8(ewram, actorAddr + 0x81u, 0u);
+}
+
+/* 0x080C0658 (BM 0x080C0664): starts Duo move (advances [r6+8] by (rng&1)+1, picks target panel, enters state 8). */
+void RomGbaDuoStartMove(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoPickMovePanelFn pickPanelFn,
+                        RomGbaBattleActorCbFn moveStepFn,
+                        void *ctx)
+{
+    u32 r6;
+    u32 r;
+    u8 dstCol;
+    u8 dstRow;
+
+    if (!ewram || !ew_ok(actorAddr, 0x89u, 1u)) {
+        return;
+    }
+    r6 = actorAddr + 0x80u;
+    r = cprep22_get_rng(ewram) & 0x7FFFFFFFu;
+    ew_w8(ewram, r6 + 8u, (u8)(ew_r8(ewram, r6 + 8u) + (u8)((r & 1u) + 1u)));
+    dstCol = ew_r8(ewram, actorAddr + 0x12u);
+    dstRow = ew_r8(ewram, actorAddr + 0x13u);
+    if (pickPanelFn) {
+        u8 pc = 0u, pr = 0u;
+        if (pickPanelFn(dstCol, dstRow, &pc, &pr, ctx) != 0u && pc != 0u) {
+            dstCol = pc;
+            dstRow = pr;
+        }
+    }
+    ew_w8(ewram, r6 + 4u, dstCol);
+    ew_w8(ewram, r6 + 5u, dstRow);
+    ew_w8(ewram, actorAddr + 9u, 8u);
+    ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    if (moveStepFn) {
+        moveStepFn(actorAddr, ctx);
+    }
+}
+
+/* 0x080C092C (BM 0x080C0938): Duo State 7 (Wait timer -> state 6). */
+void RomGbaDuoState7WaitTimer(u8 *ewram, u32 actorAddr)
+{
+    s32 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x22u, 2u)) {
+        return;
+    }
+    rem = (s32)ew_r16(ewram, actorAddr + 0x20u) - 1;
+    ew_w16(ewram, actorAddr + 0x20u, (u16)(u32)rem);
+    if (rem < 0) {
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C0986 (BM 0x080C0992): Duo State 8 (Move) dispatcher via [actor+0x0A] into dat_080C0998 (5 entries). */
+u32 RomGbaDuoState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                RomGbaBattleDispatchFn dispatchFn, void *ctx)
+{
+    static const u32 kTable[5] = {
+        0x080C09ADu, 0x080C09F1u, 0x080C0A39u, 0x080C0A71u, 0x080C0ABDu
+    };
+    u8 idx;
+    u32 target;
+
+    if (!ewram || !ew_ok(actorAddr, 0x0Bu, 1u)) {
+        return 0u;
+    }
+    idx = ew_r8(ewram, actorAddr + 0x0Au);
+    if ((idx & 3u) != 0u || (idx >> 2) >= 5u) {
+        return 0u;
+    }
+    target = kTable[idx >> 2];
+    if (dispatchFn) {
+        dispatchFn(target, actorAddr, ctx);
+    }
+    return target;
+}
+
+/* 0x080C09AC (BM 0x080C09B8): Duo Move sub-state 0 (init vy/vz or fallback to state 7 wait). */
+void RomGbaDuoMoveInit(u8 *ewram, u32 actorAddr, u8 canMove)
+{
+    if (!ewram || !ew_ok(actorAddr, 0x86u, 1u)) {
+        return;
+    }
+    if (canMove != 0u) {
+        s32 dRow = (s32)ew_r8(ewram, actorAddr + 0x85u) - (s32)ew_r8(ewram, actorAddr + 0x13u);
+        RomStatusSetBits(ewram, actorAddr, 0x40u);
+        ew_w32(ewram, actorAddr + 0x44u, (u32)(dRow * 0x0000999A));
+        ew_w32(ewram, actorAddr + 0x48u, 0x00018000u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x0Cu);
+        ew_w16(ewram, actorAddr + 0x0Au, 4u);
+    } else {
+        ew_w16(ewram, actorAddr + 0x20u, 0x14u);
+        ew_w8(ewram, actorAddr + 9u, 7u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}
+
+/* 0x080C09F0 (BM 0x080C09FC): Duo Move sub-state 4 (rise for 12f, reserve target, deactivate coll). */
+void RomGbaDuoMoveRise(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn releaseAuxObjFn,
+                       void *ctx)
+{
+    u32 vzHalf;
+    u16 rem;
+
+    if (!ewram || !ew_ok(actorAddr, 0x86u, 1u)) {
+        return;
+    }
+    vzHalf = ew_r32(ewram, actorAddr + 0x48u) >> 1;
+    ew_w32(ewram, actorAddr + 0x3Cu, ew_r32(ewram, actorAddr + 0x3Cu) + vzHalf);
+    if (syncPanelFromWorldFn) {
+        syncPanelFromWorldFn(actorAddr, ctx);
+    }
+    cprep26_coll_sync_dir(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u8 col = ew_r8(ewram, actorAddr + 0x84u);
+        u8 row = ew_r8(ewram, actorAddr + 0x85u);
+        u32 auxObj = ew_r32(ewram, actorAddr + 0x4Cu);
+        ew_w8(ewram, actorAddr + 0x14u, col);
+        ew_w8(ewram, actorAddr + 0x15u, row);
+        cprep27_reserve_panel(ewram, actorAddr, col, row);
+        RomStatusCollDeactivate(ewram, actorAddr);
+        if (releaseAuxObjFn) {
+            releaseAuxObjFn(auxObj, ctx);
+        }
+        ew_w32(ewram, actorAddr + 0x4Cu, 0u);
+        ew_w16(ewram, actorAddr + 0x20u, 0x28u);
+        ew_w16(ewram, actorAddr + 0x0Au, 8u);
+    }
+}
+
+/* 0x080C0A38 (BM 0x080C0A44): Duo Move sub-state 8 (slide 40f, snap panel, unreserve). */
+void RomGbaDuoMoveSlide(u8 *ewram, u32 actorAddr,
+                        RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                        void *ctx)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, actorAddr + 0x38u, ew_r32(ewram, actorAddr + 0x38u) + ew_r32(ewram, actorAddr + 0x44u));
+    if (syncPanelFromWorldFn) {
+        syncPanelFromWorldFn(actorAddr, ctx);
+    }
+    cprep26_coll_sync_dir(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u8 col = ew_r8(ewram, actorAddr + 0x14u);
+        u8 row = ew_r8(ewram, actorAddr + 0x15u);
+        ew_w8(ewram, actorAddr + 0x12u, col);
+        ew_w8(ewram, actorAddr + 0x13u, row);
+        cprep26_unreserve_panel(ewram, actorAddr, col, row);
+        cprep26_sync_world_xy(ewram, actorAddr);
+        cprep26_coll_sync_dir(ewram, actorAddr);
+        ew_w16(ewram, actorAddr + 0x20u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x0Cu);
+    }
+}
+
+/* 0x080C0A70 (BM 0x080C0A7C): Duo Move sub-state 0x0C (drop 6f, reactivate coll, shake, SFX 0x151). */
+void RomGbaDuoMoveDrop(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn spawnAuraFn,
+                       RomGbaDuoCamShakeFn camShakeFn,
+                       RomStatusPlaySfxFn sfxFn,
+                       void *ctx)
+{
+    static const u8 kLandWait[4] = { 0x0Au, 0x0Au, 0x0Au, 0x0Au }; /* dat_080C0AB8 */
+    u16 rem;
+
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, actorAddr + 0x3Cu, ew_r32(ewram, actorAddr + 0x3Cu) - ew_r32(ewram, actorAddr + 0x48u));
+    if (syncPanelFromWorldFn) {
+        syncPanelFromWorldFn(actorAddr, ctx);
+    }
+    cprep26_coll_sync_dir(ewram, actorAddr);
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        u8 form = ew_r8(ewram, actorAddr + 4u);
+        RomStatusCollSetActive(ewram, actorAddr, 1u);
+        if (spawnAuraFn) {
+            spawnAuraFn(actorAddr, ctx);
+        }
+        if (camShakeFn) {
+            camShakeFn(1u, 0x14u, ctx);
+        }
+        if (sfxFn) {
+            sfxFn(0x151u, ctx); /* 0x52 + 0xFF */
+        }
+        ew_w16(ewram, actorAddr + 0x20u, (u16)kLandWait[form & 3u]);
+        ew_w16(ewram, actorAddr + 0x0Au, 0x10u);
+    }
+}
+
+/* 0x080C0ABC (BM 0x080C0AC8): Duo Move sub-state 0x10 (land wait -> clear 0x40, set 0x80000, state 6). */
+void RomGbaDuoMoveLandWait(u8 *ewram, u32 actorAddr)
+{
+    u16 rem;
+    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    rem = (u16)(ew_r16(ewram, actorAddr + 0x20u) - 1u);
+    ew_w16(ewram, actorAddr + 0x20u, rem);
+    if (rem == 0u) {
+        RomStatusClearBits(ewram, actorAddr, 0x40u);
+        RomStatusSetBits(ewram, actorAddr, 0x00080000u);
+        ew_w8(ewram, actorAddr + 9u, 6u);
+        ew_w16(ewram, actorAddr + 0x0Au, 0u);
+    }
+}

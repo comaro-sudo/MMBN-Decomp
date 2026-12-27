@@ -3900,6 +3900,47 @@ u32  RomGbaBattleNaviState1IdleWrapper(u32 actorAddr,
 u32  RomGbaBattleNaviState5FreezeDispatch(const u8 *ewram, u32 actorAddr,
                                           RomGbaBattleDispatchFn dispatchFn, void *ctx);
 
+/* --- cprep27: Duo 1 — Frame, Decision, Wait & 5-Stage Move State Machine (core_status_effects_rom.c) --- */
+typedef void (*RomGbaDuoPhaseInitFn)(u32 actorAddr, u32 phase, void *ctx);
+typedef u32  (*RomGbaDuoPickMovePanelFn)(u8 curCol, u8 curRow, u8 *outCol, u8 *outRow, void *ctx);
+typedef void (*RomGbaDuoCamShakeFn)(u32 kind, u32 frames, void *ctx);
+
+u32  RomGbaDuoState1Idle(u8 *ewram, u32 actorAddr,
+                         RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoState4StunHold(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState6DecisionDispatch(const u8 *ewram, u32 actorAddr,
+                                     RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoDecisionPhaseDispatch(const u8 *ewram, u32 actorAddr,
+                                    RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaDuoRoll6In16(u8 *ewram);
+void RomGbaDuoDecisionChooseAction(u8 *ewram, u32 actorAddr,
+                                   RomGbaDuoPhaseInitFn phaseInitFn,
+                                   RomGbaBattleActorCbFn startMoveFn,
+                                   void *ctx);
+void RomGbaDuoDecisionFollowUp(u8 *ewram, u32 actorAddr);
+void RomGbaDuoStartMove(u8 *ewram, u32 actorAddr,
+                        RomGbaDuoPickMovePanelFn pickPanelFn,
+                        RomGbaBattleActorCbFn moveStepFn,
+                        void *ctx);
+void RomGbaDuoState7WaitTimer(u8 *ewram, u32 actorAddr);
+u32  RomGbaDuoState8MoveDispatch(const u8 *ewram, u32 actorAddr,
+                                 RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaDuoMoveInit(u8 *ewram, u32 actorAddr, u8 canMove);
+void RomGbaDuoMoveRise(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn releaseAuxObjFn,
+                       void *ctx);
+void RomGbaDuoMoveSlide(u8 *ewram, u32 actorAddr,
+                        RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                        void *ctx);
+void RomGbaDuoMoveDrop(u8 *ewram, u32 actorAddr,
+                       RomGbaBattleActorCbFn syncPanelFromWorldFn,
+                       RomGbaBattleActorCbFn spawnAuraFn,
+                       RomGbaDuoCamShakeFn camShakeFn,
+                       RomStatusPlaySfxFn sfxFn,
+                       void *ctx);
+void RomGbaDuoMoveLandWait(u8 *ewram, u32 actorAddr);
+
 #ifdef __cplusplus
 }
 #endif
