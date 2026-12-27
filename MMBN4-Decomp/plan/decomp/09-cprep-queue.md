@@ -36,7 +36,7 @@ The ROM has about 11,150 Thumb functions. Stage C converts only what a goal need
 
 ## Priority 1-2: utility leaves, flags, save data (0-1 rounds)
 
-Mostly done: `rng_flags`, `mem_bcd`, `save_lz77`, `ngplus` and `navi_stats` are hooked. No round of its own. Leaf gaps that N12-N14 report go at the front of **cprep21**.
+Mostly done: `rng_flags`, `mem_bcd`, `save_lz77`, `ngplus` and `navi_stats` are hooked. No round of its own. Leaf gaps that N12-N14 report go at the front of **cprep23**.
 
 ## Priority 3: battle core (cprep21-25, 3-5 rounds)
 
@@ -44,9 +44,9 @@ Goal: the Duo rework, chip balance, and a touch Custom screen driving the real l
 
 | cprep | Scope | Addresses (start points) | Feeds |
 |---|---|---|---|
-| **21** | **N12-N14 gaps:** the "C missing" lists in their reports (AI helpers, status and Custom screen callers, Soul passives, Karma/PA leaves, `BN4_CHIP_ATTACK` callees, `BN4_CHIP_POWER`), plus any priority 1-2 leaf gaps | from the three reports | the N12-N14 follow-up batch |
+| **21** | **Emotions and Full Synchro:** mood and emotion get/set, Full Synchro aura and trigger, Dark emotion lock, the 2× rule caller | `0x0800F49C` (`BN4_EMOTION`), `0x0800F4DE` (`BN4_MOOD_SET`), `0x080CD276` (`BN4_SYNCHRO_AURA`), `0x0800D9C8` | N16: emotion |
 | **22** | **Chip use and damage pipeline:** from chip use to HP loss (counter hit, element ×2, guard, invis), `BattleActorSubHP`, the damage-to-HP queue | `0x0800AB92` (`BattleActorSubHP`), `0x0800C08E`, `0x08007F6A`, and the callers N14 leaves | N15: chip use and damage |
-| **23** | **Emotions and Full Synchro:** mood and emotion get/set, Full Synchro aura and trigger, Dark emotion lock, the 2× rule caller | `0x0800F49C` (`BN4_EMOTION`), `0x0800F4DE` (`BN4_MOOD_SET`), `0x080CD276` (`BN4_SYNCHRO_AURA`), `0x0800D9C8` | N16: emotion |
+| **23** | **N12-N14 gaps:** the "C missing" lists in their reports (AI helpers, status and Custom screen callers, Soul passives, Karma/PA leaves, `BN4_CHIP_ATTACK` callees, `BN4_CHIP_POWER`), plus any priority 1-2 leaf gaps | from the three reports | the N12-N14 follow-up batch |
 | **24** | **Object and player runners:** the per-frame state runner that battle actors share, the player tick, the Navi runner and prestep (**not** Duo's) | `0x08022E3C` (`BN4_PLAYER_TICK`), `0x08013DB4` (`BN4_NAVI_RUNNER`), `0x080135A8` (`BN4_NAVI_PRESTEP`), `BN4_STATE_RUNNER` (T) | N17: runners (also needed by priority 4) |
 | **25** | **Reserve: what the C3 gate finds** (functions the new corpus reaches that have no C) | from the C3 gate report | C3 gate rerun |
 
@@ -86,9 +86,9 @@ The field camera itself is not named yet, so **cprep34 starts with RE.**
 ## Totals and order
 
 - **Planned:** cprep21-38, 18 rounds. Priority 3 is 5, priority 4 is 8, priority 5 is 5, including 3 reserve rounds that may not be needed.
-- **Order:** 21 → 22 → 23 → 24 → (C3 gate) → 25 → 26 → 27-29 (Duo) → 30-33 → 34-38. Priority 5 can start in parallel after cprep24, because it shares no code with the AI rounds.
+- **Order:** 21 (emotions) → 22 → 23 (N12-N14 gaps) → 24 → (C3 gate) → 25 → 26 → 27-29 (Duo) → 30-33 → 34-38. Priority 5 can start in parallel after cprep24, because it shares no code with the AI rounds.
 - **Re-plan points:**
-  - after the N12-N14 reports (cprep21's scope);
+  - after the N12-N14 reports (cprep23's scope; swapped with emotions on 2026-12-27, because the reports were not in when cprep21 was sent);
   - after the C3 gate (whether cprep25 is needed);
   - after cprep27's Duo survey (whether Duo needs 3 rounds or 2);
   - after cprep34's camera RE (whether widescreen is 4 rounds or 5).
