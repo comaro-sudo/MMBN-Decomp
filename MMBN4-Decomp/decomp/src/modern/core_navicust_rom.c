@@ -15,7 +15,7 @@
  */
 
 #include <string.h>
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x08046F68: NaviCustGetCell */
 u8 RomNaviCustGetCell(const u8 grid[25], s32 x, s32 y) {
@@ -273,4 +273,296 @@ void RomNaviCustCompileBugs(const u8 grid[25],
         outBugCounts[1] = (u8)(outBugCounts[1] + 2u);
         outBugCounts[3] = (u8)(outBugCounts[3] + 2u);
     }
+}
+
+/* ============================================================================
+ * cprep15 Part B: NaviCust apply step (0x08041974, BM +8), all 46 handlers
+ *                 (0x08041B0C..0x08041E38, BM +8), and callees
+ *                 (0x0804767C/84/88, 0x08042FD0, 0x08042F60, BM +8)
+ * ============================================================================ */
+
+/* 0x0804767C / 0x08047684 / 0x08047688 (BM +8): placed-slot list addresses */
+u32 RomGbaNaviCustCmdLineListAddr(void) { return 0x02007878u; }
+u32 RomGbaNaviCustPass2ListAddr(void)   { return 0x02007838u; }
+u32 RomGbaNaviCustPass3ListAddr(void)   { return 0x02007858u; }
+
+/* 0x0800D792 / 0x0800D78A: battle-var table at [sl + 0x78] */
+static u8 nc_var_get(const u8 *ewram, u32 slAddr, u32 varIdx) {
+    u32 base;
+    if (!ewram || !ew_ok(slAddr + 0x78u, 4u, 4u)) { return 0u; }
+    base = ew_r32(ewram, slAddr + 0x78u);
+    return ew_ok(base + varIdx, 1u, 1u) ? (u8)ew_r8(ewram, base + varIdx) : 0u;
+}
+
+static void nc_var_set(u8 *ewram, u32 slAddr, u32 varIdx, u8 val) {
+    u32 base;
+    if (!ewram || !ew_ok(slAddr + 0x78u, 4u, 4u)) { return; }
+    base = ew_r32(ewram, slAddr + 0x78u);
+    if (ew_ok(base + varIdx, 1u, 1u)) {
+        ew_w8(ewram, base + varIdx, val);
+    }
+}
+
+static void nc_var_add_cap(u8 *ewram, u32 slAddr, u32 varIdx, u8 add, u8 cap) {
+    s32 v = (s32)(u32)nc_var_get(ewram, slAddr, varIdx) + (s32)(u32)add;
+    if (v > (s32)(u32)cap) { v = (s32)(u32)cap; }
+    nc_var_set(ewram, slAddr, varIdx, (u8)v);
+}
+
+static void nc_hp_bonus_add(u8 *ewram, u32 slAddr, u16 add) {
+    u32 hpPtr;
+    if (!ewram || !ew_ok(slAddr + 0x6Cu, 4u, 4u)) { return; }
+    hpPtr = ew_r32(ewram, slAddr + 0x6Cu);
+    if (ew_ok(hpPtr, 2u, 2u)) {
+        ew_w16(ewram, hpPtr, (u16)(ew_r16(ewram, hpPtr) + add));
+    }
+}
+
+/* All 46 stock handlers in dat_08041A50 (groups 1..46, RS 0x08041B0C..0x08041E38, BM +8).
+ * Every single handler is a pure EWRAM/event-flag leaf (zero sound/sprite calls). */
+void RomGbaNaviCustApplyGroupHandler(u32 group, u8 *ewram, u32 slAddr, u32 flagsBaseAddr) {
+    switch (group) {
+    case 1u:  nc_var_set(ewram, slAddr, 0x01u, 1u); break;                  /* 0x08041B0C SprArmr */
+    case 2u:  nc_var_add_cap(ewram, slAddr, 0x12u, 1u, 8u); break;          /* 0x08041B18 Custom1 */
+    case 3u:  nc_var_add_cap(ewram, slAddr, 0x12u, 2u, 8u); break;          /* 0x08041B30 Custom2 */
+    case 4u:  nc_var_add_cap(ewram, slAddr, 0x13u, 1u, 10u); break;         /* 0x08041B48 MegFldr1 */
+    case 5u:  nc_var_add_cap(ewram, slAddr, 0x13u, 2u, 10u); break;         /* 0x08041B60 MegFldr2 */
+    case 6u:  nc_var_add_cap(ewram, slAddr, 0x14u, 1u, 10u); break;         /* 0x08041B78 GigFldr1 */
+    case 7u:  nc_var_set(ewram, slAddr, 0x21u, 1u); break;                  /* 0x08041B90 FstBarr */
+    case 8u:  nc_var_set(ewram, slAddr, 0x0Cu, 0x25u); break;               /* 0x08041B9C Shield */
+    case 9u:  nc_var_set(ewram, slAddr, 0x0Cu, 0x26u); break;               /* 0x08041BA8 Reflect */
+    case 10u: nc_var_set(ewram, slAddr, 0x0Cu, 0x27u); break;               /* 0x08041BB4 AntiMagc */
+    case 11u: nc_var_set(ewram, slAddr, 0x02u, 1u); break;                  /* 0x08041BC0 FlotShoe */
+    case 12u: nc_var_set(ewram, slAddr, 0x03u, 1u); break;                  /* 0x08041BCC AirShoes */
+    case 13u: nc_var_set(ewram, slAddr, 0x04u, 1u); break;                  /* 0x08041BD8 UnderSht */
+    case 14u: nc_var_set(ewram, slAddr, 0x16u, 1u); break;                  /* 0x08041BE4 SneakRun */
+    case 15u: nc_var_set(ewram, slAddr, 0x17u, 0x02u); break;               /* 0x08041BF0 OilBody */
+    case 16u: nc_var_set(ewram, slAddr, 0x17u, 0x04u); break;               /* 0x08041C00 Fish */
+    case 17u: nc_var_set(ewram, slAddr, 0x17u, 0x08u); break;               /* 0x08041C10 Battery */
+    case 18u: nc_var_set(ewram, slAddr, 0x17u, 0x10u); break;               /* 0x08041C20 Jungle */
+    case 19u: nc_var_set(ewram, slAddr, 0x19u, (u8)(nc_var_get(ewram, slAddr, 0x19u) | 2u)); break; /* 0x08041C30 Collect */
+    case 20u: nc_var_set(ewram, slAddr, 0x1Cu, 1u); break;                  /* 0x08041C44 Humor */
+    case 21u: /* 0x08041C50 BustPack */
+        nc_var_add_cap(ewram, slAddr, 0x05u, 3u, 4u);
+        nc_var_add_cap(ewram, slAddr, 0x06u, 3u, 4u);
+        nc_var_add_cap(ewram, slAddr, 0x07u, 3u, 4u);
+        nc_var_add_cap(ewram, slAddr, 0x0Bu, 1u, 2u);
+        break;
+    case 22u: /* 0x08041CA4 BodyPack */
+        nc_var_set(ewram, slAddr, 0x01u, 1u);
+        nc_var_set(ewram, slAddr, 0x02u, 1u);
+        nc_var_set(ewram, slAddr, 0x03u, 1u);
+        nc_var_set(ewram, slAddr, 0x04u, 1u);
+        break;
+    case 23u: /* 0x08041CB8 HubBatc */
+        RomGbaEventFlagSet(ewram, flagsBaseAddr ? flagsBaseAddr : 0x02000180u, 0x0C49u);
+        nc_var_set(ewram, slAddr, 0x01u, 1u);
+        nc_var_add_cap(ewram, slAddr, 0x12u, 1u, 8u);
+        nc_var_add_cap(ewram, slAddr, 0x13u, 1u, 10u);
+        nc_var_set(ewram, slAddr, 0x21u, 1u);
+        nc_var_set(ewram, slAddr, 0x0Cu, 0x25u);
+        nc_var_set(ewram, slAddr, 0x02u, 1u);
+        nc_var_set(ewram, slAddr, 0x03u, 1u);
+        nc_var_set(ewram, slAddr, 0x04u, 1u);
+        break;
+    case 24u: nc_var_set(ewram, slAddr, 0x1Du, 1u); break;                  /* 0x08041CE4 BugStop */
+    case 25u: nc_var_set(ewram, slAddr, 0x1Eu, 1u); break;                  /* 0x08041CF0 SoulClen */
+    case 26u: nc_var_set(ewram, slAddr, 0x18u, 1u); break;                  /* 0x08041CFC Rush */
+    case 27u: nc_var_set(ewram, slAddr, 0x18u, 2u); break;                  /* 0x08041D08 Beat */
+    case 28u: nc_var_set(ewram, slAddr, 0x18u, 4u); break;                  /* 0x08041D14 Tango */
+    case 29u: nc_var_set(ewram, slAddr, 0x0Au, 2u); break;                  /* 0x08041D20 HeatWepn */
+    case 30u: nc_var_set(ewram, slAddr, 0x0Au, 3u); break;                  /* 0x08041D2C AquaWepn */
+    case 31u: nc_var_set(ewram, slAddr, 0x0Au, 4u); break;                  /* 0x08041D38 ElecWepn */
+    case 32u: nc_var_set(ewram, slAddr, 0x0Au, 5u); break;                  /* 0x08041D44 WoodWepn */
+    case 33u: nc_var_set(ewram, slAddr, 0x0Au, 6u); break;                  /* 0x08041D50 Invisibl */
+    case 34u: nc_var_add_cap(ewram, slAddr, 0x05u, 1u, 4u); break;          /* 0x08041D5C Attack+1 */
+    case 35u: nc_var_add_cap(ewram, slAddr, 0x06u, 1u, 4u); break;          /* 0x08041D74 Speed+1 */
+    case 36u: nc_var_add_cap(ewram, slAddr, 0x07u, 1u, 4u); break;          /* 0x08041D8C Charge+1 */
+    case 37u: nc_var_set(ewram, slAddr, 0x05u, 4u); break;                  /* 0x08041DA4 AttckMAX */
+    case 38u: nc_var_set(ewram, slAddr, 0x06u, 4u); break;                  /* 0x08041DB0 SpeedMAX */
+    case 39u: nc_var_set(ewram, slAddr, 0x07u, 4u); break;                  /* 0x08041DBC ChargMAX */
+    case 40u: nc_var_add_cap(ewram, slAddr, 0x0Bu, 1u, 2u); break;          /* 0x08041DC8 WeapLV+1 */
+    case 41u: nc_hp_bonus_add(ewram, slAddr, 50u); break;                   /* 0x08041DE0 HP+50 */
+    case 42u: nc_hp_bonus_add(ewram, slAddr, 100u); break;                  /* 0x08041DF0 HP+100 */
+    case 43u: nc_hp_bonus_add(ewram, slAddr, 200u); break;                  /* 0x08041E00 HP+200 */
+    case 44u: nc_hp_bonus_add(ewram, slAddr, 300u); break;                  /* 0x08041E10 HP+300 */
+    case 45u: nc_hp_bonus_add(ewram, slAddr, 400u); break;                  /* 0x08041E24 HP+400 */
+    case 46u: nc_hp_bonus_add(ewram, slAddr, 500u); break;                  /* 0x08041E38 HP+500 */
+    default:  break;
+    }
+}
+
+/* Maps a stock RS (or BM = RS + 8) handler GBA address from dat_08041A50 to its C handler.
+ * Returns 1 if matched and executed, 0 if unknown/patched (e.g., WP-D6 StatMAX in free space). */
+u32 RomGbaNaviCustApplyHandlerByAddr(u32 handlerGbaAddr, u8 *ewram, u32 slAddr,
+                                     u32 flagsBaseAddr, u8 isBlueMoon) {
+    static const u32 s_rsAddrs[47] = {
+        0u,
+        0x08041B0Cu, 0x08041B18u, 0x08041B30u, 0x08041B48u, 0x08041B60u, 0x08041B78u,
+        0x08041B90u, 0x08041B9Cu, 0x08041BA8u, 0x08041BB4u, 0x08041BC0u, 0x08041BCCu,
+        0x08041BD8u, 0x08041BE4u, 0x08041BF0u, 0x08041C00u, 0x08041C10u, 0x08041C20u,
+        0x08041C30u, 0x08041C44u, 0x08041C50u, 0x08041CA4u, 0x08041CB8u, 0x08041CE4u,
+        0x08041CF0u, 0x08041CFCu, 0x08041D08u, 0x08041D14u, 0x08041D20u, 0x08041D2Cu,
+        0x08041D38u, 0x08041D44u, 0x08041D50u, 0x08041D5Cu, 0x08041D74u, 0x08041D8Cu,
+        0x08041DA4u, 0x08041DB0u, 0x08041DBCu, 0x08041DC8u, 0x08041DE0u, 0x08041DF0u,
+        0x08041E00u, 0x08041E10u, 0x08041E24u, 0x08041E38u
+    };
+    u32 norm = (handlerGbaAddr & ~1u) - (isBlueMoon ? 8u : 0u);
+    u32 g;
+    for (g = 1u; g <= 46u; g++) {
+        if (s_rsAddrs[g] == norm) {
+            RomGbaNaviCustApplyGroupHandler(g, ewram, slAddr, flagsBaseAddr);
+            return 1u;
+        }
+    }
+    return 0u;
+}
+
+/* 0x08042FD0 (BM +8): apply [[sl+0x6C]] HP bonus to [[sl+0x44]+0x16] -> [[sl+0x40]+0x22] */
+void RomGbaNaviCustApplyHpBonus(u8 *ewram, u32 slAddr) {
+    u32 hpPtr, pData, gs;
+    u16 bonus, baseHp;
+    if (!ewram || !ew_ok(slAddr + 0x40u, 0x30u, 4u)) { return; }
+    hpPtr = ew_r32(ewram, slAddr + 0x6Cu);
+    pData = ew_r32(ewram, slAddr + 0x44u);
+    gs    = ew_r32(ewram, slAddr + 0x40u);
+    if (!ew_ok(hpPtr, 2u, 2u) || !ew_ok(pData + 0x16u, 2u, 2u) || !ew_ok(gs + 0x22u, 2u, 2u)) {
+        return;
+    }
+    bonus  = ew_r16(ewram, hpPtr);
+    baseHp = ew_r16(ewram, pData + 0x16u);
+    ew_w16(ewram, gs + 0x22u, (u16)(baseHp + bonus));
+}
+
+/* 0x08042F60 (BM +8): clear active folder's RegChip if its MB exceeds var[0x11] + [gs+0x18] */
+void RomGbaNaviCustValidateRegChipMb(u8 *ewram, u32 slAddr,
+                                     const struct RomChipRecord44 *chipTable, u32 chipCount) {
+    u32 gs, folders, folderBase;
+    u32 maxMb;
+    u8 activeFolder, regSlot;
+    u16 chip0;
+    const struct RomChipRecord44 *rec;
+    if (!ewram || !chipTable || !ew_ok(slAddr + 0x40u, 0x10u, 4u)) { return; }
+    gs = ew_r32(ewram, slAddr + 0x40u);
+    folders = ew_r32(ewram, slAddr + 0x4Cu);
+    if (!ew_ok(gs, 0x24u, 1u)) { return; }
+    maxMb = (u32)nc_var_get(ewram, slAddr, 0x11u) + (u32)ew_r8(ewram, gs + 0x18u);
+    activeFolder = (u8)ew_r8(ewram, gs + 2u);
+    regSlot = (u8)ew_r8(ewram, gs + 0x1Du + activeFolder);
+    if (regSlot == 0xFFu) { return; }
+    folderBase = folders + (u32)activeFolder * 0x3Cu;
+    if (!ew_ok(folderBase, 0x3Cu, 2u)) { return; }
+    chip0 = ew_r16(ewram, folderBase);
+    rec = RomGetChipRecord(chipTable, chipCount, (u16)(chip0 & 0x01FFu));
+    if (rec && (u32)rec->mb > maxMb) {
+        u32 slotOff = (u32)regSlot << 1;
+        if (ew_ok(folderBase + slotOff, 2u, 2u)) {
+            u16 swapped = ew_r16(ewram, folderBase + slotOff);
+            ew_w16(ewram, folderBase + slotOff, chip0);
+            ew_w16(ewram, folderBase, swapped);
+        }
+        ew_w8(ewram, gs + 0x1Du + activeFolder, 0xFFu);
+        ew_w8(ewram, gs + 0x1Cu, 0xFFu);
+    }
+}
+
+static u32 nc_rom_r32(const u8 *rom, u32 romSize, u32 addr) {
+    u32 o;
+    if (!rom || addr < 0x08000000u) { return 0u; }
+    o = addr - 0x08000000u;
+    if (o + 4u > romSize) { return 0u; }
+    return ((u32)rom[o]) | ((u32)rom[o + 1u] << 8) |
+           ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+}
+
+static u8 nc_rom_r8(const u8 *rom, u32 romSize, u32 addr) {
+    if (!rom || addr < 0x08000000u || (addr - 0x08000000u) >= romSize) { return 0u; }
+    return rom[addr - 0x08000000u];
+}
+
+/* 0x08041974 (BM +8): NaviCust apply step (3 passes + pass-1 exclusivity dedupe + 0x08042FD0 + 0x08042F60).
+ * Reads handler pointers dynamically from ROM `handlerTableAddr` (dat_08041A50 RS / +8 BM) so patched
+ * entries (e.g. WP-D6 StatMAX at entry 40) are followed automatically. If `dispatchFn` is non-NULL,
+ * every resolved handler address is dispatched through it; otherwise stock addresses run via
+ * RomGbaNaviCustApplyHandlerByAddr. */
+void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 flagsBaseAddr,
+                            u32 handlerTableAddr, u32 progTableAddr,
+                            const struct RomChipRecord44 *chipTable, u32 chipCount,
+                            u8 isBlueMoon,
+                            RomNaviCustDispatchAddrFn dispatchFn, void *ctx) {
+    u32 placedBase;
+    s32 r6;
+    u32 i;
+    if (!ewram || !rom || !ew_ok(slAddr + 0x60u, 4u, 4u) || !ew_ok(0x0200780Cu, 5u, 1u)) {
+        return;
+    }
+    placedBase = ew_r32(ewram, slAddr + 0x60u);
+    for (i = 0u; i < 5u; i++) {
+        ew_w8(ewram, 0x0200780Cu + i, 0u);
+    }
+
+    /* Pass 1: Command Line list (0x02007878), r6 = 4 down to 0, with exclusivity dedupe */
+    for (r6 = 4; r6 >= 0; r6--) {
+        u8 slot = (u8)ew_r8(ewram, RomGbaNaviCustCmdLineListAddr() + (u32)r6);
+        u8 progIdx, excl;
+        u32 group, fnAddr;
+        if (slot == 0u) { continue; }
+        if (!ew_ok(placedBase + ((u32)(slot - 1u) << 3), 1u, 1u)) { continue; }
+        progIdx = (u8)ew_r8(ewram, placedBase + ((u32)(slot - 1u) << 3));
+        if (progIdx == 0u) { continue; }
+        excl = nc_rom_r8(rom, romSize, progTableAddr + ((u32)progIdx << 4));
+        if (excl != 0u) {
+            int dup = 0;
+            u32 r1;
+            ew_w8(ewram, 0x0200780Cu + (u32)r6, excl);
+            for (r1 = (u32)r6 + 1u; r1 < 5u; r1++) {
+                if (ew_r8(ewram, 0x0200780Cu + r1) == excl) {
+                    dup = 1;
+                    break;
+                }
+            }
+            if (dup) { continue; }
+        }
+        group = (u32)progIdx >> 2;
+        fnAddr = nc_rom_r32(rom, romSize, handlerTableAddr + (group << 2));
+        if (fnAddr != 0u) {
+            if (dispatchFn) {
+                dispatchFn(fnAddr, ewram, slAddr, flagsBaseAddr, ctx);
+            } else {
+                RomGbaNaviCustApplyHandlerByAddr(fnAddr, ewram, slAddr, flagsBaseAddr, isBlueMoon);
+            }
+        }
+    }
+
+    /* Pass 2 (0x02007838, 25 entries) and Pass 3 (0x02007858, 25 entries) */
+    {
+        u32 listAddrs[2];
+        u32 pass;
+        listAddrs[0] = RomGbaNaviCustPass2ListAddr();
+        listAddrs[1] = RomGbaNaviCustPass3ListAddr();
+        for (pass = 0u; pass < 2u; pass++) {
+            for (i = 0u; i < 25u; i++) {
+                u8 slot = (u8)ew_r8(ewram, listAddrs[pass] + i);
+                u8 progIdx;
+                u32 group, fnAddr;
+                if (slot == 0u) { continue; }
+                if (!ew_ok(placedBase + ((u32)(slot - 1u) << 3), 1u, 1u)) { continue; }
+                progIdx = (u8)ew_r8(ewram, placedBase + ((u32)(slot - 1u) << 3));
+                if (progIdx == 0u) { continue; }
+                group = (u32)progIdx >> 2;
+                fnAddr = nc_rom_r32(rom, romSize, handlerTableAddr + (group << 2));
+                if (fnAddr != 0u) {
+                    if (dispatchFn) {
+                        dispatchFn(fnAddr, ewram, slAddr, flagsBaseAddr, ctx);
+                    } else {
+                        RomGbaNaviCustApplyHandlerByAddr(fnAddr, ewram, slAddr, flagsBaseAddr, isBlueMoon);
+                    }
+                }
+            }
+        }
+    }
+
+    RomGbaNaviCustApplyHpBonus(ewram, slAddr);
+    RomGbaNaviCustValidateRegChipMb(ewram, slAddr, chipTable, chipCount);
 }

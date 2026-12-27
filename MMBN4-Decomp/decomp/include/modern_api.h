@@ -2813,10 +2813,11 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
 
 /* --- core_soul_rules_rom.c (ROM-traced: 0x0801FFC6, 0x0800E194..E28A, 0x0800D554..D634, 0x0800D98A; C3-B4 prep) --- */
 struct RomBattleHandQueueDmg {
-    u8 cursor;    /* +0x00 */
-    u8 pad01;
-    u16 chips[6]; /* +0x02..+0x0D (0xFFFF terminated) */
-    u16 dmg[6];   /* +0x26..+0x31 (+0x24 relative to chips[k] in ROM) */
+    u8 cursor;      /* +0x00 */
+    u8 pad01;       /* +0x01 */
+    u16 chips[6];   /* +0x02..+0x0D (0xFFFF terminated) */
+    u8 pad0E[0x18]; /* +0x0E..+0x25 (ROM intermediate fields so dmg[0] sits at +0x26) */
+    u16 dmg[6];     /* +0x26..+0x31 (+0x24 relative to chips[k] in ROM) */
 };
 
 u8 RomSoulUniteFindForKind(u8 chipSubKind07,
@@ -3663,6 +3664,40 @@ void RomCustomHandleInput(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32
                           const struct RomCustomInputCallbacks *cb);
 void RomBattleHudSetFlags(u8 *ewram, u32 mask);
 void RomBattleHudClearFlags(u8 *ewram, u32 mask);
+
+/* --- cprep13: Part B prototypes (N11 fixes) --- */
+u32  RomGbaSideRecordSubHp28Ex(u8 *ewram, u32 side, u32 amount, u32 *outRecAddr);
+u32  RomGbaElemWeaknessShiftEx(const u8 *rom, u32 romSize,
+                               u32 defenderElem, u32 attackerElem,
+                               RomGbaBusRead8Fn busRead8, void *ctx);
+
+/* --- cprep14: N8 B8 u32 Ex prototypes --- */
+void *RomBattleFindPlayerEx(u32 side,
+                            u8 battleSide,
+                            void *playerActor,
+                            void *const opponents[3]);
+u32   RomSoulChipSpecialBonusEx(u8 chipSubKind07, u32 soulId);
+u32   RomSoulProtoSwordBonusEx(u8 chipSubKind07, u8 chipFlags09, u32 soulId);
+
+/* --- cprep15: Part B NaviCust apply step prototypes (core_navicust_rom.c) --- */
+typedef void (*RomNaviCustDispatchAddrFn)(u32 handlerGbaAddr, u8 *ewram, u32 slAddr,
+                                          u32 flagsBaseAddr, void *ctx);
+
+u32  RomGbaNaviCustCmdLineListAddr(void);
+u32  RomGbaNaviCustPass2ListAddr(void);
+u32  RomGbaNaviCustPass3ListAddr(void);
+void RomGbaNaviCustApplyGroupHandler(u32 group, u8 *ewram, u32 slAddr, u32 flagsBaseAddr);
+u32  RomGbaNaviCustApplyHandlerByAddr(u32 handlerGbaAddr, u8 *ewram, u32 slAddr,
+                                      u32 flagsBaseAddr, u8 isBlueMoon);
+void RomGbaNaviCustApplyHpBonus(u8 *ewram, u32 slAddr);
+void RomGbaNaviCustValidateRegChipMb(u8 *ewram, u32 slAddr,
+                                     const struct RomChipRecord44 *chipTable, u32 chipCount);
+void RomGbaNaviCustApplyAll(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 slAddr, u32 flagsBaseAddr,
+                            u32 handlerTableAddr, u32 progTableAddr,
+                            const struct RomChipRecord44 *chipTable, u32 chipCount,
+                            u8 isBlueMoon,
+                            RomNaviCustDispatchAddrFn dispatchFn, void *ctx);
 
 #ifdef __cplusplus
 }
