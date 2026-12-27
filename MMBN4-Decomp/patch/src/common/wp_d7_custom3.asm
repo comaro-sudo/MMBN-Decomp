@@ -20,6 +20,9 @@
 ;      - CustomScreen_Init's read of navi stat 0x12 goes through VENEER_C3_HAND; the hand is cut to 8
 ;        in SearchSoul (Soul state 4) and JunkSoul (0x0A);
 ;      - CustomScreen_CheckDarkChips cut the hand to 8 only in NumberSoul; now it cuts any hand over 8.
+;        Its worried (emotion 1) and dark (5) paths branched past that clamp straight to the DarkChip
+;        spawn, so the 10-chip deal overwrote slots 8-9 (found by ncp_test.py -k dark, 2026-12-27);
+;        both branches now go through the clamp first.
 ;   6. Grant: the NaviCust menu init's call to NaviCustLoadToWorkBuf goes through VENEER_C3_MENU; if flag
 ;      0x0E74 is clear and both Libraries are complete, it sets the flag and adds one Yellow Custom3.
 ;      Opening the Navi Customizer is enough, so saves that are already complete get it too.
@@ -34,6 +37,8 @@ CUSTOM3_GIVEN_FLAG  equ 0x0E74
 CUSTOM3_HAND_MAX    equ 10
 CUSTOM_HAND_BL      equ 0x0801DCAE      ; CustomScreen_Init: bl BN4_NAVI_BYTE_SIDE (r0 side, r1 0x12); RS == BM
 CUSTOM_DARK_CLAMP   equ 0x0801DF08      ; CustomScreen_CheckDarkChips: ldrb r0,[r5,#0xF]; cmp r0,#8; bne; RS == BM
+CUSTOM_DARK_EMO5_BEQ equ 0x0801DEEC     ; CustomScreen_CheckDarkChips: cmp r0,#5 (emotion); beq _0801DF26; RS == BM
+CUSTOM_DARK_EMO1_BEQ equ 0x0801DEF8     ; CustomScreen_CheckDarkChips: cmp r0,#1 (emotion); beq _0801DF26; RS == BM
 NAVI_BYTE_SIDE      equ 0x0800D772      ; BN4_NAVI_BYTE_SIDE; RS == BM
 LIB_STANDARD_FULL   equ 150
 LIB_MEGA_FULL       equ 60
@@ -76,6 +81,13 @@ LIB_MEGA_FULL       equ 60
     ldrb    r0, [r5, 0x11]              ; was ldrb r0,[r5,#0xF] (the Soul state)
 .org CUSTOM_DARK_CLAMP + 4
     .byte   0x0B, 0xDD                  ; ble +0x16 (was bne, the same target): a hand of 8 or less is kept
+
+; The worried (emotion 1) and dark (5) paths' beq _0801DF26 (the spawn) now go to the clamp above, which
+; ends in b _0801DF26. sub_0801DF38 reads r0 and r4 only, and the clamp keeps r4. RS == BM.
+.org CUSTOM_DARK_EMO5_BEQ
+    .byte   0x0C, 0xD0                  ; beq CUSTOM_DARK_CLAMP (was 0x1B: beq _0801DF26)
+.org CUSTOM_DARK_EMO1_BEQ
+    .byte   0x06, 0xD0                  ; beq CUSTOM_DARK_CLAMP (was 0x15: beq _0801DF26)
 
 ; ---- the three veneers ----
 .org NCP_MENU_LOAD_BL

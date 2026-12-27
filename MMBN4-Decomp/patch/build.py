@@ -267,6 +267,10 @@ def verify_custom3(key: str, rom: Path) -> None:
             problems.append(f"bl at 0x{site:08X} does not reach veneer 0x{veneer:08X}")
     if data[0x1DF08:0x1DF0E] != bytes.fromhex("687c08280bdd") or orig[0x1DF08:0x1DF0E] != bytes.fromhex("e87b08280bd1"):
         problems.append("DarkChips hand clamp at 0x0801DF08")
+    # the worried (1) and dark (5) paths' beq now reach that clamp instead of skipping it
+    for at, want, was in ((0x1DEEC, "0cd0", "1bd0"), (0x1DEF8, "06d0", "15d0")):
+        if data[at:at + 2] != bytes.fromhex(want) or orig[at:at + 2] != bytes.fromhex(was):
+            problems.append(f"DarkChips clamp branch at 0x{0x08000000 + at:08X}")
     if problems:
         fail("WP-D7: " + "; ".join(problems))
     print(f"   WP-D7: Custom3 record, handler (0x{handler:08X}), caps, hooks and clamp OK")

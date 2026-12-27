@@ -97,6 +97,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
 | [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
 | [tests/rust-port-rt1.md](tests/rust-port-rt1.md) | RT-1: `make` uses the Rust `mmbn-split` (split and `c_to_inc`), byte-identical; `MMBN_PY_TOOLS=1` keeps Python. Scripts: [rt1-check.sh](tests/rust-port-rt1-check.sh), [rt1-bench.sh](tests/rust-port-rt1-bench.sh) |
+| [tests/rust-port-rt3.md](tests/rust-port-rt3.md) | RT-3: the merge gate as `mmbn-qa gate`; partly verified, A/B run pending. Script: [rt3-ab.ps1](tests/rust-port-rt3-ab.ps1) |
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
 | [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
 | [tests/pc-e2-launcher-settings.md](tests/pc-e2-launcher-settings.md) | PC first-run ROM setup (SHA-1 and BPS in C) and the Setup menus (E-2) |
@@ -156,6 +157,7 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tasks-claude-agent-2026-11-29.md](tasks-claude-agent-2026-11-29.md) | Task list, batch 6 (20 agents) | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-29b.md](tasks-claude-agent-2026-11-29b.md) | Batch 7: decode opaque tables (12 agents, 89.0% to 91.0%) | Historical (done and merged) |
 | [tasks-claude-agent-2026-12-27.md](tasks-claude-agent-2026-12-27.md) | Two side agents while N12-N14 run: S1 in-game tests for StatMAX and Custom3, S2 round-3 merge prep and player docs | Done (S1, S2 merged) |
-| [tasks-claude-agent-2026-12-27b.md](tasks-claude-agent-2026-12-27b.md) | S3 the Custom3 checks S1 left manual, S4 RT-3 `mmbn-qa gate` in Rust; later N15 (cprep21-23 hooks) and N17 (runners, cprep24/26) | Current (2026-12-27) |
+| [tasks-claude-agent-2026-12-27b.md](tasks-claude-agent-2026-12-27b.md) | S3 the Custom3 checks S1 left manual, S4 RT-3 `mmbn-qa gate` in Rust; later N15 (cprep21-23 hooks) and N17 (runners, cprep24/26) | S3, S4 done (2026-12-27) |
+| [tasks-claude-agent-2026-12-27c.md](tasks-claude-agent-2026-12-27c.md) | S5 the Custom3 rows S3 left uncovered, S6 sleep-safe smoke deadlines, S7 the widescreen field design; later N15, N17, N22 | Current (2026-12-27) |
 | [tasks-claude-agent-2026-12-25.md](tasks-claude-agent-2026-12-25.md) | Batch 10: five agents (b10-2..6), one decode family each, with span lists in `re/batch10-spans/` | Done and merged |
 | [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments (12 agents, 91.5% to 93.3%; re-baselined to the reproducible 93.3% on 2026-12-14) | Done and merged |
