@@ -1986,3 +1986,5 @@
 # cprep42
 0803FA38 0803FA40 code   GEMINI       WaitingRoom_HasDupTrainer        checks 7 slots at 0x0201A000 + trainer IDs for duplicate (trainerId, enemyId)
 08044B40 08044B48 code   GEMINI       FreeTournament_NaviOrder         maps Soul Navi index 0..11 through dat_08044B4C tournament display order
+# cprep44
+080060BC 080060BC code   GEMINI       BN4_HBLANK_DMA_STOP              Sets [0x02008920] = 0x80 so VBlank stops DMA0 HBlank transfer
