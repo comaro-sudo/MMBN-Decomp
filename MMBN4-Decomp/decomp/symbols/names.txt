@@ -1988,3 +1988,24 @@
 08044B40 08044B48 code   GEMINI       FreeTournament_NaviOrder         maps Soul Navi index 0..11 through dat_08044B4C tournament display order
 # cprep44
 080060BC 080060BC code   GEMINI       BN4_HBLANK_DMA_STOP              Sets [0x02008920] = 0x80 so VBlank stops DMA0 HBlank transfer
+# cprep31b
+080B960A 080B9616 code   GEMINI       Billy_SelectMoveOrAttack         Billy AI selector: move (<7 moves) vs Thunder attack (>=7)
+080BA404 080BA410 code   GEMINI       Spikey_TypeRoutine               Spikey family (type 0x17) entry routine + BN4_VIRUS_PRESENT
+080BA47A 080BA486 code   GEMINI       Spikey_Update                    Spikey state-4 update: BN4_PRESTEP -> BN4_STATE_RUNNER (dat_080BA4A4)
+080BA500 080BA50C code   GEMINI       Spikey_ShouldAttack              Spikey AI move vs Fireball attack decision ([+0x89] >= [+0x88])
+080BA624 080BA630 code   GEMINI       Spikey_State7_Wait               Spikey state 7 wait countdown -> state 6
+080BA638 080BA644 code   GEMINI       Spikey_State8_MoveDispatch       Spikey state 8 warp-move dispatcher (4 entries)
+080BA65C 080BA668 code   GEMINI       Spikey_WarpStart                 Spikey warp sub-state 0: reserve panel & 3f disappear
+080BA6A8 080BA6B4 code   GEMINI       Spikey_WarpCommit                Spikey warp sub-state 4: commit panel & anim 2
+080BA6E6 080BA6F2 code   GEMINI       Spikey_WarpCooldown              Spikey warp sub-state 8: 3 per-tier cooldown tables (dat_080BA728..34)
+080BA73A 080BA746 code   GEMINI       Spikey_WarpFinish                Spikey warp sub-state 0xC: cooldown -> state 6
+080BA74E 080BA75A code   GEMINI       Spikey_State9_AttackDispatch     Spikey state 9 Fireball attack dispatcher (4 entries)
+080BA7A4 080BA7B0 code   GEMINI       Spikey_AttackFire                Spikey attack sub-state 0xC: spawns Fireball (0x080D2F70, dmg 30..200)
+080BA7F4 080BA800 code   GEMINI       Lark_TypeRoutine                 Lark family (type 0x18) entry routine + BN4_VIRUS_PRESENT
+080BA88E 080BA89A code   GEMINI       Lark_Update                      Lark state-4 update: clears dead boomerang [actor+0x60] & runs dat_080BA8B4
+080BAB08 080BAB14 code   GEMINI       Lark_State7_Wait                 Lark state 7 wait countdown -> state 6
+080BAB1C 080BAB28 code   GEMINI       Lark_State8_MoveDispatch         Lark state 8 slide-move dispatcher (2 entries)
+080BAB38 080BAB44 code   GEMINI       Lark_SlideStart                  Lark slide sub-state 0: normal/fast 12-entry per-tier speed
+080BABD8 080BABE4 code   GEMINI       Lark_SlideStep                   Lark slide sub-state 4: integrate Y vel & snap on arrival
+080BAC48 080BAC54 code   GEMINI       Lark_State9_AttackDispatch       Lark state 9 Boomerang attack dispatcher (3 entries)
+080BAC68 080BAC74 code   GEMINI       Lark_AttackFire                  Lark attack sub-state 0: spawns BN4_BOOMER_SPAWN (0x080D3430, dmg 15..200)
