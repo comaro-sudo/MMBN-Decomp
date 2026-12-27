@@ -414,6 +414,23 @@ Not run here: the RS fuzz pass, `--diff`, the mutation check, the smoke test, th
 | PET menu check and `--diff`, RS and BM | Check OK; diff converged (RS 6..5853, BM 6..5852) |
 | Wii U | Not needed: `emu_mgba.c` unchanged |
 
+## Merge of N14 and N12 (2026-12-27, one gate, owner's choice)
+
+- **What:** `claude/n14` (`74e3abd`, 30 hooks, [hle-c3-b4c.md](hle-c3-b4c.md)) then `claude/n12` (`c318861`, 21 hooks, [hle-c4-b3a.md](hle-c4-b3a.md)) merged onto round 3 (`f8fe237`). 472 rows.
+- **Conflicts:** only lists (the `HLE_AREAS` rows, CMake, the docs index); both sides kept. Two duplicate CMake entries removed (`core_enemy_ai_rom.c`, `core_soul_bonus_rom.c`).
+- **Harness change:** `BIOS_SCRATCH_DEAD` 0x80 → 0x100 (`hle_core.c`): under `MettaurIdleDispatch`, the spawn's BIOS `CpuSet` frames reach `sp-0x84`, and check mode flagged those unpredicted dead-stack writes. N12's fuzz shaping for that dispatcher (Mettaur held unable to move) is removed, so the spawn path is now fuzzed through it too.
+- **Gate:**
+
+| Check | Result |
+|---|---|
+| Corpus RS walk, BM battle, RS forced; fuzz RS and BM | 472 rows in each, 0 bad |
+| `--diff --hle all` | Converged: RS walk 6..2185, BM battle 6..1727 (12 divergent frames, was 11), RS forced 6..802 |
+| GCC `-Wall -Wextra` | Clean |
+| `modern-check`, `modern-test`, `compare` RS and BM | OK (141 files), ALL PASSED, both ROMs OK |
+| Smoke `-k hle`, Python and Rust | The same PASS line: 2,353,498 calls of 472 functions match the asm, the 147 required reached, a broken GetRNG caught |
+| PET menu check and `--diff`, RS and BM | Check OK; diff converged (RS 6..5853, BM 6..5852) |
+| Wii U | Not needed: `emu_mgba.c` unchanged |
+
 ## Open
 
 - **More of C-2.** Still to come: New Game+ backup (`0x08000EC0..0x080016F0`), the object runner (`0x0800314C`) and the sprite loaders (`0x08002A4A`, `0x08002AEC`, `0x08002BA6`). None has ROM-traced C yet (Gemini's handoff `decomp/notes/handoff-claude-to-gemini-2026-12-26-cprep2.md`).
