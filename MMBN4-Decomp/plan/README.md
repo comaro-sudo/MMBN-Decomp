@@ -31,9 +31,13 @@ M0 (setup, build pipeline, hello-world patch) is done. Decisions are in [00](00-
 | — | [decomp/](decomp/README.md) | **Decompilation plan:** matching disassembly → names → functional C run inside the PC port |
 | 10 | [10-pc-port.md](10-pc-port.md) | **PC port:** embedded mGBA core + SDL3 + PET window, milestones PC-1..PC-7 (PC-1..PC-6 done except two hand tests; PC-7 netplay is E-3, after v1.0.0) |
 | — | [pc-extras.md](pc-extras.md) | **PC extras:** E-1 save manager (done), E-2 first-run setup and Setup menu (done), E-3 netplay (after v1.0.0); owner decisions of 2026-12-13 |
+| — | [integration-queue.md](integration-queue.md) | **Merge queue:** every branch waiting for main (round 2 with the fuzz fix, S1, round 3, N12-N14, cprep21, relax batches, the C3 gate), its gate, and the branch and worktree cleanup |
+| — | [release-v1.0.0.md](release-v1.0.0.md) | **Shipping v1.0.0:** the open scope decision (WP-D6/D7), the remaining steps in order (Wildcard checks, SHA-1s, player docs, the full playthrough, PC hand tests, zip, notes, tag), risks |
+| — | [v1.1.0-backlog.md](v1.1.0-backlog.md) | **After v1.0.0:** WP-A5 START skip, WP-A6 ToyRobo, known-issue fixes, port hardware tests, netplay, widescreen and stereo, with sizes and a recommended order |
 | — | [rust-tools-port.md](rust-tools-port.md) | **Rust host tools:** R-1 to R-4 results (Rust is main for regen, emitters and QA; `patch/build.py` stays Python) and the regen re-baseline |
 | — | [stat-program.md](stat-program.md) | **WP-D6 (built, in-game test pending):** `StatMAX`, a 1x1 NaviCust plus part with Attack, Speed and Charge +4, reusing the unobtainable WeapLV+1 slot; also HP +400, White; given once for beating Duo V1 (the story's final battle); owner decisions made 2026-12-26 |
 | — | [text-insertion.md](text-insertion.md) | Inserting text archives into the ROM (verified round trip) |
+| — | [custom-ten.md](custom-ten.md) | **WP-D7 (built, in-game test pending):** a NaviCust program for a 10-chip Custom screen: a new "Custom3" (+5, 10 chips on its own, Yellow, 2×2), a bug if placed with Custom1 or Custom2, unlocked by the Standard + Mega Libraries; caps raised 8 → 10. The engine already deals 10 in one emotion state; slot 8/9 drawing still to confirm |
 | — | [wildcard-chips.md](wildcard-chips.md) | **WP-D5 (planned):** a `*` version of every chip, sold expensive at Higsby's once the chip is in the Library; all decisions made (D5: a choice in Higsby's chip-order menu); PAs with three `*` (§3.5) |
 
 ## The plan in one paragraph

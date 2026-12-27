@@ -358,7 +358,23 @@ The branch fixes the C behind several declines (`decomp/notes/handoff-gemini-to-
 | Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | identical: PASS, 2,178,530 calls of 364 functions, 127 required, broken `GetRNG` caught |
 | PET menu check and `--diff`, RS and BM | check exit 0 in both; `--diff` converged: **RS 34 frames 6..5853** (was 29 frames 6..5064; same cause as the BM battle), BM 36 frames 6..5852. `emu_mgba.c` unchanged, so no Wii U build |
 
-## Round 3 prep (not merged)
+## Merge of N11, N8, N9 and gemini/cprep12-15 (2026-12-27): gate PASS on the rerun, after a wrapper fix; merged
+
+- **What:** batches N11 (actor status and damage, 13 hooks, [hle-c3-b3b.md](hle-c3-b3b.md)), N8 (Soul rules and bonuses, 16, [hle-c3-b4b.md](hle-c3-b4b.md)) and N9 (NPC opcodes and dispatchers, 28, [hle-c4-b2c.md](hle-c4-b2c.md)), cherry-picked onto `e036d70` in that order; then `claude/n13-base` (Gemini's cprep12 `1e04e3b`, merged onto `d038fa0`) and Gemini's cprep15 `9ad6696` (with cprep14, cprep13 and b12). 421 rows.
+- **Conflicts:** only the lists both sides add to: the `HLE_AREAS` rows, the CMake source list and the docs index; each kept both sides. No duplicate CMake entries.
+- **Gemini's C fixes in this merge** (cprep13, cprep14) change no signature a wrapper uses: the fixed functions keep their names, the 32-bit variants are new `*Ex` functions, and `struct RomBattleHandQueueDmg` gets its ROM layout (N8's wrapper fills it by field name, so it is unaffected). The wrappers still decline the inputs those fixes cover; dropping the declines is a later relax batch.
+- **Gate:**
+
+| Check | Result |
+|---|---|
+| Fuzz RS and BM, 300 calls per function; corpus RS walk, BM battle, RS forced | Corpus: 421 rows each in RS walk, BM battle and RS forced, 0 bad. **First run:** the fuzz output files were empty, the run crashed (see the smoke row). **Rerun after the fix:** fuzz RS and BM 421 rows each, 0 bad. (The first gate summary showed 364 rows because the script counted the previous round's folder; fixed) |
+| `--diff --hle all` | Converged, the same ranges as before: RS walk 6..2185, BM battle 6..1727, RS forced 6..802 |
+| GCC `-Wall -Wextra` | Clean |
+| `modern-check`, `modern-test`, `compare` RS and BM | `modern-check` OK (140 files), `modern-test` ALL PASSED, RS and BM compare OK |
+| Smoke `-k hle`, Python (`MMBN_PY_TOOLS=1`) and Rust | **First run FAIL:** `--hle check --hle-fuzz 200` exited with an access violation (`0xC0000005`). `MMBN_HLE_FUZZ_TRACE=1` (new: prints each function's name before its fuzz) put it in `SoulBoostHandWind10`, the 417th of 421: the `hand_boost` wrapper (`soul_rules.c`) left no `0xFFFF` terminator for a full 6-chip hand, and the C walks to the terminator with no slot limit, off the struct into the host stack. **Fix:** the wrapper writes the ROM's sentinel at `+0x0E` for a full hand (Gemini's cprep20 also bounds the C to 6 slots; that comes with round 3). **Rerun PASS**, Python and Rust the same line: 2,233,810 calls of 421 functions match the asm, the 134 required reached, a broken GetRNG caught |
+| PET menu check and `--diff`, RS and BM | Check OK in RS and BM; diff converged (RS 6..5853, BM 6..5852) |
+
+## Round 3 prep (merging; gate pending)
 
 2026-12-27, branch `claude-agent/s2-r3prep` (from `claude/step0` `09aff2c`, so round 2 is in). Not on `main` or `claude/step0`.
 

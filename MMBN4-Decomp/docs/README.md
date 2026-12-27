@@ -15,6 +15,7 @@ The plan is in [`../plan/`](../plan/README.md) (the goal: [`DEFINITIVE-EDITION.m
 | [known-issues.md](known-issues.md) | Player-visible issues, limits and gaps for the patch and ports | **Current** |
 | [player-readme-es-draft.md](player-readme-es-draft.md) | Spanish copy of the player README | **Current** draft (reviewed: [tests/readme-es-review.md](tests/readme-es-review.md)) |
 | [ports-player-guide.md](ports-player-guide.md) | Player guide for the PC, Wii U and 3DS ports | Draft (2026-11-27, PC section refreshed 2026-12-14): first-run setup, Setup and Saves menus, backups, import/export, x64; PC items verified in [tests/pc-guide-verify.md](tests/pc-guide-verify.md) |
+| [what-gemini-does.md](what-gemini-does.md) | Plain-words explainer of the decomp rounds (cprep): what Gemini does, why, and how Claude's hook batches check it | **Current** (2026-12-27) |
 | [credits.md](credits.md) | Authors, licences and attribution for every tool and third-party work used | **Current** |
 
 ## Content inventory: [completion/](completion/README.md) (WP-D1, criteria C1-C3)
@@ -45,6 +46,8 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [re/chip-code-lists.md](re/chip-code-lists.md) | The Chip Trader: its four prize pools and how a prize is rolled | Current (2026-11-29) |
 | [re/wildcard-chips.md](re/wildcard-chips.md) | WP-D5 research: Higsby's chip-order scripts, readers of the chip codes, PA readers, the save gap for the purchase counters | Current (2026-12-25) |
 | [re/navicust-programs.md](re/navicust-programs.md) | NaviCust program records: groups, colours, effect classes, shapes | Current; some fields tentative |
+| [re/navicust-rules.md](re/navicust-rules.md) | Navi Customizer rules: grid and Command Line, the six bug rules, what each bug class does, what Run applies per program | Current (2026-12-27); bug-var meanings tentative |
+| [re/folder-rules.md](re/folder-rules.md) | Chip folder rules: 3 × 30 layout, Mega/Giga limits (vars `0x13`/`0x14`), copy limit, RegChip MB, battle anti-cheat checks | Current (2026-12-27); base limits and copy limit tentative |
 | [re/panel-types.md](re/panel-types.md) | Battle-field panel values and the layouts story battles use | Current; types 5-10 tentative |
 | [re/map-event-points.md](re/map-event-points.md) | Point clusters on ACDC/Park net maps (likely a Water Gun fire event) | Current; the event itself tentative |
 | [re/songs.md](re/songs.md) | The song table: where each song plays | Current; six songs unplaced |
@@ -66,6 +69,8 @@ All are static reading of the decomp, checked against the ROMs and the community
 | File | Contents |
 |---|---|
 | [tests/c1-c5-release.md](tests/c1-c5-release.md), [tests/c3c4-release.md](tests/c3c4-release.md) | The C1-C5 matrix on the `--public` builds: 10 non-battle and 6 battle checks, all PASS |
+| [tests/manual-test-backlog.md](tests/manual-test-backlog.md) | **Every pending manual and hardware test** in one list (StatMAX, Custom3, Wildcard, the full playthrough, PC hand tests, GBA/Wii U/3DS hardware), who runs it and what it blocks | Current (2026-12-27) |
+| [tests/wp-d6-d7.md](tests/wp-d6-d7.md) | In-game checks of WP-D6 StatMAX and WP-D7 Custom3 on RS and BM (`patch/test/navicust/ncp_test.py`): 42 PASS, 0 FAIL; the Duo grant and some Custom-screen cases stay manual |
 | [tests/existing-saves.md](tests/existing-saves.md) | Vanilla saves loaded on the patched ROMs |
 | [tests/mgba.md](tests/mgba.md) | Both `--public` builds in standalone mGBA |
 | [tests/hle-c2.md](tests/hle-c2.md) | Plan C-2: batch 1, 17 more hooked functions from `code_00`/`code_02` (RNG family, event flags, BCD, playthrough/game time, array compaction, point tests, iso camera, cylinder queue) and synthetic calls (`--hle-fuzz`); batch 2, the trig and trajectory block (nested checks, BIOS calls, 4 bugs fixed in the C); batch 3, 13 memory, BCD, list and time leaves; batch 4, 25 sprite setters (69 in all) |
@@ -147,5 +152,6 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tasks-claude-agent-2026-11-28.md](tasks-claude-agent-2026-11-28.md) | Task list, batch 5 (10 parallel agents) | Historical (all 10 done and merged, 2026-11-29) |
 | [tasks-claude-agent-2026-11-29.md](tasks-claude-agent-2026-11-29.md) | Task list, batch 6 (20 agents) | Historical (done and merged) |
 | [tasks-claude-agent-2026-11-29b.md](tasks-claude-agent-2026-11-29b.md) | Batch 7: decode opaque tables (12 agents, 89.0% to 91.0%) | Historical (done and merged) |
-| [tasks-claude-agent-2026-12-25.md](tasks-claude-agent-2026-12-25.md) | Batch 10: five agents (b10-2..6), one decode family each, with span lists in `re/batch10-spans/` | Current (2026-12-25) |
+| [tasks-claude-agent-2026-12-27.md](tasks-claude-agent-2026-12-27.md) | Two side agents while N12-N14 run: S1 in-game tests for StatMAX and Custom3, S2 round-3 merge prep and player docs | Current (2026-12-27) |
+| [tasks-claude-agent-2026-12-25.md](tasks-claude-agent-2026-12-25.md) | Batch 10: five agents (b10-2..6), one decode family each, with span lists in `re/batch10-spans/` | Done and merged |
 | [tasks-claude-agent-2026-12-12.md](tasks-claude-agent-2026-12-12.md) | Batch 8: decode the remaining fragments (12 agents, 91.5% to 93.3%; re-baselined to the reproducible 93.3% on 2026-12-14) | Done and merged |

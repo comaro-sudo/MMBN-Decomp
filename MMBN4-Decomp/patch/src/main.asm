@@ -50,5 +50,6 @@
 .include "common/wp_d5_wildcard_chips.asm"   ; WP-D5: * code for every chip, PAs with * chips, no * from the Free Tournament
 .include "common/wp_d5_wildcard_shop.asm"     ; WP-D5: the Wildcard Order (shop 17) at Higsby's, limits 3/2/1
 .include "common/wp_d6_stat_program.asm"     ; WP-D6: StatMAX, 1x1 NaviCust plus part (ATK/SPD/CHG +4, HP +400), once for beating Duo
+.include "common/wp_d7_custom3.asm"          ; WP-D7: Custom3, +5 chips (10-chip Custom screen), Yellow 2x2, once for the Std + Mega Libraries
 
 .close

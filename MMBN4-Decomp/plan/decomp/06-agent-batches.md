@@ -73,7 +73,12 @@ Shared helpers it needs go in `hle_util.h`. That is a shared file, so name such 
 2. **Size:** 15–30 functions per batch, or one subsystem if it is smaller.
 3. **Leaves first.** A function that calls unhooked game code can't be checked as one call. Its parents wait until its callees are hooked, or are split into a pure function and a caller.
 4. **The integrator surveys first.** Before an agent starts, it lists the functions, RS addresses, Blue Moon deltas, first words, exits, the C files, and which corpus run reaches what. The brief carries that list, so the agent doesn't spend half its time finding the scope.
-5. **At most 4 agents at once** (owner, 2026-12-26). Timing A/Bs wait for a moment with no agents running.
+5. **3 Claude agents at once, plus Gemini: at most 4 in total** (owner, 2026-12-27; was "at most 4 agents", 2026-12-26). The default mix:
+   - **2 hook-batch agents**, picked so they don't touch the same areas;
+   - **1 side agent** for tests, docs or merge prep, which uses far less CPU;
+   - **Gemini** on its cprep round, in its own branch.
+
+   Why: the laptop has 12 cores, each gate runs several `mmbn4.exe` check runs plus CMake and WSL builds, and integration is serial (one review and one gate of about an hour per batch). More agents slow every run and queue up behind the gate. Timing A/Bs and benchmarks wait for a moment with **no** agents running; a merge gate is best with at most 1-2 others running.
 6. **Every agent starts from the current `main`**, after the last merge, so it has the newest harness.
 
 ## The batch queue
@@ -94,13 +99,13 @@ Status 2026-12-26. "Parallel with" names batches that may run at the same time a
 | N5 (C3-B2) | Custom Screen hand, deck, selection | `core_custom_*_rom.c`, `core_battle_queue_rom.c`, `core_pa_rom.c` | cprep2, N3 | N6, N10 | done (28 hooks, [hle-c3-b2.md](../../docs/tests/hle-c3-b2.md)); merged 2026-12-26 with N6, N10, cprep7/8 (345 hooks) |
 | N6 (C4-B2b) | NPC VM helpers, opcodes `0x00..0x20` | `core_npc_vm_rom.c` | — | N5, N10 | done (38 hooks, [hle-c4-b2b.md](../../docs/tests/hle-c4-b2b.md)); merged 2026-12-26 |
 | N7 (C2-B8) | Sprite loaders, camera scroll writers, GFX queue | `core_sprite_loader_rom.c`, `core_camera_scroll_rom.c`, `core_queues_rom.c` | cprep2 | any | done (19 hooks, [hle-c2-b8.md](../../docs/tests/hle-c2-b8.md)); merged 2026-12-26 with cprep9-11 (364 hooks) |
-| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N7, N11 | done (16 hooks, 273 on its base; `claude/n8` `d16ce1d`, gate passed; C differences in Gemini's cprep13 B6-B8); merge next |
-| N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6, cprep7 (B) | N8, N11, N13 | done (28 hooks, 373 on its base; `claude/n9` `544c2fe`, gate passed): ops `24..27`, `32..41`, `45`, `4B`, cprep7's `17`, `22`, `23`, both dispatchers and the collision push; ops `03` and `21` deferred (their callees aren't hooked); C difference for Gemini: op `0x23` at an unaligned npc rotates the word once where the asm rotates it twice; merge next |
+| N8 (C3-B4b) | Soul rules and bonuses | `core_soul_rules_rom.c`, `core_soul_bonus_rom.c` | N2, N3, cprep5 (B1, B2) | N7, N11 | done (16 hooks, 273 on its base; `claude/n8` `d16ce1d`, gate passed; C differences in Gemini's cprep13 B6-B8); merged 2026-12-27 (round 2, 421 hooks) |
+| N9 (C4-B2c) | NPC opcodes `0x24..0x4B` | `core_npc_vm_rom.c` | N6, cprep7 (B) | N8, N11, N13 | done (28 hooks, 373 on its base; `claude/n9` `544c2fe`, gate passed): ops `24..27`, `32..41`, `45`, `4B`, cprep7's `17`, `22`, `23`, both dispatchers and the collision push; ops `03` and `21` deferred (their callees aren't hooked); C difference for Gemini: op `0x23` at an unaligned npc rotates the word once where the asm rotates it twice; merged 2026-12-27 (round 2, 421 hooks) |
 | N10 (C4-B2d) | Cutscene lifecycle, wait bits, opcodes | `core_cutscene_vm_rom.c` | N4, cprep3 | N5, N6 | done (22 hooks, [hle-c4-b2d.md](../../docs/tests/hle-c4-b2d.md)); merged 2026-12-26 |
-| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N7, N8 | done (13 hooks, 270 on its base; `claude/n11` `d242941`, gate passed; C differences in Gemini's cprep13 B1-B5); merge next |
+| N11 (C3-B3b) | Actor status leaves, damage lookups | `core_actor_status_rom.c`, `core_damage_rom.c` | N2, N3, cprep5 (B3); exit limit 8 for `BN4_DIRECTION` (done) | N7, N8 | done (13 hooks, 270 on its base; `claude/n11` `d242941`, gate passed; C differences in Gemini's cprep13 B1-B5); merged 2026-12-27 (round 2, 421 hooks) |
 | N12 (C4-B3a) | Shared AI helpers, Mettaur decisions | `core_enemy_ai_rom.c`, `core_navi_pal_rom.c` | N2, N3, N8, cprep8 (B1); cprep10 (B) if merged | N9, N13, N14 | running (agent from step0 `d038fa0`, with N7 and cprep9-11; calls N8's FindPlayer C directly until N8 merges); uses `core_navi_pal_rom.c` copies (cprep9 D2) |
 | N13 (C3-B2b) | The callers cprep6 unblocked (status `0x08012D62`, `131E4`, `133CE`, `13410`; Custom Screen `1EE6C`, `20350`, `1FC00`), their callees, N5's pick gate `0x08020306` with `0x080085F4`, and seven functions with C but no hook | existing status and Custom Screen area files | N5, cprep6, cprep8 (B5) | N9, N12, N14 | open: after the N5 merge |
-| N14 (C3-B4c) | Soul passives with `0x08012ED0`, Karma/PA leaves, `0x0800C08E`, `0x08007F6A`, `BN4_CHIP_ATTACK` with its callees and `BN4_CHIP_POWER` | `core_soul_rules_rom.c`, `core_karma_rom.c`, `core_pa_rom.c`, `core_battle_state_rom.c`, `core_enemy_ai_rom.c` | cprep8, cprep9 | N9, N12, N13 | running (agent from `e036d70`; calls N8's C directly until N8 merges; leaves N13's status rows) |
+| N14 (C3-B4c) | Soul passives with `0x08012ED0`, Karma/PA leaves, `0x0800C08E`, `0x08007F6A`, `BN4_CHIP_ATTACK` with its callees and `BN4_CHIP_POWER` | `core_soul_rules_rom.c`, `core_karma_rom.c`, `core_pa_rom.c`, `core_battle_state_rom.c`, `core_enemy_ai_rom.c` | cprep8, cprep9 | N9, N12, N13 | done (30 hooks, 394 on its base; `claude/n14` `74e3abd`, gate passed, [hle-c3-b4c.md](../../docs/tests/hle-c3-b4c.md)); 4 C differences for Gemini (cprep23); merge after round 3 |
 | Relax N3/N4 | Drop the declines cprep4 made unnecessary in `navi_stats.c` and `map_script.c` | — | cprep4 (merged) | any | open |
 | Relax N5/N6/N10 | Drop the declines cprep7 made unnecessary; hook the cutscene frame stepper `0x0802CFF2` (cprep9's camera sub-VM); move wrappers to the canonical C copies (cprep9 D2) | — | cprep7, cprep9, the N5/N6/N10 merge | any | open |
 | C3-gate | Exit gate: corpus across Standard / Mega / Giga / P.A. chips and Soul unisons | — (new scripted battles and saves) | N2, N3, N5, N8, N11 | any | open |
@@ -186,4 +191,4 @@ gate numbers; files touched outside your area file; open questions.
 ## Owner decisions (2026-12-26)
 
 - **Agents may write new C in `decomp/src/modern/`** where a batch needs it, e.g. the GBA-address object list and sprite cache for C2-B6. They do it in new files, keep `make modern-test` and `make -B compare` passing, and leave a handoff for Gemini.
-- **Up to 4 agents at once.**
+- **Up to 4 agents at once.** Refined 2026-12-27: **3 Claude agents plus Gemini** (2 hook batches, 1 side agent, Gemini on its cprep); see assignment rule 5.

@@ -600,6 +600,7 @@ int hle_check_fuzz(Emu* emu, int n, uint32_t seed, FILE* out) {
         uint32_t h = seed ? seed : 0x9E3779B9u;
         for (const char* s = DEFS[i].name; *s; ++s) h = (h ^ (uint8_t) *s) * 0x01000193u;
         hle_fuzz_rng = h ? h : 1u;
+        if (getenv("MMBN_HLE_FUZZ_TRACE")) { fprintf(stderr, "fuzz %s\n", DEFS[i].name); fflush(stderr); }
         for (int j = 0; j < n; ++j) {
             EmuCpu c = g_ctx;
             fuzz_setup(emu, i, &c);
