@@ -3764,6 +3764,48 @@ u32  RomGbaSynchroAuraStep(u8 *ewram, u32 slAddr, u32 auraAddr,
                            u32 oppFlagOk, u8 pausedBlinkHide,
                            void (*deleteObjFn)(u32 objAddr, void *ctx), void *ctx);
 
+/* --- cprep22: Hit & damage application leaves and BattleActorSubHP callers (core_status_effects_rom.c) --- */
+typedef void (*RomGbaBattleDispatchFn)(u32 targetAddr, u32 actorAddr, void *ctx);
+typedef u32  (*RomGbaBattleSpawnObj4Fn)(u8 kindId, u32 r1, u32 r2, u32 r3, u32 r4, void *ctx);
+typedef void (*RomGbaBattleActorCbFn)(u32 actorAddr, void *ctx);
+typedef void (*RomGbaBattleStateDispatchFn)(u32 stateTableAddr, u8 state, u32 actorAddr, void *ctx);
+
+u8   RomGbaBattleGetSideFlagByte(const u8 *ewram, u32 slAddr, u32 side);
+u32  RomGbaBattleSideBugDrainStep(u8 *ewram, u32 slAddr, u32 side);
+u32  RomGbaBattleActorKnockbackDispatch(const u8 *ewram, u32 actorAddr,
+                                        RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleActorFreezeCrushDispatch(const u8 *ewram, u32 actorAddr,
+                                          RomGbaBattleDispatchFn dispatchFn, void *ctx);
+u32  RomGbaBattleActorBubbleTrapDispatch(const u8 *ewram, u32 actorAddr,
+                                         RomGbaBattleDispatchFn dispatchFn, void *ctx);
+void RomGbaBattleActorUpdateDrawVis(u8 *ewram, u32 slAddr, u32 actorAddr);
+void RomGbaBattleActorTimeStopJitterStep(u8 *ewram, u32 slAddr, u32 actorAddr);
+u32  RomGbaBattleSpawnPanelCrackFx(u32 xQ16, u32 yQ16, u32 zQ16, u32 variantR4,
+                                   RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattlePanelChangerSpawn(u8 *ewram, u32 actorAddr,
+                                   u8 col, u8 row, u32 clearPtrR3, u32 kindR4,
+                                   RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+void RomGbaBattlePanelDamageApplyStep(u8 *ewram, u32 objAddr,
+                                      RomGbaBattleSpawnObj4Fn spawnObj4Fn, void *ctx);
+u32  RomGbaBattleEnemyHitAndRunNormal(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                      RomStatusPlaySfxFn sfxFn,
+                                      RomGbaBattleActorCbFn freezeCrushFn,
+                                      RomGbaBattleActorCbFn bubbleTrapFn,
+                                      RomGbaBattleStateDispatchFn runStateFn,
+                                      void *ctx);
+u32  RomGbaBattleEnemyHitAndRunStopAll(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                       RomStatusPlaySfxFn sfxFn,
+                                       RomGbaBattleActorCbFn freezeCrushFn,
+                                       RomGbaBattleActorCbFn bubbleTrapFn,
+                                       RomGbaBattleStateDispatchFn runStateFn,
+                                       void *ctx);
+u32  RomGbaBattleEnemyHitAndRunBoss(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateTableAddr,
+                                    RomStatusPlaySfxFn sfxFn,
+                                    RomGbaBattleActorCbFn freezeCrushFn,
+                                    RomGbaBattleActorCbFn bubbleTrapFn,
+                                    RomGbaBattleStateDispatchFn runStateFn,
+                                    void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

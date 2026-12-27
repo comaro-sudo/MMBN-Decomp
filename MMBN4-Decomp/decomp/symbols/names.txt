@@ -1686,3 +1686,16 @@
 080131E4 080131E4 code   GEMINI       BattleApplyHitMoodDelta          Full Synchro counter-hit trigger: MoodAddClampedFF(side^1, [coll+0x38]) + MoodSubClamped1(side, [coll+0x36])
 08013318 08013318 code   GEMINI       BattleCheckDarkHoleCleanse       cleanses Dark Hole panel (0x0B -> 2) when actor karma > 499
 080CD1E8 080CD1F4 code   GEMINI       FullSynchroAura_Step             state-4 tick of full_synchro_aura.code: syncs pos/visibility, deletes when emotion != 2
+08007EE2 08007EE2 code   GEMINI       BattleGetSideFlagByte            reads u8 [[eToolkit+0x18] + r0 + 0x14]
+0800C164 0800C164 code   GEMINI       BattleHpBugDrain                 periodic 1-HP NaviCust drain tick (NaviByte 0x0E, timer [aux58+3])
+0800C194 0800C194 code   GEMINI       BattleSideBugDrainStep           per-side periodic 1-HP bug drain (sideFlag bit 0, NaviByte 0x0F, timer [aux58+4])
+08010278 08010278 code   GEMINI       BattleActorKnockbackDispatch     dispatches [actor+0x1F] via 2-entry table dat_0801028C
+080115A2 080115A2 code   GEMINI       BattleActorFreezeCrushDispatch   dispatches [actor+0x18] via 6-entry table dat_080115B4
+080116EA 080116EA code   GEMINI       BattleActorBubbleTrapDispatch    dispatches [actor+0x18] via 2-entry table dat_080116FC
+080117B6 080117B6 code   GEMINI       BattleActorUpdateDrawVis         updates actor draw bit 1 ([actor+0] & 2) from BN4_TIME_STOP and opp status 0x2000
+080117FC 080117FC code   GEMINI       BattleActorTimeStopJitterStep    time-stop hit-jitter step (calls 0x080117B6 + 0x08014620 mask=3)
+08014058 08014058 code   GEMINI       BattleEnemyHitAndRunNormal       enemy hit-apply & state runner (killMask 0x00800002, allows state 0 in time stop)
+0801416C 0801416C code   GEMINI       BattleEnemyHitAndRunStopAll      enemy hit-apply & state runner (killMask 0x0C800002, blocks all states in time stop)
+0801427A 0801427A code   GEMINI       BattleEnemyHitAndRunBoss         enemy hit-apply & state runner (killMask 0x0C800002, allows state 0 in time stop)
+080E387A 080E3886 code   GEMINI       BattleSpawnPanelCrackFx          spawns kind-4 obj 0x14 (panel crack FX) via BN4_SPAWN_4
+080E53D0 080E53DC code   GEMINI       BattlePanelDamageApplyStep       applies panel attack dmg [obj+0x2C] to [obj+0x4C] via BattleActorSubHP + crack/changer FX
