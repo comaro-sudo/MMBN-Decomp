@@ -14,7 +14,7 @@
  *   0x08000CA0  WeightedRandomIndex
  */
 
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 static const s32 kBcdPowersOfTen[8] = {
     10000000, 1000000, 100000, 10000, 1000, 100, 10, 1
@@ -232,4 +232,17 @@ u32 RomWeightedRandomIndex(const u8 *weights, s32 count, u32 *rngState) {
         }
     }
     return (u32)(count - 1);
+}
+
+/* 0x08000918 (RS == BM, cprep6 A1): ZeroFillByHalfword (SWI_CpuSet fill 16-bit, count = byteLen >> 1) */
+void RomGbaZeroFillByHalfword(u8 *ewram, u32 dstAddr, u32 byteLen) {
+    u32 count = byteLen >> 1;
+    u32 aligned = dstAddr & ~1u;
+    u32 i;
+    if (!ewram || count == 0u || !ew_ok(aligned, count << 1, 2u)) {
+        return;
+    }
+    for (i = 0u; i < count; ++i) {
+        ew_w16(ewram, aligned + (i << 1), 0u);
+    }
 }

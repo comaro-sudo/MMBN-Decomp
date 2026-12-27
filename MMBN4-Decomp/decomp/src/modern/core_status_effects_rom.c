@@ -590,3 +590,94 @@ void RomStatusCollRegionSet(u8 *ewram, const u8 *rom, u32 romSize, u32 masksTabl
     }
     RomStatusNormalizeHitPower(ewram, coll);
 }
+
+/* 0x08012968 (RS == BM, cprep6 A2): OR [coll+0x78] into panel-bitfield [0x020360C0 + ((row<<3)+col)*4] */
+void RomStatusPanelBitOr(u8 *ewram, u32 col, u32 row, u32 collAddr) {
+    u32 dst = 0x020360C0u + (((row << 3) + col) << 2);
+    if (!ewram || !ew_ok(dst, 4u, 4u) || !ew_ok(collAddr + 0x78u, 4u, 4u)) {
+        return;
+    }
+    ew_w32(ewram, dst, ew_r32(ewram, dst) | ew_r32(ewram, collAddr + 0x78u));
+}
+
+/* 0x08012980 (RS == BM, cprep6 A2): clear [coll+0x78] in panel-bitfield, return (old & mask) != 0 */
+u32 RomStatusPanelBitClear(u8 *ewram, u32 col, u32 row, u32 collAddr) {
+    u32 dst = 0x020360C0u + (((row << 3) + col) << 2);
+    u32 oldVal, mask;
+    if (!ewram || !ew_ok(dst, 4u, 4u) || !ew_ok(collAddr + 0x78u, 4u, 4u)) {
+        return 0u;
+    }
+    oldVal = ew_r32(ewram, dst);
+    mask = ew_r32(ewram, collAddr + 0x78u);
+    ew_w32(ewram, dst, oldVal & ~mask);
+    return ((oldVal & mask) != 0u) ? 1u : 0u;
+}
+
+static u32 st_rom_r32(const u8 *rom, u32 romSize, u32 addr) {
+    u32 o;
+    if (!rom || addr < 0x08000000u) return 0u;
+    o = addr - 0x08000000u;
+    if (o + 4u > romSize) return 0u;
+    return (u32)rom[o] | ((u32)rom[o + 1u] << 8) | ((u32)rom[o + 2u] << 16) | ((u32)rom[o + 3u] << 24);
+}
+
+static s8 st_rom_rs8(const u8 *rom, u32 romSize, u32 addr) {
+    u32 o;
+    if (!rom || addr < 0x08000000u) return 0x7F;
+    o = addr - 0x08000000u;
+    if (o >= romSize) return 0x7F;
+    return (s8)rom[o];
+}
+
+/* 0x08012894 (RS == BM, cprep6 A2): panel-shape collision registration loop.
+ * Delegates sub_08009EAC (panelCheckFn) and sub_08009ADC (panelMarkFn) to caller. */
+void RomStatusApplyPanelShape(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 patternsTableAddr, u32 masksTableAddr,
+                              u32 collAddr,
+                              RomPanelCheckFn panelCheckFn,
+                              RomPanelMarkFn panelMarkFn,
+                              void *ctx) {
+    u8 shape;
+    if (!ewram || !rom || !ew_ok(collAddr, 0x7Cu, 4u)) {
+        return;
+    }
+    shape = ew_r8(ewram, collAddr + 1u);
+    if ((shape & 0x80u) == 0u) {
+        u32 patPtr = st_rom_r32(rom, romSize, patternsTableAddr + ((u32)shape << 2));
+        s32 dir = (ew_r8(ewram, collAddr + 3u) == 0u) ? 1 : -1;
+        u32 baseCol = (u32)ew_r8(ewram, collAddr + 8u);
+        u32 baseRow = (u32)ew_r8(ewram, collAddr + 9u);
+        for (;;) {
+            s8 dx = st_rom_rs8(rom, romSize, patPtr);
+            s8 dy;
+            u32 c, r;
+            if (dx == 0x7F) {
+                break;
+            }
+            dy = st_rom_rs8(rom, romSize, patPtr + 1u);
+            c = (u32)((s32)baseCol + dir * (s32)dx);
+            r = (u32)((s32)baseRow + (s32)dy);
+            RomStatusPanelBitOr(ewram, c, r, collAddr);
+            if (panelMarkFn) {
+                panelMarkFn(c, r, ctx);
+            }
+            patPtr += 2u;
+        }
+    } else {
+        u32 idx = (u32)(shape & 0x7Fu) << 3;
+        u32 m0 = st_rom_r32(rom, romSize, masksTableAddr + idx);
+        u32 m1 = st_rom_r32(rom, romSize, masksTableAddr + idx + 4u);
+        u32 r, c;
+        for (r = 1u; r <= 3u; ++r) {
+            for (c = 1u; c <= 6u; ++c) {
+                if (!panelCheckFn || panelCheckFn(c, r, m0, m1, ctx) != 0u) {
+                    RomStatusPanelBitOr(ewram, c, r, collAddr);
+                    if (panelMarkFn) {
+                        /* ROM quirk at 0x08012906: passes r0=r7 (row), r1=r8 */
+                        panelMarkFn(c, r, ctx);
+                    }
+                }
+            }
+        }
+    }
+}

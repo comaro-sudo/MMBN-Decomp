@@ -105,6 +105,11 @@ void RomBattleSetSideKarma(u8 *ewram, u32 side, u16 karma) {
     ew_w16(ewram, addr, karma);
 }
 
+/* 0x080406A4 (BM 0x080406AC, cprep6 A3): tests event flag 0x1187 (TestEventFlagHL(0x11, 0x87)) */
+u32 RomBattleIsDemoOrLockedFlag(const u8 *ewram, u32 flagsBaseAddr) {
+    return RomGbaEventFlagTest(ewram, flagsBaseAddr, 0x1187u);
+}
+
 /* 0x0800F56A: KarmaToInitialMood */
 u8 RomKarmaToInitialMood(s32 karma, u32 forceFullSynchro) {
     if (karma < 470) {

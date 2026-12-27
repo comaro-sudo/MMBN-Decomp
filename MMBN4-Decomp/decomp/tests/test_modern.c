@@ -4298,6 +4298,49 @@ int main(void) {
                 assert(RomGbaSideRecordSubHp28(ngEwram, 0u, 30) == 20u);
                 assert(RomGbaSideRecordSubHp28(ngEwram, 0u, 100) == 0u);
             }
+
+            /* cprep6 Part A: A1-A7 */
+            {
+                u32 dst6 = 0x02018000u;
+                u32 col6 = 0x02018100u;
+                u32 sl6  = 0x02018200u;
+                u32 st6  = 0x02018300u;
+                u32 fl6  = 0x02018400u;
+                u8 cs6[64];
+                u16 dk6[4] = { 0x0105u, 0xFFFFu, 0xFFFFu, 0xFFFFu };
+                u32 outIdx = 0u;
+
+                memset(ngEwram + (dst6 - 0x02000000u), 0xAA, 16u);
+                RomGbaZeroFillByHalfword(ngEwram, dst6, 10u);
+                assert(ngEwram[(dst6 + 0u) - 0x02000000u] == 0u && ngEwram[(dst6 + 9u) - 0x02000000u] == 0u);
+                assert(ngEwram[(dst6 + 10u) - 0x02000000u] == 0xAAu);
+
+                memset(ngEwram + (col6 - 0x02000000u), 0, 0x80u);
+                memset(ngEwram + (0x020360C0u - 0x02000000u), 0, 0xA0u);
+                ngEwram[(col6 + 0x78u) - 0x02000000u] = 0x40u;
+                RomStatusPanelBitOr(ngEwram, 2u, 1u, col6);
+                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 1u);
+                assert(RomStatusPanelBitClear(ngEwram, 2u, 1u, col6) == 0u);
+
+                memset(ngEwram + (sl6 - 0x02000000u), 0, 0x600u);
+                ngEwram[(sl6 + 0x18u) - 0x02000000u] = (u8)(st6 & 0xFFu);
+                ngEwram[(sl6 + 0x19u) - 0x02000000u] = (u8)((st6 >> 8) & 0xFFu);
+                ngEwram[(sl6 + 0x1Au) - 0x02000000u] = (u8)((st6 >> 16) & 0xFFu);
+                ngEwram[(sl6 + 0x1Bu) - 0x02000000u] = (u8)((st6 >> 24) & 0xFFu);
+                assert(RomBattleIsBlockedByState(ngEwram, sl6) == 1u);
+                ngEwram[(st6 + 0x12u) - 0x02000000u] = 1u;
+                ngEwram[(st6 + 0x13u) - 0x02000000u] = 1u;
+                assert(RomBattleIsBlockedByState(ngEwram, sl6) == 0u);
+                ngEwram[(st6 + 0x0Fu) - 0x02000000u] = 0x46u;
+                ngEwram[(st6 + 0x08u) - 0x02000000u] = 0x0Fu;
+                assert(RomBattleCanShowAddButton(ngEwram, sl6, fl6) == 1u);
+                RomGbaEventFlagSet(ngEwram, fl6, 0x1187u);
+                assert(RomBattleCanShowAddButton(ngEwram, sl6, fl6) == 0u);
+
+                memset(cs6, 0, sizeof(cs6));
+                assert(RomCustomGetCursorDescBank(cs6, dk6, NULL, NULL, 1u, 1u, 0x0874CBE0u, 0x0874F03Cu, &outIdx) == 0x0874F03Cu);
+                assert(outIdx == 5u);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");

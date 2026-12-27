@@ -3047,6 +3047,41 @@ void RomBattleSetSideKarma(u8 *ewram, u32 side, u16 karma);
 /* core_side_tick_rom.c (0x08022D68, BM 0x08022D6C) */
 u16  RomGbaSideRecordSubHp28(u8 *ewram, u32 side, s32 amount);
 
+/* --- cprep6 Part A additions (A1-A7) --- */
+void RomGbaZeroFillByHalfword(u8 *ewram, u32 dstAddr, u32 byteLen);
+
+typedef u32  (*RomPanelCheckFn)(u32 col, u32 row, u32 m0, u32 m1, void *ctx);
+typedef void (*RomPanelMarkFn)(u32 col, u32 row, void *ctx);
+
+void RomStatusPanelBitOr(u8 *ewram, u32 col, u32 row, u32 collAddr);
+u32  RomStatusPanelBitClear(u8 *ewram, u32 col, u32 row, u32 collAddr);
+void RomStatusApplyPanelShape(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 patternsTableAddr, u32 masksTableAddr,
+                              u32 collAddr,
+                              RomPanelCheckFn panelCheckFn,
+                              RomPanelMarkFn panelMarkFn,
+                              void *ctx);
+
+u32  RomBattleIsBlockedByState(const u8 *ewram, u32 slAddr);
+u32  RomBattleCanShowAddButton(const u8 *ewram, u32 slAddr, u32 flagsBaseAddr);
+u32  RomBattleIsDemoOrLockedFlag(const u8 *ewram, u32 flagsBaseAddr);
+
+u32  RomCustomGetCursorDescBank(const u8 *customRam,
+                                const u16 *deck,
+                                const u16 *darkPool,
+                                const u16 *extraPool,
+                                u32 gatePassed,
+                                u32 fallbackValid,
+                                u32 bank0Addr,
+                                u32 bank1Addr,
+                                u32 *outIndex);
+void RomCustomPushPreviewOkDma(u32 blankTileAddr, u32 previewGfxAddr, u32 previewPalAddr,
+                               u32 padTileAddr, RomDmaPushFn dmaPushFn, void *ctx);
+void RomCustomPushPreviewAddDma(const u8 *ewram, u32 customAddr,
+                                u32 blankTileAddr, u32 previewGfxAddr, u32 previewPalAddr,
+                                u32 padTileAddr, u32 digitTableAddr,
+                                RomDmaPushFn dmaPushFn, void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

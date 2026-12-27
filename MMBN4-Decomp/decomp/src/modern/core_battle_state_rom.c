@@ -1,4 +1,4 @@
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
  * core_battle_state_rom.c
@@ -112,4 +112,41 @@ u32 RomBattleSideCanAct(u32 appearBits, u16 aiLockoutTimer3A, u8 side)
         return 0u;
     }
     return RomBattleSideCanAppear(appearBits, side);
+}
+
+/* 0x08007A12 (RS == BM, cprep6 A3): returns 0 if [st+0x12]!=0 && [st+0x13]!=0 && [st+0x0B]==0, else 1 */
+u32 RomBattleIsBlockedByState(const u8 *ewram, u32 slAddr)
+{
+    u32 st;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        return 1u;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    if (!ew_ok(st, 0x14u, 4u)) {
+        return 1u;
+    }
+    if (ew_r8(ewram, st + 0x12u) == 0u || ew_r8(ewram, st + 0x13u) == 0u || ew_r8(ewram, st + 0x0Bu) != 0u) {
+        return 1u;
+    }
+    return 0u;
+}
+
+/* 0x08007E4E (RS == BM, cprep6 A5): returns 1 if !flag(0x1187) && [st+0x0F] >= 0x46 && [st+8] >= 0x0F */
+u32 RomBattleCanShowAddButton(const u8 *ewram, u32 slAddr, u32 flagsBaseAddr)
+{
+    u32 st;
+    if (!ewram || !ew_ok(slAddr + 0x18u, 4u, 4u)) {
+        return 0u;
+    }
+    if (RomBattleIsDemoOrLockedFlag(ewram, flagsBaseAddr) != 0u) {
+        return 0u;
+    }
+    st = ew_r32(ewram, slAddr + 0x18u);
+    if (!ew_ok(st, 0x10u, 4u)) {
+        return 0u;
+    }
+    if (ew_r8(ewram, st + 0x0Fu) < 0x46u || ew_r8(ewram, st + 8u) < 0x0Fu) {
+        return 0u;
+    }
+    return 1u;
 }

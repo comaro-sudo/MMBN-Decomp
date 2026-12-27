@@ -595,3 +595,57 @@ u32 RomCustomPushChipIconDma(u32 chipIdRaw, u32 dstVramAddr, const u8 *rom, u32 
     }
     return dstVramAddr + 0x80u;
 }
+
+/* 0x0801FDA4 (RS == BM, cprep6 A6): cursor chip -> description bank0/bank1 + 8-bit index */
+u32 RomCustomGetCursorDescBank(const u8 *customRam,
+                               const u16 *deck,
+                               const u16 *darkPool,
+                               const u16 *extraPool,
+                               u32 gatePassed,
+                               u32 fallbackValid,
+                               u32 bank0Addr,
+                               u32 bank1Addr,
+                               u32 *outIndex) {
+    u8 slotOff;
+    u16 raw;
+    if (!customRam) {
+        if (outIndex) *outIndex = 0u;
+        return bank0Addr;
+    }
+    slotOff = (u8)(0x20u + (((u32)customRam[0x0B] * 5u + (u32)customRam[0x0A]) << 1));
+    raw = RomCustomSlotReadChip(customRam, slotOff, deck, darkPool, extraPool, 0);
+    raw = RomCustomPickGate(raw, gatePassed, fallbackValid);
+    if (raw == 0x3784u) {
+        raw = (u16)(raw - 0x14u);
+    }
+    return RomCustomChipNameBank((u32)raw, bank0Addr, bank1Addr, outIndex);
+}
+
+/* 0x0801FE44 (RS == BM, cprep6 A7): push OK-button preview DMA batch */
+void RomCustomPushPreviewOkDma(u32 blankTileAddr, u32 previewGfxAddr, u32 previewPalAddr,
+                               u32 padTileAddr, RomDmaPushFn dmaPushFn, void *ctx) {
+    if (!dmaPushFn) {
+        return;
+    }
+    RomCustomPushDmaRepeat64(blankTileAddr, 0x06009380u, 8u, dmaPushFn, ctx);
+    dmaPushFn(previewGfxAddr, 0x06009580u, 0x0540u, ctx);
+    dmaPushFn(previewPalAddr, 0x03002B90u, 0x0020u, ctx);
+    RomCustomPushDmaRepeat64(padTileAddr, 0x06009AC0u, 4u, dmaPushFn, ctx);
+}
+
+/* 0x0801FE78 (RS == BM, cprep6 A7): push ADD-button preview DMA batch (includes remaining-count digit) */
+void RomCustomPushPreviewAddDma(const u8 *ewram, u32 customAddr,
+                                u32 blankTileAddr, u32 previewGfxAddr, u32 previewPalAddr,
+                                u32 padTileAddr, u32 digitTableAddr,
+                                RomDmaPushFn dmaPushFn, void *ctx) {
+    u32 count;
+    if (!ewram || !dmaPushFn || !ew_ok(customAddr + 0x1Au, 1u, 1u)) {
+        return;
+    }
+    RomCustomPushDmaRepeat64(blankTileAddr, 0x06009380u, 8u, dmaPushFn, ctx);
+    dmaPushFn(previewGfxAddr, 0x06009580u, 0x0540u, ctx);
+    dmaPushFn(previewPalAddr, 0x03002B90u, 0x0020u, ctx);
+    RomCustomPushDmaRepeat64(padTileAddr, 0x06009AC0u, 3u, dmaPushFn, ctx);
+    count = (u32)ew_r8(ewram, customAddr + 0x1Au);
+    dmaPushFn(digitTableAddr + (count << 6), 0x06009B80u, 0x0040u, ctx);
+}
