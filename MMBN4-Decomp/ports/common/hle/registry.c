@@ -17,7 +17,8 @@
     X(map_script) \
     X(ngplus) \
     X(status_effects) \
-    X(custom_screen)
+    X(custom_screen) \
+    X(npc_vm)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \
