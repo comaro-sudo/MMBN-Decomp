@@ -2009,3 +2009,46 @@
 080BABD8 080BABE4 code   GEMINI       Lark_SlideStep                   Lark slide sub-state 4: integrate Y vel & snap on arrival
 080BAC48 080BAC54 code   GEMINI       Lark_State9_AttackDispatch       Lark state 9 Boomerang attack dispatcher (3 entries)
 080BAC68 080BAC74 code   GEMINI       Lark_AttackFire                  Lark attack sub-state 0: spawns BN4_BOOMER_SPAWN (0x080D3430, dmg 15..200)
+
+# cprep33
+080BC168 080BC174 code   GEMINI       Roll_Update                      Roll state-4 update: BN4_ROLL_PRE -> BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_ROLL_STATES)
+080BC1B4 080BC1C0 code   GEMINI       Roll_State1                      Roll state 1 wrapper: clears summon cycle index [actor+6], delegates to generic state 1
+080BC1C0 080BC1CC code   GEMINI       Roll_Decision                    Roll state 6 decision dispatcher (0/4/8: dodge-move/summon, Roll Whip, Roll Arrow)
+080BC308 080BC314 code   GEMINI       Roll_State2                      Roll state 2 death wrapper: zeroes HP of active summons at +0x60/+0x64
+080BC328 080BC334 code   GEMINI       Roll_FindFreeSummonSlot          Returns actor+0x60 or actor+0x64 if null, else 0
+080BC35E 080BC36A code   GEMINI       Roll_PickMovePanel               Picks free panel on opponent's row for Roll state 11 move
+080BC3B4 080BC3C0 code   GEMINI       Roll_NextSummonEnemyId           Cycles BN4_ROLL_SUMMONS[level] enemy ID list
+080EF87C 080EF888 code   GEMINI       Roll_ExecWhip                    Roll state 7 Roll Whip 3-hit melee executor (8 substates)
+080EFA9A 080EFAA6 code   GEMINI       Roll_ExecArrow                   Roll state 8 Roll Arrow projectile executor (3 substates)
+080EFB60 080EFB6C code   GEMINI       Roll_ExecWaitDodge               Roll state 9 wait & same-row dodge warp executor (6 substates)
+080EFD06 080EFD12 code   GEMINI       Roll_ExecSummon                  Roll state 10 virus summon executor via BN4_SPAWN_ENEMY (7 substates)
+080EFEC8 080EFED4 code   GEMINI       Roll_ExecMove                    Roll state 11 teleport move executor (3 substates; preserves beq _080EFF60 quirk)
+080EFF98 080EFFA4 code   GEMINI       Roll_PickWhipPanel               Picks melee target panel in front of opponent for Roll Whip
+080F0012 080F001E code   GEMINI       Roll_PickDodgePanel              Picks dodge panel on other rows (preserves lsls r0,#2 fallback quirk)
+080F0078 080F0084 code   GEMINI       Roll_CheckPlayerSameRow          Returns 1 if Roll not blind/confused and shares row with opponent
+080C32DE 080C32EA code   GEMINI       WindMan_Update                   WindMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_WINDMAN_STATES)
+080C3320 080C332C code   GEMINI       WindMan_State3                   WindMan state 3 flinch wrapper: ends active wind object [actor+0x60]
+080C333C 080C3348 code   GEMINI       WindMan_State4                   WindMan state 4 stun wrapper: ends active wind object [actor+0x60]
+080C3358 080C3364 code   GEMINI       WindMan_Decision                 WindMan state 6 decision dispatcher (0/4/8/C) + ensures passive wind object
+080F0AF8 080F0B04 code   GEMINI       WindMan_ExecMove                 WindMan state 7 teleport move executor (3 substates)
+080F0BCE 080F0BDA code   GEMINI       WindMan_ExecTornado              WindMan state 8 shuffled 3-row Tornado waves executor (3 substates)
+080F0C9E 080F0CAA code   GEMINI       WindMan_ExecPropeller            WindMan state 9 double Propeller Bomb executor (4 substates)
+080F0DC4 080F0DD0 code   GEMINI       WindMan_ExecWindRacket           WindMan state 10 3-shot Wind Racket executor (4 substates)
+080C388C 080C3898 code   GEMINI       ThunderMan_Update                ThunderMan state-4 update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_THUNDERMAN_STATES)
+080C38D4 080C38E0 code   GEMINI       ThunderMan_Decision              ThunderMan state 6 decision dispatcher (Move / 3x Bolt / Front-Row Shockwave)
+080C3966 080C3972 code   GEMINI       ThunderMan_SetMoveDelay          Sets [r7+0x18] move delay (50 if row 2 else 30, +40 if blind/confused)
+080C398C 080C3998 code   GEMINI       ThunderMan_PickMovePanel         Picks back-column row using dat_080C3A18/dat_080C3A34 and reserves panel
+080C3A44 080C3A50 code   GEMINI       ThunderMan_PickLightningTarget   Scans cols 1..6 on opponent row for ThunderMan Shockwave target
+080C3AA8 080C3AB4 code   GEMINI       ThunderMan_SetupAttackDmg        Loads per-level damage (50/100/150/200) and timer into [r7+8]
+080F20FC 080F2108 code   GEMINI       ThunderMan_ExecMove              ThunderMan state 7 teleport move executor (3 substates)
+080F21B0 080F21BC code   GEMINI       ThunderMan_ExecBolt              ThunderMan state 8 3x Lightning Bolt executor (5 substates)
+080F22FC 080F2308 code   GEMINI       ThunderMan_ExecShockwave         ThunderMan state 9 Front-Row Shockwave executor (8 substates; shares move tail)
+080C5B84 080C5B90 code   GEMINI       BN4_PROTOMAN                     ProtoMan type routine (BN4_T1_TYPES[0x38], BM Soul Navi)
+080B3C44 080B3C50 code   GEMINI       BN4_NUMBERMAN                    NumberMan type routine (BN4_T1_TYPES[0x03], BM Soul Navi)
+080C7868 080C7874 code   GEMINI       BN4_METALMAN                     MetalMan type routine (BN4_T1_TYPES[0x3F], BM Soul Navi)
+080B40C8 080B40D4 code   GEMINI       BN4_SHADEMAN                     ShadeMan type routine (BN4_T1_TYPES[0x04], story boss)
+080C9AEC 080C9AF8 code   GEMINI       BN4_COLDMAN                      ColdMan type routine (BN4_T1_TYPES[0x4A], tournament Navi)
+080BFAEC 080BFAF8 code   GEMINI       BN4_LASERMAN                     LaserMan type routine (BN4_T1_TYPES[0x29], story boss)
+080C1B54 080C1B60 code   GEMINI       BN4_KENDOMAN                     KendoMan type routine (BN4_T1_TYPES[0x2D], tournament Navi)
+080C2A9C 080C2AA8 code   GEMINI       BN4_VIDEOMAN                     VideoMan type routine (BN4_T1_TYPES[0x2F], tournament Navi)
+080C4694 080C46A0 code   GEMINI       BN4_BASS                         Bass type routine (BN4_T1_TYPES[0x36], Black Earth 2 secret boss)
