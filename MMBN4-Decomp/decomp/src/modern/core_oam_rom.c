@@ -10,7 +10,7 @@
  */
 
 #include <string.h>
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x080028C4: SpriteObj_InitFromData
  * Clears only the fields the asm stores: animDelay/animStatus (+1/+2, the
@@ -240,4 +240,16 @@ const void *RomSpriteCacheLookup(const struct RomSpriteCache *cache, u16 key) {
         }
     }
     return NULL;
+}
+
+/* 0x08002E10 (RS == BM, cprep11 C3): SpriteObj_SetAnimIndex_Alt (pure EWRAM leaf) */
+void RomGbaSpriteObjSetAnimIndexAlt(u8 *ewram, u32 objAddr, u8 animIdx) {
+    u32 sprOff;
+    if (!ewram || !ew_ok(objAddr + 2u, 1u, 1u)) {
+        return;
+    }
+    sprOff = (u32)ew_r8(ewram, objAddr + 2u) & 0xF0u;
+    if (ew_ok(objAddr + sprOff, 1u, 1u)) {
+        ew_w8(ewram, objAddr + sprOff, animIdx);
+    }
 }

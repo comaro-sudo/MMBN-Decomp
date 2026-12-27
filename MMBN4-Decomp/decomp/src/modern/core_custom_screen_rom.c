@@ -757,3 +757,163 @@ void RomCustomExitRestoreState(u8 *ewram, u32 slAddr, u32 customAddr) {
     ew_w8(ewram, customAddr + 2u, ew_r8(ewram, customAddr + 0x18u));
     RomBattleStateSetFlags11(ewram, slAddr, 1u);
 }
+
+/* --- cprep11 Part A3: 5 Custom Screen functions unblocked by EWRAM IWRAM tilemap routines --- */
+
+/* 0x0801EEB8 (RS == BM): clear 7x2 ADD button tilemap rect in BG3 shadow buffer (pure EWRAM) */
+void RomCustomClearAddButtonTilemap(u8 *ewram, u32 slAddr) {
+    RomGbaIwramBgFillRect(ewram, slAddr, 0x0F, 4, 3u, 0u, 7, 2);
+}
+
+/* 0x0801EE6C (RS == BM, 0/3674/2955 calls): blink ADD button in BG3 shadow buffer (pure EWRAM/ROM) */
+void RomCustomUpdateAddButtonBlink(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 slAddr, u32 flagsBaseAddr, u32 customAddr) {
+    if (!ewram || !ew_ok(customAddr + 0x44u, 4u, 4u)) {
+        return;
+    }
+    if (RomBattleCanShowAddButton(ewram, slAddr, flagsBaseAddr) == 0u) {
+        return;
+    }
+    if ((ew_r32(ewram, customAddr + 0x40u) & 0x1Fu) >= 0x1Cu) {
+        RomCustomClearAddButtonTilemap(ewram, slAddr);
+    } else {
+        RomGbaIwramBgCopyTilemap1(ewram, rom, romSize, slAddr, 0x0F, 4, 3u, 0x0801EE9Cu, 7, 2);
+    }
+}
+
+/* 0x0801FAE0 (RS == BM): update hand tile palettes (0x0801FAF8) + copy 15x6 rect to BG3 shadow */
+void RomCustomRefreshHandTilemap(u8 *ewram, u32 slAddr, u32 customAddr) {
+    RomCustomUpdateHandTilePalettes(ewram, customAddr);
+    RomGbaIwramBgCopyTilemap1(ewram, NULL, 0u, slAddr, 0, 0x0D, 3u, 0x020362F6u, 0x0F, 6);
+}
+
+/* 0x0801FB6E (RS == BM): update picked-slot border tiles & palette in 0x02036170, optionally copy to BG3 */
+void RomCustomDrawPickedSlotFrame(u8 *ewram, u32 slAddr, u32 slotIdx, u32 isHighlighted, u32 skipCopy) {
+    static const u16 s_borderPairs[8] = {
+        0x0000u, 0x9000u,
+        0x001Eu, 0x9001u,
+        0x0006u, 0x9400u,
+        0x0024u, 0x9401u
+    }; /* dat_0801FBDC */
+    static const u16 s_palBits[2] = { 0x9000u, 0xB000u }; /* dat_0801FBF4 */
+    u32 tileAdd = 0x43u + (isHighlighted << 1);
+    u32 base = 0x02036170u + ((slotIdx << 1) + 3u) * 0x1Eu + 0x16u;
+    u16 pal;
+    u32 i;
+
+    if (!ewram || !ew_ok(base, 0x26u, 2u)) {
+        return;
+    }
+    for (i = 0u; i < 8u; i += 2u) {
+        ew_w16(ewram, base + (u32)s_borderPairs[i], (u16)(s_borderPairs[i + 1u] + tileAdd));
+    }
+    pal = s_palBits[isHighlighted & 1u];
+    ew_w16(ewram, base + 0x02u, (u16)((ew_r16(ewram, base + 0x02u) & 0x03FFu) | pal));
+    ew_w16(ewram, base + 0x04u, (u16)((ew_r16(ewram, base + 0x04u) & 0x03FFu) | pal));
+    ew_w16(ewram, base + 0x20u, (u16)((ew_r16(ewram, base + 0x20u) & 0x03FFu) | pal));
+    ew_w16(ewram, base + 0x22u, (u16)((ew_r16(ewram, base + 0x22u) & 0x03FFu) | pal));
+    if (skipCopy == 0u) {
+        RomGbaIwramBgCopyTilemap1(ewram, NULL, 0u, slAddr, 0, 3, 3u, 0x020361CAu, 0x0F, 0x0A);
+    }
+}
+
+/* 0x0801F898 (RS == BM): refresh all selection UI (1F9E0, 1FF84, 1FF14, 1FAE0, 1FB6E, +0x1F = 1) */
+void RomCustomRefreshAllSelectionUi(u8 *ewram, u32 slAddr, u32 customAddr,
+                                    void (*recomputeFn)(void *ctx),
+                                    void (*uniteCheckFn)(void *ctx),
+                                    void (*buttonStateFn)(void *ctx),
+                                    void *ctx) {
+    u32 pickCount;
+    if (!ewram || !ew_ok(customAddr + 0x20u, 1u, 1u)) {
+        return;
+    }
+    if (recomputeFn) { recomputeFn(ctx); }
+    if (uniteCheckFn) { uniteCheckFn(ctx); }
+    if (buttonStateFn) { buttonStateFn(ctx); }
+    RomCustomRefreshHandTilemap(ewram, slAddr, customAddr);
+    pickCount = (u32)ew_r8(ewram, customAddr + 0x12u);
+    RomCustomDrawPickedSlotFrame(ewram, slAddr, pickCount - 1u, 1u, 0u);
+    ew_w8(ewram, customAddr + 0x1Fu, 1u);
+}
+
+/* --- cprep11 Part B1: quick deferred Custom Screen functions --- */
+
+/* 0x0801E89C: wait for screen fade, then advance custom state */
+void RomCustomWaitFadeStep(u8 *ewram, u32 customAddr, u32 fadeBusy) {
+    if (!ewram || fadeBusy != 0u || !ew_ok(customAddr + 0x54u, 4u, 4u)) {
+        return;
+    }
+    if (ew_r32(ewram, customAddr + 0x50u) == 0x10u) {
+        ew_w8(ewram, customAddr + 1u, 0x18u);
+        ew_w8(ewram, customAddr + 2u, 0u);
+    } else {
+        ew_w32(ewram, customAddr, 8u);
+    }
+}
+
+/* 0x0801EA9A: clamp navi stat override value for stats 0x12, 0x0E, 0x0F (pure EWRAM leaf) */
+u32 RomCustomClampNaviStatOverride(const u8 *ewram, u32 side, u32 statIdx, u32 defaultVal) {
+    u32 cur;
+    if (statIdx == 0x12u) {
+        cur = RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, statIdx);
+        return ((s32)cur > 2) ? (cur - 1u) : cur;
+    }
+    if (statIdx == 0x0Eu) {
+        cur = RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, statIdx);
+        if (cur == 0u) { return defaultVal; }
+        return ((s32)cur > 0x0A) ? 3u : 6u;
+    }
+    if (statIdx == 0x0Fu) {
+        cur = RomGbaNaviStatGetU8(ewram, 0x0203BEC0u, side, statIdx);
+        if (cur == 0u) { return defaultVal; }
+        return ((s32)cur > 6) ? 3u : 4u;
+    }
+    return defaultVal;
+}
+
+/* 0x0801EB06: count non-Dark chips of class 0..2 in 0x02037A42 into 0x02037BD8[class] */
+void RomCustomCountFolderChipClasses(u8 *ewram, const struct RomChipRecord44 *chipTable, u32 chipCount) {
+    u32 addr = 0x02037A42u;
+    if (!ewram || !chipTable) {
+        return;
+    }
+    while (ew_ok(addr, 2u, 2u)) {
+        u16 entry = ew_r16(ewram, addr);
+        if (entry == 0xFFFFu) {
+            break;
+        }
+        if ((entry >> 9) != 0x1Bu) {
+            const struct RomChipRecord44 *rec = RomGetChipRecord(chipTable, chipCount, (u16)(entry & 0x01FFu));
+            if (rec && rec->chipClass <= 2u && ew_ok(0x02037BD8u + (u32)rec->chipClass, 1u, 1u)) {
+                ew_w8(ewram, 0x02037BD8u + (u32)rec->chipClass,
+                      (u8)(ew_r8(ewram, 0x02037BD8u + (u32)rec->chipClass) + 1u));
+            }
+        }
+        addr += 2u;
+    }
+}
+
+/* 0x0801F548: copy 0xFFFF-terminated chip list to 0x02033000, set [0x02033060+0x12]=len, call 0x0801F390 */
+u32 RomCustomCheckPaFromList(u8 *ewram, u32 listAddr, u32 (*paCheckFn)(void *ctx), void *ctx,
+                             u16 *outPaChipId, u8 *outStart, u8 *outLen) {
+    u32 off = 0u;
+    if (!ewram || !ew_ok(0x02033000u, 0xA0u, 2u)) {
+        return 0u;
+    }
+    for (;;) {
+        u16 v = ew_ok(listAddr + off, 2u, 2u) ? ew_r16(ewram, listAddr + off) : 0xFFFFu;
+        ew_w16(ewram, 0x02033000u + off, v);
+        off += 2u;
+        if (v == 0xFFFFu || off >= 0x40u) {
+            break;
+        }
+    }
+    ew_w8(ewram, 0x02033060u + 0x12u, (u8)((off >> 1) - 1u));
+    if (paCheckFn && paCheckFn(ctx) != 0u) {
+        if (outPaChipId) { *outPaChipId = ew_r16(ewram, 0x02033060u + 0x3Eu); }
+        if (outStart) { *outStart = ew_r8(ewram, 0x02033060u + 0x1Bu); }
+        if (outLen) { *outLen = ew_r8(ewram, 0x02033060u + 0x1Cu); }
+        return 1u;
+    }
+    return 0u;
+}

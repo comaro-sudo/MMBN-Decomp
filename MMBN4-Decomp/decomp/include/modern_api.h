@@ -3437,6 +3437,58 @@ u32  RomCsOp64_SetTradedNavi(const u8 *code, u32 *ioPc,
 void RomGbaNpcPushInteractCol(u8 *ewram, u32 npcAddr, RomNpcCylinderPushFn pushFn, void *ctx);
 u32  RomGbaNpcOp4A_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc);
 
+/* --- cprep11: Parts A, B, C, D prototypes --- */
+void RomGbaIwramBgCopyTilemap1(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr,
+                               s32 x, s32 y, u32 layer, u32 srcAddr, s32 width, s32 height);
+void RomGbaIwramBgFillRect(u8 *ewram, u32 slAddr,
+                           s32 x, s32 y, u32 layer, u16 fillTile, s32 width, s32 height);
+void RomCustomClearAddButtonTilemap(u8 *ewram, u32 slAddr);
+void RomCustomUpdateAddButtonBlink(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 slAddr, u32 flagsBaseAddr, u32 customAddr);
+void RomCustomRefreshHandTilemap(u8 *ewram, u32 slAddr, u32 customAddr);
+void RomCustomDrawPickedSlotFrame(u8 *ewram, u32 slAddr, u32 slotIdx, u32 isHighlighted, u32 skipCopy);
+void RomCustomRefreshAllSelectionUi(u8 *ewram, u32 slAddr, u32 customAddr,
+                                    void (*recomputeFn)(void *ctx),
+                                    void (*uniteCheckFn)(void *ctx),
+                                    void (*buttonStateFn)(void *ctx),
+                                    void *ctx);
+void RomCustomWaitFadeStep(u8 *ewram, u32 customAddr, u32 fadeBusy);
+u32  RomCustomClampNaviStatOverride(const u8 *ewram, u32 side, u32 statIdx, u32 defaultVal);
+void RomCustomCountFolderChipClasses(u8 *ewram, const struct RomChipRecord44 *chipTable, u32 chipCount);
+u32  RomCustomCheckPaFromList(u8 *ewram, u32 listAddr, u32 (*paCheckFn)(void *ctx), void *ctx,
+                              u16 *outPaChipId, u8 *outStart, u8 *outLen);
+
+void RomGbaSpriteObjSetAnimIndexAlt(u8 *ewram, u32 objAddr, u8 animIdx);
+u32  RomGbaTournamentGetRound(const u8 *ewram, u32 tourId);
+u32  RomGbaNpcOp2B_SetFlashColor(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc);
+u32  RomGbaNpcOp2D_SetMosaic(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc);
+u32  RomGbaNpcOp2F_SetAffine(const u8 *code, u32 *ioPc,
+                             void (*setAffineFn)(u32 a0, u32 a1, u32 a2, void *ctx), void *ctx);
+u32  RomGbaNpcOp30_FreeAffine(u32 *ioPc, void (*freeAffineFn)(void *ctx), void *ctx);
+u32  RomGbaNpcOp31_SetAlphaBlend(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc);
+u32  RomGbaNpcOp46_SetMode2Bits(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc);
+u32  RomGbaNpcOp48_SetFlag3Bit5(u8 *ewram, u32 npcAddr, u32 *ioPc);
+u32  RomGbaNpcOp49_ResumeAnim(u8 *ewram, u32 npcAddr, u32 *ioPc);
+void RomGbaNpcRestoreAfterTalk(u8 *ewram, u32 npcAddr, void (*spriteCall632CFn)(void *ctx), void *ctx);
+
+u32  RomCsOp3B_NpcActionTable15(const u8 *code, u32 *ioPc,
+                                void (*dispatchFn)(u32 tableByteOff, void *ctx), void *ctx);
+u32  RomCsOp3C_NpcParamTable4(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                              void (*dispatchFn)(u32 tableByteOff, u32 arg, void *ctx), void *ctx);
+u32  RomCsOp43_SpawnObjKind5(const u8 *code, u32 *ioPc,
+                             void (*spawnFn)(u32 kind, u32 x, u32 y, u32 z, u32 param, void *ctx), void *ctx);
+u32  RomCsOp44_SpawnObjKind5Rel(const u8 *code, u32 *ioPc,
+                                void (*spawnFn)(u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx), void *ctx);
+u32  RomCsOp45_SpawnObjKind5AtSlot(const u8 *code, u32 *ioPc,
+                                   void (*spawnFn)(u32 slot, u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx), void *ctx);
+u32  RomCsOp46_DeleteObjKind5(const u8 *code, u32 *ioPc, void (*delFn)(u32 slot, void *ctx), void *ctx);
+u32  RomCsOp47_DeleteObjKind5All(u32 *ioPc, void (*delAllFn)(void *ctx), void *ctx);
+u32  RomCsOp49_SceneOrMapReload(const u8 *code, u32 *ioPc,
+                                void (*reloadFn)(u32 mode, u32 arg, void *ctx), void *ctx);
+u32  RomCsOp4A_Warp(const u8 *code, u32 *ioPc,
+                    void (*warpFn)(u32 mode, u32 target, void *ctx), void *ctx);
+u32  RomCsOp57_Call080430AC(const u8 *code, u32 *ioPc, void (*fn)(u32 arg, void *ctx), void *ctx);
+
 #ifdef __cplusplus
 }
 #endif

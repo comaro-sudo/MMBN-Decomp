@@ -17,7 +17,7 @@
  */
 
 #include <string.h>
-#include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /* 0x08001DE8: SetBgTileEntry */
 void RomBgTilemapSetEntry(u16 tilemaps[4][1024], u32 bg, u32 x, u32 y, u16 entry) {
@@ -186,4 +186,80 @@ u32 RomTileAnimUpdateAll(struct RomTileAnimTable *tbl,
         fired += 1u;
     }
     return fired;
+}
+
+/* --- cprep11 Part A: IWRAM tilemap copy & fill routines (ROM dat_08212700 -> IWRAM 0x03005800) --- */
+
+static u16 TmReadSrcU16(const u8 *ewram, const u8 *rom, u32 romSize, u32 addr)
+{
+    u32 aligned = addr & ~1u;
+    if (aligned >= 0x08000000u && rom && (aligned - 0x08000000u + 1u) < romSize) {
+        u32 off = aligned - 0x08000000u;
+        return (u16)((u16)rom[off] | ((u16)rom[off + 1u] << 8));
+    }
+    if (ewram && ew_ok(aligned, 2u, 2u)) {
+        return ew_r16(ewram, aligned);
+    }
+    return 0u;
+}
+
+/* 0x08001DFC (IwramBgCopyTilemap1 -> IWRAM 0x030059E9 Thumb, ROM 0x082128E8):
+ * Pure EWRAM copy loop! Writes to BG shadow tilemap at [sl + 0x28] + (layer << 11) (ZERO VRAM writes).
+ * Exact ROM nested do-while loops; clips tiles where ((x | y) & ~31) != 0. */
+void RomGbaIwramBgCopyTilemap1(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr,
+                               s32 x, s32 y, u32 layer, u32 srcAddr, s32 width, s32 height)
+{
+    u32 dstBase;
+    s32 startX = x;
+    s32 endX = x + width;
+    s32 endY = y + height;
+
+    if (!ewram || !ew_ok(slAddr + 0x28u, 4u, 4u)) {
+        return;
+    }
+    dstBase = ew_r32(ewram, slAddr + 0x28u) + (layer << 11);
+    do {
+        do {
+            if ((((u32)x | (u32)y) & ~31u) == 0u) {
+                u32 dst = dstBase + ((u32)y << 6) + ((u32)x << 1);
+                u16 val = TmReadSrcU16(ewram, rom, romSize, srcAddr);
+                if (ew_ok(dst, 2u, 2u)) {
+                    ew_w16(ewram, dst, val);
+                }
+            }
+            srcAddr += 2u;
+            x += 1;
+        } while (x < endX);
+        x = startX;
+        y += 1;
+    } while (y < endY);
+}
+
+/* 0x08001E18 (BgFillRect -> IWRAM 0x03005A5D Thumb, ROM 0x0821295C):
+ * Pure EWRAM fill loop! Writes to BG shadow tilemap at [sl + 0x28] + (layer << 11) (ZERO VRAM writes). */
+void RomGbaIwramBgFillRect(u8 *ewram, u32 slAddr,
+                           s32 x, s32 y, u32 layer, u16 fillTile, s32 width, s32 height)
+{
+    u32 dstBase;
+    s32 startX = x;
+    s32 endX = x + width;
+    s32 endY = y + height;
+
+    if (!ewram || !ew_ok(slAddr + 0x28u, 4u, 4u)) {
+        return;
+    }
+    dstBase = ew_r32(ewram, slAddr + 0x28u) + (layer << 11);
+    do {
+        do {
+            if ((((u32)x | (u32)y) & ~31u) == 0u) {
+                u32 dst = dstBase + ((u32)y << 6) + ((u32)x << 1);
+                if (ew_ok(dst, 2u, 2u)) {
+                    ew_w16(ewram, dst, fillTile);
+                }
+            }
+            x += 1;
+        } while (x < endX);
+        x = startX;
+        y += 1;
+    } while (y < endY);
 }

@@ -1029,6 +1029,20 @@ u32 RomGbaNpcStepOpcode(u8 *ewram, u32 npcAddr, const struct RomNpcVmMemView *me
     }
     case 0x40u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) & ~0x200u); *ioPc += 1u; return 1u;
     case 0x41u: NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x200u); *ioPc += 1u; return 1u;
+    case 0x42u: /* 0x080A8C80 (BM +0xC, cprep11 C2): JumpIfTournamentRoundEq (pure EWRAM leaf) */
+        if (RomGbaTournamentGetRound(ewram, (u32)code[1]) == (u32)code[2]) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
+    case 0x43u: /* 0x080A8C9C (BM +0xC, cprep11 C2): JumpIfTournamentRoundNe (pure EWRAM leaf) */
+        if (RomGbaTournamentGetRound(ewram, (u32)code[1]) != (u32)code[2]) {
+            *ioPc = RomNpcReadU32(code + 3u);
+        } else {
+            *ioPc += 7u;
+        }
+        return 1u;
     case 0x44u: /* 0x080A8CB8 (BM +0xC, cprep10 C): pure leaf custom talk flag (0x400) + u32[+2] -> +0x80 */
         NpcArmStrb(ewram, npcAddr + 0x1Cu, code[1]);
         NpcArmStr(ewram, npcAddr + 0x60u, NpcArmLdr(ewram, npcAddr + 0x60u) | 0x400u);
@@ -1130,4 +1144,167 @@ u32 RomGbaNpcOp4A_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc)
     }
     *ioPc += 4u;
     return 1u;
+}
+
+/* --- cprep11 Part C: TournamentGetRound, 8 SpriteObj NPC wrappers, & A8E1E --- */
+
+/* 0x08043F4C (cprep11 C2): TournamentGetRound (pure EWRAM leaf: 0x02006130 / 0x02001460) */
+u32 RomGbaTournamentGetRound(const u8 *ewram, u32 tourId)
+{
+    u32 base;
+    u32 i;
+    if (!ewram || !ew_ok(0x02006130u + tourId, 1u, 1u)) {
+        return 4u;
+    }
+    if (ew_r8(ewram, 0x02006130u + tourId) == 0u) {
+        return 4u;
+    }
+    base = 0x02001460u + (tourId << 5);
+    for (i = 0u; i < 8u; i++) {
+        u32 ent = base + (i << 2);
+        if (!ew_ok(ent, 2u, 1u)) {
+            break;
+        }
+        if (ew_r8(ewram, ent) == 0x1Eu) {
+            u8 flags = (u8)(ew_r8(ewram, ent + 1u) & 0x0Fu);
+            u32 round = 0u;
+            if (flags != 0u) {
+                u32 bit = 4u;
+                round = 3u;
+                while (bit != 0u) {
+                    if ((flags & bit) != 0u) {
+                        break;
+                    }
+                    round--;
+                    bit >>= 1;
+                }
+            }
+            return round;
+        }
+    }
+    return 0u;
+}
+
+static u32 NpcSpriteSubAddr(const u8 *ewram, u32 npcAddr)
+{
+    return npcAddr + ((u32)NpcArmLdrb(ewram, npcAddr + 2u) & 0xF0u);
+}
+
+/* 0x080A8A6E (BM +0xC, cprep11 C1): op 0x2B SetFlashColor (SpriteObj_SetFlashColor 0x08002F22) */
+u32 RomGbaNpcOp2B_SetFlashColor(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    u16 col = RomNpcReadU16(code + 1u);
+    if (ewram && ew_ok(sp + 0x1Au, 2u, 2u)) {
+        ew_w16(ewram, sp + 0x1Au, col);
+        ew_w8(ewram, sp + 3u, (u8)(ew_r8(ewram, sp + 3u) | 0x40u));
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x080A8A7E (BM +0xC, cprep11 C1): op 0x2D SetMosaic (SpriteObj_DisableMosaic/SetMosaicHV) */
+u32 RomGbaNpcOp2D_SetMosaic(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    if (ewram && ew_ok(sp + 0x14u, 2u, 1u)) {
+        u8 h = code[1];
+        u8 v = code[2];
+        ew_w8(ewram, sp + 3u, (u8)(ew_r8(ewram, sp + 3u) & ~0x80u));
+        if ((u32)h + (u32)v != 0u) {
+            ew_w8(ewram, sp + 3u, (u8)(ew_r8(ewram, sp + 3u) | 0x80u));
+            ew_w8(ewram, sp + 0x14u, (u8)((h & 0x0Fu) | ((v & 0x0Fu) << 4)));
+        }
+    }
+    *ioPc += 3u;
+    return 1u;
+}
+
+/* 0x080A8AA2 (BM +0xC, cprep11 C1): op 0x2F SetAffine [CALLS: Free/Alloc/SetAffine] */
+u32 RomGbaNpcOp2F_SetAffine(const u8 *code, u32 *ioPc,
+                            void (*setAffineFn)(u32 a0, u32 a1, u32 a2, void *ctx), void *ctx)
+{
+    if (setAffineFn) {
+        setAffineFn((u32)code[1], (u32)code[2], (u32)code[3], ctx);
+    }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x080A8ABA (BM +0xC, cprep11 C1): op 0x30 FreeAffine [CALLS: SpriteObj_FreeAffine 0x08002DBE] */
+u32 RomGbaNpcOp30_FreeAffine(u32 *ioPc, void (*freeAffineFn)(void *ctx), void *ctx)
+{
+    if (freeAffineFn) {
+        freeAffineFn(ctx);
+    }
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x080A8AC4 (BM +0xC, cprep11 C1): op 0x31 SetAlphaBlend (SpriteObj_Disable/EnableAlphaBlend) */
+u32 RomGbaNpcOp31_SetAlphaBlend(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    if (ewram && ew_ok(sp + 0x0Eu, 2u, 2u)) {
+        ew_w16(ewram, sp + 0x0Eu, (u16)(ew_r16(ewram, sp + 0x0Eu) & ~0x0400u));
+        if (code[1] != 0u) {
+            ew_w16(ewram, sp + 0x0Eu, (u16)(ew_r16(ewram, sp + 0x0Eu) | 0x0400u));
+        }
+    }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x080A8CF0 (BM +0xC, cprep11 C1): op 0x46 SetMode2Bits (SpriteObj_ClearModeBits/SetMode2Bits) */
+u32 RomGbaNpcOp46_SetMode2Bits(u8 *ewram, u32 npcAddr, const u8 *code, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    if (ewram && ew_ok(sp + 0x0Eu, 2u, 2u)) {
+        ew_w16(ewram, sp + 0x0Eu, (u16)(ew_r16(ewram, sp + 0x0Eu) & ~0x0C00u));
+        if (code[1] == 0u) {
+            ew_w16(ewram, sp + 0x0Eu, (u16)(ew_r16(ewram, sp + 0x0Eu) | 0x0800u));
+        }
+    }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x080A8D1A (BM +0xC, cprep11 C1): op 0x48 SetFlag3Bit5 (SpriteObj_SetFlag3Bit5 0x08003058) */
+u32 RomGbaNpcOp48_SetFlag3Bit5(u8 *ewram, u32 npcAddr, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    if (ewram && ew_ok(sp + 3u, 1u, 1u)) {
+        ew_w8(ewram, sp + 3u, (u8)(ew_r8(ewram, sp + 3u) | 0x20u));
+    }
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x080A8D24 (BM +0xC, cprep11 C1): op 0x49 ResumeAnim (SpriteObj_ResumeAnim 0x08002EAC) */
+u32 RomGbaNpcOp49_ResumeAnim(u8 *ewram, u32 npcAddr, u32 *ioPc)
+{
+    u32 sp = NpcSpriteSubAddr(ewram, npcAddr);
+    if (ewram && ew_ok(sp + 2u, 1u, 1u)) {
+        ew_w8(ewram, sp + 2u, (u8)(ew_r8(ewram, sp + 2u) & ~0x02u));
+    }
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x080A8E1E (BM +0xC, cprep11 C3): NpcRestoreAfterTalk [CALLS UNHOOKED: IwramSpriteCall_632C_Obj 0x0800283C] */
+void RomGbaNpcRestoreAfterTalk(u8 *ewram, u32 npcAddr, void (*spriteCall632CFn)(void *ctx), void *ctx)
+{
+    if (!ewram) {
+        return;
+    }
+    NpcArmStrb(ewram, npcAddr + 8u, 4u);
+    NpcArmStrb(ewram, npcAddr + 9u, NpcArmLdrb(ewram, npcAddr + 0x1Du));
+    NpcArmStrb(ewram, npcAddr + 0x0Au, NpcArmLdrb(ewram, npcAddr + 0x1Eu));
+    if ((NpcArmLdr(ewram, npcAddr + 0x60u) & 2u) == 0u) {
+        RomGbaSpriteObjSetAnimIndexAlt(ewram, npcAddr, NpcArmLdrb(ewram, npcAddr + 0x14u));
+        if (spriteCall632CFn) {
+            spriteCall632CFn(ctx);
+        }
+    }
+    NpcArmStrb(ewram, npcAddr + 0x18u, 0u);
 }

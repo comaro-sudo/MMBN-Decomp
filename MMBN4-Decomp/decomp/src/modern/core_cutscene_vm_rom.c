@@ -1388,3 +1388,131 @@ u32 RomCsOp64_SetTradedNavi(const u8 *code, u32 *ioPc,
     *ioPc += 3u;
     return 1u;
 }
+
+/* --- cprep11 Part D: remaining cutscene opcodes (D1, D3, D4; BM = RS + 4) --- */
+
+/* 0x0802C778 (BM +4, cprep11 D1): op 0x3B NpcActionTable15 (dispatches dat_0802C794[idx/4]) */
+u32 RomCsOp3B_NpcActionTable15(const u8 *code, u32 *ioPc,
+                               void (*dispatchFn)(u32 tableByteOff, void *ctx), void *ctx)
+{
+    u32 idx = (u32)RomMapScriptReadU8(code, 1u);
+    if (dispatchFn) {
+        dispatchFn(idx, ctx);
+    }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802C7D0 (BM +4, cprep11 D1): op 0x3C NpcParamTable4 (dispatches dat_0802C800[idx/4] with reg/imm8) */
+u32 RomCsOp3C_NpcParamTable4(const struct RomCutsceneVmRam *vm, const u8 *code, u32 *ioPc,
+                             void (*dispatchFn)(u32 tableByteOff, u32 arg, void *ctx), void *ctx)
+{
+    u32 idx = (u32)RomMapScriptReadU8(code, 1u);
+    u8 regOff = RomMapScriptReadU8(code, 2u);
+    u32 arg = (regOff == 0xFFu) ? (u32)RomMapScriptReadU8(code, 3u) : (vm ? (u32)vm->raw[regOff] : 0u);
+    if (dispatchFn) {
+        dispatchFn(idx, arg, ctx);
+    }
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* 0x0802CAA8 (BM +4, cprep11 D3): op 0x43 SpawnObjKind5 [CALLS UNHOOKED: ObjectKind5_Spawn 0x08004460] */
+u32 RomCsOp43_SpawnObjKind5(const u8 *code, u32 *ioPc,
+                            void (*spawnFn)(u32 kind, u32 x, u32 y, u32 z, u32 param, void *ctx), void *ctx)
+{
+    if (spawnFn) {
+        spawnFn((u32)RomMapScriptReadU8(code, 1u),
+                (u32)RomMapScriptReadU16(code, 2u),
+                (u32)RomMapScriptReadU16(code, 4u),
+                (u32)RomMapScriptReadU16(code, 6u),
+                RomMapScriptReadU32(code, 8u), ctx);
+    }
+    *ioPc += 0x0Cu;
+    return 1u;
+}
+
+/* 0x0802CAF2 (BM +4, cprep11 D3): op 0x44 SpawnObjKind5Rel [CALLS UNHOOKED: 0x080A6DDA, ObjectKind5_Spawn] */
+u32 RomCsOp44_SpawnObjKind5Rel(const u8 *code, u32 *ioPc,
+                               void (*spawnFn)(u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx), void *ctx)
+{
+    if (spawnFn) {
+        spawnFn((u32)RomMapScriptReadU16(code, 1u),
+                (u32)RomMapScriptReadU16(code, 3u),
+                (u32)RomMapScriptReadU16(code, 5u),
+                (u32)RomMapScriptReadU8(code, 7u),
+                RomMapScriptReadU32(code, 8u), ctx);
+    }
+    *ioPc += 0x0Cu;
+    return 1u;
+}
+
+/* 0x0802CB56 (BM +4, cprep11 D4): op 0x45 SpawnObjKind5AtSlot [CALLS UNHOOKED: ObjectKind5_Spawn 0x08004460] */
+u32 RomCsOp45_SpawnObjKind5AtSlot(const u8 *code, u32 *ioPc,
+                                  void (*spawnFn)(u32 slot, u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx), void *ctx)
+{
+    if (spawnFn) {
+        spawnFn((u32)RomMapScriptReadU8(code, 1u),
+                (u32)RomMapScriptReadU16(code, 2u),
+                (u32)RomMapScriptReadU16(code, 4u),
+                (u32)RomMapScriptReadU16(code, 6u),
+                (u32)RomMapScriptReadU8(code, 8u),
+                RomMapScriptReadU32(code, 9u), ctx);
+    }
+    *ioPc += 0x0Du;
+    return 1u;
+}
+
+/* 0x0802CBCA (BM +4, cprep11 D3): op 0x46 DeleteObjKind5 [CALLS UNHOOKED: ObjectKind5_Delete 0x0800449A] */
+u32 RomCsOp46_DeleteObjKind5(const u8 *code, u32 *ioPc, void (*delFn)(u32 slot, void *ctx), void *ctx)
+{
+    if (delFn) { delFn((u32)RomMapScriptReadU8(code, 1u), ctx); }
+    *ioPc += 2u;
+    return 1u;
+}
+
+/* 0x0802CBEC (BM +4, cprep11 D4): op 0x47 DeleteObjKind5All [CALLS UNHOOKED: ObjectKind5_Delete 0x0800449A] */
+u32 RomCsOp47_DeleteObjKind5All(u32 *ioPc, void (*delAllFn)(void *ctx), void *ctx)
+{
+    if (delAllFn) { delAllFn(ctx); }
+    *ioPc += 1u;
+    return 1u;
+}
+
+/* 0x0802CC14 (BM +4, cprep11 D4): op 0x49 SceneOrMapReload [CALLS UNHOOKED: Object_SpawnList/Delete, 0x08026748, 0x0802A3D2..438] */
+u32 RomCsOp49_SceneOrMapReload(const u8 *code, u32 *ioPc,
+                               void (*reloadFn)(u32 mode, u32 arg, void *ctx), void *ctx)
+{
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (mode == 0u || mode == 2u) {
+        if (reloadFn) { reloadFn((u32)mode, RomMapScriptReadU32(code, 2u), ctx); }
+        *ioPc += 6u;
+    } else if (mode == 1u) {
+        if (reloadFn) { reloadFn(1u, (u32)RomMapScriptReadU8(code, 2u), ctx); }
+        *ioPc += 3u;
+    } else {
+        if (reloadFn) { reloadFn((u32)mode, 0u, ctx); }
+        *ioPc += 2u;
+    }
+    return 1u;
+}
+
+/* 0x0802CC9C (BM +4, cprep11 D4): op 0x4A Warp [CALLS UNHOOKED: 0x08005572, 0x08005664, 0x08005760] */
+u32 RomCsOp4A_Warp(const u8 *code, u32 *ioPc,
+                   void (*warpFn)(u32 mode, u32 target, void *ctx), void *ctx)
+{
+    u8 mode = RomMapScriptReadU8(code, 1u);
+    if (warpFn) {
+        warpFn((u32)mode, RomMapScriptReadU32(code, 2u), ctx);
+    }
+    *ioPc += 6u;
+    return 1u;
+}
+
+/* 0x0802CEFC (BM +4, cprep11 D3): op 0x57 Call080430AC [CALLS UNHOOKED: sub_080430AC] */
+u32 RomCsOp57_Call080430AC(const u8 *code, u32 *ioPc, void (*fn)(u32 arg, void *ctx), void *ctx)
+{
+    if (fn) { fn((u32)RomMapScriptReadU8(code, 1u), ctx); }
+    *ioPc += 2u;
+    return 1u;
+}

@@ -4695,6 +4695,41 @@ int main(void) {
                     assert(ngEwram[(npc10 + 0x1Cu) - 0x02000000u] == 7u && ngEwram[(npc10 + 0x61u) - 0x02000000u] == 4u);
                 }
             }
+
+            /* cprep11: Parts A (IWRAM BG tilemap), B (Custom Screen), C (NPC/Tournament), D (Cutscene) */
+            {
+                u32 sl11 = 0x0201E000u;
+                u32 bg11 = 0x0201E800u;
+                u32 npc11 = 0x0201E200u;
+                u32 pc11 = 0x08005000u;
+
+                memset(ngEwram + (sl11 - 0x02000000u), 0, 0x2800u);
+                ngEwram[(sl11 + 0x28u) - 0x02000000u] = (u8)(bg11 & 0xFFu);
+                ngEwram[(sl11 + 0x29u) - 0x02000000u] = (u8)((bg11 >> 8) & 0xFFu);
+                ngEwram[(sl11 + 0x2Au) - 0x02000000u] = (u8)((bg11 >> 16) & 0xFFu);
+                ngEwram[(sl11 + 0x2Bu) - 0x02000000u] = (u8)((bg11 >> 24) & 0xFFu);
+
+                /* Part A: IwramBgFillRect & IwramBgCopyTilemap1 write EWRAM BG shadow buffer */
+                RomGbaIwramBgFillRect(ngEwram, sl11, 2, 1, 0u, 0x1234u, 2, 1);
+                assert(ngEwram[(bg11 + 64u + 4u) - 0x02000000u] == 0x34u);
+                assert(ngEwram[(bg11 + 64u + 5u) - 0x02000000u] == 0x12u);
+
+                /* Part C2: TournamentGetRound */
+                ngEwram[0x02006130u - 0x02000000u] = 0u;
+                assert(RomGbaTournamentGetRound(ngEwram, 0u) == 4u);
+                ngEwram[0x02006130u - 0x02000000u] = 1u;
+                ngEwram[0x02001460u - 0x02000000u] = 0x1Eu;
+                ngEwram[0x02001461u - 0x02000000u] = 0x02u; /* bit 1 -> round 2 */
+                assert(RomGbaTournamentGetRound(ngEwram, 0u) == 2u);
+
+                /* Part C1/C3: SpriteObj wrapper + RestoreAfterTalk */
+                ngEwram[(npc11 + 2u) - 0x02000000u] = 0x30u;
+                ngEwram[(npc11 + 0x14u) - 0x02000000u] = 5u;
+                RomGbaNpcOp48_SetFlag3Bit5(ngEwram, npc11, &pc11);
+                assert((ngEwram[(npc11 + 0x33u) - 0x02000000u] & 0x20u) != 0u);
+                RomGbaNpcRestoreAfterTalk(ngEwram, npc11, NULL, NULL);
+                assert(ngEwram[(npc11 + 0x30u) - 0x02000000u] == 5u);
+            }
         }
     }
     printf("modern-test: ALL PASSED\n");
