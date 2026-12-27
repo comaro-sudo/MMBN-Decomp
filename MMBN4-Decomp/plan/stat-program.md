@@ -1,6 +1,6 @@
 # WP-D6: a 1x1 NaviCust program that adds 4 to every stat (plan)
 
-Plan, 2026-12-26 (owner request: "a 1x1 program that adds 4 of each stat, unlocked only after the first playthrough or something hard"). Status: **planned; owner decisions Q1–Q4 made on 2026-12-26** (§6). Nothing is built yet.
+Plan, 2026-12-26 (owner request: "a 1x1 program that adds 4 of each stat, unlocked only after the first playthrough or something hard"). Status: **built in both versions on 2026-12-26** (`patch/src/common/wp_d6_stat_program.asm`, row in [`patch/README.md`](../patch/README.md)); owner decisions Q1–Q4 made the same day (§6). Gemini answered the §7 research (cprep15 Part A: description archive RS `0x6E81A4` / BM `0x6E7C98` by group; nothing gives `0x160`–`0x163`; NG+ keeps the NaviCust counts; flag `0x0E73` is free). **Still to do:** the in-game test (§5).
 
 ## 1. What the player gets
 

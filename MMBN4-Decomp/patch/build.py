@@ -46,7 +46,9 @@ VERSIONS = {
         "icon_pal": 0x08747AEC,         # BN4_CHIP_ICON_PAL (CE)
         # TextPet archives our .tpl files patch (offsets from tools/textpet/indexes/mmbn4bm-us.tpi)
         "text_archives": {"CHIP_NAMES_1": 0x748708, "CHIP_DESCS_1": 0x74EACC,
-                          "HIGSBY_A": 0x77D3D4, "HIGSBY_B": 0x77DB40},   # Higsby's shop, 2 story phases
+                          "HIGSBY_A": 0x77D3D4, "HIGSBY_B": 0x77DB40,    # Higsby's shop, 2 story phases
+                          "NAVICUST_NAMES": 0x6E7ABC, "NAVICUST_DESCS": 0x6E7C98},  # by group (WP-D6)
+        "ncp": {"programs": 0x08045644, "handlers": 0x08041A58},   # WP-D6 (version.asm NCP_*)
     },
     "rs": {
         "name": "Red Sun (USA)",
@@ -57,7 +59,9 @@ VERSIONS = {
         "reward_rows": 0x080F5F50,
         "icon_pal": 0x08747FF8,
         "text_archives": {"CHIP_NAMES_1": 0x748C14, "CHIP_DESCS_1": 0x74F03C,
-                          "HIGSBY_A": 0x77D944, "HIGSBY_B": 0x77E0B0},
+                          "HIGSBY_A": 0x77D944, "HIGSBY_B": 0x77E0B0,
+                          "NAVICUST_NAMES": 0x6E7FC8, "NAVICUST_DESCS": 0x6E81A4},
+        "ncp": {"programs": 0x0804563C, "handlers": 0x08041A50},
     },
 }
 REWARD_ROWS_SIZE = 276 * 40
@@ -192,6 +196,33 @@ def verify_wildcards(rom: Path) -> None:
     print(f"   WP-D5: all {real} chips list * once")
 
 
+def verify_stat_program(key: str, rom: Path) -> None:
+    """WP-D6: StatMAX is NaviCust item 0x160 (group 40): a White one-cell plus part whose apply-step
+    handler is ours; the other three variants of group 40 stay unobtainable (colour 0)."""
+    data, ncp = rom.read_bytes(), VERSIONS[key]["ncp"]
+    orig = VERSIONS[key]["rom"].read_bytes()
+    rec = lambda d, i: d[ncp["programs"] - 0x08000000 + 16 * i: ncp["programs"] - 0x08000000 + 16 * (i + 1)]
+    word = lambda d, a: int.from_bytes(d[a - 0x08000000: a - 0x08000000 + 4], "little")
+    ours, speed = rec(data, 0xA0), rec(orig, 0x8C)      # 0x160 StatMAX, 0x14C Speed+1 White
+    problems = []
+    if ours[:8] != bytes([0, 1, 1, 1, 6, 0xFF, 0xFF, 0xFF]):
+        problems.append(f"record 0x160 is {ours[:8].hex()}")
+    if ours[8:] != speed[8:]:
+        problems.append("record 0x160 does not use Speed+1's one-cell shape")
+    if any(rec(data, 0xA0 + v)[3] for v in (1, 2, 3)):
+        problems.append("a variant 0x161-0x163 has a colour")
+    if any(rec(data, i) != rec(orig, i) for i in range(189) if i != 0xA0):
+        problems.append("another program record changed")
+    handler = word(data, ncp["handlers"] + 40 * 4)
+    if handler == word(orig, ncp["handlers"] + 40 * 4) or not 0x087F0000 <= handler < 0x08800000 or not handler & 1:
+        problems.append(f"handler 40 is 0x{handler:08X}")
+    if any(word(data, ncp["handlers"] + 4 * g) != word(orig, ncp["handlers"] + 4 * g) for g in range(47) if g != 40):
+        problems.append("another handler entry changed")
+    if problems:
+        fail("WP-D6: " + "; ".join(problems))
+    print(f"   WP-D6: StatMAX record and handler (0x{handler:08X}) OK")
+
+
 def check_inputs(key: str) -> dict:
     v = VERSIONS[key]
     for tool in (ARMIPS, FLIPS):
@@ -305,6 +336,7 @@ def build(key: str, hello: bool, public: bool = False) -> None:
     insert_text(key, out_rom)
     fix_header_checksum(out_rom)
     verify_wildcards(out_rom)
+    verify_stat_program(key, out_rom)
 
     original = v["rom"].read_bytes()
     built = out_rom.read_bytes()

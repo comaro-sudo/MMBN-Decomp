@@ -10,6 +10,7 @@
 ; r5[0x0A] == 0 (first frame of Duo's deletion state, in story OR rematch, any version V1/a/b/o):
 ;   - the Duo Soul, if not owned: flags 0x0015 (Double Soul) and 0x0023, WriteChipKey(0x16D);
 ;   - the Duo chip D, once: guarded by flag 0x0E72;
+;   - WP-D6: the StatMAX NaviCust program, once (flag 0x0E73; wp_d6_stat_program.asm);
 ;   - then tail-calls the original sub_08010DF8.
 ; ============================================================
 
@@ -62,6 +63,8 @@ duo_grant_rewards:
     ldr     r3, =CHIP_GIVE | 1
     bl      duo_call_r3
 @@done:
+    ldr     r3, =stat_program_grant | 1 ; WP-D6: StatMAX once (wp_d6_stat_program.asm)
+    bl      duo_call_r3
     pop     r4-r7, r15
 duo_call_r3:
     bx      r3

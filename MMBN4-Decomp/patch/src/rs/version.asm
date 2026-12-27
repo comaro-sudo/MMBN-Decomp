@@ -107,3 +107,10 @@ SHOP_BUILD_FUNC     equ 0x0804BD18  ; ShopBuildChipOrderList
 SHOP_BUILD_SITE     equ 0x0804BD2E  ; ShopBuildChipOrderList: ldr r7,[r7,#8]; mov r3,sl; ldr r3,[r3,#0x58]; adds r7,r7,r3
 SHOP_TAKE2_SITE     equ 0x0804BCDA  ; ShopTakeStock kind-2 path: ldr r7,[r7,#8]; mov r6,sl; ldr r6,[r6,#0x58]; adds r7,r7,r6
 SHOP_DEAD           equ 0x0804BB78  ; ShopAddStockList, dead (no reference in the ROM; docs/re/wildcard-chips.md): 132 bytes for veneers
+
+; WP-D6 StatMAX NaviCust program (wp_d6_stat_program.asm; plan/stat-program.md)
+NCP_PROGRAMS            equ 0x0804563C      ; BN4_NAVICUST_PROGRAMS, 189 x 16 B
+NCP_HANDLERS            equ 0x08041A50      ; dat_08041A50: apply-step handler per program group (47 words)
+INVENTORY_ADD_NAVICUST  equ 0x0802D6AC      ; r0 base id (0xC0 + 4 x group), r1 colour, r2 count
+NCP_SHAPE_1CELL         equ 0x08046897      ; Speed+1's one-cell shapes (+8 / +0xC of its record)
+NCP_SHAPE_1CELL_ALT     equ 0x080468B0
