@@ -543,20 +543,24 @@ u32 RomGbaCsOp1B_JumpIfRegEq(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *i
     return 1u;
 }
 
-/* 0x0802CFF2: 4-thread cutscene VM frame stepper.
+/* 0x0802CFF2 (BM +4): 4-thread cutscene VM frame stepper (full 103-opcode table 0x00..0x66).
  * Runs threads 0..3 (+0x1C..+0x28), leaves vm->raw[0x12] == 4 (matching asm),
- * invokes auxFn (0x0802BE0C) when [vm+0x3C] != 0, and handles skipTarget38. */
-u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
-                         const struct RomMapScriptMemView *mem,
-                         u8 skipPressed,
-                         u8 isBlueMoon,
-                         u32 maxStepsPerThread,
-                         RomCutsceneAuxFn auxFn,
-                         void *auxCtx,
-                         u8 *outUnhandledOp)
+ * invokes auxFn (0x0802BE0C) when [vm+0x3C] != 0 and stores low byte at [vm+0x13],
+ * and handles skipTarget38. Any callback/EWRAM-backed opcode whose required pointer
+ * in `calls` is NULL stops with *outUnhandledOp = op. */
+u32 RomCutsceneStepFrameEx(struct RomCutsceneVmRam *vm,
+                           const struct RomMapScriptMemView *mem,
+                           u8 skipPressed,
+                           u8 isBlueMoon,
+                           u32 maxStepsPerThread,
+                           RomCutsceneAuxFn auxFn,
+                           void *auxCtx,
+                           const struct RomCutsceneStepCalls *calls,
+                           u8 *outUnhandledOp)
 {
     u32 totalSteps = 0u;
     u32 tid;
+    const struct RomMapScriptExtCallbacks *msExt = calls ? calls->msExt : NULL;
 
     if (outUnhandledOp) {
         *outUnhandledOp = 0xFFu;
@@ -588,11 +592,44 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             case 0x01u: cont = RomCsOp01_EndClearProgress(vm, mem->progress, isBlueMoon); break;
             case 0x02u: cont = RomCsOp02_WaitFramesU8(vm, code, &pc); break;
             case 0x03u: cont = RomCsOp03_WaitFramesU16(vm, code, &pc); break;
+            case 0x04u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp04_WaitDialogueMask(calls->ewram, code, &pc);
+                break;
+            case 0x05u:
+                if (!calls || !calls->pollSubA6F4C) { goto cs_unhandled; }
+                cont = RomCsOp05_WaitSubA6F4CEq(code, calls->pollSubA6F4C(calls->ctx), &pc);
+                break;
+            case 0x06u:
+                if (!calls || !calls->pollSubA6E38) { goto cs_unhandled; }
+                cont = RomCsOp06_WaitSubA6E38Zero(calls->pollSubA6E38(calls->ctx), &pc);
+                break;
+            case 0x07u:
+                if (calls && calls->pollFadeNotBusy) {
+                    cont = RomCsOp07_WaitFadeDone(calls->pollFadeNotBusy(calls->ctx), &pc);
+                } else if (calls && calls->ewram) {
+                    cont = RomCsOp07_WaitFadeDone(RomGbaScreenFadeIsBusyCh0(calls->ewram) == 0u ? 1u : 0u, &pc);
+                } else {
+                    goto cs_unhandled;
+                }
+                break;
             case 0x08u: cont = RomCsOp08_WaitCamBusy13(vm, &pc); break;
             case 0x09u: cont = RomCsOp09_WaitRegEq(vm, code, &pc); break;
             case 0x0Au: cont = RomCsOp0A_WaitThreadIdle(vm, mem, code, &pc, isBlueMoon); break;
+            case 0x0Bu:
+                if (!calls || !calls->pollScreenEffect) { goto cs_unhandled; }
+                cont = RomCsOp0B_WaitScreenEffectDone(calls->pollScreenEffect(calls->ctx), &pc);
+                break;
+            case 0x0Cu:
+                if (!calls || !calls->pollCam2DA1C) { goto cs_unhandled; }
+                cont = RomCsOp0C_WaitCam2DA1C(calls->pollCam2DA1C(calls->ctx), &pc);
+                break;
             case 0x0Du: cont = RomCsOp0D_WaitFlagSet(mem->eventFlags, code, &pc); break;
             case 0x0Eu: cont = RomCsOp0E_WaitFlagClear(mem->eventFlags, code, &pc); break;
+            case 0x0Fu:
+                if (!calls || !calls->pollOverlayTask) { goto cs_unhandled; }
+                cont = RomCsOp0F_WaitOverlayTaskDone(calls->pollOverlayTask(calls->ctx), &pc);
+                break;
             case 0x10u: cont = RomCsOp10_Yield(); break;
             case 0x11u: cont = RomCsOp11_SpawnThread(vm, code, &pc); break;
             case 0x12u: cont = RomCsOp12_KillThread(vm, code, &pc, isBlueMoon); break;
@@ -605,6 +642,32 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             case 0x19u: cont = RomMsOp06_JumpIfFlagRangeNotAllSet(code, mem->eventFlags, &pc); break;
             case 0x1Au: cont = RomMsOp07_JumpIfMemEq(code, mem, &pc); break;
             case 0x1Bu: cont = RomCsOp1B_JumpIfRegEq(vm, code, &pc); break;
+            case 0x1Cu:
+                if (!msExt || !msExt->getItemCount) { goto cs_unhandled; }
+                cont = RomMsOp08_JumpIfItemCountInRange(code, msExt, &pc);
+                break;
+            case 0x1Du:
+                if (!msExt || (RomMapScriptReadU8(code, 3u) == 0xFFu ? !msExt->chipPackCountById : !msExt->chipPackCount)) {
+                    goto cs_unhandled;
+                }
+                cont = RomMsOp09_JumpIfChipPackCountInRange(code, msExt, &pc);
+                break;
+            case 0x1Eu: cont = RomMsOp0A_JumpIfGs10Eq(code, mem->gameState ? mem->gameState[0x10] : 0u, &pc); break;
+            case 0x1Fu: cont = RomMsOp0B_JumpIfGs10Ne(code, mem->gameState ? mem->gameState[0x10] : 0u, &pc); break;
+            case 0x20u:
+                if (!msExt || !msExt->queryMapCol) { goto cs_unhandled; }
+                cont = RomMsOp0C_JumpIfMapColEq(code, msExt, &pc);
+                break;
+            case 0x21u:
+                if (!msExt || !msExt->queryMapCol) { goto cs_unhandled; }
+                cont = RomMsOp0D_JumpIfMapColNe(code, msExt, &pc);
+                break;
+            case 0x22u: cont = RomMsOp10_JumpIfGs0AEq(code, mem->gameState ? mem->gameState[0x0A] : 0u, &pc); break;
+            case 0x23u: cont = RomMsOp11_JumpIfProgress0ANe(code, mem->progress ? mem->progress[0x0A] : 0u, &pc); break;
+            case 0x24u:
+                if (!msExt || !msExt->screenFadeStart) { goto cs_unhandled; }
+                cont = RomMsOp1A_StartScreenFade(code, (const struct RomMapScriptVmRam *)vm, msExt, &pc);
+                break;
             case 0x25u: cont = RomMsOp1B_SetGs12_13(code, mem->gameState, &pc); break;
             case 0x26u: cont = RomMsOp1C_SetFlag(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
             case 0x27u: cont = RomMsOp1D_ClearFlag(code, (const struct RomMapScriptVmRam *)vm, mem->eventFlags, &pc); break;
@@ -617,7 +680,254 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
             case 0x2Eu: cont = RomMsOp26_WriteMemU32(code, mem, &pc); break;
             case 0x2Fu: cont = RomMsOp27_WriteGsU8(code, mem->gameState, &pc); break;
             case 0x30u: cont = RomMsOp28_WriteProgressU8(code, mem->progress, &pc); break;
+            case 0x31u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomCsOp34_WriteNpcPtrByte(calls->ewram, calls->vmAddr, code, &pc);
+                break;
+            case 0x32u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomCsOp35_WriteVmByte(calls->ewram, calls->vmAddr, code, &pc);
+                break;
+            case 0x33u:
+                if (!msExt || !msExt->tileAnimStart) { goto cs_unhandled; }
+                cont = RomMsOp29_TileAnimStart(code, msExt, &pc);
+                break;
+            case 0x34u:
+                if (!msExt || !msExt->tileAnimStartList) { goto cs_unhandled; }
+                cont = RomMsOp2A_TileAnimStartList(code, msExt, &pc);
+                break;
+            case 0x35u:
+                if (!msExt || !msExt->tileAnimStop) { goto cs_unhandled; }
+                cont = RomMsOp2B_TileAnimStop(code, msExt, &pc);
+                break;
+            case 0x36u:
+                if (!calls || !calls->openDialogueFn) { goto cs_unhandled; }
+                cont = RomCsOp36_OpenDialogue(vm, code, &pc, calls->openDialogueFn, calls->ctx);
+                break;
+            case 0x37u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp37_CloseDialogue(calls->ewram, calls->slAddr, &pc);
+                break;
+            case 0x38u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp38_DialogueFlag(calls->ewram, code, &pc);
+                break;
+            case 0x39u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp39_JumpChoice(calls->ewram, code, &pc);
+                break;
+            case 0x3Au:
+                if ((RomMapScriptReadU32(code, 1u) & 0x80000000u) != 0u && (!calls || !calls->lz77Fn)) {
+                    goto cs_unhandled;
+                }
+                cont = RomCsOp3A_LoadTextArchive(vm, code, &pc, calls ? calls->lz77Fn : NULL, calls ? calls->ctx : NULL);
+                break;
+            case 0x3Bu:
+                if (calls && calls->npcAction15Fn) {
+                    cont = RomCsOp3B_NpcActionTable15(code, &pc, calls->npcAction15Fn, calls->ctx);
+                } else if (calls && calls->ewram) {
+                    cont = RomGbaCsOp3B_NpcActionTable15Full(calls->ewram, calls->slAddr, calls->flagsBaseAddr,
+                                                             calls->moveStepsTableAddr, code, &pc, NULL, NULL);
+                } else {
+                    goto cs_unhandled;
+                }
+                break;
+            case 0x3Cu:
+                if (calls && calls->npcParam4Fn) {
+                    cont = RomCsOp3C_NpcParamTable4(vm, code, &pc, calls->npcParam4Fn, calls->ctx);
+                } else if (calls && calls->ewram) {
+                    cont = RomGbaCsOp3C_NpcParamTable4Full(calls->ewram, calls->slAddr, vm, code, &pc, NULL, NULL);
+                } else {
+                    goto cs_unhandled;
+                }
+                break;
+            case 0x3Du:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp3D_MoveOrSetPos(vm, calls->ewram, calls->slAddr, code, &pc);
+                break;
+            case 0x3Eu:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp3E_MoveAlongFacing(vm, calls->ewram, calls->slAddr, code, &pc);
+                break;
+            case 0x3Fu:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp3F_SetMoveStepsSpeed(vm, calls->ewram, code, &pc);
+                break;
+            case 0x40u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp40_SetMoveStepsPtr(calls->ewram, code, &pc);
+                break;
+            case 0x41u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp41_PlayerScaleAffine(vm, calls->ewram, code, &pc);
+                break;
+            case 0x42u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp42_PlayerFlashTimer(calls->ewram, code, &pc);
+                break;
+            case 0x43u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp_SetPlayerFacing(vm, calls->ewram, calls->slAddr, calls->flagsBaseAddr, code, &pc);
+                break;
+            case 0x44u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp_CopyNpcPosToPlayer(calls->ewram, calls->slAddr, calls->flagsBaseAddr, code, &pc);
+                break;
+            case 0x45u: {
+                u32 sub = (u32)(RomMapScriptReadU8(code, 1u) >> 4);
+                if (!calls ||
+                    (sub == 0u && !calls->obj5SpawnFn) ||
+                    (sub == 1u && !calls->obj5SpawnRelFn) ||
+                    (sub == 2u && !calls->obj5SpawnSlotFn) ||
+                    (sub == 3u && !calls->obj5DelFn) ||
+                    (sub == 4u && !calls->obj5DelAllFn)) {
+                    goto cs_unhandled;
+                }
+                cont = RomCsOp_ObjKind5Dispatch(code, &pc,
+                                                calls->obj5SpawnFn, calls->obj5SpawnRelFn,
+                                                calls->obj5SpawnSlotFn, calls->obj5DelFn,
+                                                calls->obj5DelAllFn, calls->ctx);
+                break;
+            }
+            case 0x46u:
+                if (!calls || !calls->reloadFn) { goto cs_unhandled; }
+                cont = RomCsOp49_SceneOrMapReload(code, &pc, calls->reloadFn, calls->ctx);
+                break;
+            case 0x47u:
+                if (!calls || !calls->callNativeFn) { goto cs_unhandled; }
+                cont = RomCsOp48_CallNative(code, &pc, calls->callNativeFn, calls->ctx);
+                break;
+            case 0x48u:
+                if (!calls || !calls->warpFn) { goto cs_unhandled; }
+                cont = RomCsOp4A_Warp(code, &pc, calls->warpFn, calls->ctx);
+                break;
+            case 0x49u:
+                if (!msExt || !msExt->playSfx) { goto cs_unhandled; }
+                cont = RomMsOp2C_PlaySfx(code, msExt, &pc);
+                break;
+            case 0x4Au:
+                if (!msExt || (RomMapScriptReadS16(code, 1u) < 0 ? !msExt->restoreAreaMusic : !msExt->playMusic)) {
+                    goto cs_unhandled;
+                }
+                cont = RomMsOp2D_PlayMusic(code, msExt, &pc);
+                break;
+            case 0x4Bu:
+                if (!msExt || !msExt->playMusicFaded) { goto cs_unhandled; }
+                cont = RomMsOp2E_PlayMusicFaded(code, msExt, &pc);
+                break;
+            case 0x4Cu:
+                if (!msExt || !msExt->musicFadeOut) { goto cs_unhandled; }
+                cont = RomMsOp2F_MusicFadeOut(code, mem->gameState, msExt, &pc);
+                break;
+            case 0x4Du:
+                if (!msExt || !msExt->stopAllSound) { goto cs_unhandled; }
+                cont = RomMsOp30_StopAllSound(msExt, &pc);
+                break;
+            case 0x4Eu:
+                if (!msExt || (RomMapScriptReadU8(code, 1u) == 1u ? !msExt->itemRemove : !msExt->itemAdd)) {
+                    goto cs_unhandled;
+                }
+                cont = RomMsOp31_ItemAddOrRemove(code, msExt, &pc);
+                break;
+            case 0x4Fu:
+                if (!msExt || !msExt->mapHelper297AC) { goto cs_unhandled; }
+                cont = RomMsOp32_MapHelper297AC(code, (const struct RomMapScriptVmRam *)vm, msExt, &pc);
+                break;
+            case 0x50u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp50_StartOrStopCamSubVm(vm, calls->ewram, calls->slAddr, code, &pc);
+                break;
+            case 0x51u:
+                if (!calls || !calls->storyBattleFn) { goto cs_unhandled; }
+                cont = RomCsOp51_StoryBattle(code, &pc, calls->storyBattleFn, calls->ctx);
+                break;
+            case 0x52u:
+                if (!calls || !calls->startTourFn) { goto cs_unhandled; }
+                cont = RomCsOp52_StartTournament(code, &pc, calls->startTourFn, calls->ctx);
+                break;
+            case 0x53u:
+                if (!calls || !calls->advanceRoundFn) { goto cs_unhandled; }
+                cont = RomCsOp53_AdvanceRound(code, &pc, calls->advanceRoundFn, calls->ctx);
+                break;
+            case 0x54u:
+                if (!calls || !calls->openBracketFn) { goto cs_unhandled; }
+                cont = RomCsOp54_OpenBracket(code, &pc, calls->openBracketFn, calls->ctx);
+                break;
+            case 0x55u: cont = RomMsOp33_SwapOpponentProgress(code, mem, &pc); break;
+            case 0x56u:
+                if (!msExt || !msExt->screenEffectStart) { goto cs_unhandled; }
+                cont = RomMsOp34_ScreenEffectStart(code, msExt, &pc);
+                break;
+            case 0x57u:
+                if (!msExt || !msExt->screenEffectStop) { goto cs_unhandled; }
+                cont = RomMsOp35_ScreenEffectStop(msExt, &pc);
+                break;
+            case 0x58u:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp56_CameraShake(calls->ewram, calls->slAddr, code, &pc);
+                break;
+            case 0x59u:
+                if (calls && calls->call430ACFn) {
+                    cont = RomCsOp57_Call080430AC(code, &pc, calls->call430ACFn, calls->ctx);
+                } else if (calls && calls->ewram && calls->rom) {
+                    cont = RomGbaCsOp57_LoadPresetFolder(calls->ewram, calls->rom, calls->romSize,
+                                                         calls->slAddr, calls->presetFoldersAddr,
+                                                         calls->chipTable, calls->chipCount, code, &pc);
+                } else {
+                    goto cs_unhandled;
+                }
+                break;
+            case 0x5Au:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp58_GsSetState2(calls->ewram, calls->slAddr, &pc);
+                break;
+            case 0x5Bu:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp59_SetFlag1165(calls->ewram, calls->slAddr, calls->flagsBaseAddr, &pc);
+                break;
+            case 0x5Cu:
+                if (!calls || !calls->ewram) { goto cs_unhandled; }
+                cont = RomGbaCsOp5A_ClearFlag1165(calls->ewram, calls->flagsBaseAddr, &pc);
+                break;
+            case 0x5Du:
+                if (!calls || !calls->resetHBlankFn) { goto cs_unhandled; }
+                cont = RomCsOp5B_ResetHBlankVBlank(&pc, calls->resetHBlankFn, calls->ctx);
+                break;
+            case 0x5Eu:
+                if (!msExt || !msExt->overlayTaskStart) { goto cs_unhandled; }
+                cont = RomMsOp37_OverlayTaskStart(code, msExt, &pc);
+                break;
+            case 0x5Fu:
+                if (!msExt || !msExt->overlayTaskStop) { goto cs_unhandled; }
+                cont = RomMsOp38_OverlayTaskStop(msExt, &pc);
+                break;
+            case 0x60u:
+                if (!msExt || !msExt->call0800F59C) { goto cs_unhandled; }
+                cont = RomMsOp39_Call0800F59C(msExt, &pc);
+                break;
+            case 0x61u:
+                if (!msExt || !msExt->call08035130And2D4C4) { goto cs_unhandled; }
+                cont = RomMsOp3A_Call08035130And2D4C4(msExt, &pc);
+                break;
+            case 0x62u:
+                if (!msExt || !msExt->call0800D67E) { goto cs_unhandled; }
+                cont = RomMsOp3B_Call0800D67E(msExt, &pc);
+                break;
+            case 0x63u:
+                if (!msExt || !msExt->call08036CC0And0F59C) { goto cs_unhandled; }
+                cont = RomMsOp3C_Call08036CC0And0F59C(msExt, &pc);
+                break;
+            case 0x64u:
+                if (!calls || !calls->setTradedNaviFn) { goto cs_unhandled; }
+                cont = RomCsOp64_SetTradedNavi(code, &pc, calls->setTradedNaviFn, calls->ctx);
+                break;
+            case 0x65u: cont = RomMsOp3E_SetFlagLoggedRange(code, mem, &pc); break;
+            case 0x66u:
+                if (!msExt || !msExt->writeChipKey) { goto cs_unhandled; }
+                cont = RomMsOp3F_WriteChipKey(code, msExt, &pc);
+                break;
             default:
+            cs_unhandled:
                 if (outUnhandledOp) {
                     *outUnhandledOp = op;
                 }
@@ -652,6 +962,21 @@ u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
     }
 
     return totalSteps;
+}
+
+/* 0x0802CFF2 (BM +4): backward-compatible wrapper with NULL RomCutsceneStepCalls. */
+u32 RomCutsceneStepFrame(struct RomCutsceneVmRam *vm,
+                         const struct RomMapScriptMemView *mem,
+                         u8 skipPressed,
+                         u8 isBlueMoon,
+                         u32 maxStepsPerThread,
+                         RomCutsceneAuxFn auxFn,
+                         void *auxCtx,
+                         u8 *outUnhandledOp)
+{
+    return RomCutsceneStepFrameEx(vm, mem, skipPressed, isBlueMoon,
+                                  maxStepsPerThread, auxFn, auxCtx,
+                                  NULL, outUnhandledOp);
 }
 
 /* --- cprep8 Part C: cutscene helpers & pure opcodes (BM = RS + 4) --- */
@@ -754,7 +1079,7 @@ u32 RomCsCamReadU32(const u8 *code, u32 off)
            ((u32)code[off + 3u] << 24);
 }
 
-/* 0x0802C6A2 (BM +4): op 0x34 WriteNpcPtrByte (pure EWRAM leaf; [[vm + 0x44 + idx*4] + off] = val) */
+/* 0x0802C6A2 (BM +4): cutscene op 0x31 (old comment: op 0x34) WriteNpcPtrByte (pure EWRAM leaf; [[vm + 0x44 + idx*4] + off] = val) */
 u32 RomCsOp34_WriteNpcPtrByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc)
 {
     u32 ptrOff;
@@ -773,7 +1098,7 @@ u32 RomCsOp34_WriteNpcPtrByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc)
     return 1u;
 }
 
-/* 0x0802C6C6 (BM +4): op 0x35 WriteVmByte (pure EWRAM leaf; [vm + off] = val) */
+/* 0x0802C6C6 (BM +4): cutscene op 0x32 (old comment: op 0x35) WriteVmByte (pure EWRAM leaf; [vm + off] = val) */
 u32 RomCsOp35_WriteVmByte(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc)
 {
     u32 off;
@@ -918,9 +1243,9 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
     switch (opByte) {
     case 0x00u: /* 0x0802BE70: set camera Q16.16 pos (s16 << 12) */
         if (ew_ok(cam, 0x38u, 4u)) {
-            ew_w32(ewram, cam + 0x2Cu, (u32)((s32)RomCsCamReadS16(code, 1u) << 12));
-            ew_w32(ewram, cam + 0x30u, (u32)((s32)RomCsCamReadS16(code, 3u) << 12));
-            ew_w32(ewram, cam + 0x34u, (u32)((s32)RomCsCamReadS16(code, 5u) << 12));
+            ew_w32(ewram, cam + 0x2Cu, (u32)(s32)RomCsCamReadS16(code, 1u) << 12);
+            ew_w32(ewram, cam + 0x30u, (u32)(s32)RomCsCamReadS16(code, 3u) << 12);
+            ew_w32(ewram, cam + 0x34u, (u32)(s32)RomCsCamReadS16(code, 5u) << 12);
         }
         pc += 7u;
         break;
@@ -931,9 +1256,9 @@ u32 RomGbaCutsceneCamSubVmStep(u8 *ewram, const u8 *rom, u32 romSize,
             ew_w16(ewram, 0x0200A4E4u, RomCsCamReadU16(code, 1u));
         }
         if (ew_ok(cam, 0x38u, 4u)) {
-            ew_w32(ewram, cam + 0x2Cu, ew_r32(ewram, cam + 0x2Cu) + (u32)((s32)RomCsCamReadS16(code, 3u) << 8));
-            ew_w32(ewram, cam + 0x30u, ew_r32(ewram, cam + 0x30u) + (u32)((s32)RomCsCamReadS16(code, 5u) << 8));
-            ew_w32(ewram, cam + 0x34u, ew_r32(ewram, cam + 0x34u) + (u32)((s32)RomCsCamReadS16(code, 7u) << 8));
+            ew_w32(ewram, cam + 0x2Cu, ew_r32(ewram, cam + 0x2Cu) + ((u32)(s32)RomCsCamReadS16(code, 3u) << 8));
+            ew_w32(ewram, cam + 0x30u, ew_r32(ewram, cam + 0x30u) + ((u32)(s32)RomCsCamReadS16(code, 5u) << 8));
+            ew_w32(ewram, cam + 0x34u, ew_r32(ewram, cam + 0x34u) + ((u32)(s32)RomCsCamReadS16(code, 7u) << 8));
         }
         t = (s16)(ew_r16(ewram, 0x0200A4E4u) - 1u);
         ew_w16(ewram, 0x0200A4E4u, (u16)t);
@@ -1298,7 +1623,7 @@ u32 RomGbaCsOp50_StartOrStopCamSubVm(struct RomCutsceneVmRam *vm, u8 *ewram, u32
     return 1u;
 }
 
-/* 0x0802CEE0 (A4): op 0x56 CameraShake (pure EWRAM leaf; note asm advances pc by 4) */
+/* 0x0802CEE0 (A4): cutscene op 0x58 (old comment: op 0x56) CameraShake (pure EWRAM leaf; note asm advances pc by 4) */
 u32 RomGbaCsOp56_CameraShake(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc)
 {
     u32 cam;
@@ -1367,7 +1692,7 @@ u32 RomGbaCsOp38_DialogueFlag(u8 *ewram, const u8 *code, u32 *ioPc)
     return 1u;
 }
 
-/* 0x0802CC84 (BM +4, cprep10 A2): op 0x48 CallNative [CALLS UNHOOKED: indirect bx r4] */
+/* 0x0802CC84 (BM +4, cprep10 A2): cutscene op 0x47 (old comment: op 0x48) CallNative [CALLS UNHOOKED: indirect bx r4] */
 u32 RomCsOp48_CallNative(const u8 *code, u32 *ioPc, void (*callFn)(u32 fnAddr, void *ctx), void *ctx)
 {
     u32 fnAddr = RomMapScriptReadU32(code, 1u);
@@ -1458,7 +1783,7 @@ void RomGbaCutsceneClearFlag1165(u8 *ewram, u32 flagsBaseAddr)
     }
 }
 
-/* 0x0802CF10 (BM +4, cprep10 A4): op 0x58 (pure EWRAM leaf via 0x080431B4) */
+/* 0x0802CF10 (BM +4, cprep10 A4): cutscene op 0x5A (old comment: op 0x58; pure EWRAM leaf via 0x080431B4) */
 u32 RomGbaCsOp58_GsSetState2(u8 *ewram, u32 slAddr, u32 *ioPc)
 {
     RomGbaGsSetState2(ewram, slAddr);
@@ -1466,7 +1791,7 @@ u32 RomGbaCsOp58_GsSetState2(u8 *ewram, u32 slAddr, u32 *ioPc)
     return 1u;
 }
 
-/* 0x0802CF1C (BM +4, cprep10 A4): op 0x59 (pure EWRAM leaf via 0x08043190) */
+/* 0x0802CF1C (BM +4, cprep10 A4): cutscene op 0x5B (old comment: op 0x59; pure EWRAM leaf via 0x08043190) */
 u32 RomGbaCsOp59_SetFlag1165(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 *ioPc)
 {
     RomGbaCutsceneSetFlag1165AndState2(ewram, slAddr, flagsBaseAddr);
@@ -1474,7 +1799,7 @@ u32 RomGbaCsOp59_SetFlag1165(u8 *ewram, u32 slAddr, u32 flagsBaseAddr, u32 *ioPc
     return 1u;
 }
 
-/* 0x0802CF28 (BM +4, cprep10 A4): op 0x5A (pure EWRAM leaf via 0x080431A8) */
+/* 0x0802CF28 (BM +4, cprep10 A4): cutscene op 0x5C (old comment: op 0x5A; pure EWRAM leaf via 0x080431A8) */
 u32 RomGbaCsOp5A_ClearFlag1165(u8 *ewram, u32 flagsBaseAddr, u32 *ioPc)
 {
     RomGbaCutsceneClearFlag1165(ewram, flagsBaseAddr);
@@ -1482,7 +1807,7 @@ u32 RomGbaCsOp5A_ClearFlag1165(u8 *ewram, u32 flagsBaseAddr, u32 *ioPc)
     return 1u;
 }
 
-/* 0x0802CF34 (BM +4, cprep10 A4): op 0x5B [CALLS: ResetHBlankAndVBlankCallbacks 0x08001E94] */
+/* 0x0802CF34 (BM +4, cprep10 A4): cutscene op 0x5D (old comment: op 0x5B) [CALLS: ResetHBlankAndVBlankCallbacks 0x08001E94] */
 u32 RomCsOp5B_ResetHBlankVBlank(u32 *ioPc, void (*resetFn)(void *ctx), void *ctx)
 {
     if (resetFn) { resetFn(ctx); }
@@ -1591,7 +1916,7 @@ u32 RomCsOp47_DeleteObjKind5All(u32 *ioPc, void (*delAllFn)(void *ctx), void *ct
     return 1u;
 }
 
-/* 0x0802CC14 (BM +4, cprep11 D4): op 0x49 SceneOrMapReload [CALLS UNHOOKED: Object_SpawnList/Delete, 0x08026748, 0x0802A3D2..438] */
+/* 0x0802CC14 (BM +4, cprep11 D4): cutscene op 0x46 (old comment: op 0x49) SceneOrMapReload [CALLS UNHOOKED: Object_SpawnList/Delete, 0x08026748, 0x0802A3D2..438] */
 u32 RomCsOp49_SceneOrMapReload(const u8 *code, u32 *ioPc,
                                void (*reloadFn)(u32 mode, u32 arg, void *ctx), void *ctx)
 {
@@ -1609,7 +1934,7 @@ u32 RomCsOp49_SceneOrMapReload(const u8 *code, u32 *ioPc,
     return 1u;
 }
 
-/* 0x0802CC9C (BM +4, cprep11 D4): op 0x4A Warp [CALLS UNHOOKED: 0x08005572, 0x08005664, 0x08005760] */
+/* 0x0802CC9C (BM +4, cprep11 D4): cutscene op 0x48 (old comment: op 0x4A) Warp [CALLS UNHOOKED: 0x08005572, 0x08005664, 0x08005760] */
 u32 RomCsOp4A_Warp(const u8 *code, u32 *ioPc,
                    void (*warpFn)(u32 mode, u32 target, void *ctx), void *ctx)
 {
@@ -1621,7 +1946,7 @@ u32 RomCsOp4A_Warp(const u8 *code, u32 *ioPc,
     return 1u;
 }
 
-/* 0x0802CEFC (BM +4, cprep11 D3): op 0x57 Call080430AC [CALLS UNHOOKED: sub_080430AC] */
+/* 0x0802CEFC (BM +4, cprep11 D3): cutscene op 0x59 (old comment: op 0x57) Call080430AC [CALLS UNHOOKED: sub_080430AC] */
 u32 RomCsOp57_Call080430AC(const u8 *code, u32 *ioPc, void (*fn)(u32 arg, void *ctx), void *ctx)
 {
     if (fn) { fn((u32)RomMapScriptReadU8(code, 1u), ctx); }
@@ -1890,9 +2215,9 @@ u32 RomGbaCsOp3D_MoveOrSetPos(struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr
         RomCutsceneSetWaitBit(vm, 8u);
         vm->raw[0x10] = (regOff == 0xFFu) ? RomMapScriptReadU8(code, 3u) : vm->raw[regOff];
     }
-    x = (u32)((s32)(s16)RomMapScriptReadU16(code, 4u) << 12);
-    y = (u32)((s32)(s16)RomMapScriptReadU16(code, 6u) << 12);
-    z = (u32)((s32)(s16)RomMapScriptReadU16(code, 8u) << 12);
+    x = (u32)(s32)(s16)RomMapScriptReadU16(code, 4u) << 12;
+    y = (u32)(s32)(s16)RomMapScriptReadU16(code, 6u) << 12;
+    z = (u32)(s32)(s16)RomMapScriptReadU16(code, 8u) << 12;
     switch (sub >> 2) {
     case 0u: RomGbaCsNpcSetTargetPos(ewram, x, y, z); break;
     case 1u: RomGbaCsNpcSetPlayerAndTargetPos(ewram, slAddr, x, y, z); break;
@@ -2020,7 +2345,7 @@ u32 RomGbaCsOp42_PlayerFlashTimer(u8 *ewram, const u8 *code, u32 *ioPc)
     return 1u;
 }
 
-/* 0x0802CA08 (BM +4): op 0x43b SetOrAddPlayerFacing (0x080A6EDC + 0x080A6D7C) */
+/* 0x0802CA08 (BM +4): cutscene op 0x43 (old comment: op 0x43b) SetOrAddPlayerFacing (0x080A6EDC + 0x080A6D7C) */
 u32 RomGbaCsOp_SetPlayerFacing(const struct RomCutsceneVmRam *vm, u8 *ewram, u32 slAddr,
                                u32 flagsBaseAddr, const u8 *code, u32 *ioPc)
 {
@@ -2034,7 +2359,7 @@ u32 RomGbaCsOp_SetPlayerFacing(const struct RomCutsceneVmRam *vm, u8 *ewram, u32
     return 1u;
 }
 
-/* 0x0802CA3C (BM +4): op 0x43c CopyNpcPosToPlayer (reads 0x02006140 + slot*0xD8, calls A6DD0/A6D7C/A6ED2) */
+/* 0x0802CA3C (BM +4): cutscene op 0x44 (old comment: op 0x43c) CopyNpcPosToPlayer (reads 0x02006140 + slot*0xD8, calls A6DD0/A6D7C/A6ED2) */
 u32 RomGbaCsOp_CopyNpcPosToPlayer(u8 *ewram, u32 slAddr, u32 flagsBaseAddr,
                                   const u8 *code, u32 *ioPc)
 {
@@ -2050,7 +2375,7 @@ u32 RomGbaCsOp_CopyNpcPosToPlayer(u8 *ewram, u32 slAddr, u32 flagsBaseAddr,
     return 1u;
 }
 
-/* 0x0802CA74 (BM +4): op 0x43d ObjKind5Table5 (dispatches high nibble >> 4 to 2CAA8/2CAF2/2CB56/2CBCA/2CBEC) */
+/* 0x0802CA74 (BM +4): cutscene op 0x45 (old comment: op 0x43d) ObjKind5Table5 (dispatches high nibble >> 4 to 2CAA8/2CAF2/2CB56/2CBCA/2CBEC) */
 u32 RomCsOp_ObjKind5Dispatch(const u8 *code, u32 *ioPc,
                              void (*spawnFn)(u32 kind, u32 x, u32 y, u32 z, u32 param, void *ctx),
                              void (*spawnRelFn)(u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx),
@@ -2190,7 +2515,7 @@ void RomGbaLoadPresetFolder(u8 *ewram, const u8 *rom, u32 romSize,
     }
 }
 
-/* 0x0802CEFC (BM +4, cprep12 B3): op 0x57 calling RomGbaLoadPresetFolder directly (no callback) */
+/* 0x0802CEFC (BM +4, cprep12 B3): cutscene op 0x59 (old comment: op 0x57) calling RomGbaLoadPresetFolder directly (no callback) */
 u32 RomGbaCsOp57_LoadPresetFolder(u8 *ewram, const u8 *rom, u32 romSize,
                                   u32 slAddr, u32 presetFoldersAddr,
                                   const struct RomChipRecord44 *chipTable, u32 chipCount,

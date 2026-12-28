@@ -5885,6 +5885,62 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep55 */
+struct RomCutsceneStepCalls {
+    void *ctx;
+    /* EWRAM & ROM context for EWRAM-backed cutscene opcodes (04, 07, 31, 32, 37-44, 50, 58-5C) */
+    u8 *ewram;
+    const u8 *rom;
+    u32 romSize;
+    u32 slAddr;
+    u32 vmAddr;
+    u32 flagsBaseAddr;
+    u32 moveStepsTableAddr;
+    u32 presetFoldersAddr;
+    const struct RomChipRecord44 *chipTable;
+    u32 chipCount;
+    /* Map-script external callbacks for shared RomMsOp* opcodes (1C, 1D, 20, 21, 24, 33-35, 49-4F, 56, 57, 5E-63, 66) */
+    const struct RomMapScriptExtCallbacks *msExt;
+    /* Wait-poll callbacks (05, 06, 07, 0B, 0C, 0F) */
+    u32  (*pollSubA6F4C)(void *ctx);                                        /* 0x05: sub_080A6F4C */
+    u32  (*pollSubA6E38)(void *ctx);                                        /* 0x06: sub_080A6E38 */
+    u32  (*pollFadeNotBusy)(void *ctx);                                     /* 0x07: !ScreenFadeIsBusy (0x08005B7C) */
+    u32  (*pollScreenEffect)(void *ctx);                                    /* 0x0B: ScreenEffect_IsActive (0x0800266C) */
+    u32  (*pollCam2DA1C)(void *ctx);                                        /* 0x0C: sub_0802DA1C(1) */
+    u32  (*pollOverlayTask)(void *ctx);                                     /* 0x0F: OverlayTask_IsActive (0x080038C0) */
+    /* Cutscene-specific external callbacks (36, 3A, 3B, 3C, 45-48, 51-54, 59, 5D, 64) */
+    void (*openDialogueFn)(u32 textArc, u32 idx, void *ctx);                /* 0x36: OpenCustomDialogue */
+    RomCsLz77Fn lz77Fn;                                                     /* 0x3A: SWI_LZ77UnCompWram */
+    void (*npcAction15Fn)(u32 tableByteOff, void *ctx);                     /* 0x3B: optional override */
+    void (*npcParam4Fn)(u32 tableByteOff, u32 arg, void *ctx);              /* 0x3C: optional override */
+    void (*obj5SpawnFn)(u32 kind, u32 x, u32 y, u32 z, u32 param, void *ctx);             /* 0x45 sub 0 */
+    void (*obj5SpawnRelFn)(u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx);          /* 0x45 sub 1 */
+    void (*obj5SpawnSlotFn)(u32 slot, u32 x, u32 y, u32 z, u32 kind, u32 param, void *ctx); /* 0x45 sub 2 */
+    void (*obj5DelFn)(u32 slot, void *ctx);                                 /* 0x45 sub 3 */
+    void (*obj5DelAllFn)(void *ctx);                                        /* 0x45 sub 4 */
+    void (*reloadFn)(u32 mode, u32 arg, void *ctx);                         /* 0x46: SceneOrMapReload */
+    void (*callNativeFn)(u32 fnAddr, void *ctx);                            /* 0x47: indirect bx r4 */
+    void (*warpFn)(u32 mode, u32 target, void *ctx);                        /* 0x48: Warp */
+    void (*storyBattleFn)(u32 battleId, u32 arg2, void *ctx);               /* 0x51: StoryBattle */
+    void (*startTourFn)(u32 tourId, void *ctx);                             /* 0x52: StartTournament */
+    void (*advanceRoundFn)(u32 arg, void *ctx);                             /* 0x53: AdvanceRound */
+    void (*openBracketFn)(u32 a0, u32 a1, u32 a2, void *ctx);               /* 0x54: OpenBracket */
+    void (*call430ACFn)(u32 arg, void *ctx);                                /* 0x59: optional override for 0x080430AC */
+    void (*resetHBlankFn)(void *ctx);                                       /* 0x5D: ResetHBlankAndVBlankCallbacks */
+    void (*setTradedNaviFn)(u32 side, u32 slot, u32 naviId, u32 ver, void *ctx); /* 0x64: BattleSetSideTradedNavi */
+}; /* RomCutsceneStepCalls */
+
+u32 RomCutsceneStepFrameEx(struct RomCutsceneVmRam *vm,
+                           const struct RomMapScriptMemView *mem,
+                           u8 skipPressed,
+                           u8 isBlueMoon,
+                           u32 maxStepsPerThread,
+                           RomCutsceneAuxFn auxFn,
+                           void *auxCtx,
+                           const struct RomCutsceneStepCalls *calls,
+                           u8 *outUnhandledOp);
+/* end cprep55 */
+
 #ifdef __cplusplus
 }
 #endif
