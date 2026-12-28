@@ -8851,6 +8851,9 @@ int main(void) {
         ew47[0x0200A7E0u - 0x02000000u] = 0x38u;
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_UNKNOWN && d.bgDepth[1] == 0u && d.objDepth[2] == 0u);
     } /* cprep47 */
+
+
+    {
         /* cprep31e: Gaia (0x080BB158), Kilby (0x080BC3FC), Weather (0x080BCA20) */
         static u8 ew31e[0x40000];
         struct RomGbaVirusC31eCbs v31e;
@@ -8919,6 +8922,9 @@ int main(void) {
             fclose(rf31e);
         }
     } /* cprep31e */
+
+
+    {
         /* cprep33e: BurnerMan (0x080BD9C0) & ColdMan (0x080C9AEC) in core_navi_boss4_rom.c */
         static u8 ew33e[0x40000];
         struct RomGbaNaviBoss4Cbs b4;
@@ -8977,6 +8983,7 @@ int main(void) {
             fclose(rf33e);
         }
     } /* cprep33e */
+
     { /* cprep33f: KendoMan & VideoMan (core_navi_boss5_rom.c) */
         static u8 ew33f[0x40000];
         struct RomGbaNaviBoss5Cbs cbs;
@@ -9062,6 +9069,7 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep33f */
+
     { /* cprep33g: ShadeMan & LaserMan (core_navi_boss6_rom.c) */
         static u8 ew33g[0x40000];
         struct RomGbaNaviBoss6Cbs cbs;
@@ -9130,6 +9138,7 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep33g */
+
     { /* cprep33h: Bass V1 / Omega / XX (core_navi_bass_rom.c) */
         static u8 ew33h[0x40000];
         struct RomGbaNaviBassCbs cbs;
