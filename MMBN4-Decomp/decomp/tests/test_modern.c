@@ -9288,6 +9288,234 @@ int main(void) {
         assert(RomGbaEventFlagTest(ew48, base, 0x1F30u) == 0u);
     } /* cprep48 */
 
+    { /* cprep31f: MagTect, Elemperor, CirKill (core_virus_ai_rom.c) */
+        static u8 ew31f[0x40000];
+        struct RomGbaVirusC31fCbs cbs;
+        u32 ma = 0x02006000u, ea = 0x02006200u, ca = 0x02006400u, ol = 0x02006600u;
+        FILE *rf;
+
+        memset(ew31f, 0, sizeof(ew31f));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) MagTect: type routine (RS vs BM), Init, Shake */
+        assert(RomGbaMagTectTypeRoutine(ew31f, ma, 0u, &cbs) == 0x080BEB8Cu);
+        assert(RomGbaMagTectTypeRoutine(ew31f, ma, 1u, &cbs) == 0x080BEB98u);
+        RomGbaMagTectInit(ew31f, ma, 0u, &cbs);
+        assert(ew31f[(ma + 8u) - 0x02000000u] == 4u);
+        RomGbaMagTectShake(ew31f, ma, &cbs);
+        assert(ew31f[(ma + 0x64u) - 0x02000000u] == 1u);
+
+        /* 2) Elemperor: type routine, Init, DetectPanelElem, State7Wait -> State 9 */
+        assert(RomGbaElemperorTypeRoutine(ew31f, ea, 0u, &cbs) == 0x080C27B4u);
+        assert(RomGbaElemperorTypeRoutine(ew31f, ea, 1u, &cbs) == 0x080C27C0u);
+        RomGbaElemperorInit(ew31f, ea, 0u, &cbs);
+        assert(ew31f[(ea + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaElemperorDetectPanelElem(0x0400u) == 1u);
+        assert(RomGbaElemperorDetectPanelElem(0x0200u) == 5u);
+        RomGbaElemperorState7Wait(ew31f, ea, 0x0800u);
+        assert(ew31f[(ea + 9u) - 0x02000000u] == 9u && ew31f[(ea + 0x60u) - 0x02000000u] == 2u);
+
+        /* 3) CirKill: type routine, Init, Decision -> State 7 Slide */
+        assert(RomGbaCirKillTypeRoutine(ew31f, ca, 0u, &cbs) == 0x080BD0B8u);
+        assert(RomGbaCirKillTypeRoutine(ew31f, ca, 1u, &cbs) == 0x080BD0C4u);
+        RomGbaCirKillInit(ew31f, ca, 0u, &cbs);
+        assert(ew31f[(ca + 8u) - 0x02000000u] == 4u);
+        ew31f[(ca + 0x12u) - 0x02000000u] = 5u;
+        ew31f[(ca + 0x13u) - 0x02000000u] = 1u;
+        RomGbaCirKillDecision(ew31f, ca, ol, &cbs);
+        assert(ew31f[(ca + 9u) - 0x02000000u] == 7u && ew31f[(ca + 0x15u) - 0x02000000u] == 2u);
+
+        /* 4) ROM-byte verification of copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpMagWait[6] = { 30u, 26u, 22u, 18u, 14u, 10u };
+            static const u8 kExpMagDmg[6]  = { 30u, 50u, 80u, 120u, 160u, 200u };
+            static const u8 kExpElmHeal[6] = { 12u, 9u, 7u, 5u, 4u, 3u };
+            static const u8 kExpElmWait[6] = { 80u, 70u, 60u, 50u, 40u, 30u };
+            static const u8 kExpElmDmg[6]  = { 30u, 60u, 90u, 120u, 160u, 200u };
+            static const u8 kExpCirStep[6] = { 40u, 40u, 32u, 32u, 26u, 26u };
+            static const u8 kExpCirDmg[6]  = { 30u, 60u, 90u, 130u, 180u, 250u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0BEE64L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMagWait, 6) == 0);
+            assert(fseek(rf, 0x0BEFE4L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMagDmg, 6) == 0);
+            assert(fseek(rf, 0x0C2898L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmHeal, 6) == 0);
+            assert(fseek(rf, 0x0C2A2CL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmWait, 6) == 0);
+            assert(fseek(rf, 0x0C2A32L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmDmg, 6) == 0);
+            assert(fseek(rf, 0x0BD2ECL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpCirStep, 6) == 0);
+            assert(fseek(rf, 0x0BD448L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpCirDmg, 6) == 0);
+            fclose(rf);
+        }
+    } /* cprep31f */
+
+    { /* cprep33i: HealNavi 1, NormalNavi, HealNavi 2 (core_navi_generic_rom.c) */
+        static u8 ew33i[0x40000];
+        struct RomGbaNaviGenericCbs cbs;
+        u32 h1 = 0x02006000u, nn = 0x02006200u, h2 = 0x02006400u;
+        FILE *rf;
+
+        memset(ew33i, 0, sizeof(ew33i));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) HealNavi 1: RS vs BM, Init, Decision */
+        assert(RomGbaHealNavi1TypeRoutine(ew33i, h1, 0u, &cbs) == 0x080C3FD8u);
+        assert(RomGbaHealNavi1TypeRoutine(ew33i, h1, 1u, &cbs) == 0x080C3FE4u);
+        RomGbaHealNavi1Init(ew33i, h1, 0u, &cbs);
+        assert(ew33i[(h1 + 8u) - 0x02000000u] == 4u);
+        RomGbaHealNavi1Decision(ew33i, h1, &cbs);
+        assert(ew33i[(h1 + 0x78u) - 0x02000000u] == 4u && ew33i[(h1 + 0x81u) - 0x02000000u] == 1u);
+
+        /* 2) NormalNavi: RS vs BM, Init, State 9 Buster */
+        assert(RomGbaNormalNaviTypeRoutine(ew33i, nn, 0u, &cbs) == 0x080B5000u);
+        assert(RomGbaNormalNaviTypeRoutine(ew33i, nn, 1u, &cbs) == 0x080B500Cu);
+        RomGbaNormalNaviInit(ew33i, nn, &cbs);
+        assert(ew33i[(nn + 8u) - 0x02000000u] == 4u);
+        RomGbaNormalNaviState9Buster(ew33i, nn, &cbs);
+        assert(ew33i[(nn + 0x10u) - 0x02000000u] == 8u && ew33i[(nn + 0x20u) - 0x02000000u] == 0x0Fu);
+
+        /* 3) HealNavi 2: RS vs BM, Init, State 11 Summon */
+        assert(RomGbaHealNavi2TypeRoutine(ew33i, h2, 0u, &cbs) == 0x080BB650u);
+        assert(RomGbaHealNavi2TypeRoutine(ew33i, h2, 1u, &cbs) == 0x080BB65Cu);
+        RomGbaHealNavi2Init(ew33i, h2, 0u, &cbs);
+        assert(ew33i[(h2 + 8u) - 0x02000000u] == 4u);
+        ew33i[(h2 + 0x0Au) - 0x02000000u] = 4u;
+        ew33i[(h2 + 0x20u) - 0x02000000u] = 0u;
+        RomGbaHealNavi2State11Summon(ew33i, h2, &cbs);
+        assert(ew33i[(h2 + 0x68u) - 0x02000000u] == 1u && ew33i[(h2 + 0x0Au) - 0x02000000u] == 8u);
+
+        /* 4) ROM-byte verification of copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpH1Tele[4]  = { 40u, 30u, 25u, 20u };
+            static const u8 kExpH1Sword[8] = { 0x14,0x00, 0x32,0x00, 0x64,0x00, 0x96,0x00 };
+            static const u8 kExpNnWait[4]  = { 45u, 20u, 15u, 60u };
+            static const u8 kExpNnDmg[4]   = { 20u, 60u, 100u, 10u };
+            static const u8 kExpH2Wait7[4] = { 35u, 50u, 50u, 45u };
+            static const u8 kExpH2Sum[12]  = { 7,0x13,0x25, 7,0x13,0x25, 8,0x14,0x26, 9,0x15,0x27 };
+            u8 rb[12];
+            assert(fseek(rf, 0x0C42F8L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpH1Tele, 4) == 0);
+            assert(fseek(rf, 0x0C44A4L, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpH1Sword, 8) == 0);
+            assert(fseek(rf, 0x0B585CL, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpNnWait, 4) == 0);
+            assert(fseek(rf, 0x0B5924L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpNnDmg, 4) == 0);
+            assert(fseek(rf, 0x0BBAD0L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpH2Wait7, 4) == 0);
+            assert(fseek(rf, 0x0BC064L, SEEK_SET) == 0 && fread(rb, 1, 12, rf) == 12 && memcmp(rb, kExpH2Sum, 12) == 0);
+            fclose(rf);
+        }
+    } /* cprep33i */
+
+    { /* cprep33j: NavShado (0xDC..0xDD) and NavBlack (0xDE..0xDF) */
+        static u8 ew33j[0x40000];
+        struct DarkTestCtx {
+            u32 last_dispatch;
+            u32 last_table;
+            u32 status_bits;
+            u32 rng_val;
+            u32 last_buster_dmg;
+            u32 last_buster_speed;
+            u32 last_sword_r4;
+            u32 last_sword_dmg;
+            u32 last_bomb_dmg;
+            u32 last_bomb_x;
+            u32 last_sfx;
+            u8  last_spr_id;
+            u8  last_pal;
+        } ctx;
+        struct RomGbaNaviDarkCbs cbs;
+        u32 ns = 0x02035000u;
+        u32 nb = 0x02035200u;
+        FILE *rf;
+
+        memset(ew33j, 0, sizeof(ew33j));
+        memset(&ctx, 0, sizeof(ctx));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* Minimal inline callback helpers via static trampolines aren't allowed inside block;
+         * use pure state/dispatch/table tests + ROM-byte checks with NULL-safe cbs. */
+        cbs.ctx = &ctx;
+
+        /* 1) NavShado type routine dispatch (RS vs BM +0x0C) and Init */
+        assert(RomGbaNavShadoTypeRoutine(ew33j, ns, 0u, &cbs) == 0x080C629Cu);
+        assert(RomGbaNavShadoTypeRoutine(ew33j, ns, 1u, &cbs) == 0x080C62A8u);
+        RomGbaNavShadoInit(ew33j, ns, &cbs);
+        assert(ew33j[(ns + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaNavShadoTypeRoutine(ew33j, ns, 0u, &cbs) == 0x080C62EEu);
+        assert(RomGbaNavShadoTypeRoutine(ew33j, ns, 1u, &cbs) == 0x080C62FAu);
+
+        /* 2) NavShado Decision (fixed RNG=0): moves=0 -> sub=4, moves=1; moves=3 & atk=0 -> State 9 Buster */
+        ew33j[(ns + 0x78u + 9u) - 0x02000000u] = 0u;
+        RomGbaNavShadoDecision(ew33j, ns, &cbs);
+        assert(ew33j[(ns + 0x78u + 0u) - 0x02000000u] == 4u &&
+               ew33j[(ns + 0x78u + 9u) - 0x02000000u] == 1u);
+        ew33j[(ns + 0x78u + 0u) - 0x02000000u] = 0u;
+        ew33j[(ns + 0x78u + 9u) - 0x02000000u] = 3u;
+        ew33j[(ns + 0x78u + 8u) - 0x02000000u] = 0u;
+        RomGbaNavShadoDecision(ew33j, ns, &cbs);
+        assert(ew33j[(ns + 9u) - 0x02000000u] == 9u &&
+               ew33j[(ns + 0x78u + 8u) - 0x02000000u] == 1u &&
+               ew33j[(ns + 0x78u + 9u) - 0x02000000u] == 0u);
+
+        /* 3) NavShado State 9 Buster step: first tick sets anim=8, timer=15, sub1=4;
+         * timer=0 fires buster & sets tier-1 (V2/Omega, [actor+4]=3) recovery=10, sub=4 */
+        ew33j[(ns + 4u) - 0x02000000u] = 3u;
+        ew33j[(ns + 0x0Au) - 0x02000000u] = 0u;
+        ew33j[(ns + 0x0Bu) - 0x02000000u] = 0u;
+        RomGbaNavShadoState9Buster(ew33j, ns, &cbs);
+        assert(ew33j[(ns + 0x10u) - 0x02000000u] == 8u &&
+               ew33j[(ns + 0x20u) - 0x02000000u] == 15u &&
+               ew33j[(ns + 0x0Bu) - 0x02000000u] == 4u);
+        ew33j[(ns + 0x20u) - 0x02000000u] = 0u;
+        RomGbaNavShadoState9Buster(ew33j, ns, &cbs);
+        assert(ew33j[(ns + 0x20u) - 0x02000000u] == 10u &&
+               ew33j[(ns + 0x0Au) - 0x02000000u] == 4u);
+
+        /* 4) NavBlack type routine dispatch (RS vs BM +0x0C) and Init */
+        assert(RomGbaNavBlackTypeRoutine(ew33j, nb, 0u, &cbs) == 0x080C6874u);
+        assert(RomGbaNavBlackTypeRoutine(ew33j, nb, 1u, &cbs) == 0x080C6880u);
+        RomGbaNavBlackInit(ew33j, nb, 0u, &cbs);
+        assert(ew33j[(nb + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaNavBlackTypeRoutine(ew33j, nb, 0u, &cbs) == 0x080C68CAu);
+        assert(RomGbaNavBlackTypeRoutine(ew33j, nb, 1u, &cbs) == 0x080C68D6u);
+
+        /* 5) NavBlack Decision: moves=5 & atk=0 -> State 10 Bomb, atk increments by 1 (ROM quirk) */
+        ew33j[(nb + 0x78u + 0u) - 0x02000000u] = 0u;
+        ew33j[(nb + 0x78u + 1u) - 0x02000000u] = 0u;
+        ew33j[(nb + 0x78u + 9u) - 0x02000000u] = 5u;
+        ew33j[(nb + 0x78u + 8u) - 0x02000000u] = 0u;
+        RomGbaNavBlackDecision(ew33j, nb, &cbs);
+        assert(ew33j[(nb + 9u) - 0x02000000u] == 0x0Au &&
+               ew33j[(nb + 0x78u + 8u) - 0x02000000u] == 1u &&
+               ew33j[(nb + 0x78u + 9u) - 0x02000000u] == 0u);
+
+        /* 6) NavBlack State 10 Bomb sub=0x0C: first tick sets anim=4, sub1=4, timer=1 */
+        ew33j[(nb + 0x0Au) - 0x02000000u] = 0x0Cu;
+        ew33j[(nb + 0x0Bu) - 0x02000000u] = 0u;
+        RomGbaNavBlackState10Bomb(ew33j, nb, &cbs);
+        assert(ew33j[(nb + 0x10u) - 0x02000000u] == 4u &&
+               ew33j[(nb + 0x0Bu) - 0x02000000u] == 4u &&
+               ew33j[(nb + 0x20u) - 0x02000000u] == 1u);
+
+        /* 7) ROM-byte verification of NavShado & NavBlack per-tier tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpShadoTele[2]   = { 50u, 40u };
+            static const u8 kExpShadoHold[2]   = { 2u, 2u };
+            static const u8 kExpShadoSpd[2]    = { 3u, 4u };
+            static const u8 kExpShadoDmg[2]    = { 100u, 200u };
+            static const u8 kExpShadoRecov[2]  = { 30u, 10u };
+            static const u8 kExpBlackTele[2]   = { 40u, 30u };
+            u8 rb[2];
+            assert(fseek(rf, 0x0C6578L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoTele, 2) == 0);
+            assert(fseek(rf, 0x0C6628L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoHold, 2) == 0);
+            assert(fseek(rf, 0x0C6630L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoSpd, 2) == 0);
+            assert(fseek(rf, 0x0C6638L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoDmg, 2) == 0);
+            assert(fseek(rf, 0x0C6640L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoRecov, 2) == 0);
+            assert(fseek(rf, 0x0C67D4L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoDmg, 2) == 0);
+            assert(fseek(rf, 0x0C6B3CL, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpBlackTele, 2) == 0);
+            assert(fseek(rf, 0x0C6CE8L, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoDmg, 2) == 0);
+            assert(fseek(rf, 0x0C6E9CL, SEEK_SET) == 0 && fread(rb, 1, 2, rf) == 2 && memcmp(rb, kExpShadoDmg, 2) == 0);
+            fclose(rf);
+        }
+    } /* cprep33j */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

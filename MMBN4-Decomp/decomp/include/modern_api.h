@@ -5536,6 +5536,167 @@ u32 RomGbaMsOp20_SetFlagList(const u8 *code, u8 *ewram, u32 flagsBaseAddr,
 u32 RomGbaMsOp21_ClearFlagList(const u8 *code, u8 *ewram, u32 flagsBaseAddr,
                                const struct RomMapScriptMemView *mem, u32 *ioPc);
 /* end cprep48 */
+/* cprep31f */
+struct RomGbaVirusC31fCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*virus_present)(void *ctx, u32 actorAddr);
+    u32  (*sprite_init)(void *ctx, u32 actorAddr, u8 a0, u8 a1, u8 a2, u8 pal);
+    void (*delete_obj)(void *ctx, u32 actorAddr);
+    void (*coll_init)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    void (*prestep)(void *ctx, u32 actorAddr);
+    void (*state_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    u32  (*can_move_third)(void *ctx, u32 actorAddr);
+    s32  (*facing_dir)(void *ctx, u32 actorAddr);
+    void (*enemy_player_panel)(void *ctx, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*panel_check)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 r2, u32 r3);
+    u32  (*pick_move_panel)(void *ctx, u32 pickerAddr, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    u32  (*time_stop)(void *ctx);
+    void (*heal_actor)(void *ctx, u32 actorAddr, u16 amount);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*spawn_atk)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+}; /* RomGbaVirusC31fCbs */
+
+u32  RomGbaMagTectTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                              const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                       const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectShake(u8 *ewram, u32 actorAddr,
+                        const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                         const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectDecision(u8 *ewram, u32 actorAddr, u32 objListAddr,
+                           const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectState7Wait(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectState8Slide(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaMagTectState9MagnetAttack(u8 *ewram, u32 actorAddr,
+                                     const struct RomGbaVirusC31fCbs *cbs);
+u32  RomGbaElemperorTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                                const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaElemperorInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                         const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaElemperorHealTick(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaElemperorUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                           const struct RomGbaVirusC31fCbs *cbs);
+u32  RomGbaElemperorDetectPanelElem(u32 panelFlags);
+void RomGbaElemperorDecision(u8 *ewram, u32 actorAddr, u32 objListAddr);
+void RomGbaElemperorState7Wait(u8 *ewram, u32 actorAddr, u32 curPanelFlags);
+void RomGbaElemperorState8Attack(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaElemperorState9FormChange(u8 *ewram, u32 actorAddr,
+                                     const struct RomGbaVirusC31fCbs *cbs);
+u32  RomGbaCirKillTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                              const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaCirKillInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                       const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaCirKillUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                         const struct RomGbaVirusC31fCbs *cbs);
+u32  RomGbaCirKillCountActiveShots(const u8 *ewram, u32 objListAddr);
+void RomGbaCirKillShootTick(u8 *ewram, u32 actorAddr, u32 objListAddr,
+                            const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaCirKillDecision(u8 *ewram, u32 actorAddr, u32 objListAddr,
+                           const struct RomGbaVirusC31fCbs *cbs);
+void RomGbaCirKillState7Slide(u8 *ewram, u32 actorAddr, u32 objListAddr,
+                              const struct RomGbaVirusC31fCbs *cbs);
+/* end cprep31f */
+/* cprep33i */
+struct RomGbaNaviGenericCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*after_step)(void *ctx, u32 actorAddr);
+    u32  (*sprite_init)(void *ctx, u32 actorAddr, u8 a0, u8 a1, u8 a2, u8 pal);
+    void (*delete_obj)(void *ctx, u32 actorAddr);
+    void (*coll_init)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    void (*set_navi_byte)(void *ctx, u32 actorAddr, u8 field, u8 val);
+    void (*navi_prestep)(void *ctx, u32 actorAddr);
+    void (*navi_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    void (*generic_state)(void *ctx, u32 fnAddr, u32 actorAddr);
+    void (*use_held_chip)(void *ctx, u32 actorAddr, u32 fnAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    s32  (*facing_dir)(void *ctx, u32 actorAddr);
+    void (*enemy_player_panel)(void *ctx, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*pick_move_panel)(void *ctx, u32 pickerAddr, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*heal_actor)(void *ctx, u32 actorAddr, u16 amount);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*spawn_obj)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+}; /* RomGbaNaviGenericCbs */
+
+u32  RomGbaHealNavi1TypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                                const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1Init(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                         const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1Update(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                           const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1Decision(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1State7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaHealNavi1State8Teleport(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1State9Sword(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi1State10Bomb(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviGenericCbs *cbs);
+u32  RomGbaNormalNaviTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                                 const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviInit(u8 *ewram, u32 actorAddr,
+                          const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                            const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviDecision(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaNormalNaviState8Teleport(u8 *ewram, u32 actorAddr,
+                                    const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviState9Buster(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviState10Sword(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaNormalNaviState11Bomb(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviGenericCbs *cbs);
+u32  RomGbaHealNavi2TypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                                const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2Init(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                         const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2Update(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                           const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2State2Delete(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2Decision(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2State7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaHealNavi2State8Teleport(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2State9Sword(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2State10Bomb(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviGenericCbs *cbs);
+void RomGbaHealNavi2State11Summon(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviGenericCbs *cbs);
+/* end cprep33i */
 
 /* cprep33j */
 /* NavShado (RS 0x080C6278..0x080C684F) and NavBlack (RS 0x080C6850..0x080C6ED3), BM = RS + 0x0C. */
