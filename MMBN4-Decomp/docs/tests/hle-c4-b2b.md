@@ -72,3 +72,7 @@ The dispatchers `0x080A857C` and `8598`, and opcodes `0x03`, `0x17` and `0x21`..
 ## Fuzz scratch
 
 `0x02023400..0x020237FF`: the NPC object and the script. The flag opcodes use the real toolkit, so they write the game's event flag bytes, as the earlier flag fuzz does.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

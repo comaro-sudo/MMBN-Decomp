@@ -89,3 +89,7 @@ These 15 are marked `required`. The other 13 are proven by the fuzz only.
 ### Cycle charges
 
 `--hle probe` medians (means where the call is past the probe's 512-cycle buckets): slot read 35, code tile 29, name bank 38, arrow 42, soul kind 50, scan 56, hand or special 61, button 123, rect 145, hand search 160, Soul check 420, palettes 970, recompute 1,470, deal 1,600, `CopyHalfwords` 100 + 12 per halfword. The rest are estimates: no run reaches them.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

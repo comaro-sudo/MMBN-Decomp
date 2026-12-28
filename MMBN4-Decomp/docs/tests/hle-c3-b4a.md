@@ -74,3 +74,7 @@ These 13 are marked `required`. The other 8 are proven by the fuzz only.
 ### Cycle charges
 
 `--hle probe` medians: address 17, stat get 41 (43 with the side from the actor), byte set from the actor 45, `GetNaviStat16` 6, side addresses 17, emotion 130, mood subtract 132, karma 46 (176 with the Div), chip record 17. Estimates for what no run reaches: set by side 43, record 25, locked mood 95, and the other mood writers use 132.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

@@ -24,17 +24,17 @@ static int hle_get_rng3(Emu* emu, EmuCpu* c, void* user) { return rng_step(emu, 
 
 /* ---- event flags (sl = gToolkit, [sl+0x48] = flag bytes, MSB first) ----
  * Common head: r3 = base + (id >> 3) (adds: C, V); r1 = 0x80 >> (id & 7).
- * The shifts leave C = 0; V comes from the add. */
-static bool flag_head(Emu* emu, const EmuCpu* c, uint32_t* base, uint32_t* addr, uint32_t* mask, uint32_t* cpsr,
-                      struct Toolkit* tk) {
+ * The shifts leave C = 0; V comes from the add. Any 32-bit id (cprep4 A1:
+ * RomGbaEventFlag* on EWRAM); declines a flag byte outside EWRAM, where the C
+ * does nothing and the asm reads or writes anyway. */
+static uint8_t* flags_ewram(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
+
+static bool flag_head(Emu* emu, const EmuCpu* c, uint32_t* base, uint32_t* addr, uint32_t* mask, uint32_t* cpsr) {
     uint32_t id = c->r[0];
     *base = emu_read32(emu, c->r[10] + 0x48);
     *addr = *base + (id >> 3);
     *mask = 0x80u >> (id & 7);
-    uint8_t* flags = ram_ptr(emu, *base, (id >> 3) + 1);
-    if (!flags || id > 0xFFFF) return false;  /* not a case the C models: let the asm run */
-    memset(tk, 0, sizeof *tk);
-    tk->eventFlags = flags;
+    if (!flags_ewram(emu) || *addr < 0x02000000u || *addr >= 0x02040000u) return false;
     uint32_t f = flags_add(c->cpsr, *base, id >> 3);
     *cpsr = set_cv(f, 0, !!(f & EMU_CPSR_V));
     return true;
@@ -43,9 +43,8 @@ static bool flag_head(Emu* emu, const EmuCpu* c, uint32_t* base, uint32_t* addr,
 /* 0x080250A0 TestEventFlag: ...; ldrb r0,[r3]; tst r0,r1; mov pc,lr (result in Z) */
 static int hle_test_event_flag(Emu* emu, EmuCpu* c, void* user) {
     uint32_t base, addr, mask, cpsr;
-    struct Toolkit tk;
-    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr, &tk)) return -1;
-    int set = EventFlagTest(&tk, (u16) c->r[0]);
+    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr)) return -1;
+    int set = (int) RomGbaEventFlagTest(flags_ewram(emu), base, c->r[0]);
     if (MUTATE(user)) set = !set;
     c->r[0] = emu_read8(emu, addr);
     c->r[1] = mask;
@@ -58,9 +57,8 @@ static int hle_test_event_flag(Emu* emu, EmuCpu* c, void* user) {
 /* 0x0802504C SetEventFlag: ...; ldrb r0,[r3]; orrs r0,r1; strb r0,[r3]; mov pc,lr */
 static int hle_set_event_flag(Emu* emu, EmuCpu* c, void* user) {
     uint32_t base, addr, mask, cpsr;
-    struct Toolkit tk;
-    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr, &tk)) return -1;
-    EventFlagSet(&tk, (u16) (MUTATE(user) ? c->r[0] + 1 : c->r[0]));
+    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr)) return -1;
+    RomGbaEventFlagSet(flags_ewram(emu), base, MUTATE(user) ? c->r[0] + 1 : c->r[0]);
     uint32_t byte = emu_read8(emu, addr);
     c->r[0] = byte;
     c->r[1] = mask;
@@ -73,15 +71,15 @@ static int hle_set_event_flag(Emu* emu, EmuCpu* c, void* user) {
 /* 0x08025068 ClearEventFlag (..; bics r0,r1; strb) and 0x08025084 ToggleEventFlag (..; eors r0,r1; strb) */
 static int flag_change(Emu* emu, EmuCpu* c, void* user, bool toggle) {
     uint32_t base, addr, mask, cpsr;
-    struct Toolkit tk;
-    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr, &tk)) return -1;
-    u16 id = (u16) c->r[0];
+    if (!flag_head(emu, c, &base, &addr, &mask, &cpsr)) return -1;
+    uint8_t* ew = flags_ewram(emu);
+    uint32_t id = c->r[0];
     if (MUTATE(user)) {  /* always visible: clear sets the bit, toggle does nothing */
-        if (!toggle) EventFlagSet(&tk, id);
+        if (!toggle) RomGbaEventFlagSet(ew, base, id);
     } else if (toggle) {
-        EventFlagToggle(&tk, id);
+        RomGbaEventFlagToggle(ew, base, id);
     } else {
-        EventFlagClear(&tk, id);
+        RomGbaEventFlagClear(ew, base, id);
     }
     uint32_t byte = emu_read8(emu, addr);
     c->r[0] = byte;
@@ -118,7 +116,10 @@ void hle_fuzz_rng_flags(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         return;
     }
     if (strstr(n, "EventFlag")) {
-        c->r[0] = frand() % 0x4000u;
+        /* mostly the flag bytes; one in four further (accepted since cprep4). Only the test reads far
+         * (ids above 0xFFFF too); the writers stay within 0x1000 bytes so the asm's stores cannot wreck the run. */
+        bool test = strstr(n, "Test") != NULL;
+        c->r[0] = frand() % 4 ? frand() % 0x4000u : test ? 0x4000u + frand() % 0x40000u : 0x4000u + frand() % 0x4000u;
         return;
     }
 }

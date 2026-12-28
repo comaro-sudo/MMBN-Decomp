@@ -68,10 +68,13 @@ static uint32_t bl_dest(Emu* emu, uint32_t site) {
  * flags of the subs, or N = 0, Z = 1 after movs r0, #0. */
 #define SUB_HP_BL_SITE 0x0800ABA8u  /* BattleMegaManSubHP's bl: the ROM's own address of 22D68 */
 
-/* false to decline: a side past the two records, or an amount the C's signed
- * subtraction would overflow on */
+/* false to decline: a side whose record's HP halfword is outside EWRAM. Any
+ * side and any amount otherwise (cprep13 B1: RomGbaSideRecordSubHp28Ex takes
+ * the full word and compares signed, as the asm does). */
 static bool side_ok(uint32_t side, uint32_t amount) {
-    return side < 2u && (int64_t) 0xFFFF - (int32_t) amount <= INT32_MAX;
+    (void) amount;
+    uint32_t hp = SIDE_RECORDS + side * 0x1B0u + 0x28u;
+    return hp >= 0x02000000u && hp <= 0x02040000u - 2u;
 }
 
 static void side_sub(Emu* emu, EmuCpu* c, uint32_t side, uint32_t amount, uint32_t sp, uint32_t ret) {
@@ -79,7 +82,7 @@ static void side_sub(Emu* emu, EmuCpu* c, uint32_t side, uint32_t amount, uint32
     uint32_t old = emu_read16(emu, rec + 0x28) & 0xFFFFu;
     const uint32_t w[2] = { amount, ret };
     push_words(emu, sp, w, 2);
-    RomGbaSideRecordSubHp28(ewram(emu), side, (s32) amount);
+    (void) RomGbaSideRecordSubHp28Ex(ewram(emu), side, amount, NULL);
     bool ge = (int32_t) old >= (int32_t) amount;
     c->r[0] = ge ? old - amount : 0;
     c->r[1] = amount;
@@ -169,19 +172,13 @@ static int hle_can_move_third(Emu* e, EmuCpu* c, void* u) { return can_move(e, c
 
 /* ---- panel direction ---- */
 
-static bool sub_overflows(uint32_t a, uint32_t b) {
-    int64_t d = (int64_t) (int32_t) a - (int32_t) b;
-    return d < INT32_MIN || d > INT32_MAX;
-}
-
 /* 0x0800AF90 (r0, r1 = a point, r2, r3 = another): r0 = 0 same, 1..4 by the
  * first coordinate that differs. r1 = r1 - r3 only if r0 == r2. C and V of the
- * last subs, N and Z of the movs. Overflowing differences are declined: the C
- * subtracts signed values, the asm compares them. */
+ * last subs, N and Z of the movs. Any values: the C compares, as the asm does
+ * (cprep13 B2). */
 static int hle_direction(Emu* emu, EmuCpu* c, void* user) {
     (void) emu;
     uint32_t a = c->r[0], b = c->r[1], x = c->r[2], y = c->r[3];
-    if (sub_overflows(a, x) || (a == x && sub_overflows(b, y))) return -1;
     u32 r = RomBattlePanelDirection((s32) a, (s32) b, (s32) x, (s32) y);
     if (a == x) {
         c->r[1] = b - y;
@@ -280,14 +277,15 @@ static int hle_show(Emu* emu, EmuCpu* c, void* user) {
 
 #define WEAKNESS_TABLE 0x08012CA4u
 
+static u8 bus_read8(u32 addr, void* ctx) { return (u8) emu_read8((Emu*) ctx, addr); }
+
 /* 0x08012C94(r0 = defender element, r1 = attacker element): r0 = byte
- * [table + r0 * 5 + r1], r1 = the table, r2 = 5; flags of the adds. Elements
- * past the 5 x 5 table are declined (the C gives 0, the asm reads on). */
+ * [table + r0 * 5 + r1], r1 = the table, r2 = 5; flags of the adds. Any
+ * elements: cprep13 B3's RomGbaElemWeaknessShiftEx reads that byte from the bus,
+ * as the asm does. */
 static int hle_weakness(Emu* emu, EmuCpu* c, void* user) {
-    (void) emu;
     uint32_t def = c->r[0], atk = c->r[1];
-    if (def >= 5u || atk >= 5u) return -1;
-    u32 r = RomElemWeaknessShift((u8) def, (u8) atk);
+    u32 r = RomGbaElemWeaknessShiftEx(NULL, 0, def, atk, bus_read8, emu);
     c->cpsr = flags_add(c->cpsr, def * 5, atk);
     c->r[0] = MUTATE(user) ? r ^ 1 : r;
     c->r[1] = WEAKNESS_TABLE;
@@ -411,7 +409,7 @@ void hle_fuzz_actor_status(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     if (frand() % 3 == 0) emu_write32(emu, coll + 0x54, 0);
     c->r[5] = actor;
 
-    uint32_t side = frand() % 16 ? frand() % 2 : 2;
+    uint32_t side = frand() % 4 ? frand() % 2 : 2 + frand() % 2;  /* sides 2, 3: accepted since cprep13 */
     if (!strcmp(n, "SideRecordSubHp28") || !strcmp(n, "BattleMegaManSubHP")) {
         emu_write8(emu, actor + 0x16, (uint8_t) side);
         for (uint32_t s = 0; s < 2; ++s)
@@ -421,10 +419,10 @@ void hle_fuzz_actor_status(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         if (n[0] == 'S') c->r[0] = side, c->r[1] = amount;
         else c->r[0] = amount;
     } else if (!strcmp(n, "BattlePanelDirection")) {
-        for (int r = 0; r < 4; ++r) c->r[r] = frand() % 16 ? fsmall(3) : frand();
+        for (int r = 0; r < 4; ++r) c->r[r] = frand() % 4 ? fsmall(3) : frand();  /* overflowing differences too */
     } else if (!strcmp(n, "ElemWeaknessShift")) {
-        c->r[0] = frand() % 16 ? frand() % 5 : frand() % 0x200;
-        c->r[1] = frand() % 16 ? frand() % 5 : frand() % 0x200;
+        c->r[0] = frand() % 4 ? frand() % 5 : frand() % 0x200;  /* past the table: read from the bus */
+        c->r[1] = frand() % 4 ? frand() % 5 : frand() % 0x200;
     } else if (!strcmp(n, "EmotionDamageScale")) {
         c->r[0] = rec_a, c->r[1] = rec_b;
         uint32_t s = side < 2 ? side : 0;

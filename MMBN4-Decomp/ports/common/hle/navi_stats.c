@@ -19,7 +19,7 @@ _Static_assert(sizeof(struct RomChipRecord44) == 0x2C, "chip record");
 #define CHIP_QUEUES 0x02035CB0u
 #define AI_SIDES 0x02035B20u
 #define CHIP_TABLE 0x080197ECu
-#define CHIP_IDS 0x400u          /* larger ids are declined */
+#define CHIP_IDS 0x400u          /* the table's size; the fuzz also sends larger ids */
 #define MOOD_LOCK_FLAG 0x1187u   /* sub_080406A4 */
 
 /* --hle-fuzz inputs of this batch: 0x02022800..0x02022BFF */
@@ -44,10 +44,9 @@ _Static_assert(sizeof(struct RomChipRecord44) == 0x2C, "chip record");
 #define CYC_KARMA_DIV 176
 #define CYC_CHIP 17
 
-/* The table at `base` as the C's struct; sides are 0 and 1. */
-static struct RomNaviBattleStatsTable* stats_table(Emu* emu, uint32_t base) {
-    return (struct RomNaviBattleStatsTable*) (void*) ram_ptr(emu, base, sizeof(struct RomNaviBattleStatsTable));
-}
+static uint8_t* ewram(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
+/* [addr, addr + len) inside EWRAM: the cprep4 C (RomGbaNaviStat*) reads and writes only there */
+static bool ew_in(uint32_t addr, uint32_t len) { return addr >= 0x02000000u && addr <= 0x02040000u - len; }
 
 static uint32_t side_off(uint32_t side) { return (uint32_t) offsetof(struct RomNaviBattleStatsTable, side[1]) * side; }
 
@@ -61,8 +60,7 @@ static void stats_addr(EmuCpu* c, uint32_t side, uint32_t base) {
 /* 0x0800D742: r0 = side. Leaf. */
 static int hle_navi_stats_addr(Emu* emu, EmuCpu* c, void* user) {
     (void) emu;
-    uint32_t side = c->r[0];
-    if (side >= 2u) return -1;
+    uint32_t side = c->r[0];  /* any side: an address only */
     stats_addr(c, side, NAVI_STATS);
     if (MUTATE(user)) c->r[0] ^= 4;
     c->r[15] = c->r[14];
@@ -71,18 +69,20 @@ static int hle_navi_stats_addr(Emu* emu, EmuCpu* c, void* user) {
 
 /* The stat setters: D756 (r0 = side, byte), D764 (side, halfword), D7AA and D7BA
  * (side = [r5+0x16]); r1 = offset, r2 = value. push {r6, r7, lr}, bl D742, store.
- * Declines what the C does not do: side above 1, an offset outside the side's
- * 0x40 bytes, a halfword at an odd offset. */
+ * Any side and offset (cprep4's RomGbaNaviStat*: base + 0x40 * side + offset; a
+ * halfword store aligns, as strh does). Declines a target outside EWRAM, where
+ * the C does nothing and the asm stores anyway. */
 static int stat_set(Emu* emu, EmuCpu* c, void* user, bool from_actor, bool half, uint32_t bl_ret) {
     uint32_t side = from_actor ? emu_read8(emu, c->r[5] + 0x16u) : c->r[0];
     uint32_t off = c->r[1], val = c->r[2], ret = c->r[14];
-    struct RomNaviBattleStatsTable* t = stats_table(emu, NAVI_STATS);
-    if (side >= 2u || off >= 0x40u || (half && (off & 1u)) || !t) return -1;
+    uint32_t at = RomGbaNaviStatAddr(NAVI_STATS, side, off);
+    uint8_t* ew = ewram(emu);
+    if (!ew || !(half ? ew_in(at & ~1u, 2) : ew_in(at, 1))) return -1;
     const uint32_t w[3] = { c->r[6], c->r[7], ret };
     push_words(emu, c->r[13], w, 3);
     if (MUTATE(user)) val ^= 1;
-    if (half) RomNaviStatSetU16(t, side, off, (u16) val);
-    else RomNaviStatSetU8(t, side, off, (u8) val);
+    if (half) RomGbaNaviStatSetU16(ew, NAVI_STATS, side, off, (u16) val);
+    else RomGbaNaviStatSetU8(ew, NAVI_STATS, side, off, (u8) val);
     stats_addr(c, side, NAVI_STATS);
     c->r[14] = bl_ret;
     c->r[15] = ret;
@@ -100,11 +100,12 @@ static int stat_get(Emu* emu, EmuCpu* c, void* user, bool from_actor, bool half,
                     uint32_t bl_ret) {
     uint32_t side = from_actor ? emu_read8(emu, c->r[5] + 0x16u) : c->r[0];
     uint32_t off = c->r[1], ret = c->r[14];
-    struct RomNaviBattleStatsTable* t = stats_table(emu, base);
-    if (side >= 2u || off >= 0x40u || (half && (off & 1u)) || !t) return -1;
+    uint32_t at = RomGbaNaviStatAddr(base, side, off);
+    uint8_t* ew = ewram(emu);
+    if (!ew || !(half ? ew_in(at & ~1u, 2) : ew_in(at, 1))) return -1;  /* the asm reads anywhere */
     const uint32_t w[2] = { c->r[saved_reg], ret };
     push_words(emu, c->r[13], w, 2);
-    uint32_t v = half ? RomNaviStatGetU16(t, side, off) : RomNaviStatGetU8(t, side, off);
+    uint32_t v = half ? RomGbaNaviStatGetU16(ew, base, side, off) : RomGbaNaviStatGetU8(ew, base, side, off);
     stats_addr(c, side, base);
     c->r[0] = MUTATE(user) ? v ^ 1 : v;
     c->r[14] = bl_ret;
@@ -118,14 +119,14 @@ static int hle_navi_byte(Emu* e, EmuCpu* c, void* u) { return stat_get(e, c, u, 
 static int hle_navi_half(Emu* e, EmuCpu* c, void* u) { return stat_get(e, c, u, true, true, NAVI_STATS, 6, 0x0800D7E3u); }
 static int hle_navi_half_b(Emu* e, EmuCpu* c, void* u) { return stat_get(e, c, u, false, true, NAVI_STATS_B, 4, 0x0800D833u); }
 
-/* 0x0800D7A2 GetNaviStat16(r0 = offset): r3 = [sl+0x78], r0 = the halfword. The
- * C's table is two sides of 0x40, so offsets from 0x80 on (and odd ones) are declined. */
+/* 0x0800D7A2 GetNaviStat16(r0 = offset): r3 = [sl+0x78], r0 = the halfword (an
+ * odd address rotates, as ldrh does). Declines a halfword outside EWRAM. */
 static int hle_get_navi_stat16(Emu* emu, EmuCpu* c, void* user) {
     uint32_t off = c->r[0];
     uint32_t base = emu_read32(emu, c->r[10] + 0x78u);
-    struct RomNaviBattleStatsTable* t = stats_table(emu, base);
-    if (off >= 0x80u || (off & 1u) || (base & 1u) || !t) return -1;
-    uint32_t v = RomNaviStatGetU16(t, off / 0x40u, off % 0x40u);
+    uint8_t* ew = ewram(emu);
+    if (!ew || !ew_in((base + off) & ~1u, 2)) return -1;
+    uint32_t v = RomGbaNaviStatGetU16(ew, base, 0, off);
     c->r[0] = MUTATE(user) ? v ^ 1 : v;
     c->r[3] = base;
     c->r[15] = c->r[14];
@@ -136,7 +137,6 @@ static int hle_get_navi_stat16(Emu* emu, EmuCpu* c, void* user) {
  * 0x02035B20 + side * 0xC0. Leaves: r1 = the base, the flags of the adds. */
 static int side_address(EmuCpu* c, void* user, uint32_t base, u32 (*fn)(u32)) {
     uint32_t side = c->r[0];
-    if (side > 0xFFu) return -1;  /* kept from when the C took a byte */
     uint32_t addr = fn(side);
     c->cpsr = flags_add(c->cpsr, addr - base, base);
     c->r[0] = MUTATE(user) ? addr ^ 4 : addr;
@@ -150,8 +150,7 @@ static int hle_ai_of_side(Emu* e, EmuCpu* c, void* u) { (void) e; return side_ad
 
 /* 0x0800F480 (r0 = value, r1 = word, r5): arms the side's emotion record. Leaf. */
 static int hle_emotion_record_arm(Emu* emu, EmuCpu* c, void* user) {
-    uint32_t side = emu_read8(emu, c->r[5] + 0x16u);
-    if (side >= 2u) return -1;
+    uint32_t side = emu_read8(emu, c->r[5] + 0x16u);  /* any side: the record only has to be in RAM */
     uint32_t at = EMOTION_RECORDS + side * 0x10u;
     uint8_t* rec = ram_ptr(emu, at, 12);
     if (!rec) return -1;
@@ -170,13 +169,15 @@ static int hle_emotion_record_arm(Emu* emu, EmuCpu* c, void* user) {
  * the anger timer once read; the flags of the test that decided. */
 int hle_battle_emotion(Emu* emu, EmuCpu* c, void* user) {
     uint32_t side = c->r[0], ret = c->r[14];
-    struct RomNaviBattleStatsTable* t = stats_table(emu, NAVI_STATS);
-    if (side >= 2u || !t) return -1;
+    uint8_t* ew = ewram(emu);
+    uint32_t anger_at = RomBattleAiAddrOfSide(side) + 0x2Eu;
+    /* any side whose bytes are in EWRAM (the asm reads them anywhere) */
+    if (!ew || !ew_in(RomGbaNaviStatAddr(NAVI_STATS, side, 0), 0x25) || !ew_in(anger_at & ~1u, 2)) return -1;
     const uint32_t w[3] = { c->r[4], c->r[6], ret };
     push_words(emu, c->r[13], w, 3);
-    uint32_t mood = RomNaviStatGetU8(t, side, 0);
-    uint32_t form = RomNaviStatGetU8(t, side, 0x24);
-    uint32_t anger = emu_read16(emu, RomBattleAiAddrOfSide((u8) side) + 0x2Eu);
+    uint32_t mood = RomGbaNaviStatGetU8(ew, NAVI_STATS, side, 0);
+    uint32_t form = RomGbaNaviStatGetU8(ew, NAVI_STATS, side, 0x24);
+    uint32_t anger = emu_read16(emu, anger_at);
     u32 r = RomBattleGetEmotion((u8) mood, (u8) form, (u16) anger);
     uint32_t cpsr = c->cpsr, r1 = 0;
     if (r == ROM_EMOTION_FORM) {
@@ -212,14 +213,15 @@ static uint32_t bl_target(Emu* emu, uint32_t site) {
 /* The mood writers, BN4_MOOD_SET (F4DE) and add-to-FF (F4FA), add-to-FE (F51E),
  * subtract-to-1 (F546): r0 = side, r1 = mood or delta. push {r4, lr}, {r0, r1};
  * bl sub_080406A4 (TestEventFlag 0x1187: a set flag leaves the mood alone); pop;
- * bl D742; the stats byte 0. Deltas above 0xFF are declined (the C takes a byte,
- * the asm adds the word), and so is a side above 1. */
+ * bl D742; the stats byte 0. Any delta (the C takes the word, cprep4) and any
+ * side whose mood byte is in EWRAM. */
 typedef enum { MOOD_SET, MOOD_ADD_FF, MOOD_ADD_FE, MOOD_SUB } MoodOp;
 
 static int mood_write(Emu* emu, EmuCpu* c, void* user, MoodOp op, uint32_t bl_test, uint32_t ret_stats) {
     uint32_t side = c->r[0], arg = c->r[1], ret = c->r[14], sp = c->r[13];
-    struct RomNaviBattleStatsTable* t = stats_table(emu, NAVI_STATS);
-    if (side >= 2u || (op != MOOD_SET && arg > 0xFFu) || !t) return -1;
+    uint32_t mood_at = RomGbaNaviStatAddr(NAVI_STATS, side, 0);
+    uint8_t* ew = ewram(emu);
+    if (!ew || !ew_in(mood_at, 1)) return -1;
     uint32_t flags = emu_read32(emu, c->r[10] + 0x48u), at = flags + (MOOD_LOCK_FLAG >> 3);
     if (!ram_ptr(emu, at, 1)) return -1;
     const uint32_t w[5] = { bl_test + 5, side, arg, c->r[4], ret };
@@ -236,7 +238,7 @@ static int mood_write(Emu* emu, EmuCpu* c, void* user, MoodOp op, uint32_t bl_te
         return CYC_MOOD_LOCKED;
     }
     stats_addr(c, side, NAVI_STATS);
-    u8 cur = RomNaviStatGetU8(t, side, 0), v = cur;
+    u8 cur = RomGbaNaviStatGetU8(ew, NAVI_STATS, side, 0), v = cur;
     bool store = false;
     cpsr = nz(c->cpsr, cur);  /* tst r1, r1 */
     switch (op) {
@@ -245,28 +247,28 @@ static int mood_write(Emu* emu, EmuCpu* c, void* user, MoodOp op, uint32_t bl_te
         store = cur != 0;
         break;
     case MOOD_ADD_FF:
-        v = RomMoodAddClampedFF(cur, (u8) arg, 0);
+        v = RomMoodAddClampedFF(cur, arg, 0);
         store = true;
         if (cur) {
             cpsr = flags_cmp(cpsr, cur + arg, 0xFF);
-            if (cur + arg > 0xFF) cpsr = nz(cpsr, 0xFF);
+            if ((int32_t) (cur + arg) > 0xFF) cpsr = nz(cpsr, 0xFF);  /* bgt: signed */
         }
         break;
     case MOOD_ADD_FE:
-        v = RomMoodAddClampedFE(cur, (u8) arg, 0);
+        v = RomMoodAddClampedFE(cur, arg, 0);
         if (cur == 0xFF) {
             cpsr = flags_cmp(cpsr, 0xFF, 0xFF);
         } else if (cur) {
             store = true;
             cpsr = flags_cmp(cpsr, cur + arg, 0xFE);
-            if (cur + arg > 0xFE) cpsr = nz(cpsr, 0xFE);
+            if ((int32_t) (cur + arg) > 0xFE) cpsr = nz(cpsr, 0xFE);  /* signed */
         } else {
             store = true;
             cpsr = nz(flags_cmp(cpsr, 0, 0xFF), 0);
         }
         break;
     case MOOD_SUB:
-        v = RomMoodSubClamped1(cur, (u8) arg, 0);
+        v = RomMoodSubClamped1(cur, arg, 0);
         if (cur) {
             store = true;
             uint32_t diff = (uint32_t) cur - arg;
@@ -276,8 +278,16 @@ static int mood_write(Emu* emu, EmuCpu* c, void* user, MoodOp op, uint32_t bl_te
         break;
     }
     if (MUTATE(user)) v ^= 1, store = true;
-    if (store) RomNaviStatSetU8(t, side, 0, v);
-    c->r[1] = op == MOOD_SET ? cur : v;
+    if (store) RomGbaNaviStatSetU8(ew, NAVI_STATS, side, 0, v);
+    /* r1: the 32-bit sum or difference the asm computed, or the clamp it moved in
+     * (only the low byte is stored); the mood itself when the writer skipped */
+    uint32_t r1 = v;
+    if (op == MOOD_SET) r1 = cur;
+    else if (op == MOOD_ADD_FF && cur) r1 = (int32_t) (cur + arg) > 0xFF ? 0xFFu : cur + arg;
+    else if (op == MOOD_ADD_FE && cur && cur != 0xFF) r1 = (int32_t) (cur + arg) > 0xFE ? 0xFEu : cur + arg;
+    else if (op == MOOD_SUB && cur) r1 = (int32_t) (cur - arg) < 1 ? 1u : cur - arg;
+    if (MUTATE(user)) r1 = v;
+    c->r[1] = r1;
     c->r[14] = ret_stats;
     c->cpsr = cpsr;
     c->r[15] = ret;
@@ -324,11 +334,8 @@ static int hle_karma_to_mood(Emu* emu, EmuCpu* c, void* user) {
  * r1 = the table, r2 = 0x2C, the flags of the adds. Leaf. */
 static int hle_get_chip(Emu* emu, EmuCpu* c, void* user) {
     (void) emu;
-    static const struct RomChipRecord44 shape[CHIP_IDS];  /* only its layout is used */
     uint32_t id = c->r[0];
-    if (id >= CHIP_IDS) return -1;
-    const struct RomChipRecord44* p = RomGetChipRecord(shape, CHIP_IDS, (u16) id);
-    uint32_t off = (uint32_t) ((const uint8_t*) p - (const uint8_t*) shape);
+    uint32_t off = RomGbaChipRecordAddr(CHIP_TABLE, id) - CHIP_TABLE;  /* any id: an address only (cprep4) */
     c->cpsr = flags_add(c->cpsr, off, CHIP_TABLE);
     c->r[0] = CHIP_TABLE + off;
     if (MUTATE(user)) c->r[0] ^= 4;
@@ -368,17 +375,17 @@ const int hle_n_navi_stats = (int) (sizeof hle_defs_navi_stats / sizeof hle_defs
  * inputs are out of range on purpose (declined), but only by so much that the
  * asm's own stores stay near the tables. */
 void hle_fuzz_navi_stats(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
-    uint32_t side = frand() % 16 ? frand() % 2 : 2;
+    uint32_t side = frand() % 4 ? frand() % 2 : 2 + frand() % 2;  /* sides 2, 3: declined before cprep4 */
     c->r[5] = N3_SCRATCH + 0x100u;
     emu_write8(emu, c->r[5] + 0x16u, side);
-    uint32_t off = frand() % 16 ? frand() % 0x40u : 0x40u + frand() % 0x10u;
+    uint32_t off = frand() % 4 ? frand() % 0x40u : 0x40u + frand() % 0x10u;
     if (strstr(n, "Half") || strstr(n, "U16")) off = frand() % 8 ? off & ~1u : off | 1u;
     for (uint32_t i = 0; i < 0x80; i += 4) emu_write32(emu, NAVI_STATS + i, frand());
     for (uint32_t i = 0; i < 0x80; i += 4) emu_write32(emu, NAVI_STATS_B + i, frand());
 
     if (!strcmp(n, "GetNaviStat16")) {
         uint32_t base = emu_read32(emu, sl + 0x78u);
-        c->r[0] = frand() % 16 ? frand() % 0x80u & ~1u : frand() % 0x90u;
+        c->r[0] = frand() % 4 ? frand() % 0x80u & ~1u : frand() % 0x90u;
         if (ram_ptr(emu, base, 0x90))
             for (uint32_t i = 0; i < 0x80; i += 4) emu_write32(emu, base + i, frand());
         return;
@@ -404,7 +411,7 @@ void hle_fuzz_navi_stats(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write8(emu, NAVI_STATS + s * 0x40u + 0x24u, frand() % 4 ? forms[frand() % 4] : frand() & 0xFF);
         emu_write16(emu, AI_SIDES + s * 0xC0u + 0x2Eu, frand() % 4 ? 0 : frand() & 0xFFFF);
         c->r[0] = side;
-        c->r[1] = frand() % 16 ? frand() % 0x100u : 0x100u + frand() % 0x100u;
+        c->r[1] = frand() % 4 ? frand() % 0x100u : frand() % 2 ? 0x100u + frand() % 0x100u : frand();  /* wide deltas */
         uint32_t at = emu_read32(emu, sl + 0x48u) + (MOOD_LOCK_FLAG >> 3);
         if (ram_ptr(emu, at, 1)) {
             uint32_t b = emu_read8(emu, at);
@@ -419,7 +426,7 @@ void hle_fuzz_navi_stats(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         return;
     }
     if (!strcmp(n, "GetChipRecord")) {
-        c->r[0] = frand() % 16 ? frand() % CHIP_IDS : CHIP_IDS + frand() % 0x10000u;
+        c->r[0] = frand() % 4 ? frand() % CHIP_IDS : frand() % 2 ? CHIP_IDS + frand() % 0x10000u : frand();
         return;
     }
 }

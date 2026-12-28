@@ -68,3 +68,7 @@ The frame stepper `0x0802CFF2` (32 of 103 opcodes in C, and the difference above
 ## Fuzz scratch
 
 `0x02023C00..0x02023FFF`: script, VM, progress struct and a stand-in toolkit (`sl`), so the fuzz changes no real pointer. It writes the game's event flag bytes (read by ops `0D`/`0E`), as the earlier flag fuzz does.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

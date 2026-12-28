@@ -337,16 +337,23 @@ static int hle_cs_op08(Emu* emu, EmuCpu* c, void* user) {
     return cs_next(&s, s.pc, next, HLE_CYCLES_CS_COND);
 }
 
-/* 0x0802C4F0 op 09: wait until vm[code[1]] == code[2] */
+static uint8_t* cs_ewram(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
+/* r5 + off is an EWRAM byte, off any (cprep7 A4: RomGbaCsOp09 / 1B read past the VM) */
+static bool cs_reg_byte(Emu* emu, const EmuCpu* c, uint32_t off) {
+    uint32_t a = c->r[5] + off;
+    return cs_ewram(emu) && a >= 0x02000000u && a < 0x02040000u && !cs_overlap(a, 1, c->r[13] - CS_DEAD, CS_DEAD);
+}
+
+/* 0x0802C4F0 op 09: wait until vm[code[1]] == code[2], any offset in EWRAM */
 static int hle_cs_op09(Emu* emu, EmuCpu* c, void* user) {
     Cs s;
-    if (!cs_begin(&s, emu, c, user) || s.code[1] >= CS_VM_SIZE) return -1;
-    uint32_t v = s.vm->raw[s.code[1]];
+    if (!cs_begin(&s, emu, c, user) || !cs_reg_byte(emu, c, s.code[1])) return -1;
+    uint32_t v = emu_read8(emu, c->r[5] + s.code[1]);
     cs_push(&s);
     cs_read(&s, 4, 1, 1);
     cs_read(&s, 12, 2, 1);
     u32 next = 0;
-    u32 done = RomCsOp09_WaitRegEq(s.vm, s.code, &next);
+    u32 done = RomGbaCsOp09_WaitRegEq(cs_ewram(emu), c->r[5], s.code, &next);
     c->r[0] = v;
     if (!done) {
         c->cpsr = flags_cmp(c->cpsr, v, s.code[2]);
@@ -389,18 +396,17 @@ static int hle_cs_op0a(Emu* emu, EmuCpu* c, void* user) {
 static int cs_wait_flag(Emu* emu, EmuCpu* c, void* user, bool set) {
     Cs s;
     if (!cs_begin(&s, emu, c, user)) return -1;
-    uint32_t id = RomMapScriptReadU16(s.code, 1);
-    if (id >= CS_FLAG_IDS || (c->r[10] & 3) || !ram_ptr(emu, c->r[10] + 0x48, 4)) return -1;
-    uint32_t base = emu_read32(emu, c->r[10] + 0x48);
-    const uint8_t* p = ram_ptr(emu, base, CS_FLAG_BYTES);
-    if (!p || cs_overlap(base, CS_FLAG_BYTES, c->r[13] - CS_DEAD, CS_DEAD)) return -1;
-    const struct RomEventFlags* ef = (const struct RomEventFlags*) (const void*) p;
+    uint32_t id = RomMapScriptReadU16(s.code, 1);  /* any id (cprep7 A1: RomGbaCsOp0D/0E on EWRAM) */
+    if ((c->r[10] & 3) || !ram_ptr(emu, c->r[10] + 0x48, 4)) return -1;
+    uint32_t base = emu_read32(emu, c->r[10] + 0x48), at = base + (id >> 3);
+    uint8_t* ew = cs_ewram(emu);
+    if (!ew || base < 0x02000000u || at >= 0x02040000u || cs_overlap(at, 1, c->r[13] - CS_DEAD, CS_DEAD)) return -1;
     cs_push(&s);
     cs_read(&s, 4, 1, 2);
     cs_bl(&s, 10);
     u32 next = 0;
-    u32 done = set ? RomCsOp0D_WaitFlagSet(ef, s.code, &next) : RomCsOp0E_WaitFlagClear(ef, s.code, &next);
-    c->r[0] = p[id >> 3];
+    u32 done = set ? RomGbaCsOp0D_WaitFlagSet(ew, base, s.code, &next) : RomGbaCsOp0E_WaitFlagClear(ew, base, s.code, &next);
+    c->r[0] = emu_read8(emu, at);
     c->r[1] = 0x80u >> (id & 7);
     c->r[3] = base + (id >> 3);
     c->cpsr = set_cv(c->cpsr, 0, 0);
@@ -468,11 +474,11 @@ static int hle_cs_op13(Emu* emu, EmuCpu* c, void* user) {
  * with pc = 0 and returns 7 (not taken) or the target. */
 static int hle_cs_op1b(Emu* emu, EmuCpu* c, void* user) {
     Cs s;
-    if (!cs_begin(&s, emu, c, user) || s.code[1] >= CS_VM_SIZE) return -1;
+    if (!cs_begin(&s, emu, c, user) || !cs_reg_byte(emu, c, s.code[1])) return -1;
     if (RomMapScriptReadU32(s.code, 3) == 7) return -1;
     u32 next = 0;
-    RomCsOp1B_JumpIfRegEq(s.vm, s.code, &next);
-    uint32_t v = s.vm->raw[s.code[1]];
+    RomGbaCsOp1B_JumpIfRegEq(cs_ewram(emu), c->r[5], s.code, &next);
+    uint32_t v = emu_read8(emu, c->r[5] + s.code[1]);
     cs_push(&s);
     cs_read(&s, 4, 1, 1);
     cs_read(&s, 12, 2, 1);
@@ -550,9 +556,9 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     } else if (strstr(n, "Op08")) {
         emu_write8(emu, F_VM + 0x13, (uint8_t) (match ? 0 : frand()));
     } else if (strstr(n, "Op09") || strstr(n, "Op1B")) {
-        uint32_t off = frand() % 16 ? frand() % CS_VM_SIZE : frand() & 0xFF;
+        uint32_t off = frand() % 4 ? frand() % CS_VM_SIZE : frand() & 0xFF;  /* past the VM: cprep7 A4 */
         cs_put(emu, pc + 1, off, 1);
-        if (match && off < CS_VM_SIZE) cs_put(emu, pc + 2, emu_read8(emu, F_VM + off), 1);
+        if (match) cs_put(emu, pc + 2, emu_read8(emu, F_VM + off), 1);
     } else if (strstr(n, "Op0A")) {
         uint32_t off = frand() % 8 ? 0x1C + 4 * (frand() % 4) : frand() & 0x7F;
         uint32_t idle = 0x0802C2DCu + (bm ? 4u : 0u);
@@ -561,7 +567,8 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         cs_put(emu, pc + 1, off, 1);
         if (!(off & 3) && off + 4 <= CS_VM_SIZE) emu_write32(emu, F_VM + off, tpc);
     } else if (strstr(n, "Op0D") || strstr(n, "Op0E")) {
-        uint32_t id = frand() % 16 ? frand() % 0x400u : frand() % 4 ? frand() % CS_FLAG_IDS : frand() & 0xFFFFu;
+        /* one in four past the flag bytes (accepted since cprep7 A1) */
+        uint32_t id = frand() % 4 ? (frand() % 4 ? frand() % 0x400u : frand() % CS_FLAG_IDS) : CS_FLAG_IDS + frand() % (0x10000u - CS_FLAG_IDS);
         cs_put(emu, pc + 1, id, 2);
         uint32_t base = emu_read32(emu, sl + 0x48), m = frand() % 3;
         if (id < CS_FLAG_IDS)

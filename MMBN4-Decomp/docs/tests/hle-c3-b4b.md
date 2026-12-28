@@ -64,3 +64,7 @@ No decomp C was edited. The wrappers work around these:
 1. `struct RomBattleHandQueueDmg` (`modern_api.h`) puts `dmg[]` at offset 0x0E, straight after `chips[6]`. In the ROM the damage of a chip is at chip+0x24, so `dmg[0]` is at queue+0x26. The wrapper copies the fields in and out, but the struct cannot be laid over GBA memory.
 2. `RomSoulBoostHand*` stop at slot 6; the asm stops only at the `0xFFFF` halfword.
 3. `RomBattleFindPlayer`, `RomSoulChipSpecialBonus` and `RomSoulProtoSwordBonus` take `u8` where the asm compares the whole register.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

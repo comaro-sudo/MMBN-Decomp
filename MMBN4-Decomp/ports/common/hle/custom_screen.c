@@ -396,8 +396,8 @@ static int hle_fill_rect(Emu* e, EmuCpu* c, void* user) {
 
 /* ---- 0x0801F1FE: mark the Soul in r7 as used: [0x0203BF88] |= (1 << r7) >> 1 ---- */
 static int hle_soul_bit(Emu* e, EmuCpu* c, void* user) {
+    /* any r7: a shift of 32 or more gives 0, in the C too (cprep7 D2); C of the lsrs = bit 0 = (n == 0) */
     uint32_t n = c->r[7] & 0xFFu, ret = c->r[14];
-    if (n >= 32u) return -1;  /* lsl by 32 or more gives 0; the C's shift is undefined there */
     push_regs(e, c, 7u, true);
     uint8_t* ew = ewram_base(e);
     RomCustomMarkUsedSoulBit(ew, c->r[7]);
@@ -446,15 +446,15 @@ static int hle_code_tile(Emu* e, EmuCpu* c, void* user) {
 /* ---- 0x0801F63C: is deck offset r1 already in a hand slot flagged r7? ---- */
 static void m_f63c(Emu* e, EmuCpu* c) {
     push_regs(e, c, 1u << 2 | 1u << 3 | 1u << 5, true);
-    u32 r = RomCustomHandHasDeckOff(ewram_base(e), c->r[1]);
+    u32 r = RomCustomHandHasDeckOffEx(ewram_base(e), c->r[1], c->r[7]);
     c->r[0] = r;
-    c->cpsr = r ? nzcv(c->cpsr, 0, 0, 1, 0) : nzcv(c->cpsr, 0, 1, 0, 0);
+    /* not found: Z from movs r0, #0, C from the last subs r3, #2 (no borrow only when the walk began at -2, a hand of 0) */
+    c->cpsr = r ? nzcv(c->cpsr, 0, 0, 1, 0) : nzcv(c->cpsr, 0, 1, rd8(e, HAND_STATE + 0x11) == 0, 0);
 }
 
 static int hle_hand_has(Emu* e, EmuCpu* c, void* user) {
     uint32_t ret = c->r[14];
-    /* the C fixes the mask at 0x200; with a hand of 0 the asm still reads one slot */
-    if (c->r[7] != 0x200u || !rd8(e, HAND_STATE + 0x11)) return -1;
+    /* any mask and a hand of 0 (cprep7 D3: the Ex form takes r7 and reads one slot, as the asm does) */
     m_f63c(e, c);
     if (MUTATE(user)) c->r[0] ^= 1;
     c->r[15] = ret;
@@ -480,6 +480,7 @@ static int hle_deal(Emu* e, EmuCpu* c, void* user) {
     uint32_t deck = 0, slot = 0, step = 0;
     EmuCpu in = *c;
     in.r[13] = sp - 24;
+    in.r[7] = 0x200u;  /* ldr r7, =0x200 before the loop: the mask F63C tests */
     bool called = false;
     for (;;) {
         step = 0;
@@ -2357,7 +2358,7 @@ void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write16(emu, DARK_POOL + 2 * len, 0xFFFFu);
         emu_write8(emu, DARK_COUNT, (uint8_t) frand());
     } else if (!strcmp(n, "CustomMarkUsedSoulBit")) {
-        c->r[7] = frand() % 33;
+        c->r[7] = frand() % 4 ? frand() % 32 : frand();  /* shifts of 32 and up: cprep7 D2 */
         emu_write32(emu, USED_SOULS, frand() % 2 ? 0 : frand());
     } else if (!strcmp(n, "CustomConsumeRegChipFlag")) {
         c->r[4] = buf;
@@ -2387,7 +2388,8 @@ void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
             emu_write16(emu, HAND_STATE + 0x20 + 2 * k, (uint16_t) (2 * (frand() % 8) | fl << 8));
         }
         c->r[1] = 2 * (frand() % 10);
-        c->r[7] = 0x200;
+        c->r[7] = frand() % 4 ? 0x200 : frand() % 2 ? 0x100 : frand() & 0xFFFF;  /* other masks: cprep7 D3 */
+        if (frand() % 4 == 0) emu_write8(emu, HAND_STATE + 0x11, 0);  /* a hand of 0 */
     } else if (!strcmp(n, "CustomRecomputeSelectable")) {
         emu_write8(emu, st + 0x12, (uint8_t) (frand() % 5));
     } else if (!strcmp(n, "CustomUpdateHandTilePalettes")) {

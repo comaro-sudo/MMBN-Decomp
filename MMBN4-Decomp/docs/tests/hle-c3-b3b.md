@@ -47,3 +47,7 @@ Fuzz scratch: `0x02024400..0x020247FF`. The fuzz also writes the navi stats, the
 The corpus reaches **1 of the 12** rows: `BattleInvisStep`, 0 / 84 / 116 calls (RS walk, BM battle, RS forced), all compared and matching (the timer never runs out there, so nothing is declined). It is the only hook marked `required`. The other 12 functions are proven by the fuzz only.
 
 Cycle charges: `--hle probe` median for `BattleInvisStep` (63); estimates for the other 12, which no corpus run calls.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

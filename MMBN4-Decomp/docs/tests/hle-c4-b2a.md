@@ -79,3 +79,7 @@ The dispatchers `0x0802AEF6`, `AF2A`, `AF4E` and the opcodes that call game code
 ## Fuzz scratch
 
 `0x02022C00..0x02022FFF`: script, VM, memory targets, flag list, and a stand-in toolkit (`sl`) with its own game state and progress structs, so the fuzz changes no real pointer. It writes the game's event flag bytes, as the earlier flag fuzz does.
+
+## Later: relax batch (2026-12-28)
+
+Some of the declines listed here were dropped once the C took any input; see [hle-relax.md](hle-relax.md).

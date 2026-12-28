@@ -71,53 +71,75 @@ static int hle_ms_read_u32(Emu* e, EmuCpu* c, void* u) { return ms_reader(e, c, 
 
 /* ---- the event flag range helpers ----
  * do { byte = base[id >> 3] op (0x80 >> (id & 7)); ++id; } while (--count > 0):
- * one pass even for a count <= 0, which the C skips, so those are declined. */
+ * one pass for a count <= 0 (signed), as cprep4's RomGbaEventFlag*Range do.
+ * Any id; declines a range whose bytes leave EWRAM (the C skips those bytes,
+ * the asm writes them) and, as a harness limit, more than MS_FLAG_IDS passes. */
 
-/* The flag bytes if [first, first + count) is a range the C models. */
+static uint8_t* ms_ewram(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
+
+/* For the range opcodes 04/06/1E/1F and the flag lists, whose C still takes the
+ * 0x3E0-byte struct (no EWRAM version yet): the flag bytes if [first, first +
+ * count) is a range that C models (count > 0, ids below 0x1F00). */
 static struct RomEventFlags* ms_flags(Emu* emu, uint32_t sl, uint32_t first, uint32_t count, uint32_t* base) {
     if ((int32_t) count <= 0 || first >= MS_FLAG_IDS || count > MS_FLAG_IDS - first) return NULL;
     *base = emu_read32(emu, sl + 0x48);
     return (struct RomEventFlags*) (void*) ram_ptr(emu, *base, MS_FLAG_BYTES);
 }
 
+/* The passes the loop makes, or 0 if the call is declined; *base = the flag bytes. */
+static uint32_t ms_range(Emu* emu, uint32_t sl, uint32_t first, uint32_t count, uint32_t* base) {
+    uint32_t passes = (int32_t) count <= 0 ? 1u : count;
+    if (passes > MS_FLAG_IDS) return 0;
+    *base = emu_read32(emu, sl + 0x48);
+    uint32_t lo = *base + (first >> 3), hi = *base + ((first + passes - 1u) >> 3);
+    if (first + passes - 1u < first) return 0;  /* the id wraps */
+    if (lo < 0x02000000u || hi >= 0x02040000u || hi < lo) return 0;
+    return passes;
+}
+
 static int flag_range(Emu* emu, EmuCpu* c, void* user, bool set) {
     uint32_t first = c->r[0], count = c->r[2], base, sp = c->r[13];
-    struct RomEventFlags* ef = ms_flags(emu, c->r[10], first, count, &base);
-    if (!ef) return -1;
+    uint8_t* ew = ms_ewram(emu);
+    uint32_t passes = ew ? ms_range(emu, c->r[10], first, count, &base) : 0;
+    if (!passes) return -1;
     const uint32_t pushed[3] = { c->r[4], c->r[5], c->r[14] };
     push_words(emu, sp, pushed, 3);
-    if (set) RomEventFlagSetRange(ef, first, count);
-    else RomEventFlagClearRange(ef, first, count);
-    uint32_t last = first + count - 1;
-    if (MUTATE(user)) ef->bytes[first >> 3] ^= 0x80u >> (first & 7);
+    if (set) RomGbaEventFlagSetRange(ew, base, first, (s32) count);
+    else RomGbaEventFlagClearRange(ew, base, first, (s32) count);
+    uint32_t last = first + passes - 1u;
+    if (MUTATE(user)) emu_write8(emu, base + (first >> 3), emu_read8(emu, base + (first >> 3)) ^ (0x80u >> (first & 7)));
     c->r[0] = emu_read8(emu, base + (last >> 3));
     c->r[1] = 0x80u >> (last & 7);
-    c->r[2] = 0;
+    c->r[2] = count - passes;
     c->r[3] = base + (last >> 3);
-    c->cpsr = flags_cmp(c->cpsr, 1, 1);  /* the last subs r2, #1 */
+    c->cpsr = flags_cmp(c->cpsr, count - passes + 1u, 1);  /* the last subs r2, #1 */
     c->r[15] = c->r[14];
-    return HLE_CYCLES_RANGE_BASE + HLE_CYCLES_RANGE_BIT * (int) count;
+    return HLE_CYCLES_RANGE_BASE + HLE_CYCLES_RANGE_BIT * (int) passes;
 }
 static int hle_set_flag_range(Emu* e, EmuCpu* c, void* u) { return flag_range(e, c, u, true); }
 static int hle_clear_flag_range(Emu* e, EmuCpu* c, void* u) { return flag_range(e, c, u, false); }
 
-/* 0x08025138: r0 = 1 if all set; cmp r6, r7 then tst r0, r0 */
+/* 0x08025138: r0 = 1 if the number set (r6) equals the count (r7); cmp r6, r7
+ * then tst r0, r0 (N, Z from r0; C, V from the cmp). For a count <= 0 the one
+ * pass leaves r6 = that flag's bit. */
 static int hle_test_flag_range(Emu* emu, EmuCpu* c, void* user) {
     uint32_t first = c->r[0], count = c->r[2], base, sp = c->r[13];
-    struct RomEventFlags* ef = ms_flags(emu, c->r[10], first, count, &base);
-    if (!ef) return -1;
+    uint8_t* ew = ms_ewram(emu);
+    uint32_t passes = ew ? ms_range(emu, c->r[10], first, count, &base) : 0;
+    if (!passes) return -1;
     const uint32_t pushed[5] = { c->r[4], c->r[5], c->r[6], c->r[7], c->r[14] };
     push_words(emu, sp, pushed, 5);
-    u32 all = RomEventFlagTestRangeAll(ef, first, count);
+    u32 all = RomGbaEventFlagTestRangeAll(ew, base, first, (s32) count);
+    uint32_t r6 = (int32_t) count <= 0 ? RomGbaEventFlagTest(ew, base, first) : all ? count : 0;
     if (MUTATE(user)) all = !all;
-    uint32_t last = first + count - 1;
+    uint32_t last = first + passes - 1u;
     c->r[0] = all;
     c->r[1] = 0x80u >> (last & 7);
-    c->r[2] = 0;
+    c->r[2] = count - passes;
     c->r[3] = base + (last >> 3);
-    c->cpsr = nz(set_cv(c->cpsr, (int) all, 0), all);
+    c->cpsr = nz(flags_cmp(c->cpsr, r6, count), all);
     c->r[15] = c->r[14];
-    return HLE_CYCLES_RANGE_BASE + HLE_CYCLES_RANGE_BIT * (int) count;
+    return HLE_CYCLES_RANGE_BASE + HLE_CYCLES_RANGE_BIT * (int) passes;
 }
 
 /* ---- the opcodes: r5 = VM, r7 = script pc, sl = toolkit; r0 = 1 (go on) ----
@@ -236,22 +258,24 @@ static int hle_ms_playthrough_range(Emu* e, EmuCpu* c, void* u) {
 }
 
 /* The flag id of ops 0x03/0x05/0x1C/0x1D: operand +1 = 0xFF, an immediate at +2;
- * else ldrh [r5, +1]. The C reads 0 past the 0x34-byte VM and the bytes at an
- * odd offset where the asm rotates, so both are declined. */
-static bool ms_flag_id(const Ms* m, uint32_t* id, const struct RomMapScriptVmRam** vm) {
+ * else ldrh [r5, +1], any offset (cprep4's RomGbaVmReadRegU16 reads past the VM
+ * and rotates at an odd address, as ldrh does). Declines a register outside
+ * EWRAM or on the dead stack, and a flag byte outside EWRAM; *base = the flags. */
+static bool ms_flag_id(const Ms* m, uint32_t* id, uint32_t* base) {
     uint32_t reg = m->code[1], r5 = m->c->r[5];
-    *vm = NULL;
+    const uint8_t* ew = ms_ewram(m->emu);
+    if (!ew) return false;
     if (reg == 0xFF) {
         *id = RomMapScriptReadU16(m->code, 2);
     } else {
-        if (reg + 1 >= MS_VM_SIZE || ((r5 + reg) & 1)) return false;
-        const uint8_t* p = ram_ptr(m->emu, r5, MS_VM_SIZE);
-        if (!p) return false;
-        if (r5 + MS_VM_SIZE > m->c->r[13] - 64u && r5 < m->c->r[13]) return false;
-        *vm = (const struct RomMapScriptVmRam*) (const void*) p;
-        *id = (uint32_t) p[reg] | (uint32_t) p[reg + 1] << 8;
+        uint32_t at = (r5 + reg) & ~1u;
+        if (at < 0x02000000u || at > 0x02040000u - 2u) return false;
+        if (at + 2u > m->c->r[13] - 64u && at < m->c->r[13]) return false;
+        *id = RomGbaVmReadRegU16(ew, r5, (u8) reg);
     }
-    return *id < MS_FLAG_IDS;
+    *base = emu_read32(m->emu, m->c->r[10] + 0x48);
+    uint32_t byte = *base + (*id >> 3);
+    return byte >= 0x02000000u && byte < 0x02040000u;
 }
 
 /* readers and registers up to the bl of the flag routine */
@@ -268,24 +292,21 @@ static void ms_flag_regs(Ms* m, uint32_t base, uint32_t id) {
 
 /* 0x0802A912 op 0x03 and 0x0802A96E op 0x05 */
 static int ms_if_flag(Emu* emu, EmuCpu* c, void* user,
-                      u32 (*op)(const u8*, const struct RomMapScriptVmRam*, const struct RomEventFlags*, u32*)) {
+                      u32 (*op)(const u8*, const u8*, u32, u32, u32*)) {
     Ms m;
     uint32_t id, base;
-    const struct RomMapScriptVmRam* vm;
-    if (!ms_begin(&m, emu, c, user) || !ms_flag_id(&m, &id, &vm)) return -1;
-    const struct RomEventFlags* ef = ms_flags(emu, c->r[10], id, 1, &base);
-    if (!ef) return -1;
+    if (!ms_begin(&m, emu, c, user) || !ms_flag_id(&m, &id, &base)) return -1;
     u32 next = 0;
     bool taken;
-    op(m.code, vm, ef, &next);
+    op(m.code, ms_ewram(emu), c->r[5], base, &next);
     if (!ms_taken(&m, next, 8, 4, &taken)) return -1;
     ms_push(&m);
     ms_flag_args(&m, id);
     ms_flag_regs(&m, base, id);
     return ms_branch(&m, taken, 32, 4, 8, HLE_CYCLES_MS_FLAG_TEST);
 }
-static int hle_ms_if_flag_set(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomMsOp03_JumpIfFlagSet); }
-static int hle_ms_if_flag_clear(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomMsOp05_JumpIfFlagClear); }
+static int hle_ms_if_flag_set(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomGbaMsOp03_JumpIfFlagSet); }
+static int hle_ms_if_flag_clear(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomGbaMsOp05_JumpIfFlagClear); }
 
 /* 0x0802A942 op 0x04 and 0x0802A99E op 0x06: count at +1, first flag at +2 */
 static int ms_if_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, const struct RomEventFlags*, u32*)) {
@@ -420,22 +441,19 @@ static int hle_ms_set_gs12(Emu* emu, EmuCpu* c, void* user) {
 
 /* 0x0802ACB4 op 0x1C and 0x0802ACD6 op 0x1D */
 static int ms_change_flag(Emu* emu, EmuCpu* c, void* user,
-                          u32 (*op)(const u8*, const struct RomMapScriptVmRam*, struct RomEventFlags*, u32*)) {
+                          u32 (*op)(const u8*, u8*, u32, u32, u32*)) {
     Ms m;
     uint32_t id, base;
-    const struct RomMapScriptVmRam* vm;
-    if (!ms_begin(&m, emu, c, user) || !ms_flag_id(&m, &id, &vm)) return -1;
-    struct RomEventFlags* ef = ms_flags(emu, c->r[10], id, 1, &base);
-    if (!ef) return -1;
+    if (!ms_begin(&m, emu, c, user) || !ms_flag_id(&m, &id, &base)) return -1;
     ms_push(&m);
     u32 next = m.pc;
-    op(m.code, vm, ef, &next);
+    op(m.code, ms_ewram(emu), c->r[5], base, &next);
     ms_flag_args(&m, id);
     ms_flag_regs(&m, base, id);
     return ms_end(&m, next, HLE_CYCLES_MS_FLAG);
 }
-static int hle_ms_set_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomMsOp1C_SetFlag); }
-static int hle_ms_clear_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomMsOp1D_ClearFlag); }
+static int hle_ms_set_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomGbaMsOp1C_SetFlag); }
+static int hle_ms_clear_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomGbaMsOp1D_ClearFlag); }
 
 /* 0x0802ACF8 op 0x1E and 0x0802AD16 op 0x1F: count at +1, first flag at +2 */
 static int ms_change_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, struct RomEventFlags*, u32*)) {
@@ -628,7 +646,8 @@ static void put(Emu* emu, uint32_t a, uint32_t v, int n) {
 }
 
 /* a flag id: small mostly (the story flags), sometimes past the flag bytes */
-static uint32_t fuzz_flag(void) { return frand() % 16 ? frand() % 0x400u : frand() % 4 ? frand() % MS_FLAG_IDS : frand() % 0x4000u; }
+/* mostly the story flags; one in four past the flag bytes (accepted since cprep4) */
+static uint32_t fuzz_flag(void) { return frand() % 4 ? (frand() % 4 ? frand() % 0x400u : frand() % MS_FLAG_IDS) : MS_FLAG_IDS + frand() % 0x2000u; }
 
 /* sets the flags of [first, first + count) in the game's flag bytes, mostly all */
 static void fuzz_flag_bytes(Emu* emu, uint32_t sl, uint32_t first, uint32_t count) {
@@ -641,7 +660,8 @@ void hle_fuzz_map_script(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     for (uint32_t i = 0; i < 0x80; i += 4) emu_write32(emu, F_SCRIPT + i, frand());  /* script and VM */
     for (uint32_t i = 0; i < 0x20; i += 4) emu_write32(emu, F_MEM + i, frand());
     if (strstr(n, "FlagRange") && strstr(n, "EventFlag")) {  /* the helpers: real sl */
-        uint32_t first = fuzz_flag(), count = frand() % 8 ? 1 + frand() % 40 : frand() % 2 ? 0 : fsmall(0x300);
+        /* one in four: a count of 0 or negative (one pass, cprep4) or a long range */
+        uint32_t first = fuzz_flag(), count = frand() % 4 ? 1 + frand() % 40 : frand() % 3 == 0 ? 0 : frand() % 2 ? 0u - (1u + frand() % 8u) : fsmall(0x300);
         c->r[0] = first, c->r[2] = count;
         if (first < MS_FLAG_IDS) fuzz_flag_bytes(emu, sl, first, count < 0x100 ? count : 8);
         return;
@@ -667,7 +687,7 @@ void hle_fuzz_map_script(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write8(emu, strstr(n, "Op02") ? F_GS + 6 : F_PROGRESS + 0x0D, (uint8_t) v);
         put(emu, pc + 1, lo | hi << 8, 2);
     } else if (strstr(n, "Op03") || strstr(n, "Op05") || strstr(n, "Op1C") || strstr(n, "Op1D")) {
-        uint32_t id = fuzz_flag(), reg = match ? 0xFF : frand() % 8 ? 2 * (frand() % 25) : frand() % 0x40;
+        uint32_t id = fuzz_flag(), reg = match ? 0xFF : frand() % 4 ? 2 * (frand() % 25) : frand() % 0x40;  /* past the VM, odd */
         put(emu, pc + 1, reg, 1);
         if (reg == 0xFF) put(emu, pc + 2, id, 2);
         else put(emu, F_VM + reg, id, 2);

@@ -13,7 +13,7 @@
 #define CHIP_QUEUES 0x02035CB0u /* sub_0800BFEA: 2 sides x 0x50 */
 #define AI_SIDES 0x02035B20u    /* sub_0800BFF4: 2 sides x 0xC0 */
 #define CHIP_TABLE 0x080197ECu
-#define CHIP_IDS 0x400u         /* larger ids are declined */
+#define CHIP_IDS 0x400u         /* the table's size; the hand queue declines larger ids */
 #define NAVI_BYTE_LR 0x0800D7D5u /* lr left by sub_0800D7CA: its bl to D742 */
 #define NAVI_SET_LR 0x0800D7B7u  /* and by sub_0800D7AA */
 
@@ -104,18 +104,18 @@ static int hle_auto_barrier(Emu* emu, EmuCpu* c, void* user) {
 
 /* 0x0800C456 BN4_FIND_PLAYER(r0 = side): push {r4, lr}; st = [sl+0x18]. Own
  * side (st+0xD): r0 = st+0x44, r1 = 0, r3 = st; else the first non-zero of
- * st+0x48.., r1 = its index, r3 = its address. A side above 0xFF is declined
- * (the C takes a byte). */
+ * st+0x48.., r1 = its index, r3 = its address. Any side (cprep14 B8:
+ * RomBattleFindPlayerEx takes the word). */
 static int hle_find_player(Emu* emu, EmuCpu* c, void* user) {
     uint32_t side = c->r[0], ret = c->r[14];
     uint32_t st = emu_read32(emu, c->r[10] + 0x18u);
-    if (side > 0xFF || !in_ewram(st, 0x54)) return -1;
+    if (!in_ewram(st, 0x54)) return -1;
     push2(emu, c->r[13], c->r[4], ret);
     uint32_t own = emu_read8(emu, st + 0xD);
     void* opp[3];
     for (int i = 0; i < 3; ++i) opp[i] = (void*) (uintptr_t) emu_read32(emu, st + 0x48 + 4u * (uint32_t) i);
     void* player = (void*) (uintptr_t) emu_read32(emu, st + 0x44);
-    uint32_t r = (uint32_t) (uintptr_t) RomBattleFindPlayer((u8) side, (u8) own, player, opp);
+    uint32_t r = (uint32_t) (uintptr_t) RomBattleFindPlayerEx(side, (u8) own, player, opp);
     uint32_t cpsr = c->cpsr;
     if (side == own) {
         cpsr = nz(cpsr, 0);
@@ -138,16 +138,16 @@ static int hle_find_player(Emu* emu, EmuCpu* c, void* user) {
 
 /* 0x0800C47A / C4C4 (r0 = chip id, r1 = soul): push {r4, lr}, {r1}; the chip
  * record; r0 = the bonus (flags of adds r0, r4, #0), r2 = soul, r1 as left by
- * the last load. Declines an id of 0x400 or more and a soul above 0xFF. */
+ * the last load. Any chip id (the record's two bytes are read from the bus)
+ * and any soul (cprep14 B8: the *Ex forms take the word). */
 static int chip_bonus(Emu* emu, EmuCpu* c, void* user, bool proto) {
     uint32_t chip = c->r[0], soul = c->r[1], ret = c->r[14], sp = c->r[13];
-    if (chip >= CHIP_IDS || soul > 0xFF) return -1;
     push3(emu, sp, soul, c->r[4], ret);
     uint32_t rec = CHIP_TABLE + 0x2C * chip;
     uint32_t sub = emu_read8(emu, rec + 7), f9 = emu_read8(emu, rec + 9);
     uint32_t r, r1 = CHIP_TABLE, r2 = soul;
     if (proto) {
-        r = RomSoulProtoSwordBonus((u8) sub, (u8) f9, (u8) soul);
+        r = RomSoulProtoSwordBonusEx((u8) sub, (u8) f9, soul);
         if (soul == 6) {
             r1 = f9, r2 = 2;
             if (f9 & 2) {
@@ -156,7 +156,7 @@ static int chip_bonus(Emu* emu, EmuCpu* c, void* user, bool proto) {
             }
         }
     } else {
-        r = RomSoulChipSpecialBonus((u8) sub, (u8) soul);
+        r = RomSoulChipSpecialBonusEx((u8) sub, soul);
         if (soul == 9 || soul == 11 || soul == 7) r1 = sub;
     }
     c->cpsr = flags_add(c->cpsr, r, 0);
@@ -213,7 +213,7 @@ static int hle_side_karma(Emu* emu, EmuCpu* c, void* user) {
 static int hle_karma_held(Emu* emu, EmuCpu* c, void* user) {
     uint32_t chip = c->r[0], actor = c->r[5], sp = c->r[13], ret = c->r[14];
     int side = actor_side(emu, actor);
-    if (chip >= CHIP_IDS || side < 0) return -1;
+    if (side < 0) return -1;  /* any chip id: its byte 0x15 is read from the bus */
     push2(emu, sp, c->r[4], ret);
     const uint32_t lr_f5a6 = 0x0800D617u;
     push_words(emu, sp - 8, &lr_f5a6, 1);
@@ -486,11 +486,11 @@ void hle_fuzz_soul_rules(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     if (frand() % 2) emu_write8(emu, ai + 5, (uint8_t) (frand() % 8));
     if (frand() % 4 == 0) emu_write32(emu, coll + 0x64, 0);
 
-    uint32_t chip = frand() % 16 ? frand() % CHIP_IDS : CHIP_IDS + frand() % 0x100;
+    uint32_t chip = frand() % 4 ? frand() % CHIP_IDS : CHIP_IDS + frand() % 0x100;  /* past the table: accepted */
     if (!strcmp(n, "SoulChipSpecialBonus") || !strcmp(n, "SoulProtoSwordBonus")) {
         static const uint32_t souls[6] = { 6, 6, 7, 9, 11, 0 };
         c->r[0] = chip;
-        c->r[1] = frand() % 16 ? souls[frand() % 6] : frand() % 0x200;
+        c->r[1] = frand() % 4 ? souls[frand() % 6] : frand() % 2 ? 0x100u + frand() % 0x100u : frand();  /* wide souls: cprep14 B8 */
     } else if (!strcmp(n, "ChipCheckKarmaHeld480")) {
         c->r[0] = chip;
     } else if (!strcmp(n, "BattleGetSideKarma")) {
@@ -510,7 +510,7 @@ void hle_fuzz_soul_rules(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         }
     } else if (!strcmp(n, "BattleFindPlayer")) {
         uint32_t st = emu_read32(emu, sl + 0x18);
-        c->r[0] = frand() % 16 ? frand() % 2 : frand() % 0x200;
+        c->r[0] = frand() % 4 ? frand() % 2 : frand() % 2 ? frand() % 0x200 : frand();  /* wide sides: cprep14 B8 */
         if (in_ewram(st, 0x54)) {
             emu_write8(emu, st + 0xD, (uint8_t) (frand() % 2));
             emu_write32(emu, st + 0x44, frand());

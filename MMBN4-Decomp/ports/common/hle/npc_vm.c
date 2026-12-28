@@ -89,9 +89,11 @@ static int npc_op(Emu* emu, EmuCpu* c, void* user, int op) {
     uint32_t base = 0, id = 0;
     if (op >= 0x04 && op <= 0x07) {
         base = emu_read32(emu, c->r[10] + 0x48);
-        mem.eventFlags = (struct RomEventFlags*) (void*) ram_ptr(emu, base, NPC_FLAG_BYTES);
         id = RomNpcReadU16(code + 1);
-        if (!mem.eventFlags || id >= NPC_FLAG_IDS) return -1;
+        /* any id (cprep7 A1: RomGbaEventFlag* on EWRAM); the flag byte must be in EWRAM */
+        mem.ewram = ram_ptr(emu, 0x02000000u, 0x40000u);
+        mem.flagsBaseAddr = base;
+        if (!mem.ewram || base < 0x02000000u || base + (id >> 3) >= 0x02040000u) return -1;
     }
 
     uint32_t cpsr = c->cpsr;
@@ -1007,8 +1009,10 @@ void hle_fuzz_npc_vm(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     if (pc >= 0x08000000u) return;
     if (!strncmp(n, "NpcOp04", 7) || !strncmp(n, "NpcOp05", 7) || !strncmp(n, "NpcOp06", 7) ||
         !strncmp(n, "NpcOp07", 7)) {
-        /* a flag id: small mostly (the story flags), sometimes past the flag bytes */
-        uint32_t id = frand() % 16 ? frand() % 0x400u : frand() % 2 ? frand() % NPC_FLAG_IDS : frand() & 0xFFFFu;
+        /* a flag id: small mostly (the story flags); one in four past the flag bytes (declined before cprep7 A1) */
+        bool writes = !strncmp(n, "NpcOp06", 7) || !strncmp(n, "NpcOp07", 7);  /* writers: stay within 0x400 bytes */
+        uint32_t id = frand() % 4 ? (frand() % 4 ? frand() % 0x400u : frand() % NPC_FLAG_IDS)
+                                  : NPC_FLAG_IDS + frand() % (writes ? 0x2000u : 0x10000u - NPC_FLAG_IDS);
         put(emu, pc + 1, id, 2);
         if (id < NPC_FLAG_IDS)
             emu_write8(emu, emu_read32(emu, sl + 0x48) + (id >> 3), (uint8_t) (frand() % 2 ? frand() : frand() % 2 ? 0xFF : 0));
