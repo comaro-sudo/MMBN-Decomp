@@ -4,8 +4,8 @@ Row RT-3 of [plan/rust-tools-port.md](../../plan/rust-tools-port.md). The merge 
 session scratchpad (`gate-r2.ps1`, `s0-ref.ps1`, `s0-corpus.ps1`, `s0-gcc.sh`, `pet-diff.ps1`).
 It is now a checked-in subcommand: `decomp/tools/rust/mmbn-qa/src/gate.rs`.
 
-**Status: built and partly verified. The A/B run against the PowerShell gate has not been run.** Until it is,
-the PowerShell gate stays the gate.
+**Status: verified 2026-12-27.** The A/B run found 0 differences in 6 of 6 runs, and the timings tie, so
+`mmbn-qa gate` is the gate of record from now on (see "A/B result" below).
 
 ## Run
 
@@ -86,3 +86,40 @@ again with `-RustFirst` to swap the order, at least 3 runs each way, and record 
 the same processes one after another, so the expected result is a tie within noise, which keeps Rust.
 
 **Durable copy of the PowerShell originals (2026-12-27):** the session scratchpad can be cleared, so the scripts and inputs are also in `.claude/worktrees/custom3/MMBN4-Decomp/build/gate-ps-ref/` (gitignored, local only: `s4-gate-ref/` and `hle/`). Pass `-Ref <that>\s4-gate-ref` to `rust-port-rt3-ab.ps1` if the scratchpad is gone. The scripts inside still name the scratchpad for their own work files.
+
+## A/B result (2026-12-27)
+
+ThinkPad (ARM64), quiet machine (no agents, Gemini idle, no side work). Tree: `claude/step0` at `f0ab6b4`
+(521 hooks), built once by run 1; runs 2-6 used `-SkipBuild`. Driver: runs 1-6 one after another,
+18:23-23:41, the order swapped each run.
+
+**Outputs: 0 differences in all 6 runs.** Every compared item was the same: the `check` rows of the five
+reference runs (521/521 each), the five `diff` lines (walk RS 6..2185, battle BM 6..1727, forced RS 6..802),
+the PET lines, the GCC findings (24 files, 0 fails), the four decomp lines, the smoke `hle` lines and the
+input hashes. The Rust gate exited 0 every time.
+
+**Wall time, without the build (s):**
+
+| Run | First | PowerShell | Rust |
+|---|---|---:|---:|
+| 1 | PowerShell | 1,575.3 | 1,576.6 |
+| 2 | Rust | 1,596.5 | 1,581.6 |
+| 3 | PowerShell | 1,573.2 | 1,588.4 |
+| 4 | Rust | 1,593.6 | 1,579.4 |
+| 5 | PowerShell | 1,583.0 | 1,625.3 |
+| 6 | Rust | 1,577.0 | 1,585.0 |
+| **Median (6)** | | **1,580.0** | **1,583.3** |
+| Range | | 1,573.2-1,596.5 | 1,576.6-1,625.3 |
+
+- The medians are 3.3 s (0.2%) apart and the ranges overlap almost entirely: a tie within noise.
+- Order effect: the gate that ran **first** was faster in 5 of 6 runs (by 1-42 s). The swap cancels it: with
+  each gate in the first slot, PowerShell's median is 1,575.3 s and Rust's 1,581.6 s; in the second slot,
+  1,593.6 s and 1,588.4 s.
+- Run 5's Rust time (1,625.3 s) is the one outlier; the medians are not moved by it.
+- Expected: both gates run the same processes (emulator runs, gcc, make) one after another; only the
+  control code differs.
+
+**Decision (owner's rule: identical outputs, speeds within noise -> keep Rust):** `mmbn-qa gate` is the merge
+gate. The PowerShell scripts were never committed; their durable copy in `build/gate-ps-ref/` stays (local,
+gitignored) as the reference for any later A/B, and is not deleted. Raw results: `result1.txt`-`result6.txt`
+of the session scratchpad `rt3-runs/` (not kept).

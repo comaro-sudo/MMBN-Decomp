@@ -97,7 +97,8 @@ All are static reading of the decomp, checked against the ROMs and the community
 | [tests/library-flags.md](tests/library-flags.md) | What listing Duo / GP Power in the Library would take |
 | [tests/rust-port-r1.md](tests/rust-port-r1.md), [r2](tests/rust-port-r2.md), [r3](tests/rust-port-r3.md), [r4](tests/rust-port-r4.md) | Rust ports of the host tools: identity proofs and timings. Result: Rust is main for the regen core (`mmbn-regen`, 245 s to 55 s), the emitters and coverage (`mmbn-emit`, 2.7-7x) and QA (`mmbn-qa`); `patch/build.py` stays Python (plan: [../plan/rust-tools-port.md](../plan/rust-tools-port.md)) |
 | [tests/rust-port-rt1.md](tests/rust-port-rt1.md) | RT-1: `make` uses the Rust `mmbn-split` (split and `c_to_inc`), byte-identical; `MMBN_PY_TOOLS=1` keeps Python. Scripts: [rt1-check.sh](tests/rust-port-rt1-check.sh), [rt1-bench.sh](tests/rust-port-rt1-bench.sh), [rt1-make-bench.sh](tests/rust-port-rt1-make-bench.sh) (whole build: Rust about 14% faster) |
-| [tests/rust-port-rt3.md](tests/rust-port-rt3.md) | RT-3: the merge gate as `mmbn-qa gate`; partly verified, A/B run pending. Script: [rt3-ab.ps1](tests/rust-port-rt3-ab.ps1) |
+| [tests/rust-port-rt3.md](tests/rust-port-rt3.md) | RT-3: the merge gate as `mmbn-qa gate`; A/B verified (0 differences in 6 runs, timings tie), now the gate of record. Script: [rt3-ab.ps1](tests/rust-port-rt3-ab.ps1) |
+| [ab-results.md](ab-results.md) | One line per A/B test (Rust vs the original): inputs, median times, date, which version was kept |
 | [tests/pc-e1-save-manager.md](tests/pc-e1-save-manager.md) | PC save manager (E-1): round trips, refusals, backups |
 | [re/legacy-collection-saves.md](re/legacy-collection-saves.md) | Legacy Collection save format: no public documentation yet (E-1c gap) |
 | [tests/pc-e2-launcher-settings.md](tests/pc-e2-launcher-settings.md) | PC first-run ROM setup (SHA-1 and BPS in C) and the Setup menus (E-2) |
