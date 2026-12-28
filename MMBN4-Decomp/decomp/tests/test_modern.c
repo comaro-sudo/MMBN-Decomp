@@ -4292,6 +4292,62 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep54 test callback helpers */
+struct TestCprep54Ctx {
+    u8 *ewram;
+    u32 slAddr;
+    u32 log[16];
+    u32 nLog;
+};
+static u8 tc54_side_flag(void *ctx, u32 side) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 1u;
+    return RomGbaBattleGetSideFlagByte(c->ewram, c->slAddr, side);
+}
+static u8 tc54_navi_byte_side(void *ctx, u32 side, u8 off) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 0x200u + off;
+    return c->ewram[(0x0203BEC0u + side * 0x40u + off) - 0x02000000u];
+}
+static u32 tc54_find_player(void *ctx, u32 side) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u32 bs = (u32)c->ewram[(c->slAddr + 0x18u) - 0x02000000u] |
+             ((u32)c->ewram[(c->slAddr + 0x19u) - 0x02000000u] << 8) |
+             ((u32)c->ewram[(c->slAddr + 0x1Au) - 0x02000000u] << 16) |
+             ((u32)c->ewram[(c->slAddr + 0x1Bu) - 0x02000000u] << 24);
+    u32 p = bs + 0x44u + (side << 2);
+    if (c->nLog < 16u) c->log[c->nLog++] = 3u;
+    return (u32)c->ewram[p - 0x02000000u] | ((u32)c->ewram[(p + 1u) - 0x02000000u] << 8) |
+           ((u32)c->ewram[(p + 2u) - 0x02000000u] << 16) | ((u32)c->ewram[(p + 3u) - 0x02000000u] << 24);
+}
+static void tc54_sub_hp(void *ctx, u32 actorAddr, u32 amount) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u16 hp = (u16)((u16)c->ewram[(actorAddr + 0x24u) - 0x02000000u] |
+                   ((u16)c->ewram[(actorAddr + 0x25u) - 0x02000000u] << 8));
+    if (c->nLog < 16u) c->log[c->nLog++] = 4u;
+    hp = (hp > amount) ? (u16)(hp - amount) : 0u;
+    c->ewram[(actorAddr + 0x24u) - 0x02000000u] = (u8)(hp & 0xFFu);
+    c->ewram[(actorAddr + 0x25u) - 0x02000000u] = (u8)((hp >> 8) & 0xFFu);
+}
+static void tc54_draw_vis(void *ctx, u32 actorAddr) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 10u;
+    RomGbaBattleActorUpdateDrawVis(c->ewram, c->slAddr, actorAddr);
+}
+static void tc54_jitter_xz(void *ctx, u32 mask, s32 *ioX, s32 *ioZ) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u32 rng = (u32)c->ewram[0x02001790u - 0x02000000u] |
+              ((u32)c->ewram[0x02001791u - 0x02000000u] << 8) |
+              ((u32)c->ewram[0x02001792u - 0x02000000u] << 16) |
+              ((u32)c->ewram[0x02001793u - 0x02000000u] << 24);
+    if (c->nLog < 16u) c->log[c->nLog++] = 11u;
+    RomBattleJitterXZ(mask, ioX, ioZ, &rng);
+    c->ewram[0x02001790u - 0x02000000u] = (u8)(rng & 0xFFu);
+    c->ewram[0x02001791u - 0x02000000u] = (u8)((rng >> 8) & 0xFFu);
+    c->ewram[0x02001792u - 0x02000000u] = (u8)((rng >> 16) & 0xFFu);
+    c->ewram[0x02001793u - 0x02000000u] = (u8)((rng >> 24) & 0xFFu);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9807,6 +9863,76 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep54: BattleSideBugDrainStepCb & BattleActorTimeStopJitterStepCb */
+        static u8 ew54a[0x40000];
+        static u8 ew54b[0x40000];
+        u32 sl  = 0x02030000u;
+        u32 bs  = 0x02030100u;
+        u32 act = 0x02030200u;
+        u32 col = 0x02030300u;
+        u32 aux = 0x02030400u;
+        struct TestCprep54Ctx c54;
+        struct RomGbaBattleSideBugDrainStepCalls bugCalls;
+        struct RomGbaBattleActorTimeStopJitterStepCalls jitCalls;
+
+        memset(ew54a, 0, sizeof(ew54a));
+        ew54a[(sl + 0x18u) - 0x02000000u] = (u8)(bs & 0xFFu);
+        ew54a[(sl + 0x19u) - 0x02000000u] = (u8)((bs >> 8) & 0xFFu);
+        ew54a[(sl + 0x1Au) - 0x02000000u] = (u8)((bs >> 16) & 0xFFu);
+        ew54a[(sl + 0x1Bu) - 0x02000000u] = (u8)((bs >> 24) & 0xFFu);
+        ew54a[(bs + 0x14u) - 0x02000000u] = 1u; /* side 0 active flag bit 0 ([bs+0x14+side]) */
+        ew54a[(bs + 0x44u) - 0x02000000u] = (u8)(act & 0xFFu);
+        ew54a[(bs + 0x45u) - 0x02000000u] = (u8)((act >> 8) & 0xFFu);
+        ew54a[(bs + 0x46u) - 0x02000000u] = (u8)((act >> 16) & 0xFFu);
+        ew54a[(bs + 0x47u) - 0x02000000u] = (u8)((act >> 24) & 0xFFu);
+        ew54a[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+        ew54a[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+        ew54a[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+        ew54a[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+        ew54a[(act + 0x58u) - 0x02000000u] = (u8)(aux & 0xFFu);
+        ew54a[(act + 0x59u) - 0x02000000u] = (u8)((aux >> 8) & 0xFFu);
+        ew54a[(act + 0x5Au) - 0x02000000u] = (u8)((aux >> 16) & 0xFFu);
+        ew54a[(act + 0x5Bu) - 0x02000000u] = (u8)((aux >> 24) & 0xFFu);
+        ew54a[(act + 0x24u) - 0x02000000u] = 50u;
+        ew54a[(0x0203BEC0u + 0x0Fu) - 0x02000000u] = 2u; /* drain interval 2 */
+        memcpy(ew54b, ew54a, sizeof(ew54a));
+
+        bugCalls.battleGetSideFlagByte = tc54_side_flag;
+        bugCalls.naviByteSide = tc54_navi_byte_side;
+        bugCalls.battleFindPlayer = tc54_find_player;
+        bugCalls.battleActorSubHP = tc54_sub_hp;
+
+        /* 1) BugDrain tick 1 (0 -> 1, no drain): calls 1, 0x20F, 3 */
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        assert(RomGbaBattleSideBugDrainStep(ew54a, sl, 0u) == 0u);
+        assert(RomGbaBattleSideBugDrainStepCb(ew54b, 0u, &bugCalls, &c54) == 0u);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 3u && c54.log[0] == 1u && c54.log[1] == 0x20Fu && c54.log[2] == 3u);
+
+        /* 2) BugDrain tick 2 (1 -> 2 >= 2, drains 1 HP & resets timer): calls 1, 0x20F, 3, 4 */
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        assert(RomGbaBattleSideBugDrainStep(ew54a, sl, 0u) == 1u);
+        assert(RomGbaBattleSideBugDrainStepCb(ew54b, 0u, &bugCalls, &c54) == 1u);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 4u && c54.log[3] == 4u && ew54b[(act + 0x24u) - 0x02000000u] == 49u);
+
+        /* 3) TimeStopJitterStepCb: pending hit arms 30-frame jitter, calls 10 then 11 */
+        ew54a[(act + 0x36u) - 0x02000000u] = 0x50u;
+        ew54a[(act + 0x3Eu) - 0x02000000u] = 0x20u;
+        ew54a[(col + 0x28u) - 0x02000000u] = 10u;
+        ew54a[0x02009800u - 0x02000000u] = 0x37u;
+        memcpy(ew54b, ew54a, sizeof(ew54a));
+
+        jitCalls.updateDrawVis = tc54_draw_vis;
+        jitCalls.battleJitterXZ = tc54_jitter_xz;
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        RomGbaBattleActorTimeStopJitterStep(ew54a, sl, act);
+        RomGbaBattleActorTimeStopJitterStepCb(ew54b, act, &jitCalls, &c54);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 2u && c54.log[0] == 10u && c54.log[1] == 11u);
+        assert(ew54b[(act + 0x18u) - 0x02000000u] == 4u && ew54b[(act + 0x19u) - 0x02000000u] == 0x1Du);
+    } /* cprep54 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

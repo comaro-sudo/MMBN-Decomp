@@ -5885,6 +5885,30 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep54 */
+/* RS/BM 0x0800C194: callback form of BattleSideBugDrainStep (callees in asm order). */
+struct RomGbaBattleSideBugDrainStepCalls {
+    u8   (*battleGetSideFlagByte)(void *ctx, u32 side);               /* 0x08007EE2 */
+    u8   (*naviByteSide)(void *ctx, u32 side, u8 offset);             /* 0x0800D772 */
+    u32  (*battleFindPlayer)(void *ctx, u32 side);                    /* 0x0800C456 */
+    void (*battleActorSubHP)(void *ctx, u32 actorAddr, u32 amount);   /* 0x0800AB92 */
+}; /* RomGbaBattleSideBugDrainStepCalls */
+
+u32 RomGbaBattleSideBugDrainStepCb(u8 *ewram, u32 side,
+                                   const struct RomGbaBattleSideBugDrainStepCalls *calls,
+                                   void *ctx);
+
+/* RS/BM 0x080117FC: callback form of BattleActorTimeStopJitterStep (callees in asm order). */
+struct RomGbaBattleActorTimeStopJitterStepCalls {
+    void (*updateDrawVis)(void *ctx, u32 actorAddr);                  /* 0x080117B6 */
+    void (*battleJitterXZ)(void *ctx, u32 mask, s32 *ioX, s32 *ioZ);  /* 0x08014620 */
+}; /* RomGbaBattleActorTimeStopJitterStepCalls */
+
+void RomGbaBattleActorTimeStopJitterStepCb(u8 *ewram, u32 actorAddr,
+                                           const struct RomGbaBattleActorTimeStopJitterStepCalls *calls,
+                                           void *ctx);
+/* end cprep54 */
+
 #ifdef __cplusplus
 }
 #endif

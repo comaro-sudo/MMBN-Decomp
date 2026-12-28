@@ -5224,3 +5224,107 @@ void RomGbaDuoLaserFireStep(u8 *ewram, u32 actorAddr,
         }
     }
 }
+
+/* ============================================================================
+ * cprep54: Callback forms of BattleSideBugDrainStep (0x0800C194) and
+ *          BattleActorTimeStopJitterStep (0x080117FC) for HLE hooking.
+ * ============================================================================ */
+
+/* RS/BM 0x0800C194: BattleSideBugDrainStep (callback form).
+ * Callees in asm order: BattleGetSideFlagByte (0x08007EE2), NaviByteSide (0x0800D772, 0x0F),
+ * BattleFindPlayer (0x0800C456), BattleActorSubHP (0x0800AB92, 1).
+ * Preserves ROM quirk where early branches jump to `strb 0, [r4, #4]` with r4 == side. */
+u32 RomGbaBattleSideBugDrainStepCb(u8 *ewram, u32 side,
+                                   const struct RomGbaBattleSideBugDrainStepCalls *calls,
+                                   void *ctx)
+{
+    u32 r4 = side;
+    u32 r6;
+    u32 actorAddr;
+    u32 hp;
+    u32 r3;
+
+    if (!ewram || !calls) {
+        return 0u;
+    }
+    if (!calls->battleGetSideFlagByte || (calls->battleGetSideFlagByte(ctx, side) & 1u) == 0u) {
+        if (ew_ok(r4, 4u, 1u)) {
+            ew_w8(ewram, r4 + 4u, 0u);
+        }
+        return 0u;
+    }
+    r6 = calls->naviByteSide ? (u32)calls->naviByteSide(ctx, side, 0x0Fu) : 0u;
+    if (r6 == 0u) {
+        if (ew_ok(r4, 4u, 1u)) {
+            ew_w8(ewram, r4 + 4u, 0u);
+        }
+        return 0u;
+    }
+    actorAddr = calls->battleFindPlayer ? calls->battleFindPlayer(ctx, side) : 0u;
+    if (actorAddr == 0u || !ew_ok(actorAddr, 0x5Cu, 4u)) {
+        return 0u;
+    }
+    r4 = ew_r32(ewram, actorAddr + 0x58u);
+    hp = (u32)ew_r16(ewram, actorAddr + 0x24u);
+    if ((s32)hp <= 1) {
+        return 0u;
+    }
+    if (!ew_ok(r4, 4u, 1u)) {
+        return 0u;
+    }
+    r3 = (u32)ew_r8(ewram, r4 + 4u) + 1u;
+    ew_w8(ewram, r4 + 4u, (u8)r3);
+    if ((s32)r3 < (s32)r6) {
+        return 0u;
+    }
+    if (calls->battleActorSubHP) {
+        calls->battleActorSubHP(ctx, actorAddr, 1u);
+    }
+    ew_w8(ewram, r4 + 4u, 0u);
+    return 1u;
+}
+
+/* RS/BM 0x080117FC: BattleActorTimeStopJitterStep (callback form).
+ * Callees in asm order: BattleActorUpdateDrawVis (0x080117B6), BattleJitterXZ (0x08014620, mask=3). */
+void RomGbaBattleActorTimeStopJitterStepCb(u8 *ewram, u32 actorAddr,
+                                           const struct RomGbaBattleActorTimeStopJitterStepCalls *calls,
+                                           void *ctx)
+{
+    u32 coll;
+    u8 timer;
+
+    if (!ewram || !calls || !ew_ok(actorAddr, 0x58u, 4u)) {
+        return;
+    }
+    if (calls->updateDrawVis) {
+        calls->updateDrawVis(ctx, actorAddr);
+    }
+    if (ew_r8(ewram, actorAddr + 0x18u) == 0u) {
+        ew_w16(ewram, actorAddr + 0x30u, ew_r16(ewram, actorAddr + 0x36u));
+        ew_w16(ewram, actorAddr + 0x32u, ew_r16(ewram, actorAddr + 0x3Eu));
+        ew_w8(ewram, actorAddr + 0x19u, 0u);
+        ew_w8(ewram, actorAddr + 0x18u, 4u);
+    }
+    coll = ew_r32(ewram, actorAddr + 0x54u);
+    if (ew_ok(coll, 0x2Au, 2u) && ew_r16(ewram, coll + 0x28u) != 0u) {
+        ew_w8(ewram, actorAddr + 0x19u, 0x1Eu);
+    }
+    timer = ew_r8(ewram, actorAddr + 0x19u);
+    if (timer != 0u) {
+        s32 x, z;
+        u32 y;
+        ew_w8(ewram, actorAddr + 0x19u, (u8)(timer - 1u));
+        x = (s32)((u32)ew_r16(ewram, actorAddr + 0x30u) << 16);
+        y = ew_r32(ewram, actorAddr + 0x38u);
+        z = (s32)((u32)ew_r16(ewram, actorAddr + 0x32u) << 16);
+        if (calls->battleJitterXZ) {
+            calls->battleJitterXZ(ctx, 3u, &x, &z);
+        }
+        ew_w32(ewram, actorAddr + 0x34u, (u32)x);
+        ew_w32(ewram, actorAddr + 0x38u, y);
+        ew_w32(ewram, actorAddr + 0x3Cu, (u32)z);
+    } else {
+        ew_w16(ewram, actorAddr + 0x36u, ew_r16(ewram, actorAddr + 0x30u));
+        ew_w16(ewram, actorAddr + 0x3Eu, ew_r16(ewram, actorAddr + 0x32u));
+    }
+}
