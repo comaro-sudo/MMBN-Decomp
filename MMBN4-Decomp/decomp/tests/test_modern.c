@@ -4292,6 +4292,43 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep60 test helpers */
+struct TestCprep60Ctx {
+    u32 rngState;
+    u32 flagMask;
+    u32 log[16];
+    u32 n;
+};
+static u32 tc60_rng_tert(void *ctx) {
+    struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx;
+    c->rngState = c->rngState * 1103515245u + 12345u;
+    return c->rngState;
+}
+static s32 tc60_rng_pos(void *ctx) {
+    return (s32)(tc60_rng_tert(ctx) & 0x7FFFFFFFu);
+}
+static u32 tc60_test_flag(void *ctx, u32 f) {
+    struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx;
+    return (f < 32u && ((c->flagMask >> f) & 1u) != 0u) ? 1u : 0u;
+}
+static u32 tc60_test_flag_hl(void *ctx, u32 hi, u32 lo) {
+    (void)hi;
+    return tc60_test_flag(ctx, lo);
+}
+static void tc60_set_flag(void *ctx, u32 f) {
+    struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx;
+    if (f < 32u) { c->flagMask |= (1u << f); }
+}
+static void tc60_set_flag_hl(void *ctx, u32 hi, u32 lo) { (void)hi; tc60_set_flag(ctx, lo); }
+static void tc60_cb_free(void *ctx) { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 10u; }
+static void tc60_cb_soul(void *ctx) { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 1u; }
+static void tc60_cb_entr(void *ctx) { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 2u; }
+static void tc60_cb_pa(void *ctx)   { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 3u; }
+static void tc60_cb_pb(void *ctx)   { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 4u; }
+static void tc60_cb_draw(void *ctx) { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 5u; }
+static void tc60_cb_in(void *ctx)   { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 6u; }
+static u32  tc60_cb_next(void *ctx) { struct TestCprep60Ctx *c = (struct TestCprep60Ctx *)ctx; c->log[c->n++] = 7u; return 0xFFu; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9807,6 +9844,96 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep60: BN4_START_TOURNAMENT + 5 callees (RS, BM, traded Navis, Free Tournament, Cb order) */
+        static u8 ew60[0x40000];
+        static const u8 entRS0[] = { 0x0Cu, 0x0Du, 0x02u, 0x03u, 0xFFu };
+        static const u8 entBM0[] = { 0x0Cu, 0x0Du, 0x00u, 0x01u, 0xFFu };
+        static const u8 prio0[2] = { 0x0Cu, 0x0Du };
+        static const u8 poolA0[] = { 0x14u, 0x16u, 0xFFu };
+        static const u8 poolB0[] = { 0x15u, 0x17u, 0xFFu };
+        static const u8 ranks11[11] = { 0u, 1u, 0u, 1u, 2u, 3u, 4u, 0u, 1u, 0u, 1u };
+        struct RomGbaStartTournamentTables tbl;
+        struct RomGbaTourneyCallbacks cbs;
+        struct RomGbaStartTournamentCalls scalls;
+        struct TestCprep60Ctx tctx;
+        u32 i, mmCount;
+
+        memset(&tbl, 0, sizeof(tbl));
+        tbl.entrantLists[0] = entRS0;
+        tbl.priorityPairs[0] = prio0;
+        tbl.poolALists[0] = poolA0;
+        tbl.poolBLists[0] = poolB0;
+        tbl.rankTable = ranks11;
+
+        cbs.getTertiaryRng = tc60_rng_tert;
+        cbs.getPosSignedRng = tc60_rng_pos;
+        cbs.testEventFlag = tc60_test_flag;
+        cbs.testEventFlagHL = tc60_test_flag_hl;
+        cbs.setEventFlag = tc60_set_flag;
+        cbs.setEventFlagPair = tc60_set_flag_hl;
+
+        /* 1. RS tournament 0 without traded Navis */
+        memset(ew60, 0xFF, sizeof(ew60));
+        memset(&tctx, 0, sizeof(tctx));
+        tctx.rngState = 0x12345678u;
+        RomGbaStartTournament(ew60, 0x02001000u, 0u, 0u, &tbl, &cbs, &tctx);
+        /* RS soul pair 0 = {0x00, 0x01} */
+        assert(ew60[0x73A0] == 0x00u && ew60[0x73A1] == 0x01u);
+        assert(ew60[0x73A7] == 0x14u && ew60[0x73A8] == 0x16u);
+        assert(ew60[0x73A9] == 0x15u && ew60[0x73AA] == 0x17u);
+        /* Every bracket slot has flag 0x40 and pad 0, and MegaMan (0x1E) appears exactly once */
+        mmCount = 0u;
+        for (i = 0u; i < 8u; i++) {
+            assert(ew60[0x1460 + i * 4u + 1u] == 0x40u);
+            assert(ew60[0x1460 + i * 4u + 3u] == 0u);
+            if (ew60[0x1460 + i * 4u] == 0x1Eu) { mmCount++; }
+        }
+        assert(mmCount == 1u);
+
+        /* 2. BM tournament 0 with traded Navi 0x00 in 0x02006F40 */
+        memset(ew60, 0xFF, sizeof(ew60));
+        ew60[0x6F40] = 0x00u; ew60[0x6F41] = 0x00u;
+        tbl.entrantLists[0] = entBM0;
+        memset(&tctx, 0, sizeof(tctx));
+        tctx.rngState = 0xCAFEBABEu;
+        assert(RomGbaTourneyIsNaviTraded(ew60, 0x00u, &i) == 1u && i == 1u);
+        RomGbaStartTournament(ew60, 0x02001000u, 0u, 1u, &tbl, &cbs, &tctx);
+        /* BM soul pair 0 = {0x03, 0x02} */
+        assert(ew60[0x73A0] == 0x03u && ew60[0x73A1] == 0x02u);
+
+        /* 3. Free Tournament (tourneyId == 3) with 2 traded Navis at 0x020014F0 */
+        memset(ew60, 0xFF, sizeof(ew60));
+        ew60[0x14F0] = 0x01u; ew60[0x14F1] = 0x05u;
+        ew60[0x14F2] = 0x02u; ew60[0x14F3] = 0x06u;
+        memset(&tctx, 0, sizeof(tctx));
+        tctx.rngState = 0x99887766u;
+        RomGbaStartTournament(ew60, 0x02001000u, 3u, 0u, &tbl, &cbs, &tctx);
+        assert(ew60[0x15E2] == 0xFFu && ew60[0x15E3] == 0xFFu);
+        mmCount = 0u;
+        for (i = 0u; i < 8u; i++) {
+            assert(ew60[0x14C0 + i * 4u + 1u] == 0x40u);
+            if (ew60[0x14C0 + i * 4u] == 0x1Eu) { mmCount++; }
+        }
+        assert(mmCount == 1u);
+
+        /* 4. Callback form call-order verification (normal vs Free Tournament) */
+        scalls.freeTournamentSetup = tc60_cb_free;
+        scalls.pickSoulPair = tc60_cb_soul;
+        scalls.fillEntrants = tc60_cb_entr;
+        scalls.fillGenericPoolA = tc60_cb_pa;
+        scalls.fillGenericPoolB = tc60_cb_pb;
+        scalls.drawBracket = tc60_cb_draw;
+        scalls.entrantIn = tc60_cb_in;
+        scalls.nextOpponent = tc60_cb_next;
+        memset(&tctx, 0, sizeof(tctx));
+        RomGbaStartTournamentCb(ew60, 1u, &scalls, &tctx);
+        assert(tctx.n == 7u && tctx.log[0] == 1u && tctx.log[1] == 2u && tctx.log[2] == 3u &&
+               tctx.log[3] == 4u && tctx.log[4] == 5u && tctx.log[5] == 6u && tctx.log[6] == 7u);
+        memset(&tctx, 0, sizeof(tctx));
+        RomGbaStartTournamentCb(ew60, 3u, &scalls, &tctx);
+        assert(tctx.n == 2u && tctx.log[0] == 10u && tctx.log[1] == 6u);
+    } /* cprep60 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

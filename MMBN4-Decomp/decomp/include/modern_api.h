@@ -5885,6 +5885,52 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep60 */
+struct RomGbaTourneyCallbacks {
+    u32  (*getTertiaryRng)(void *ctx);                      /* 0x08001B60 */
+    s32  (*getPosSignedRng)(void *ctx);                     /* 0x08001B16 */
+    u32  (*testEventFlag)(void *ctx, u32 flag);             /* 0x080250A0 */
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);     /* 0x0802509C */
+    void (*setEventFlag)(void *ctx, u32 flag);              /* 0x0802504C */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);    /* 0x08025048 */
+}; /* RomGbaTourneyCallbacks */
+
+struct RomGbaStartTournamentCalls {
+    void (*freeTournamentSetup)(void *ctx);                 /* 0x080448C0 (tourneyId == 3) */
+    void (*pickSoulPair)(void *ctx);                        /* 0x08043FE4 */
+    void (*fillEntrants)(void *ctx);                        /* 0x08044058 */
+    void (*fillGenericPoolA)(void *ctx);                    /* 0x0804422C */
+    void (*fillGenericPoolB)(void *ctx);                    /* 0x0804428C */
+    void (*drawBracket)(void *ctx);                         /* 0x080442EC */
+    void (*entrantIn)(void *ctx);                           /* 0x08043EEC */
+    u32  (*nextOpponent)(void *ctx);                        /* 0x08044744 (tourneyId != 3) */
+}; /* RomGbaStartTournamentCalls */
+
+struct RomGbaStartTournamentTables {
+    const u8 *entrantLists[3];   /* BN4_TOURNAMENT_ENTRANTS (0xFF-terminated) */
+    const u8 *priorityPairs[3];  /* dat_080441FC (2 bytes each) */
+    const u8 *poolALists[3];     /* dat_08044278 (0xFF-terminated) */
+    const u8 *poolBLists[3];     /* dat_080442D8 (0xFF-terminated) */
+    const u8 *rankTable;         /* dat_080445D6 (11 bytes for pool[0..10]) */
+    const u8 *entrantInPairs;    /* dat_08043F20 (16 bytes: 8 x {0xFF, 0x40}) */
+}; /* RomGbaStartTournamentTables */
+
+void RomGbaTourneyEntrantIn(u8 *ewram, const u8 *entrantInPairs16);
+u32  RomGbaTourneyIsNaviTraded(const u8 *ewram, u8 naviId, u32 *outTotalTraded);
+void RomGbaTourneyFillEntrants(u8 *ewram, const u8 *entrantList, const u8 priorityPair[2],
+                               const struct RomGbaTourneyCallbacks *cbs, void *ctx);
+void RomGbaTourneyFillGenericPoolA(u8 *ewram, const u8 *poolAList);
+void RomGbaTourneyFillGenericPoolB(u8 *ewram, const u8 *poolBList);
+void RomGbaTourneyDrawBracket(u8 *ewram, const u8 rankTable[11],
+                              const struct RomGbaTourneyCallbacks *cbs, void *ctx);
+void RomGbaFreeTourneySetup(u8 *ewram, const struct RomGbaTourneyCallbacks *cbs, void *ctx);
+void RomGbaStartTournamentCb(u8 *ewram, u32 tourneyId,
+                             const struct RomGbaStartTournamentCalls *calls, void *ctx);
+void RomGbaStartTournament(u8 *ewram, u32 slAddr, u32 tourneyId, u32 isBlueMoon,
+                           const struct RomGbaStartTournamentTables *tables,
+                           const struct RomGbaTourneyCallbacks *cbs, void *ctx);
+/* end cprep60 */
+
 #ifdef __cplusplus
 }
 #endif
