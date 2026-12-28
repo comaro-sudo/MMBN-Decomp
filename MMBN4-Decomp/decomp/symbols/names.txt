@@ -2150,3 +2150,23 @@
 080F4C00 080F4C0C code   CE           WoodMan_ExecJumpSlam             WoodMan state 8 JumpSlam (spawns 0x080DFA38)
 080F4DA0 080F4DAC code   CE           WoodMan_ExecWoodTower            WoodMan state 9 WoodTower (spawns 0x080CE052)
 080F5024 080F5030 code   CE           WoodMan_ExecWoodShot             WoodMan state 10 WoodShot x3 (spawns 0x080CE80E)
+# cprep33d: TopMan (0x080B68B0) and SparkMan (0x080B7734) — BM = RS + 0x0C
+080B6934 080B6940 code   CE           TopMan_Update                    TopMan update (BN4_NAVI_PRESTEP + BN4_NAVI_RUNNER 0x080B694C)
+080B697C 080B6988 code   CE           TopMan_State3Flinch              TopMan state 3 flinch (resets coll region 1,2,3 -> 0x08010E88)
+080B6BA4 080B6BB0 code   CE           TopMan_SetSpinVelocity           TopMan spin dash straight/diagonal velocity setup
+080B6C2C 080B6C38 code   CE           TopMan_BounceBounds              TopMan spin dash Y/X edge bounce
+080B6C7C 080B6C88 code   CE           TopMan_CheckPastRightEdge        TopMan check X >= 0x008C0000
+080B6D32 080B6D3E code   CE           TopMan_State7Wait                TopMan state 7 wait countdown -> state 6
+080B6D46 080B6D52 code   CE           TopMan_State8Teleport            TopMan state 8 teleport + random 3-row wait
+080B6E50 080B6E5C code   CE           TopMan_State9SpinDash            TopMan state 9 spin dash
+080B707A 080B7086 code   CE           TopMan_State10MiniTops           TopMan state 10 mini-tops (spawns 2-3x 0x080D0528)
+080B71F8 080B7204 code   CE           TopMan_State11AirDropCrush       TopMan state 11 air-drop crush (dmg 30/90/150/300)
+080B77AE 080B77BA code   CE           SparkMan_Update                  SparkMan update (BN4_NAVI_PRESTEP + BN4_NAVI_RUNNER 0x080B77C4)
+080B7828 080B7834 code   CE           SparkMan_State6To7               SparkMan state 6 -> state 7 transition
+080B78DE 080B78EA code   CE           SparkMan_ReserveMovePanel        SparkMan reserve target panel or fallback to state 7
+080B7994 080B79A0 code   CE           SparkMan_ChooseNext              SparkMan choose next action in [actor+0x60]
+080B7A28 080B7A34 code   CE           SparkMan_State7HideAndPick       SparkMan state 7 hide offscreen + switch to [actor+0x60]
+080B7A6C 080B7A78 code   CE           SparkMan_State8Teleport          SparkMan state 8 reappear + wait
+080B7B20 080B7B2C code   CE           SparkMan_State9SparkWave         SparkMan state 9 SparkWave (spawns 0x080D0F1A)
+080B7BCC 080B7BD8 code   CE           SparkMan_State10SparkArm         SparkMan state 10 SparkArm (spawns 0x080D1252)
+080B7CC0 080B7CCC code   CE           SparkMan_State11FlashBolt        SparkMan state 11 Flash (0x080E2B38) + SparkBolt (0x080D171A)
