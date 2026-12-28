@@ -77,3 +77,21 @@ Same area file. All RS = BM (bytes compared over each function).
 - **`0x08009ADC` and its callers** (`0x08009DC4` `SetPanelType`, `0x08013318`): `mov lr, pc; bx` gives an even `lr`, which the nested-call helper does not model yet.
 
 **Gate (`mmbn-qa gate` on `claude/n15b`, with N15 part 2, relax 3 and Gemini's 51/49/47b/31g/31h): PASS, 22 of 22, 29m36s.** Fuzz RS and BM: 536 rows each, 0 bad. Corpus: 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,697,573 calls of 536 functions match the asm (183 required reached).
+
+## Part 3: hooked (5), on cprep52's fixed C (2026-12-28)
+
+Gemini's cprep52 (`3ad4011`) rewrote the time-freeze C to EWRAM form (`0x0203BF90 + side × 0x50`) and fixed the panel base (`0x0203AC70`) in four functions. `core_timefreeze_rom.c` is now in the PC build.
+
+| Hook | RS = BM | Kind | Cycles |
+|---|---|---|---|
+| `TimeFreezeSlotGet` | `0x080090FE` | leaf | 8 (estimate) |
+| `TimeFreezeSetActiveSide` | `0x08008B74` | composite (`TimeFreezeSlotGet` ×2) | 12 (estimate) |
+| `BattleCanCounterDimChip` | `0x08009086` | composite (`TimeFreezeSlotGet` ×2) | 20 (estimate) |
+| `BattleRegisterDimChipObj` | `0x080090D2` | composite (`TimeFreezeSetActiveSide`, `TimeFreezeSlotGet`) | 30 (estimate) |
+| `BattleCheckIcePanelSlide` | `0x0801335A` | composite (`StatusGetBits` ×2, `StatusClearBits`, `PanelGetPtrCall`) | 30 (estimate) |
+
+- None is reached by the corpus, so the cycles are estimates.
+- `BattleRegisterDimChipObj`'s C can't run after the body: it re-reads the record's object (+8), which the body has just replaced. It runs first, on the state the asm reads, and the body keeps the old object it read before the C.
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 5 have 0 bad, and every mutation is caught. Declined: `RegisterDimChipObj` 26 (a side-2/3 record whose old object is a random word outside EWRAM), `IcePanelSlide` 47 (a slide-table index of 12 or more).
+- **Still not hooked:** `BattleCheckDarkHoleCleanse` `0x08013318`. cprep52's sweep found the same `0x0203AD90` panel base in its C (`core_karma_rom.c`), so it goes to Gemini as cprep53. It also calls `0x08009ADC` (`mov lr, pc; bx`).
+

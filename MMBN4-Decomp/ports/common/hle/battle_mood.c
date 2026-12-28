@@ -18,10 +18,12 @@
  * 0x0800EEA2; composites BattleJitterXZ 0x08014620, BattleDarkSoulBlueFlashStep
  * 0x0800BB18, BattleRecordHitPanelPos 0x0800EE4C, BattleCheckDarkSoulAutoFlag
  * 0x0800EBC8, BattleActorUpdateDrawVis 0x080117B6. The C runs where its stores repeat the asm's: after the body, or
- * at the first store while it still reads the state the asm read. Not hooked:
- * TimeFreezeSlotGet 0x080090FE (the C struct is 12 bytes, the asm's stride 0x50)
- * and its callers 0x08009086 and 0x080090D2; BattleCheckIcePanelSlide 0x0801335A
- * (the C's panel base is 0x0203AD90, GetPanelPtr's 0x0203AC70); the bug drain, anger step and
+ * at the first store while it still reads the state the asm read.
+ *
+ * Part 3 (2026-12-28, on cprep52's fixed C): TimeFreezeSlotGet 0x080090FE,
+ * TimeFreezeSetActiveSide 0x08008B74, BattleCanCounterDimChip 0x08009086,
+ * BattleRegisterDimChipObj 0x080090D2, BattleCheckIcePanelSlide 0x0801335A.
+ * Not hooked: the bug drain, anger step and
  * time-stop jitter, whose counter stores would run twice. */
 #include "hle_util.h"
 
@@ -507,8 +509,181 @@ static void b_soul_unite_req(HleNest* n) {
     hle_pop(n, 0, true);
 }
 
+#define TF_SLOTS 0x0203BF90u  /* the time-freeze records: 0x50 per side */
+
+/* 0x080090FE (r0 = side): movs r1, #0x50; muls r0, r1, r0; ldr r1, =0x0203BF90; adds r0, r0, r1 */
+static int hle_tf_slot(Emu* emu, EmuCpu* c, void* user) {
+    (void) emu;
+    uint32_t off = c->r[0] * 0x50u;
+    u32 a = RomTimeFreezeSlotGet(c->r[0]);
+    c->r[0] = MUTATE(user) ? a ^ 1u : a;
+    c->r[1] = TF_SLOTS;
+    c->cpsr = flags_add(c->cpsr, off, TF_SLOTS);
+    c->r[15] = c->r[14];
+    return 8;
+}
+
+/* 0x08008B74 (r0 = side): byte 0 of both records = side. The C makes the stores,
+ * the two TimeFreezeSlotGet calls the asm's again. */
+static void b_tf_set_active(HleNest* n) {
+    uint32_t side = n->c.r[0];
+    hle_push(n, 1u << 4, true);
+    n->c.r[4] = side;
+    hle_adds(n, side, 0);
+    RomTimeFreezeSetActiveSide(ewram(n->emu), (u8) side);
+    for (uint32_t s = 0; s < 2; ++s) {
+        n->c.r[0] = s;
+        hle_nz(n, s);
+        hle_call(n, "TimeFreezeSlotGet", s ? 0x08008B82u : 0x08008B7Au);
+        if (n->fail) return;
+        emu_write8(n->emu, n->c.r[0], (uint8_t) side);
+    }
+    hle_pop(n, 1u << 4, true);
+}
+
+/* 0x08009086 (r5 = actor): r0 = 1 when the actor's record state (+1) is 0 or 3
+ * and the other side's record has +2 = 0 and state 2. r0 from the C. */
+static void b_can_counter_dim(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x17, 1))) return;
+    uint32_t side = nr8(n, actor + 0x16u);
+    if (!need(n, ew(TF_SLOTS + side * 0x50u, 4, 1) && ew(TF_SLOTS + (side ^ 1u) * 0x50u, 4, 1))) return;
+    hle_push(n, 0, true);
+    n->c.r[0] = side;
+    hle_call(n, "TimeFreezeSlotGet", 0x0800908Au);
+    if (n->fail) return;
+    uint32_t st = nr8(n, n->c.r[0] + 1u);
+    n->c.r[2] = st;
+    hle_cmp(n, st, 0);
+    if (st) hle_cmp(n, st, 3);
+    if (st == 0 || st == 3) {
+        n->c.r[0] = side ^ 1u;
+        n->c.r[1] = 1;
+        hle_nz(n, side ^ 1u);
+        hle_call(n, "TimeFreezeSlotGet", 0x080090A0u);
+        if (n->fail) return;
+        uint32_t b2 = nr8(n, n->c.r[0] + 2u);
+        n->c.r[2] = b2;
+        hle_nz(n, b2);
+        if (!b2) {
+            uint32_t s1 = nr8(n, n->c.r[0] + 1u);
+            n->c.r[2] = s1;
+            hle_cmp(n, s1, 2);
+        }
+    }
+    u32 res = RomGbaBattleCanCounterDimChip(ewram(n->emu), actor);
+    n->c.r[0] = res;
+    hle_nz(n, res);
+    hle_pop(n, 0, true);
+}
+
+/* 0x080090D2 (r0 = side, r1 = byte +2, r2 = the chip object, r5 = actor):
+ * TimeFreezeSetActiveSide(side); a previous object in the record (+8) gets
+ * [+8] = 8 and [+0xB] = 4; then +2 = r1, +8 = r2, +0xC = actor, +1 = 1. The C
+ * runs first, on the state the asm reads; the body keeps the old object it
+ * read before, since the C replaced it. */
+static void b_register_dim(HleNest* n) {
+    uint32_t side = n->c.r[0], rec = TF_SLOTS + side * 0x50u;
+    if (!need(n, ew(rec, 0x10, 4))) return;
+    uint32_t old = nr32(n, rec + 8u);
+    if (!need(n, !old || ew(old, 0xC, 4))) return;
+    RomGbaBattleRegisterDimChipObj(ewram(n->emu), n->c.r[5], side, (u8) n->c.r[1], n->c.r[2]);
+    hle_push(n, 1u << 4, true);
+    hle_push(n, 0x7u, false);
+    hle_call(n, "TimeFreezeSetActiveSide", 0x080090D6u);
+    if (n->fail) return;
+    hle_pop(n, 0x7u, false);
+    hle_push(n, 0x6u, false);
+    hle_call(n, "TimeFreezeSlotGet", 0x080090DEu);
+    if (n->fail) return;
+    n->c.r[3] = old;
+    hle_nz(n, old);
+    hle_pop(n, 0x6u, false);
+    if (old) {
+        emu_write32(n->emu, old + 8u, 8);
+        emu_write8(n->emu, old + 0xBu, 4);
+    }
+    emu_write8(n->emu, rec + 2u, (uint8_t) n->c.r[1]);
+    emu_write32(n->emu, rec + 8u, n->c.r[2]);
+    emu_write32(n->emu, rec + 0xCu, n->c.r[5]);
+    emu_write8(n->emu, rec + 1u, 1);
+    n->c.r[1] = 1;
+    hle_nz(n, 1);
+    hle_pop(n, 1u << 4, true);
+}
+
+/* 0x0801335A (r5 = actor, r7 = collision +0x54): on status bit 0x80000 (cleared
+ * here), an Ice panel (7) under the actor, no Aqua (+2 != 2), none of status
+ * 0x24 and status 0x02000000: [coll+0x0D] |= table[side * 5 + dir +0x0A]. The
+ * C (panel base fixed in cprep52) runs just before the clear, on the state it reads
+ * (its stores repeat). */
+static void b_ice_panel_slide(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x58, 4))) return;
+    uint32_t coll = nr32(n, actor + 0x54u);
+    if (!need(n, ew(coll, 0x6C, 4))) return;
+    hle_push(n, 1u << 7, true);
+    n->c.r[7] = coll;
+    hle_call(n, "StatusGetBits", 0x0801335Eu);
+    if (n->fail) return;
+    n->c.r[1] = 0x80000u;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, n->c.r[0] & 0x80000u), 0, !!(n->c.cpsr & EMU_CPSR_V));  /* lsls #19: C = 0 */
+    if (n->c.r[0] & 0x80000u) {
+        uint32_t side = nr8(n, actor + 0x16u), dir = nr8(n, coll + 0x0Au);
+        if (!need(n, side * 5u + dir < 12u)) return;
+        RomGbaBattleCheckIcePanelSlide(ewram(n->emu), actor);
+        n->c.r[0] = 0x80000u;
+        hle_adds(n, 0x80000u, 0);
+        hle_call(n, "StatusClearBits", 0x0801336Cu);
+        if (n->fail) return;
+        n->c.r[0] = nr8(n, coll + 8u);
+        n->c.r[1] = nr8(n, coll + 9u);
+        hle_call(n, "PanelGetPtrCall", 0x08013374u);
+        if (n->fail) return;
+        uint32_t p = n->c.r[0];
+        hle_nz(n, p);
+        if (p) {
+            if (!need(n, ew(p, 1, 1))) return;
+            uint32_t t = nr8(n, p);
+            n->c.r[1] = t;
+            hle_cmp(n, t, 7);
+            if (t == 7) {
+                uint32_t aq = nr8(n, coll + 2u);
+                n->c.r[0] = aq;
+                hle_cmp(n, aq, 2);
+                if (aq != 2) {
+                    hle_call(n, "StatusGetBits", 0x08013388u);
+                    if (n->fail) return;
+                    uint32_t st = n->c.r[0];
+                    n->c.r[1] = 0x24;
+                    hle_nz(n, st & 0x24u);
+                    if (!(st & 0x24u)) {
+                        n->c.r[1] = 0x02000000u;
+                        hle_nz(n, st & 0x02000000u);
+                        if (st & 0x02000000u) {
+                            uint32_t m = side * 5u, tab = 0x080133B4u + m;
+                            hle_adds(n, 0x080133B4u, m);
+                            uint32_t bits = emu_read8(n->emu, tab + dir);
+                            uint32_t v = nr8(n, coll + 0x0Du) | bits;
+                            n->c.r[0] = bits;
+                            n->c.r[1] = v;
+                            hle_nz(n, v);
+                            emu_write8(n->emu, coll + 0x0Du, (uint8_t) v);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    hle_pop(n, 1u << 7, true);
+}
+
 HLE_BODY(hle_jitter_xz, b_jitter_xz, 30, false)
 HLE_BODY(hle_soul_unite_req, b_soul_unite_req, 20, true)
+HLE_BODY(hle_tf_set_active, b_tf_set_active, 12, false)
+HLE_BODY(hle_can_counter_dim, b_can_counter_dim, 20, false)
+HLE_BODY(hle_register_dim, b_register_dim, 30, true)
+HLE_BODY(hle_ice_panel_slide, b_ice_panel_slide, 30, true)
 HLE_BODY(hle_dark_blue_flash, b_dark_blue_flash, 18, true)  /* probe: 18 without the calls */
 HLE_BODY(hle_record_hit_panel, b_record_hit_panel, 40, false)
 HLE_BODY(hle_dark_auto_flag, b_dark_auto_flag, 24, true)
@@ -533,6 +708,11 @@ const HleDef hle_defs_battle_mood[] = {
     { "BattleRecordHitPanelPos", 0x0800EE4Cu, 0, 0x7DA8B5D0u, hle_record_hit_panel, { 0x0800EE94u, 0x0800EEA0u }, false, false },
     { "BattleCheckDarkSoulAutoFlag", 0x0800EBC8u, 0, 0x2700B5C0u, hle_dark_auto_flag, { 0x0800EC12u }, false, false },
     { "BattleCheckSoulUniteReq", 0x0800B8B0u, 0, 0xF007B500u, hle_soul_unite_req, { 0x0800B8DCu, 0x0800B8E0u }, false, false },
+    { "TimeFreezeSlotGet", 0x080090FEu, 0, 0x43482150u, hle_tf_slot, { 0x08009106u }, false, false },
+    { "TimeFreezeSetActiveSide", 0x08008B74u, 0, 0x1C04B510u, hle_tf_set_active, { 0x08008B88u }, false, false },
+    { "BattleCanCounterDimChip", 0x08009086u, 0, 0x7DA8B500u, hle_can_counter_dim, { 0x080090B2u, 0x080090B6u }, false, false },
+    { "BattleRegisterDimChipObj", 0x080090D2u, 0, 0xB407B510u, hle_register_dim, { 0x080090FCu }, false, false },
+    { "BattleCheckIcePanelSlide", 0x0801335Au, 0, 0x6D6FB580u, hle_ice_panel_slide, { 0x080133ACu }, false, false },
     { "BattleActorUpdateDrawVis", 0x080117B6u, 0, 0xF7F6B500u, hle_update_draw_vis, { 0x080117FAu }, false, false },
 };
 const int hle_n_battle_mood = (int) (sizeof hle_defs_battle_mood / sizeof hle_defs_battle_mood[0]);
@@ -583,6 +763,29 @@ void hle_fuzz_battle_mood(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write8(emu, aux + 0x10, (uint8_t) (frand() % 3 ? frand() % 2 ? 0xFF : 0 : frand()));
         for (uint32_t s = 0; s < 2; ++s)  /* the AI record word the old C read: disagree with aux+0x44 */
             emu_write32(emu, AI_SIDES + 0xC0 * s, emu_read32(emu, aux + 0x44) ^ 0x1000u);
+    } else if (!strcmp(n, "TimeFreezeSlotGet") || !strcmp(n, "TimeFreezeSetActiveSide")) {
+        c->r[0] = frand() % 4 ? frand() % 2 : frand();
+    } else if (!strcmp(n, "BattleCanCounterDimChip") || !strcmp(n, "BattleRegisterDimChipObj")) {
+        for (uint32_t s = 0; s < 2; ++s) {
+            uint32_t rec = TF_SLOTS + 0x50 * s;
+            emu_write8(emu, rec + 1, (uint8_t) (frand() % 5));
+            emu_write8(emu, rec + 2, (uint8_t) (frand() % 3 ? 0 : frand()));
+            emu_write32(emu, rec + 8, frand() % 2 ? 0 : N15_SCRATCH + 0x280);
+        }
+        c->r[0] = frand() % 8 ? frand() % 2 : frand() % 4;
+        c->r[1] = frand();
+        c->r[2] = frand();
+    } else if (!strcmp(n, "BattleCheckIcePanelSlide")) {
+        uint32_t st = frand();
+        if (frand() % 4) st |= 0x80000u;
+        if (frand() % 2) st = (st | 0x02000000u) & ~0x24u;
+        emu_write32(emu, coll + 0x64, st);
+        emu_write8(emu, coll + 8, (uint8_t) (frand() % 8 ? frand() % 8 : frand()));
+        emu_write8(emu, coll + 9, (uint8_t) (frand() % 8 ? frand() % 5 : frand()));
+        emu_write8(emu, coll + 2, (uint8_t) (frand() % 4));
+        emu_write8(emu, coll + 0x0A, (uint8_t) (frand() % 8 ? frand() % 7 : frand()));
+        uint32_t col = emu_read8(emu, coll + 8), row = emu_read8(emu, coll + 9);
+        if (col < 8 && row < 8 && frand() % 2) emu_write8(emu, 0x0203AC70u + (row * 8 + col) * 0x20u, 7);  /* GetPanelPtr's grid */
     } else if (!strcmp(n, "BattleAngerRedFlashStep")) {
         emu_write16(emu, aux + 0x2E, (uint16_t) (frand() % 2 ? 0 : frand()));
     } else if (!strcmp(n, "NaviCustClearMoodVar0")) {

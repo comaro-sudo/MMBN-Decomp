@@ -123,7 +123,8 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **31g** | **Viruses:** the T1 `0x07`, `0x15`, `0x21` families (Spidy among them) | 31f's table | N22. **Done 2026-12-28** by Gemini (`4e24cd4`): Moloko `0x07`, Dharma `0x15`, Trumpy `0x21` |
 | **31h** | **Viruses:** the T1 `0x27`, `0x28`, `0x39` families, new `core_virus_ai2_rom.c`; closes the virus list | 31f's table | N22. **Done 2026-12-28** by Gemini (`d4188d9`): Spidy `0x27`, BomBoy `0x28`, WindBox `0x39`; every virus family now has C |
 | **51** | **UBSan:** the negative left shifts in `core_camera_rom.c`, `core_battle_fx_rom.c`, `core_navi_boss2_rom.c` | the sanitizer run | the 3DS/Wii U compilers. **Done 2026-12-28** by Gemini (`4e607d3`); the sweep lists two more files (`core_cutscene_vm_rom.c`, `core_physics_rom.c`) |
-| **52** | **Two C bugs from N15 part 2:** `RomTimeFreezeSlotGet`'s 12-byte struct (the asm's stride is `0x50`; EWRAM forms for the time-freeze functions), and `RomGbaBattleCheckIcePanelSlide`'s panel base (`0x0203AD90`, `GetPanelPtr` uses `0x0203AC70`), plus sweeps | `0x080090FE`, `0x0801335A`, `0x0800A3D8` | N15 part 3. Handoff 2026-12-28 (after the merge of 49/51/47b/31g/31h) |
+| **52** | **Two C bugs from N15 part 2:** `RomTimeFreezeSlotGet`'s 12-byte struct (the asm's stride is `0x50`; EWRAM forms for the time-freeze functions), and `RomGbaBattleCheckIcePanelSlide`'s panel base (`0x0203AD90`, `GetPanelPtr` uses `0x0203AC70`), plus sweeps | `0x080090FE`, `0x0801335A`, `0x0800A3D8` | N15 part 3. **Done 2026-12-28** by Gemini (`3ad4011`): 12 time-freeze functions in EWRAM form, the panel base fixed in 4 functions; the hooks use it (N15 part 3) |
+| **53** | **`RomGbaBattleCheckDarkHoleCleanse`'s panel base** (`0x0203AD90`, the asm's `GetPanelPtr` uses `0x0203AC70`), found by 52's sweep | `0x08013318`, `0x0800A3D8` | N15. Handoff 2026-12-28 |
 
 ## Totals and order
 
