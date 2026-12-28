@@ -4292,6 +4292,62 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep54 test callback helpers */
+struct TestCprep54Ctx {
+    u8 *ewram;
+    u32 slAddr;
+    u32 log[16];
+    u32 nLog;
+};
+static u8 tc54_side_flag(void *ctx, u32 side) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 1u;
+    return RomGbaBattleGetSideFlagByte(c->ewram, c->slAddr, side);
+}
+static u8 tc54_navi_byte_side(void *ctx, u32 side, u8 off) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 0x200u + off;
+    return c->ewram[(0x0203BEC0u + side * 0x40u + off) - 0x02000000u];
+}
+static u32 tc54_find_player(void *ctx, u32 side) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u32 bs = (u32)c->ewram[(c->slAddr + 0x18u) - 0x02000000u] |
+             ((u32)c->ewram[(c->slAddr + 0x19u) - 0x02000000u] << 8) |
+             ((u32)c->ewram[(c->slAddr + 0x1Au) - 0x02000000u] << 16) |
+             ((u32)c->ewram[(c->slAddr + 0x1Bu) - 0x02000000u] << 24);
+    u32 p = bs + 0x44u + (side << 2);
+    if (c->nLog < 16u) c->log[c->nLog++] = 3u;
+    return (u32)c->ewram[p - 0x02000000u] | ((u32)c->ewram[(p + 1u) - 0x02000000u] << 8) |
+           ((u32)c->ewram[(p + 2u) - 0x02000000u] << 16) | ((u32)c->ewram[(p + 3u) - 0x02000000u] << 24);
+}
+static void tc54_sub_hp(void *ctx, u32 actorAddr, u32 amount) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u16 hp = (u16)((u16)c->ewram[(actorAddr + 0x24u) - 0x02000000u] |
+                   ((u16)c->ewram[(actorAddr + 0x25u) - 0x02000000u] << 8));
+    if (c->nLog < 16u) c->log[c->nLog++] = 4u;
+    hp = (hp > amount) ? (u16)(hp - amount) : 0u;
+    c->ewram[(actorAddr + 0x24u) - 0x02000000u] = (u8)(hp & 0xFFu);
+    c->ewram[(actorAddr + 0x25u) - 0x02000000u] = (u8)((hp >> 8) & 0xFFu);
+}
+static void tc54_draw_vis(void *ctx, u32 actorAddr) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 10u;
+    RomGbaBattleActorUpdateDrawVis(c->ewram, c->slAddr, actorAddr);
+}
+static void tc54_jitter_xz(void *ctx, u32 mask, s32 *ioX, s32 *ioZ) {
+    struct TestCprep54Ctx *c = (struct TestCprep54Ctx *)ctx;
+    u32 rng = (u32)c->ewram[0x02001790u - 0x02000000u] |
+              ((u32)c->ewram[0x02001791u - 0x02000000u] << 8) |
+              ((u32)c->ewram[0x02001792u - 0x02000000u] << 16) |
+              ((u32)c->ewram[0x02001793u - 0x02000000u] << 24);
+    if (c->nLog < 16u) c->log[c->nLog++] = 11u;
+    RomBattleJitterXZ(mask, ioX, ioZ, &rng);
+    c->ewram[0x02001790u - 0x02000000u] = (u8)(rng & 0xFFu);
+    c->ewram[0x02001791u - 0x02000000u] = (u8)((rng >> 8) & 0xFFu);
+    c->ewram[0x02001792u - 0x02000000u] = (u8)((rng >> 16) & 0xFFu);
+    c->ewram[0x02001793u - 0x02000000u] = (u8)((rng >> 24) & 0xFFu);
+}
+
 /* cprep53 test callback helpers */
 struct TestCprep53Ctx {
     u8 *ewram;
@@ -9938,6 +9994,226 @@ int main(void) {
         RomGbaBattleStepAngerModeCb(ew53b, act, &calls53, &c53);
         assert(ew53b[(aux + 0x2Eu) - 0x02000000u] == 0u && c53.nLog == 6u && c53.log[5] == 8u);
     } /* cprep53 */
+
+    { /* cprep54: BattleSideBugDrainStepCb & BattleActorTimeStopJitterStepCb */
+        static u8 ew54a[0x40000];
+        static u8 ew54b[0x40000];
+        u32 sl  = 0x02030000u;
+        u32 bs  = 0x02030100u;
+        u32 act = 0x02030200u;
+        u32 col = 0x02030300u;
+        u32 aux = 0x02030400u;
+        struct TestCprep54Ctx c54;
+        struct RomGbaBattleSideBugDrainStepCalls bugCalls;
+        struct RomGbaBattleActorTimeStopJitterStepCalls jitCalls;
+
+        memset(ew54a, 0, sizeof(ew54a));
+        ew54a[(sl + 0x18u) - 0x02000000u] = (u8)(bs & 0xFFu);
+        ew54a[(sl + 0x19u) - 0x02000000u] = (u8)((bs >> 8) & 0xFFu);
+        ew54a[(sl + 0x1Au) - 0x02000000u] = (u8)((bs >> 16) & 0xFFu);
+        ew54a[(sl + 0x1Bu) - 0x02000000u] = (u8)((bs >> 24) & 0xFFu);
+        ew54a[(bs + 0x14u) - 0x02000000u] = 1u; /* side 0 active flag bit 0 ([bs+0x14+side]) */
+        ew54a[(bs + 0x44u) - 0x02000000u] = (u8)(act & 0xFFu);
+        ew54a[(bs + 0x45u) - 0x02000000u] = (u8)((act >> 8) & 0xFFu);
+        ew54a[(bs + 0x46u) - 0x02000000u] = (u8)((act >> 16) & 0xFFu);
+        ew54a[(bs + 0x47u) - 0x02000000u] = (u8)((act >> 24) & 0xFFu);
+        ew54a[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+        ew54a[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+        ew54a[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+        ew54a[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+        ew54a[(act + 0x58u) - 0x02000000u] = (u8)(aux & 0xFFu);
+        ew54a[(act + 0x59u) - 0x02000000u] = (u8)((aux >> 8) & 0xFFu);
+        ew54a[(act + 0x5Au) - 0x02000000u] = (u8)((aux >> 16) & 0xFFu);
+        ew54a[(act + 0x5Bu) - 0x02000000u] = (u8)((aux >> 24) & 0xFFu);
+        ew54a[(act + 0x24u) - 0x02000000u] = 50u;
+        ew54a[(0x0203BEC0u + 0x0Fu) - 0x02000000u] = 2u; /* drain interval 2 */
+        memcpy(ew54b, ew54a, sizeof(ew54a));
+
+        bugCalls.battleGetSideFlagByte = tc54_side_flag;
+        bugCalls.naviByteSide = tc54_navi_byte_side;
+        bugCalls.battleFindPlayer = tc54_find_player;
+        bugCalls.battleActorSubHP = tc54_sub_hp;
+
+        /* 1) BugDrain tick 1 (0 -> 1, no drain): calls 1, 0x20F, 3 */
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        assert(RomGbaBattleSideBugDrainStep(ew54a, sl, 0u) == 0u);
+        assert(RomGbaBattleSideBugDrainStepCb(ew54b, 0u, &bugCalls, &c54) == 0u);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 3u && c54.log[0] == 1u && c54.log[1] == 0x20Fu && c54.log[2] == 3u);
+
+        /* 2) BugDrain tick 2 (1 -> 2 >= 2, drains 1 HP & resets timer): calls 1, 0x20F, 3, 4 */
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        assert(RomGbaBattleSideBugDrainStep(ew54a, sl, 0u) == 1u);
+        assert(RomGbaBattleSideBugDrainStepCb(ew54b, 0u, &bugCalls, &c54) == 1u);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 4u && c54.log[3] == 4u && ew54b[(act + 0x24u) - 0x02000000u] == 49u);
+
+        /* 3) TimeStopJitterStepCb: pending hit arms 30-frame jitter, calls 10 then 11 */
+        ew54a[(act + 0x36u) - 0x02000000u] = 0x50u;
+        ew54a[(act + 0x3Eu) - 0x02000000u] = 0x20u;
+        ew54a[(col + 0x28u) - 0x02000000u] = 10u;
+        ew54a[0x02009800u - 0x02000000u] = 0x37u;
+        memcpy(ew54b, ew54a, sizeof(ew54a));
+
+        jitCalls.updateDrawVis = tc54_draw_vis;
+        jitCalls.battleJitterXZ = tc54_jitter_xz;
+        memset(&c54, 0, sizeof(c54)); c54.ewram = ew54b; c54.slAddr = sl;
+        RomGbaBattleActorTimeStopJitterStep(ew54a, sl, act);
+        RomGbaBattleActorTimeStopJitterStepCb(ew54b, act, &jitCalls, &c54);
+        assert(memcmp(ew54a, ew54b, sizeof(ew54a)) == 0);
+        assert(c54.nLog == 2u && c54.log[0] == 10u && c54.log[1] == 11u);
+        assert(ew54b[(act + 0x18u) - 0x02000000u] == 4u && ew54b[(act + 0x19u) - 0x02000000u] == 0x1Du);
+    } /* cprep54 */
+
+    { /* cprep55: RomCutsceneStepFrameEx full 103-opcode wiring + UBSan shifts */
+        static u8 ew55[0x40000];
+        static u8 rom55[0x400];
+        struct RomCutsceneVmRam vm;
+        struct RomEventFlags ef;
+        struct RomMapScriptMemView mem;
+        struct RomCutsceneStepCalls calls;
+        u8 gs[0x40], prog[0x40];
+        u8 unhand = 0xFFu;
+        u32 steps;
+        u32 op;
+
+        memset(ew55, 0, sizeof(ew55));
+        memset(rom55, 0, sizeof(rom55));
+        memset(&vm, 0, sizeof(vm));
+        memset(&ef, 0, sizeof(ef));
+        memset(&mem, 0, sizeof(mem));
+        memset(&calls, 0, sizeof(calls));
+        memset(gs, 0, sizeof(gs));
+        memset(prog, 0, sizeof(prog));
+
+        mem.rom = rom55;
+        mem.romSize = sizeof(rom55);
+        mem.ewram = ew55;
+        mem.gameState = gs;
+        mem.progress = prog;
+        mem.eventFlags = &ef;
+
+        /* 1. Direct mem/vm newly-wired ops: 0x1E (JumpIfGs10Eq) -> 0x22 (JumpIfGs0AEq) -> 0x00 (End) */
+        gs[0x10] = 0x42u;
+        gs[0x0A] = 0x07u;
+        /* pc 0x08000000: op 0x1E, imm 0x42, target 0x08000010 */
+        rom55[0] = 0x1Eu; rom55[1] = 0x42u;
+        rom55[2] = 0x10u; rom55[3] = 0x00u; rom55[4] = 0x00u; rom55[5] = 0x08u;
+        /* pc 0x08000010: op 0x22, imm 0x07, target 0x08000020 */
+        rom55[0x10] = 0x22u; rom55[0x11] = 0x07u;
+        rom55[0x12] = 0x20u; rom55[0x13] = 0x00u; rom55[0x14] = 0x00u; rom55[0x15] = 0x08u;
+        /* pc 0x08000020: op 0x00 (End -> sets threads 1..3 to idle 0x10 Yield) */
+        rom55[0x20] = 0x00u;
+        RomCutsceneStart(&vm, 0x08000000u, 0u, 0u);
+        /* RomCutsceneStepFrame wrapper (NULL calls) executes direct ops cleanly: 3 thread-0 ops + 3 idle yields = 6 */
+        steps = RomCutsceneStepFrame(&vm, &mem, 0u, 0u, 16u, NULL, NULL, &unhand);
+        assert(steps == 6u);
+        assert(unhand == 0xFFu);
+        assert(RomCutsceneIsActive(&vm) == 1u);
+
+        /* 2. EWRAM-backed ops: 0x32 (WriteVmByte), 0x38 (DialogueFlag), 0x3D (MoveOrSetPos with negative s16 for UBSan), 0x5A (GsSetState2), 0x5B (SetFlag1165), 0x00 */
+        calls.ewram = ew55;
+        calls.rom = rom55;
+        calls.romSize = sizeof(rom55);
+        calls.slAddr = 0x02001000u;
+        calls.vmAddr = 0x02002000u;
+        calls.flagsBaseAddr = 0x02000180u;
+        /* Set [sl+0x40] = 0x02003000 (gameState in EWRAM) */
+        ew55[0x1040] = 0x00u; ew55[0x1041] = 0x30u; ew55[0x1042] = 0x00u; ew55[0x1043] = 0x02u;
+        RomCutsceneStart(&vm, 0x08000040u, 0u, 0u);
+        /* pc 0x08000040:
+         *  +0x00: 0x32, off=0x05, val=0xAB (3 bytes)
+         *  +0x03: 0x38, mode=0 (set), mask=0x14 (3 bytes)
+         *  +0x06: 0x3D, sub=0 (SetTargetPos), regOff=0xFF, frames=1, x=-2 (0xFFFE), y=-3 (0xFFFD), z=-1 (0xFFFF) (10 bytes)
+         *  +0x10: 0x5A (GsSetState2, 1 byte)
+         *  +0x11: 0x5B (SetFlag1165, 1 byte)
+         *  +0x12: 0x00 (End) */
+        rom55[0x40] = 0x32u; rom55[0x41] = 0x05u; rom55[0x42] = 0xABu;
+        rom55[0x43] = 0x38u; rom55[0x44] = 0x00u; rom55[0x45] = 0x14u;
+        rom55[0x46] = 0x3Du; rom55[0x47] = 0x00u; rom55[0x48] = 0xFFu; rom55[0x49] = 0x01u;
+        rom55[0x4A] = 0xFEu; rom55[0x4B] = 0xFFu;
+        rom55[0x4C] = 0xFDu; rom55[0x4D] = 0xFFu;
+        rom55[0x4E] = 0xFFu; rom55[0x4F] = 0xFFu;
+        rom55[0x50] = 0x5Au;
+        rom55[0x51] = 0x5Bu;
+        rom55[0x52] = 0x00u;
+        steps = RomCutsceneStepFrameEx(&vm, &mem, 0u, 0u, 16u, NULL, NULL, &calls, &unhand);
+        assert(steps == 9u);
+        assert(unhand == 0xFFu);
+        assert(ew55[0x2005] == 0xABu);
+        assert(ew55[0xA600] == 0x14u);
+        /* Target pos at 0x0200B1F0 + 8/C/10: (-2<<12)=0xFFFFE000, (-3<<12)=0xFFFFD000, (-1<<12)=0xFFFFF000 */
+        assert(ew55[0xB1F8] == 0x00u && ew55[0xB1F9] == 0xE0u && ew55[0xB1FA] == 0xFFu && ew55[0xB1FB] == 0xFFu);
+        assert(ew55[0xB1FC] == 0x00u && ew55[0xB1FD] == 0xD0u && ew55[0xB1FE] == 0xFFu && ew55[0xB1FF] == 0xFFu);
+        assert(ew55[0xB200] == 0x00u && ew55[0xB201] == 0xF0u && ew55[0xB202] == 0xFFu && ew55[0xB203] == 0xFFu);
+        assert(ew55[0x3002] == 2u);
+        assert(RomGbaEventFlagTest(ew55, 0x02000180u, 0x1165u) == 1u);
+
+        /* 3. UBSan camera sub-VM negative s16 shifts (op 0x00 and op 0x04) + auxFn return byte stored in vm->raw[0x13] */
+        {
+            struct RomCsCamAuxCtx aux;
+            memset(&aux, 0, sizeof(aux));
+            aux.ewram = ew55;
+            aux.rom = rom55;
+            aux.romSize = sizeof(rom55);
+            aux.slAddr = 0x02001000u;
+            /* [sl+0x0C] = 0x02004000 (camera struct) */
+            ew55[0x100C] = 0x00u; ew55[0x100D] = 0x40u; ew55[0x100E] = 0x00u; ew55[0x100F] = 0x02u;
+            /* Cam script at 0x08000080: op 0x00 (x=-1, y=-2, z=-3), op 0x04 (frames=1, vx=-4, vy=-5, vz=-6) */
+            rom55[0x80] = 0x00u;
+            rom55[0x81] = 0xFFu; rom55[0x82] = 0xFFu;
+            rom55[0x83] = 0xFEu; rom55[0x84] = 0xFFu;
+            rom55[0x85] = 0xFDu; rom55[0x86] = 0xFFu;
+            rom55[0x87] = 0x04u; rom55[0x88] = 0x01u; rom55[0x89] = 0x00u;
+            rom55[0x8A] = 0xFCu; rom55[0x8B] = 0xFFu;
+            rom55[0x8C] = 0xFBu; rom55[0x8D] = 0xFFu;
+            rom55[0x8E] = 0xFAu; rom55[0x8F] = 0xFFu;
+            RomGbaCutsceneCamStart(ew55, 0x02001000u, 0x08000080u);
+            memset(&vm, 0, sizeof(vm));
+            vm.raw[0x3C] = 0x80u; vm.raw[0x3D] = 0x00u; vm.raw[0x3E] = 0x00u; vm.raw[0x3F] = 0x08u;
+            (void)RomCutsceneStepFrameEx(&vm, &mem, 0u, 0u, 4u, RomGbaCutsceneCamSubVmAuxAdapter, &aux, &calls, &unhand);
+            assert(vm.raw[0x13] == 1u);
+            (void)RomCutsceneStepFrameEx(&vm, &mem, 0u, 0u, 4u, RomGbaCutsceneCamSubVmAuxAdapter, &aux, &calls, &unhand);
+            assert(vm.raw[0x13] == 1u);
+            /* cam+0x2C = (-1<<12) + (-4<<8) = -4096 - 1024 = -5120 = 0xFFFFEC00 */
+            assert(ew55[0x402C] == 0x00u && ew55[0x402D] == 0xECu && ew55[0x402E] == 0xFFu && ew55[0x402F] == 0xFFu);
+        }
+
+        /* 4. NULL-callback fallback + full 103-opcode table walk (0x00..0x66) */
+        for (op = 0u; op <= 0x66u; op++) {
+            memset(&vm, 0, sizeof(vm));
+            memset(rom55 + 0x100, 0, 0x20);
+            rom55[0x100] = (u8)op;
+            /* For 0x3A set bit 31 on addr so NULL lz77Fn triggers unhandled cleanly */
+            if (op == 0x3Au) { rom55[0x104] = 0x80u; }
+            vm.raw[0x1C] = 0x00u; vm.raw[0x1D] = 0x01u; vm.raw[0x1E] = 0x00u; vm.raw[0x1F] = 0x08u;
+            unhand = 0xFFu;
+            /* With NULL calls, every non-direct opcode must cleanly report outUnhandledOp == op; direct ops leave unhand == 0xFF */
+            (void)RomCutsceneStepFrameEx(&vm, &mem, 0u, 0u, 1u, NULL, NULL, NULL, &unhand);
+            assert(unhand == 0xFFu || unhand == (u8)op);
+        }
+        /* Out-of-table opcode 0x67 always reports unhandled even with EWRAM calls */
+        memset(&vm, 0, sizeof(vm));
+        rom55[0x100] = 0x67u;
+        vm.raw[0x1C] = 0x00u; vm.raw[0x1D] = 0x01u; vm.raw[0x1E] = 0x00u; vm.raw[0x1F] = 0x08u;
+        unhand = 0xFFu;
+        (void)RomCutsceneStepFrameEx(&vm, &mem, 0u, 0u, 1u, NULL, NULL, &calls, &unhand);
+        assert(unhand == 0x67u);
+    } /* cprep55 */
+
+    { /* cprep56: UBSan-safe negative left shifts in core_physics_rom.c */
+        s32 pos[3] = { 100 * 65536, 100 * 65536, 0 };
+        s32 vx = 0, vy = 0, vz = 0, g = 0;
+        u32 dir8 = 0u;
+        /* All 4 negative/mixed quadrants of RomAtan2_8Bit (triggers bios_arctan2 negative x/y << 14) */
+        assert(RomAtan2_8Bit(-10 * 65536, -20 * 65536) != 0u);
+        assert(RomAtan2_8Bit(-20 * 65536, -10 * 65536) != 0u);
+        assert(RomAtan2_8Bit( 20 * 65536, -10 * 65536) != 0u);
+        assert(RomAtan2_8Bit(-10 * 65536,  20 * 65536) != 0u);
+        /* Negative apexHeightPx and negative dx/dy in RomCalcArcVelocityByApex */
+        RomCalcArcVelocityByApex(pos, 20 * 65536, 40 * 65536, -16, 8, &vx, &vy, &vz, &g, &dir8);
+        assert(g > 0 && vz < 0);
+    } /* cprep56 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
