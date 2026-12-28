@@ -4909,6 +4909,56 @@ void RomGbaNumberManExecNumberBall(u8 *ewram, u32 actorAddr, const struct RomGba
 void RomGbaNumberManExecDice(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
                              const struct RomGbaNaviBoss2Cbs *cbs);
 
+/* cprep33c */
+u32  RomGbaMetalManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManCrackTick(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaMetalManCheckResetFlag6D(u8 *ewram, u32 actorAddr);
+void RomGbaMetalManToggleGearLane(u8 *ewram, u32 actorAddr);
+void RomGbaMetalManToggleGearSide(u8 *ewram, u32 actorAddr);
+void RomGbaMetalManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff,
+                                  const u8 *rom, u32 romSize);
+u32  RomGbaMetalManPickMovePanel(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                 const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaMetalManPickGearRowPanel(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaMetalManPickFistTarget(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManDecision(u8 *ewram, u32 actorAddr, u32 timeStop, u32 gearBlocked,
+                            const u8 *rom, u32 romSize, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManExecBlade(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManExecMissile(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                               const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManExecMetalFist(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaMetalManExecGearSpawn(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaJunkManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManClearFlag73(u8 *ewram, u32 actorAddr, u8 expectAction);
+void RomGbaJunkManJunkTick(u8 *ewram, u32 actorAddr, u32 battleActive, u32 timeStop,
+                           u32 slowFlag, const u8 *rom, u32 romSize,
+                           const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManUpdate(u8 *ewram, u32 actorAddr, u32 battleActive, u32 timeStop,
+                         u32 slowFlag, const u8 *rom, u32 romSize,
+                         const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManSetupAttackDmg(u8 *ewram, u32 actorAddr, u32 attackOff,
+                                 const u8 *rom, u32 romSize);
+void RomGbaJunkManSetMoveDelay(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                               const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManDecision(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                           const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManExecMove(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManExecCubeThrow(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaJunkManExecPoltergeist(u8 *ewram, u32 actorAddr, u32 animStatus,
+                                  const struct RomGbaNaviBoss2Cbs *cbs);
+u32  RomGbaWoodManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaWoodManUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaWoodManDecision(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                           const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaWoodManExecJumpSlam(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaWoodManExecWoodTower(u8 *ewram, u32 actorAddr, u32 animStatus,
+                                const struct RomGbaNaviBoss2Cbs *cbs);
+void RomGbaWoodManExecWoodShot(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                               const struct RomGbaNaviBoss2Cbs *cbs);
+/* end cprep33c */
+
 #ifdef __cplusplus
 }
 #endif
