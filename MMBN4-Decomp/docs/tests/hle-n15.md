@@ -95,3 +95,5 @@ Gemini's cprep52 (`3ad4011`) rewrote the time-freeze C to EWRAM form (`0x0203BF9
 - Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 5 have 0 bad, and every mutation is caught. Declined: `RegisterDimChipObj` 26 (a side-2/3 record whose old object is a random word outside EWRAM), `IcePanelSlide` 47 (a slide-table index of 12 or more).
 - **Still not hooked:** `BattleCheckDarkHoleCleanse` `0x08013318`. cprep52's sweep found the same `0x0203AD90` panel base in its C (`core_karma_rom.c`), so it goes to Gemini as cprep53. It also calls `0x08009ADC` (`mov lr, pc; bx`).
 
+
+**Gate (`mmbn-qa gate` on `claude/n15c`, with part 3 and Gemini's cprep52): PASS, 22 of 22, 27m40s.** Fuzz and PET RS and BM: 541 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,704,043 calls of 541 functions match the asm (183 required reached).
