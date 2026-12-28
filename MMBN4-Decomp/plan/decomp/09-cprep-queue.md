@@ -128,6 +128,10 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **54** | **Callback forms** of `RomGbaBattleSideBugDrainStep` and `RomGbaBattleActorTimeStopJitterStep` (every `bl` through a pointer, in asm order), so their hooks can run the callees through their own hooks | `0x0800C194`, `0x080117FC` | N15. Handoff 2026-12-28 |
 | **55** | **Wire every cutscene opcode** into `RomCutsceneStepFrame` (70 of 103 have C but aren't dispatched); unhooked callees through callbacks; the file's UBSan shifts | `0x0802CFF2`, `BN4_CUTSCENE_COMMANDS` `0x0802C140` | the frame-stepper hook (relax leftover). Handoff 2026-12-28 |
 | **56** | **The last UBSan shift** from 51's sweep, `core_physics_rom.c:288` | — | the 3DS/Wii U compilers. Handoff 2026-12-28 |
+| **57** | **The object spawn layer:** the seven spawn wrappers around `BN4_SPAWN_COMMON`, the kind-5 pool, `Object_SpawnList`, `Object_DeleteKindsByMask`, `TileAnim_StartList`, `BN4_SPAWN_EFFECT` | `0x080032B8`–`0x08003360`, `0x08004460`, `0x0800449A`, `0x080034E4`, `0x08003516`, `0x08002500`, `0x080E18EE`, `0x080E9988` | the most-called unhooked callees (~800 `bl` sites). Handoff 2026-12-28 |
+| **58** | **Scene-change requests** between `BN4_START_BATTLE` and `BN4_OPEN_BRACKET` (14 functions, incl. `warp`), `BN4_STORY_BATTLE`, `MapSpawnNPCs`, the key-flag walk | `0x080054EE`–`0x08005774`, `0x08007BEC`, `0x0802A3D2`, `0x0802A4C8` | cutscene and map-script op hooks. Handoff 2026-12-28 |
+| **59** | **`OpenCustomDialogue`** and its two missing callees | `0x0804E3B4`, `0x0804E660`, `0x0805393C` | 65 callers; the Custom screen's dialogue callback. Handoff 2026-12-28 |
+| **60** | **`BN4_START_TOURNAMENT`** and five missing callees (entrant check, fill, two pools, the draw, Free Tournament setup) | `0x08043FA0`, `0x08043EEC`, `0x08044058`, `0x0804422C`, `0x0804428C`, `0x080442EC`, `0x080448C0` | the tournament flow. Handoff 2026-12-28 |
 
 ## Totals and order
 
