@@ -8778,6 +8778,80 @@ int main(void) {
             }
         }
     }
+
+    {
+        /* cprep47: per-scene 3DS stereo depth classification (isolated EWRAM image) */
+        static u8 ew47[0x40000];
+        struct RomGbaSceneDepth d;
+        u32 sl47 = 0x02009E70u;
+        u32 disp47 = 0x0200B150u;
+        memset(ew47 + (0x0200A7E0u - 0x02000000u), 0, 4u);
+        memset(ew47 + (disp47 - 0x02000000u), 0, 0x20u);
+        ew47[(sl47 + 8u) - 0x02000000u] = (u8)(disp47 & 0xFFu);
+        ew47[(sl47 + 9u) - 0x02000000u] = (u8)((disp47 >> 8) & 0xFFu);
+        ew47[(sl47 + 10u) - 0x02000000u] = (u8)((disp47 >> 16) & 0xFFu);
+        ew47[(sl47 + 11u) - 0x02000000u] = (u8)((disp47 >> 24) & 0xFFu);
+
+        /* 1) Unknown / zeroed BGnCNT -> safe flat screen-plane default */
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_UNKNOWN);
+        assert(d.bgDepth[0] == 0u && d.bgDepth[1] == 0u && d.bgDepth[2] == 0u && d.bgDepth[3] == 0u);
+        assert(d.objDepth[0] == 0u && d.objDepth[3] == 0u);
+
+        /* 2) Overworld (MainSub 0x04, preset 4, DISPCNT 0x1F40) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x04u;
+        ew47[disp47 - 0x02000000u] = 0x40u; ew47[disp47 + 1u - 0x02000000u] = 0x1Fu;
+        RomGbaSetBgPreset(ew47, sl47, 4u);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_OVERWORLD);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgDepth[0] == 0u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgDepth[1] == 4u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 2u);
+        assert(d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
+
+        /* 3) Battle (MainSub 0x08, preset 0x13) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x08u;
+        RomGbaSceneSetupMapLeaveBg(ew47, sl47);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BATTLE);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY);
+
+        /* 4) PET Main (MainSub 0x0C, preset 0x0B) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x0Cu;
+        RomGbaSceneSetupPetMainBg(ew47, sl47);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_PET_MAIN && d.bgRole[3] == ROM_DEPTH_ROLE_OFF);
+
+        /* 5) Jack-In (MainSub 0x10, preset 0x0F) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x10u;
+        RomGbaSetBgPreset(ew47, sl47, 0x0Fu);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_JACK_IN && d.bgDepth[3] == 4u);
+
+        /* 6) Continue (MainSub 0x00, preset 0x0D) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x00u;
+        RomGbaSceneSetupContinueBg(ew47, sl47);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_CONTINUE && d.bgDepth[3] == 1u);
+
+        /* 7) Boot (MainSub 0x14, preset 0x10) -> flat */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x14u;
+        RomGbaSceneSetupBootBg(ew47, sl47, 0u);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BOOT && d.bgDepth[1] == 0u);
+
+        /* 8) Title (MainSub 0x18, preset 0x11) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x18u;
+        RomGbaSceneSetupTitleBg(ew47, sl47);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_TITLE && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP);
+
+        /* 9) PET Submenu (MainSub 0x1C, preset 0x12) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x1Cu;
+        RomGbaSceneSetupPetSubmenuBg(ew47, sl47);
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_PET_SUBMENU && d.bgDepth[1] == 3u);
+
+        /* 10) Bracket (MainSub 0x24) */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x24u;
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BRACKET && d.bgDepth[1] == 3u);
+
+        /* 11) Unknown MainSub (0x38) -> safe flat default */
+        ew47[0x0200A7E0u - 0x02000000u] = 0x38u;
+        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_UNKNOWN && d.bgDepth[1] == 0u && d.objDepth[2] == 0u);
+    } /* cprep47 */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

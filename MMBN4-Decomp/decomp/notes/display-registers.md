@@ -54,19 +54,56 @@ Only **4** call sites in the entire ROM call `BN4_HBLANK_DMA_SET` (`0x080060A4`)
 
 ---
 
-## 6. Per-Scene BG Layers (cprep45 — 3DS Stereo Depth Reference)
+## 6. Per-Scene BG Layers (cprep45, corrected in cprep47 — 3DS Stereo Depth Reference)
 
 All scenes configure `BG0CNT..BG3CNT` (`0x0200B154..0x0200B15B`) via `SetBgPreset` (`0x08001BE8`, reading `gBgPresets` at `0x08001C04`, 22 presets) or `SetMapBgPreset` (`0x08001CB4`), then write `DISPCNT` (`0x0200B150`) and initial scroll (`+0x0C..+0x1A`).
 
-| Scene | Entry / Setup (RS) | Preset | DISPCNT | BG0 (Prio / Role) | BG1 (Prio / Role) | BG2 (Prio / Role) | BG3 (Prio / Role) | Scroll Source |
-|---|---|---:|---|---|---|---|---|---|
-| **Overworld (Real & Cyber)** | `0x08004BE0` (`SetMapBgPreset`) | 4–10 | `0x1F40` | `0x3C08` (P0: Dialogue / HUD) | `0x3D03`/`3D83` (P3: Map overlay/fg) | `0x3E02`/`3E82` (P2: Map floor) | `0x3F05`/`3F09`/`3F8D` (P1–3: Backdrop) | `core_camera_scroll_rom.c` |
-| **Battle** | `0x08005040` (`BN4_MAP_LEAVE`) | `0x13` (19) | `0x0040`→`0x1F40` | `0x3C08` (P0: Battle HUD / Custom) | `0x3D0B` (P3: Field panels) | `0x3E0A` (P2: Battle effects/overlays) | `0x3F09` (P1: Scrolling battle BG) | `BN4_BATTLE_BG_SCROLL` (`0x08085488`) |
-| **Battle Return** | `0x08004F34` | `0x14` (20) | `0x1F40` | `0x3C08` (P0: HUD) | `0x3D83` (P3: Map overlay) | `0x3E82` (P2: Map floor) | `0x3F8D` (P1: Backdrop) | Camera scroll |
-| **PET Main** | `0x0802996C` | `0x0B` (11) | table | `0x3C08` (P0: Text/Cursor) | `0x3D03` (P3: Menu frame) | `0x3E06` (P2: Sub-panel) | `0x0000` (Off) | Static (0, 0) |
-| **PET Submenus** | `0x0802E2F8`..`0x0804C2FC` | `0x12` (18) | `0x1F40` | `0x3C08` (P0: Text/Icons) | `0x3D03` (P3: Frame) | `0x3E02` (P2: Grid/List) | `0x3F09` (P1: Scrolling PET BG) | Menu BG ticker |
-| **Jack-In** | `0x0802D0C8` | `0x0F` (15) | `0x1F40` | `0x3C08` (P0: Overlay) | `0x3D03` (P3: Tunnel) | `0x3E87` (P2: Effects) | `0x3F8B` (P1: Backdrop) | + HBlank BLDY (`0x0802D2B8`) |
-| **Continue / Intro** | `0x0802535C` / `0x08025424` | `0x0D` / `0x0C` | `0x1140` | `0x3C08` (P0: Text) | `0x3D03`/`3D83` (P3) | `0x5E02`/`3E02` (P2: 64×32) | `0x3F81` (P1: Backdrop) | Zeroed (`0, 0`) |
-| **Boot / Capcom** | `0x0802D7B0` | `0x10` (16) | `0x0040`/`0x00C0` | `0x3C08` (P0) | `0x3D03` (P3) | `0x3E02` (P2) | `0x3F05` (P1) | `HOFS=-0x40`, `VOFS=0` |
-| **Tournament Bracket** | `0x0804395C` | (prev) | `0x1F40` | P0: Text/Names | P3: Bracket lines | P2: Cards | P1: Backdrop | Zeroed + HBlank BLDALPHA (`0x08043A3A`) |
-| **Title Screen** | `0x08048B18` | `0x11` (17) | `0x1F40` | `0x3C08` (P0: Press Start) | `0x3D03` (P3: Wave logo) | `0x3E02` (P2: Banner) | `0x3F05` (P1: Sky/BG) | BG1 HBlank wave (`0x08048BA4`) |
+**Priority rule (GBA hardware):** `BGnCNT` bits 0–1 set priority (`P0` = frontmost, `P3` = furthest back; ties break by BG index `BG0 > BG1 > BG2 > BG3`). Earlier cprep45 notes swapped BG1/BG3 roles; corrected below directly from `gBgPresets` (`0x08001C04`):
+
+| Scene | MainSub (`0x0200A7E0`) | Entry / Setup (RS) | Preset | DISPCNT | BG0 (`BG0CNT` & 3 / Role) | BG1 (`BG1CNT` & 3 / Role) | BG2 (`BG2CNT` & 3 / Role) | BG3 (`BG3CNT` & 3 / Role) | Scroll Source |
+|---|---:|---|---:|---|---|---|---|---|---|
+| **Overworld (Real & Cyber)** | `0x04` (1) | `0x08004BE0` (`SetMapBgPreset`) | 4–10 | `0x1F40` | `0x3C08` (**P0**: Dialogue / HUD) | `0x3D03`/`3D83`/`3D0B` (**P3**: Backdrop / sky / cyber grid) | `0x3E02`/`3E82`/`3E06` (**P2**: Map floor) | `0x3F05`/`3F09`/`3F8D` (**P1**: Map fg/overlay; P2/P3 on presets 8–9) | `core_camera_scroll_rom.c` |
+| **Battle** | `0x08` (2) | `0x08005040` (`BN4_MAP_LEAVE`) | `0x13` (19) | `0x0040`→`0x1F40` | `0x3C08` (**P0**: Battle HUD / Custom) | `0x3D0B` (**P3**: Scrolling battle backdrop) | `0x3E0A` (**P2**: Battle mid-effects) | `0x3F09` (**P1**: Battlefield panels / front overlay) | `BN4_BATTLE_BG_SCROLL` (`0x08085488`) |
+| **Battle Return** | `0x04` (1) | `0x08004F34` | `0x14` (20) | `0x1F40` | `0x3C08` (**P0**: HUD) | `0x3D83` (**P3**: Backdrop) | `0x3E82` (**P2**: Map floor) | `0x3F8D` (**P1**: Map fg/overlay) | Camera scroll |
+| **PET Main** | `0x0C` (3) | `0x0802996C` | `0x0B` (11) | table | `0x3C08` (**P0**: Text/Cursor) | `0x3D03` (**P3**: Menu backdrop) | `0x3E06` (**P2**: Menu cards/panel) | `0x0000` (Off) | Static (0, 0) |
+| **PET Submenus** | `0x1C`/`0x20` (7/8) | `0x0802E2F8`..`0x0804C2FC` | `0x12` (18) | `0x1F40` | `0x3C08` (**P0**: Text/Icons) | `0x3D03` (**P3**: Scrolling PET backdrop) | `0x3E02` (**P2**: Grid/List) | `0x3F09` (**P1**: Foreground UI frame) | Menu BG ticker |
+| **Jack-In** | `0x10` (4) | `0x0802D0C8` | `0x0F` (15) | `0x1F40` | `0x3C08` (**P0**: Overlay/Flash) | `0x3D03` (**P3**: Tunnel fg — tie-broken front) | `0x3E87` (**P3**: Tunnel mid) | `0x3F8B` (**P3**: Tunnel backdrop) | + HBlank BLDY (`0x0802D2B8`) |
+| **Continue / Intro** | `0x00` (0) | `0x0802535C` / `0x08025424` | `0x0D` / `0x0C` | `0x1140` | `0x3C08` (**P0**: Text) | `0x3D03`/`3D83` (**P3**: Backdrop) | `0x5E02`/`3E02` (**P2**: Midground 64×32) | `0x3F81` (**P1**: Foreground art) | Zeroed (`0, 0`) |
+| **Boot / Capcom** | `0x14` (5) | `0x0802D7B0` | `0x10` (16) | `0x0040`/`0x00C0` | `0x3C08` (**P0**) | `0x3D03` (**P3**) | `0x3E02` (**P2**) | `0x3F05` (**P1**) | `HOFS=-0x40`, `VOFS=0` (flat) |
+| **Tournament Bracket** | `0x24` (9) | `0x0804395C` | (prev) | `0x1F40` | **P0**: Text/Names | **P3**: Backdrop | **P2**: Bracket lines | **P1**: Cards/fg | Zeroed + HBlank BLDALPHA (`0x08043A3A`) |
+| **Title Screen** | `0x18` (6) | `0x08048B18` | `0x11` (17) | `0x1F40` | `0x3C08` (**P0**: Press Start) | `0x3D03` (**P3**: HBlank wave sky) | `0x3E02` (**P2**: Mid banner) | `0x3F05` (**P1**: Logo/fg) | BG1 HBlank wave (`0x08048BA4`) |
+
+---
+
+## 7. Runtime Scene Detection & Depth Table (cprep47)
+
+### 7.1 Runtime Scene Detection (Zero Hooks Required)
+- `SetBgPreset` (`0x08001BE8`) and `SetMapBgPreset` (`0x08001CB4`) do **not** store the preset index in EWRAM; they write only `BG0CNT..BG3CNT` to `0x0200B154..0x0200B15B`.
+- The 3DS port calls `RomGbaSceneDepthClassify(ewram, &out)` (`core_scene_depth_rom.c`), which reads **only EWRAM**:
+  - `0x0200A7E0` (`[[sl+0]]`, verified from `dat_080060E8`): `MainSubsystem` byte offset (`0x00, 0x04, ..., 0x38`).
+  - `0x0200B150..0x0200B15B`: `DISPCNT` and `BG0CNT..BG3CNT` shadows.
+
+### 7.2 Relative Depth Table (`0` = screen plane, `1..4` = further back)
+
+| Scene (`RomGbaSceneId`) | `MainSub` | `BG0` | `BG1` | `BG2` | `BG3` | `OBJ P0..P3` |
+|---|---:|---:|---:|---:|---:|---|
+| `OVERWORLD` (1) | `0x04` | `0` (HUD) | `4` (Backdrop) | `2` (Floor) | `1` (Fg; `2`/`4` on P2/P3 presets) | `0, 1, 2, 3` |
+| `BATTLE` (2) | `0x08` | `0` (HUD) | `4` (Backdrop) | `3` (Mid FX) | `2` (Panels) | `0, 1, 2, 3` |
+| `PET_MAIN` (3) | `0x0C` | `0` (HUD) | `2` (Backdrop) | `1` (Cards) | `0` (Off) | `0, 0, 1, 2` |
+| `JACK_IN` (4) | `0x10` | `0` (HUD) | `1` (Tunnel fg) | `2` (Mid) | `4` (Backdrop) | `0, 1, 2, 3` |
+| `CONTINUE` (5) | `0x00` | `0` (HUD) | `3` (Backdrop) | `2` (Mid) | `1` (Fg art) | `0, 1, 2, 3` |
+| `BOOT` (6) | `0x14` | `0` (Flat) | `0` (Flat) | `0` (Flat) | `0` (Flat) | `0, 0, 0, 0` |
+| `TITLE` (7) | `0x18` | `0` (HUD) | `4` (Wave sky) | `2` (Banner) | `1` (Logo) | `0, 1, 2, 3` |
+| `PET_SUBMENU` (8) | `0x1C`/`0x20` | `0` (HUD) | `3` (Backdrop) | `1` (Grid) | `0` (UI frame) | `0, 0, 1, 2` |
+| `BRACKET` (9) | `0x24` | `0` (HUD) | `3` (Backdrop) | `2` (Lines) | `1` (Cards) | `0, 1, 2, 3` |
+| `UNKNOWN` (0) | any other / zero BG | `0` | `0` | `0` | `0` | `0, 0, 0, 0` |
+
+### 7.3 Sprite Object Lists (HUD vs. World)
+- **World object lists (depth by OAM priority `0..3` via `objDepth[prio]`):**
+  - Kind 0 (`0x0200A610`, 1 slot, stride `0xA8`): Overworld player
+  - Kind 1 (`0x0203B180`, 8 slots, stride `0xD8`): Battle actors
+  - Kind 2 (`0x02006140`, 16 slots, stride `0xD8`): Overworld NPCs
+  - Kind 3 (`0x0203C080`, 32 slots, stride `0xD8`): Battle attacks / projectiles / obstacles
+  - Kind 4 (`0x02037D10`, 32 slots, stride `0xC8`): Battle VFX
+  - Kind 5 (`0x0200B820`, 32 slots, stride `0xB8`): Overworld props / map objects
+- **HUD / UI sprites (screen plane `0`):** OAM priority `0` entries (in front of BG0) and menu/HUD sprites submitted in `PET_MAIN`/`PET_SUBMENU`/`BRACKET`.
