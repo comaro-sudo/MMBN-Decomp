@@ -22,8 +22,8 @@ void RomBattleJitterXZ(u32 mask, s32 *ioX, s32 *ioZ, u32 *rngState) {
     }
     r = StepRNG(rngState);
     half = (s32)(mask >> 1);
-    dx = ((s32)(r & mask) - half) << 16;
-    dz = ((s32)((r >> 16) & mask) - half) << 16;
+    dx = (s32)((u32)((s32)(r & mask) - half) << 16);
+    dz = (s32)((u32)((s32)((r >> 16) & mask) - half) << 16);
     *ioX += dx;
     *ioZ += dz;
 }

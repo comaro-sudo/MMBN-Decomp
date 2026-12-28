@@ -72,7 +72,7 @@ void RomCameraShakeStep(struct RomCameraShakeState *cam,
 
     dx = (s32)((StepRNG(rngState) & mask) << 16) - centre;
     cam->outX = cam->baseX + dx;
-    cam->mirrorDeltaX = flipX ? (-dx << 1) : 0;
+    cam->mirrorDeltaX = flipX ? (s32)((u32)(-dx) << 1) : 0;
 
     dy = (s32)((StepRNG(rngState) & mask) << 16) - centre;
     cam->outY = cam->baseY + dy;
