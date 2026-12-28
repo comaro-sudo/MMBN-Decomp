@@ -9195,6 +9195,65 @@ int main(void) {
         }
     } /* cprep33h */
 
+    { /* cprep31f: MagTect, Elemperor, CirKill (core_virus_ai_rom.c) */
+        static u8 ew31f[0x40000];
+        struct RomGbaVirusC31fCbs cbs;
+        u32 ma = 0x02006000u, ea = 0x02006200u, ca = 0x02006400u, ol = 0x02006600u;
+        FILE *rf;
+
+        memset(ew31f, 0, sizeof(ew31f));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) MagTect: type routine (RS vs BM), Init, Shake */
+        assert(RomGbaMagTectTypeRoutine(ew31f, ma, 0u, &cbs) == 0x080BEB8Cu);
+        assert(RomGbaMagTectTypeRoutine(ew31f, ma, 1u, &cbs) == 0x080BEB98u);
+        RomGbaMagTectInit(ew31f, ma, 0u, &cbs);
+        assert(ew31f[(ma + 8u) - 0x02000000u] == 4u);
+        RomGbaMagTectShake(ew31f, ma, &cbs);
+        assert(ew31f[(ma + 0x64u) - 0x02000000u] == 1u);
+
+        /* 2) Elemperor: type routine, Init, DetectPanelElem, State7Wait -> State 9 */
+        assert(RomGbaElemperorTypeRoutine(ew31f, ea, 0u, &cbs) == 0x080C27B4u);
+        assert(RomGbaElemperorTypeRoutine(ew31f, ea, 1u, &cbs) == 0x080C27C0u);
+        RomGbaElemperorInit(ew31f, ea, 0u, &cbs);
+        assert(ew31f[(ea + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaElemperorDetectPanelElem(0x0400u) == 1u);
+        assert(RomGbaElemperorDetectPanelElem(0x0200u) == 5u);
+        RomGbaElemperorState7Wait(ew31f, ea, 0x0800u);
+        assert(ew31f[(ea + 9u) - 0x02000000u] == 9u && ew31f[(ea + 0x60u) - 0x02000000u] == 2u);
+
+        /* 3) CirKill: type routine, Init, Decision -> State 7 Slide */
+        assert(RomGbaCirKillTypeRoutine(ew31f, ca, 0u, &cbs) == 0x080BD0B8u);
+        assert(RomGbaCirKillTypeRoutine(ew31f, ca, 1u, &cbs) == 0x080BD0C4u);
+        RomGbaCirKillInit(ew31f, ca, 0u, &cbs);
+        assert(ew31f[(ca + 8u) - 0x02000000u] == 4u);
+        ew31f[(ca + 0x12u) - 0x02000000u] = 5u;
+        ew31f[(ca + 0x13u) - 0x02000000u] = 1u;
+        RomGbaCirKillDecision(ew31f, ca, ol, &cbs);
+        assert(ew31f[(ca + 9u) - 0x02000000u] == 7u && ew31f[(ca + 0x15u) - 0x02000000u] == 2u);
+
+        /* 4) ROM-byte verification of copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpMagWait[6] = { 30u, 26u, 22u, 18u, 14u, 10u };
+            static const u8 kExpMagDmg[6]  = { 30u, 50u, 80u, 120u, 160u, 200u };
+            static const u8 kExpElmHeal[6] = { 12u, 9u, 7u, 5u, 4u, 3u };
+            static const u8 kExpElmWait[6] = { 80u, 70u, 60u, 50u, 40u, 30u };
+            static const u8 kExpElmDmg[6]  = { 30u, 60u, 90u, 120u, 160u, 200u };
+            static const u8 kExpCirStep[6] = { 40u, 40u, 32u, 32u, 26u, 26u };
+            static const u8 kExpCirDmg[6]  = { 30u, 60u, 90u, 130u, 180u, 250u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0BEE64L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMagWait, 6) == 0);
+            assert(fseek(rf, 0x0BEFE4L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMagDmg, 6) == 0);
+            assert(fseek(rf, 0x0C2898L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmHeal, 6) == 0);
+            assert(fseek(rf, 0x0C2A2CL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmWait, 6) == 0);
+            assert(fseek(rf, 0x0C2A32L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpElmDmg, 6) == 0);
+            assert(fseek(rf, 0x0BD2ECL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpCirStep, 6) == 0);
+            assert(fseek(rf, 0x0BD448L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpCirDmg, 6) == 0);
+            fclose(rf);
+        }
+    } /* cprep31f */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

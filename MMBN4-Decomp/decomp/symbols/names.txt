@@ -2282,3 +2282,25 @@
 080C5428 080C5434 code   GEMINI       Bass_DashStart                   Bass dash/teleport setup & 6-afterimage spawner
 080C5656 080C5662 code   GEMINI       Bass_State12_DarkArmBlade        Bass state 12 DarkArmBlade 1-to-3-hit teleport slash combo
 080C58EE 080C58FA code   GEMINI       Bass_SyncFlips                   Bass sprite flip sync across actor, cloak (+0x7C), and aura (+0x50)
+
+# cprep31f: MagTect, Elemperor, CirKill (RS 0x080BEB68..0x080BF0DF, 0x080C2790..0x080C2A9B, 0x080BD094..0x080BD4AF, BM +0x0C)
+080BEC28 080BEC34 code   GEMINI       MagTect_Decision                 MagTect state 6 decision (slide vs magnet attack)
+080BED68 080BED74 code   GEMINI       MagTect_State7_Wait              MagTect state 7 wait countdown + snap
+080BED84 080BED90 code   GEMINI       MagTect_State8_Slide             MagTect state 8 vertical slide
+080BEE6A 080BEE76 code   GEMINI       MagTect_State9_MagnetAttack      MagTect state 9 magnet pull + shock (0x080CD7E2)
+080C2790 080C279C code   GEMINI       Elemperor_TypeRoutine            Elemperor virus (T1=0x2E, IDs 0x6D..0x72) type routine
+080C27B4 080C27C0 code   GEMINI       Elemperor_Init                   Elemperor init (sprite 4/0x13, coll 0x10/2/3)
+080C2808 080C2814 code   GEMINI       Elemperor_Update                 Elemperor update: prestep + heal tick + runner(0x080C2828)
+080C286C 080C2878 code   GEMINI       Elemperor_HealTick               Elemperor elemental-panel periodic 1-HP heal (0x0800ABBA)
+080C289E 080C28AA code   GEMINI       Elemperor_Decision               Elemperor state 6 decision (wait / attack)
+080C2922 080C292E code   GEMINI       Elemperor_DetectPanelElem        Elemperor panel element detector (0..5)
+080C2952 080C295E code   GEMINI       Elemperor_State7_Wait            Elemperor state 7 wait + element change check
+080C297C 080C2988 code   GEMINI       Elemperor_State8_Attack          Elemperor state 8 elemental strike (0x080DC78A)
+080C2A38 080C2A44 code   GEMINI       Elemperor_State9_FormChange      Elemperor state 9 elemental aura change (0x080E76EA, SFX 0xFC)
+080BD094 080BD0A0 code   GEMINI       CirKill_TypeRoutine              CirKill virus (T1=0x20, IDs 0x5B..0x60) type routine
+080BD0B8 080BD0C4 code   GEMINI       CirKill_Init                     CirKill init (sprite 4/0x10, status 0x02000000)
+080BD10C 080BD118 code   GEMINI       CirKill_Update                   CirKill update: prestep + shot slot cleanup + runner(0x080BD13C)
+080BD15C 080BD168 code   GEMINI       CirKill_Decision                 CirKill state 6 CW/CCW patrol decision + shoot tick
+080BD230 080BD23C code   GEMINI       CirKill_State7_Slide             CirKill state 7 perimeter slide + shoot tick
+080BD384 080BD390 code   GEMINI       CirKill_ShootTick                CirKill row-aligned shot spawner (0x080CE80E, SFX 0xF9)
+080BD476 080BD482 code   GEMINI       CirKill_CountActiveShots         CirKill counts active shots across sibling CirKills
