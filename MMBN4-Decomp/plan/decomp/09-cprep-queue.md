@@ -118,6 +118,7 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **45** | **Per-scene layer setup:** the BG setup at map init (which BG holds what), the battle BG (`BN4_BATTLE_BG_SCROLL`, `0x08085488`), and the menu and PET screens | the map-init path (`BN4_MAP_LEAVE` `0x08005040` and its sibling init, T), battle init (T) | N33; a per-scene layer table. **Done 2026-12-27** by Gemini: `2fb4801`, `core_scene_bg_rom.c`, 10 functions; the table is §6 of `decomp/notes/display-registers.md` |
 | **46** | **OBJ depth cues:** OAM priority bits, semi-transparency and blend per sprite, windows and mosaic where they change what is in front | `SpriteObj_SetBlendMode` (`0x08002CEA`), `SpriteObj_SetSemiTransparent` (`0x08002D22`), the OAM queue (`0x080078A8`) | N34 **Done 2026-12-27** by Gemini: `8417d43`, `core_sprite_depth_rom.c`, 6 functions (`OamQueue_Push`/`Reset` `0x080078A8`/`0x080078CC`, the IWRAM cull), `decomp/notes/sprite-depth.md` |
 | **47** | **Reserve: per-scene depth data** for the 3DS port: a table of scene → layer roles, built from cprep45's routines | (T) | the 3DS port (Claude, `ports/`). **Done 2026-12-28** by Gemini: `3387282`, `core_scene_depth_rom.c` (`RomGbaSceneDepthClassify`), `display-registers.md` §6 fixed and §7 added |
+| **48** | **EWRAM forms of map-script ops 04/06/1E/1F/20/21** (any count, any flag byte in EWRAM), for the HLE relax leftovers | `0x0802A942`, `0x0802A99E`, `0x0802ACF8`..`0x0802AD54` (`code_02`) | the map-script hooks, [hle-relax.md](../../docs/tests/hle-relax.md). Handoff 2026-12-28 |
 
 ## Totals and order
 
