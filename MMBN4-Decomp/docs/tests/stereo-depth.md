@@ -49,3 +49,14 @@ The overworld has no separate backdrop layer: behind the map is only the backdro
 - The OAM priorities of the overworld and battle actors, to set `objDepth`.
 - 3D-4 proper: per-layer rendering on the 3DS (mGBA's layer tags), after the port first compiles (G-3DS).
 - The screenshots used here are game graphics: they stay in the local scratchpad and are not committed.
+
+## After cprep47b (2026-12-28)
+
+Gemini's cprep47b (`262f39c`) fixed the roles. The same runs (forced RS battle to frame 1700, RS Lan's room to frame 1450) with `--depth-log` now give:
+
+| Scene | `--depth-log` line | Matches the proposal |
+|---|---|---|
+| Battle | `bg=0:HUD,4:BACKDROP,3:MID,0:HUD obj=0,1,2,3` | yes: BG2 (the panels) at the floor depth 3, BG3 (the Custom Screen) HUD 0 |
+| Overworld | `bg=0:HUD,3:MID,1:FG,0:OFF obj=0,1,2,2` | yes: BG1 (the floor) 3, BG2 (the foreground) 1, Lan (OAM priority 2) at 2, between them |
+
+The role label prints `MID` for the floor depth 3 (`MID_FLOOR`). Not yet checked by eye on a 3DS; that is the next step for row 3D-4 in [`plan/emulation-layer/04-3ds.md`](../../plan/emulation-layer/04-3ds.md).
