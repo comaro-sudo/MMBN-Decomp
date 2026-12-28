@@ -5526,6 +5526,16 @@ void RomGbaColdManState11SpawnIceCubes(u8 *ewram, u32 actorAddr, const u8 *rom, 
                                        const struct RomGbaNaviBoss4Cbs *cbs);
 void RomGbaColdManState12KickIceCube(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
 /* end cprep33e */
+/* cprep48 */
+u32 RomGbaMsOp04_JumpIfFlagRangeAllSet(const u8 *code, const u8 *ewram, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp06_JumpIfFlagRangeNotAllSet(const u8 *code, const u8 *ewram, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp1E_SetFlagRange(const u8 *code, u8 *ewram, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp1F_ClearFlagRange(const u8 *code, u8 *ewram, u32 flagsBaseAddr, u32 *ioPc);
+u32 RomGbaMsOp20_SetFlagList(const u8 *code, u8 *ewram, u32 flagsBaseAddr,
+                             const struct RomMapScriptMemView *mem, u32 *ioPc);
+u32 RomGbaMsOp21_ClearFlagList(const u8 *code, u8 *ewram, u32 flagsBaseAddr,
+                               const struct RomMapScriptMemView *mem, u32 *ioPc);
+/* end cprep48 */
 
 #ifdef __cplusplus
 }
