@@ -22,6 +22,7 @@
 #include "pet_model.h"
 #include "romsetup.h"
 #include "savemgr.h"
+#include "stereo_depth.h"
 #include "ui_draw_sdl3.h"
 
 #define SAMPLE_RATE 48000
@@ -123,7 +124,11 @@ static uint32_t parse_keys(const char* s) {
 }
 
 /* --dump FILE: EWRAM (0x02000000, 256 KB) written raw at the end of a test run,
- * for reverse engineering (docs/re/). --state-in / --state-out chain long runs. */
+ * for reverse engineering (docs/re/). --state-in / --state-out chain long runs.
+ * --depth-log FILE: the stereo layout (stereo_depth.h) each time it changes,
+ * "frame scene=... bg=depth:role,... obj=...", for docs/tests/stereo-depth.md.
+ * --poke16 F:ADDR=VAL (hex): write the halfword before every frame from F on, e.g.
+ * the DISPCNT shadow 0x0200B150 to show one layer in a --shot (debug only). */
 static bool dump_ewram(Emu* emu, const char* path) {
     SDL_IOStream* io = SDL_IOFromFile(path, "wb");
     if (!io) return false;
@@ -135,7 +140,7 @@ static bool dump_ewram(Emu* emu, const char* path) {
     return SDL_CloseIO(io) && ok;
 }
 
-typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; int hle_fuzz; const char* hle_log; } TestExtras;
+typedef struct { const char *dump, *state_in, *state_out, *hle, *hle_mutate, *diff_out; bool diff_strict; int hle_fuzz; const char* hle_log; const char* depth_log; const char* poke; } TestExtras;
 
 /* Applies the input-script entries for frame f (see run_test). */
 static void script_step(const char** pp, int f, uint32_t* keys) {
@@ -188,11 +193,39 @@ static int run_test(const char* rom, int frames, const char* shot, const char* s
     long audio_frames = 0;
     uint32_t keys = 0;
     const char* p = script;
+    FILE* dl = x->depth_log ? fopen(x->depth_log, "w") : NULL;  /* the stereo layout each time it changes */
+    StereoLayout prev;
+    memset(&prev, 0xFF, sizeof prev);
+    int depth_changes = 0, depth_held = 0;
+    StereoTracker tracker;
+    memset(&tracker, 0, sizeof tracker);
+    unsigned poke_f = 0, poke_a = 0, poke_v = 0;
+    bool poke = x->poke && sscanf(x->poke, "%u:%x=%x", &poke_f, &poke_a, &poke_v) == 3;
     for (int f = 0; f < frames; ++f) {
         script_step(&p, f, &keys);
         emu_set_keys(emu, keys);
+        if (poke && (unsigned) f + 1 >= poke_f) emu_write16(emu, poke_a, (uint16_t) poke_v);
         emu_run_frame(emu);
         audio_frames += emu_read_audio(emu, samples, 4096);
+        if (dl) {
+            size_t size;
+            StereoLayout l;
+            StereoLayout raw;
+            stereo_layout(emu_mem_ptr(emu, EMU_MEM_EWRAM, &size), 1.0f, 8, &raw);
+            bool held = stereo_track(&tracker, &raw, &l);
+            if (held) ++depth_held;
+            if (stereo_changed(&l, &prev)) {
+                char line[160];
+                stereo_describe(&l, line, sizeof line);
+                fprintf(dl, "%d %s\n", f + 1, line);
+                prev = l;
+                ++depth_changes;
+            }
+        }
+    }
+    if (dl) {
+        fclose(dl);
+        printf("depth_log=%s changes=%d held=%d\n", x->depth_log, depth_changes, depth_held);
     }
     SDL_Surface* s = SDL_CreateSurfaceFrom(EMU_WIDTH, EMU_HEIGHT, SDL_PIXELFORMAT_XBGR8888,
                                            (void*) emu_video(emu), EMU_WIDTH * 4);
@@ -510,6 +543,8 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--hle-mutate")) extras.hle_mutate = argv[++i];
         else if (!strcmp(argv[i], "--hle-fuzz")) extras.hle_fuzz = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--hle-log")) extras.hle_log = argv[++i];
+        else if (!strcmp(argv[i], "--depth-log")) extras.depth_log = argv[++i];
+        else if (!strcmp(argv[i], "--poke16")) extras.poke = argv[++i];
         else if (!strcmp(argv[i], "--diff")) diff_frames = SDL_atoi(argv[++i]);
         else if (!strcmp(argv[i], "--diff-out")) extras.diff_out = argv[++i];
     }

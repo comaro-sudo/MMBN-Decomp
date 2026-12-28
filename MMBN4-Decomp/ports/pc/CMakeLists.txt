@@ -74,6 +74,8 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_util_rom.c
     ../common/pet_model.c
     ../common/pet_ui.c
+    ../common/stereo_depth.c
+    ../../decomp/src/modern/core_scene_depth_rom.c
     src/config.c
     src/main.c
     src/pet.c

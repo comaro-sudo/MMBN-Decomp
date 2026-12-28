@@ -13,6 +13,8 @@ add_executable(mmbn4
     ../common/game.c
     ../common/pet_model.c
     ../common/pet_ui.c
+    ../common/stereo_depth.c
+    ../../decomp/src/modern/core_scene_depth_rom.c
     ${MGBA_DIR}/src/util/vfs/vfs-fd.c
     ${MGBA_DIR}/src/util/vfs/vfs-dirent.c
     src/audio_ndsp.c
@@ -24,6 +26,7 @@ set_target_properties(mmbn4 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 target_include_directories(mmbn4 PRIVATE
     ../common
+    ../../decomp/include
     ${MGBA_DIR}/include
     ${MGBA_BUILD}/include
 )
