@@ -9808,6 +9808,20 @@ int main(void) {
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
 
+    { /* cprep56: UBSan-safe negative left shifts in core_physics_rom.c */
+        s32 pos[3] = { 100 * 65536, 100 * 65536, 0 };
+        s32 vx = 0, vy = 0, vz = 0, g = 0;
+        u32 dir8 = 0u;
+        /* All 4 negative/mixed quadrants of RomAtan2_8Bit (triggers bios_arctan2 negative x/y << 14) */
+        assert(RomAtan2_8Bit(-10 * 65536, -20 * 65536) != 0u);
+        assert(RomAtan2_8Bit(-20 * 65536, -10 * 65536) != 0u);
+        assert(RomAtan2_8Bit( 20 * 65536, -10 * 65536) != 0u);
+        assert(RomAtan2_8Bit(-10 * 65536,  20 * 65536) != 0u);
+        /* Negative apexHeightPx and negative dx/dy in RomCalcArcVelocityByApex */
+        RomCalcArcVelocityByApex(pos, 20 * 65536, 40 * 65536, -16, 8, &vx, &vy, &vz, &g, &dir8);
+        assert(g > 0 && vz < 0);
+    } /* cprep56 */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

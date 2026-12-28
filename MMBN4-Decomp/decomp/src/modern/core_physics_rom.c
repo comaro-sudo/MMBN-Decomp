@@ -100,26 +100,26 @@ static u16 bios_arctan2(s32 x, s32 y) {
     if (y >= 0) {
         if (x >= 0) {
             if (x >= y) {
-                return (u16)bios_arctan_q14((y << 14) / x);
+                return (u16)bios_arctan_q14((s32)((u32)y << 14) / x);
             }
-            return (u16)(0x4000 - bios_arctan_q14((x << 14) / y));
+            return (u16)(0x4000 - bios_arctan_q14((s32)((u32)x << 14) / y));
         } else {
             if (-x >= y) {
-                return (u16)(0x8000 + bios_arctan_q14((y << 14) / x));
+                return (u16)(0x8000 + bios_arctan_q14((s32)((u32)y << 14) / x));
             }
-            return (u16)(0x4000 - bios_arctan_q14((x << 14) / y));
+            return (u16)(0x4000 - bios_arctan_q14((s32)((u32)x << 14) / y));
         }
     } else {
         if (x <= 0) {
             if (-x >= -y) {
-                return (u16)(0x8000 + bios_arctan_q14((y << 14) / x));
+                return (u16)(0x8000 + bios_arctan_q14((s32)((u32)y << 14) / x));
             }
-            return (u16)(0xC000 - bios_arctan_q14((x << 14) / y));
+            return (u16)(0xC000 - bios_arctan_q14((s32)((u32)x << 14) / y));
         } else {
             if (x >= -y) {
-                return (u16)(0x10000 + bios_arctan_q14((y << 14) / x));
+                return (u16)(0x10000 + bios_arctan_q14((s32)((u32)y << 14) / x));
             }
-            return (u16)(0xC000 - bios_arctan_q14((x << 14) / y));
+            return (u16)(0xC000 - bios_arctan_q14((s32)((u32)x << 14) / y));
         }
     }
 }
@@ -285,10 +285,11 @@ void RomCalcArcVelocityByApex(const s32 startPos[3],
     dy = targetY - startPos[1];
     ang = RomAtan2_8Bit(dy, dx);
     dist = RomIsqrtU32((u32)(((dy >> 8) * (dy >> 8)) + ((dx >> 8) * (dx >> 8)))) << 8;
-    speed = (s32)dist / (halfFrames << 1);
+    /* halfFrames > 0 is guarded above; cast to u32 avoids signed-shift UB on large values */
+    speed = (s32)dist / (s32)((u32)halfFrames << 1);
     RomPolarToCartesian(ang, speed, &vx, &vy);
 
-    g = ((apexHeightPx << 1) << 16) / (halfFrames * halfFrames);
+    g = (s32)((u32)apexHeightPx << 17) / (halfFrames * halfFrames);
     vz = halfFrames * g;
 
     if (outVx)      { *outVx      = vx; }
