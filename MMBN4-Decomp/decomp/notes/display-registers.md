@@ -51,3 +51,22 @@ Only **4** call sites in the entire ROM call `BN4_HBLANK_DMA_SET` (`0x080060A4`)
 - **Overworld / Net camera & BG scroll:** `0x08025F6C..0x08026142` (`code_02.s`, already in C in `core_camera_scroll_rom.c`).
 - **Scene/mode setup (`MainSubsystemJumpTable` `dat_0800032C`):** Overworld (`0x08025324`), Battle (`0x08006B14`), PET/Menu (`0x0802989C`, `0x0802DFBC`), Bracket (`0x0804395C`), Title/Boot (`0x0802D782`, `0x08048AF0`).
 - **Fades:** `0x08005B70..0x08005D40` (`code_00.s`, `core_fade_rom.c`).
+
+---
+
+## 6. Per-Scene BG Layers (cprep45 — 3DS Stereo Depth Reference)
+
+All scenes configure `BG0CNT..BG3CNT` (`0x0200B154..0x0200B15B`) via `SetBgPreset` (`0x08001BE8`, reading `gBgPresets` at `0x08001C04`, 22 presets) or `SetMapBgPreset` (`0x08001CB4`), then write `DISPCNT` (`0x0200B150`) and initial scroll (`+0x0C..+0x1A`).
+
+| Scene | Entry / Setup (RS) | Preset | DISPCNT | BG0 (Prio / Role) | BG1 (Prio / Role) | BG2 (Prio / Role) | BG3 (Prio / Role) | Scroll Source |
+|---|---|---:|---|---|---|---|---|---|
+| **Overworld (Real & Cyber)** | `0x08004BE0` (`SetMapBgPreset`) | 4–10 | `0x1F40` | `0x3C08` (P0: Dialogue / HUD) | `0x3D03`/`3D83` (P3: Map overlay/fg) | `0x3E02`/`3E82` (P2: Map floor) | `0x3F05`/`3F09`/`3F8D` (P1–3: Backdrop) | `core_camera_scroll_rom.c` |
+| **Battle** | `0x08005040` (`BN4_MAP_LEAVE`) | `0x13` (19) | `0x0040`→`0x1F40` | `0x3C08` (P0: Battle HUD / Custom) | `0x3D0B` (P3: Field panels) | `0x3E0A` (P2: Battle effects/overlays) | `0x3F09` (P1: Scrolling battle BG) | `BN4_BATTLE_BG_SCROLL` (`0x08085488`) |
+| **Battle Return** | `0x08004F34` | `0x14` (20) | `0x1F40` | `0x3C08` (P0: HUD) | `0x3D83` (P3: Map overlay) | `0x3E82` (P2: Map floor) | `0x3F8D` (P1: Backdrop) | Camera scroll |
+| **PET Main** | `0x0802996C` | `0x0B` (11) | table | `0x3C08` (P0: Text/Cursor) | `0x3D03` (P3: Menu frame) | `0x3E06` (P2: Sub-panel) | `0x0000` (Off) | Static (0, 0) |
+| **PET Submenus** | `0x0802E2F8`..`0x0804C2FC` | `0x12` (18) | `0x1F40` | `0x3C08` (P0: Text/Icons) | `0x3D03` (P3: Frame) | `0x3E02` (P2: Grid/List) | `0x3F09` (P1: Scrolling PET BG) | Menu BG ticker |
+| **Jack-In** | `0x0802D0C8` | `0x0F` (15) | `0x1F40` | `0x3C08` (P0: Overlay) | `0x3D03` (P3: Tunnel) | `0x3E87` (P2: Effects) | `0x3F8B` (P1: Backdrop) | + HBlank BLDY (`0x0802D2B8`) |
+| **Continue / Intro** | `0x0802535C` / `0x08025424` | `0x0D` / `0x0C` | `0x1140` | `0x3C08` (P0: Text) | `0x3D03`/`3D83` (P3) | `0x5E02`/`3E02` (P2: 64×32) | `0x3F81` (P1: Backdrop) | Zeroed (`0, 0`) |
+| **Boot / Capcom** | `0x0802D7B0` | `0x10` (16) | `0x0040`/`0x00C0` | `0x3C08` (P0) | `0x3D03` (P3) | `0x3E02` (P2) | `0x3F05` (P1) | `HOFS=-0x40`, `VOFS=0` |
+| **Tournament Bracket** | `0x0804395C` | (prev) | `0x1F40` | P0: Text/Names | P3: Bracket lines | P2: Cards | P1: Backdrop | Zeroed + HBlank BLDALPHA (`0x08043A3A`) |
+| **Title Screen** | `0x08048B18` | `0x11` (17) | `0x1F40` | `0x3C08` (P0: Press Start) | `0x3D03` (P3: Wave logo) | `0x3E02` (P2: Banner) | `0x3F05` (P1: Sky/BG) | BG1 HBlank wave (`0x08048BA4`) |

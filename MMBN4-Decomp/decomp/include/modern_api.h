@@ -4909,6 +4909,20 @@ void RomGbaNumberManExecNumberBall(u8 *ewram, u32 actorAddr, const struct RomGba
 void RomGbaNumberManExecDice(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
                              const struct RomGbaNaviBoss2Cbs *cbs);
 
+/* cprep45 */
+void RomGbaSetBgPreset(u8 *ewram, u32 slAddr, u32 presetId);
+u8   RomGbaSetMapBgPreset(u8 *ewram, u32 slAddr, u8 group, u8 map,
+                          const u8 *rom, u32 romSize);
+void RomGbaSceneSetupMapLeaveBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupBattleReturnBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupContinueBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupPetMainBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupPetSubmenuBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupBootBg(u8 *ewram, u32 slAddr, u8 forcedBlankFlag);
+void RomGbaSceneSetupBracketBg(u8 *ewram, u32 slAddr);
+void RomGbaSceneSetupTitleBg(u8 *ewram, u32 slAddr);
+/* end cprep45 */
+
 #ifdef __cplusplus
 }
 #endif
