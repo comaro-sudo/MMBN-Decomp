@@ -2122,3 +2122,31 @@
 080BE9D2 080BE9DE code   CE           Walla_ResetHeldChip              Walla clear held chip & return to state 6
 080BE9EE 080BE9FA code   CE           Walla_CheckHeldChip              Walla held-chip trigger + Recovery 0x6E/0x70 heal
 080BEAB8 080BEAC4 code   CE           Walla_State7Attack               Walla state 7 twin shockwave (spawns 2x 0x080D4D06)
+# cprep33c: MetalMan, JunkMan, WoodMan (completes all 12 Soul Navis; BM = RS + 0x0C)
+080C7908 080C7914 code   CE           MetalMan_Update                  MetalMan update (BN4_NAVI_PRESTEP + CrackTick + BN4_NAVI_RUNNER 0x080C7924)
+080C79E0 080C79EC code   CE           MetalMan_Decision                MetalMan decision (MetalFist 10, Gear 11, Blade 8, Missile 9, Move 7)
+080C7A90 080C7A9C code   CE           MetalMan_PickMovePanel           MetalMan pick free panel & move delay
+080C7AF0 080C7AFC code   CE           MetalMan_PickGearRowPanel        MetalMan pick row-2 or other-row panel
+080C7B48 080C7B54 code   CE           MetalMan_CheckResetFlag6D        MetalMan check & clear post-fist flag [actor+0x6D]
+080C7B5A 080C7B66 code   CE           MetalMan_PickFistTarget          MetalMan pick MetalFist target panel
+080C7C58 080C7C64 code   CE           MetalMan_ToggleGearLane          MetalMan toggle gear lane [actor+0x64]
+080C7C68 080C7C74 code   CE           MetalMan_ToggleGearSide          MetalMan toggle gear side [actor+0x6C]
+080C7C98 080C7CA4 code   CE           MetalMan_CrackTick               MetalMan post-fist panel crack tick
+080C7CD4 080C7CE0 code   CE           MetalMan_SetupAttackDmg          MetalMan attack damage lookup (bit-0 x2 encoding)
+080F3A04 080F3A10 code   CE           MetalMan_ExecMove                MetalMan state 7 teleport move
+080F3AB4 080F3AC0 code   CE           MetalMan_ExecBlade               MetalMan state 8 MetalBlade (spawns 0x080DF344)
+080F3BAA 080F3BB6 code   CE           MetalMan_ExecMissile             MetalMan state 9 Missile x3 (spawns 0x080DF4BC)
+080F3CE0 080F3CEC code   CE           MetalMan_ExecMetalFist           MetalMan state 10 MetalFist slam
+080F3EB6 080F3EC2 code   CE           MetalMan_ExecGearSpawn           MetalMan state 11 Gear spawn (0x080E93E4)
+080C9226 080C9232 code   CE           JunkMan_Update                   JunkMan update (prestep + ClearFlag73 + JunkTick + BN4_NAVI_RUNNER)
+080C92C8 080C92D4 code   CE           JunkMan_Decision                 JunkMan decision (Poltergeist 9, CubeThrow 8, Move 7)
+080C9408 080C9414 code   CE           JunkMan_SetMoveDelay             JunkMan move delay lookup
+080C9588 080C9594 code   CE           JunkMan_SetupAttackDmg           JunkMan attack damage lookup (bit-0 x2 encoding)
+080F401C 080F4028 code   CE           JunkMan_ExecMove                 JunkMan state 7 teleport move
+080F40CC 080F40D8 code   CE           JunkMan_ExecCubeThrow            JunkMan state 8 JunkCube throw (0x080E0170)
+080F4200 080F420C code   CE           JunkMan_ExecPoltergeist          JunkMan state 9 Poltergeist (0x080E02F4)
+080C8F3E 080C8F4A code   CE           WoodMan_Update                   WoodMan update (state 7 = shared Navi_WaitChipEnd 0x080EE752)
+080C8FA0 080C8FAC code   CE           WoodMan_Decision                 WoodMan decision (JumpSlam 8, WoodTower 9, WoodShot 10, WaitChipEnd 7)
+080F4C00 080F4C0C code   CE           WoodMan_ExecJumpSlam             WoodMan state 8 JumpSlam (spawns 0x080DFA38)
+080F4DA0 080F4DAC code   CE           WoodMan_ExecWoodTower            WoodMan state 9 WoodTower (spawns 0x080CE052)
+080F5024 080F5030 code   CE           WoodMan_ExecWoodShot             WoodMan state 10 WoodShot x3 (spawns 0x080CE80E)
