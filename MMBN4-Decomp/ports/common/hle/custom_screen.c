@@ -762,7 +762,15 @@ static int hle_write_back(Emu* e, EmuCpu* c, void* user) {
 
 /* ---- 0x0801EFC2: shift the list r3 left from byte r1, up to byte r6 or 0xFFFF ---- */
 static bool shift_ok(Emu* e, uint32_t base, uint32_t off, uint32_t end) {
-    return !((base | off | end) & 1u) && end <= 0x400u && off + 2 < end && ram_ptr(e, base, end);
+    if (((base | off | end) & 1u) || end > 0x400u || end < 2u || off >= 0x400u) return false;
+    if (off + 2 < end) return ram_ptr(e, base, end) != NULL;
+    /* at or past the end (cprep7 D6): r2 never meets r6, so the asm (and the C)
+     * copies on to the first 0xFFFF; accepted when one lies within 0x400 bytes */
+    for (uint32_t r2 = off + 2; r2 < 0x400u; r2 += 2) {
+        if (!ram_ptr(e, base, r2 + 2)) return false;
+        if (rd16(e, base + r2) == 0xFFFFu) return true;
+    }
+    return false;
 }
 
 /* the registers it leaves, read from the list before the shift */
@@ -2352,6 +2360,10 @@ void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         for (uint32_t k = 0; k < 32; ++k) emu_write16(emu, buf + 2 * k, frand() % 6 ? (uint16_t) frand() : 0xFFFFu);
         c->r[3] = buf, c->r[6] = 2 * (2 + frand() % 30);
         c->r[1] = 2 * (frand() % (c->r[6] / 2 - 1));
+        if (frand() % 4 == 0) {  /* start at or past the end: runs to the first 0xFFFF */
+            c->r[1] = c->r[6] - 2 + 2 * (frand() % 3);
+            emu_write16(emu, buf + 2 * (c->r[1] / 2 + 2 + frand() % 8), 0xFFFFu);
+        }
     } else if (!strcmp(n, "DarkPoolCompact")) {
         uint32_t len = frand() % 12;
         for (uint32_t k = 0; k < len; ++k) emu_write16(emu, DARK_POOL + 2 * k, frand() % 3 ? (uint16_t) (1 + frand() % 0x7FFF) : 0);
