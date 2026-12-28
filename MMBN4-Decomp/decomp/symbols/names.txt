@@ -2352,3 +2352,30 @@
 080C6A54 080C6A60 code   GEMINI       NavBlack_State8_Teleport         NavBlack state 8 teleport sequence
 080C6B5C 080C6B68 code   GEMINI       NavBlack_State9_WideSword        NavBlack state 9 WideSword teleport slash (0x080CD7E2)
 080C6D1E 080C6D2A code   GEMINI       NavBlack_State10_Bomb            NavBlack state 10 Bomb toss attack (0x080D3A3C)
+
+# cprep31g
+080B5C84 080B5C90 code   GEMINI       Moloko_TypeRoutine               Moloko (0x61..0x66, T1=0x07) main type routine
+080B5CB8 080B5CC4 code   GEMINI       Moloko_Init                      Moloko init (sprite 4/0x11, shield HP, status 0x40)
+080B5D26 080B5D32 code   GEMINI       Moloko_Update                    Moloko update (prestep, hit_effect, shield step, runner 0x080B5D44)
+080B5D82 080B5D8E code   GEMINI       Moloko_State6_Decision           Moloko state 6 AI decision -> state 7 charge
+080B5DA8 080B5DB4 code   GEMINI       Moloko_ResetShield               Moloko per-tier breakable shield HP loader (dat_080B5DC8)
+080B5DCE 080B5DDA code   GEMINI       Moloko_SetAnim                   Moloko shielded/unshielded animation selector
+080B5DE4 080B5DF0 code   GEMINI       Moloko_ShieldStep                Moloko shield damage absorption & break SFX 0xC5
+080B5E64 080B5E70 code   GEMINI       Moloko_State7_Charge             Moloko state 7 row-charge & offscreen wrap
+080B60E4 080B60F0 code   GEMINI       Moloko_State8_Return             Moloko state 8 teleport back to origin panel
+080B61CE 080B61DA code   GEMINI       Moloko_HasSiblingAtPanel         Moloko sibling check (IDs 0x61..0x66) at panel
+080B9B44 080B9B50 code   GEMINI       Dharma_TypeRoutine               Dharma (0x3D..0x42, T1=0x15) main type routine
+080B9B68 080B9B74 code   GEMINI       Dharma_Init                      Dharma init (sprite 4/0x0B, status 0x02000000)
+080B9BC4 080B9BD0 code   GEMINI       Dharma_Update                    Dharma update (prestep, puck ptr clear, runner 0x080B9BE8)
+080B9C40 080B9C4C code   GEMINI       Dharma_State6_Decision           Dharma state 6 AI decision & sibling coordination
+080B9EA8 080B9EB4 code   GEMINI       Dharma_State7_Wait               Dharma state 7 wait countdown
+080B9EBC 080B9EC8 code   GEMINI       Dharma_State8_Slide              Dharma state 8 grid slide move
+080B9FD4 080B9FE0 code   GEMINI       Dharma_State9_Attack             Dharma state 9 puck attack (0x080D2B08, SFX 0xCB)
+080BD4B0 080BD4BC code   GEMINI       Trumpy_TypeRoutine               Trumpy (0x2B..0x30, T1=0x21) main type routine
+080BD4D4 080BD4E0 code   GEMINI       Trumpy_Init                      Trumpy init (sprite 4/8, pal tier*2, status 0x02000000)
+080BD530 080BD53C code   GEMINI       Trumpy_Update                    Trumpy update (prestep, runner 0x080BD548)
+080BD5A0 080BD5AC code   GEMINI       Trumpy_State6_Decision           Trumpy state 6 vertical move/song decision
+080BD65C 080BD668 code   GEMINI       Trumpy_State7_Wait               Trumpy state 7 wait countdown
+080BD670 080BD67C code   GEMINI       Trumpy_State8_Teleport           Trumpy state 8 vertical teleport
+080BD772 080BD77E code   GEMINI       Trumpy_State9_Song               Trumpy state 9 tier-specific song (invinc/status/heal)
+080BD8EC 080BD8F8 code   GEMINI       Trumpy_FindAllies                Trumpy non-Trumpy ally finder (0x01..0x2A, 0x31..0xFC)

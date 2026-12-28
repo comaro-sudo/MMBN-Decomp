@@ -9516,6 +9516,68 @@ int main(void) {
         }
     } /* cprep33j */
 
+    { /* cprep31g: Moloko (T1=0x07), Dharma (T1=0x15), Trumpy (T1=0x21) */
+        static u8 ew31g[0x40000];
+        struct RomGbaVirus31gCbs cbs;
+        u32 mol = 0x02035000u;
+        u32 dha = 0x02035200u;
+        u32 tru = 0x02035400u;
+        FILE *rf;
+
+        memset(ew31g, 0, sizeof(ew31g));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) Moloko: RS/BM dispatch, Init shield HP (tier 2 -> 8), Decision -> State 7 Charge */
+        ew31g[(mol + 4u) - 0x02000000u] = 2u;
+        assert(RomGbaMolokoTypeRoutine(ew31g, mol, 0u, &cbs) == 0x080B5CB8u);
+        assert(RomGbaMolokoTypeRoutine(ew31g, mol, 1u, &cbs) == 0x080B5CC4u);
+        RomGbaMolokoInit(ew31g, mol, 0u, &cbs);
+        assert(ew31g[(mol + 8u) - 0x02000000u] == 4u && ew31g[(mol + 0x60u) - 0x02000000u] == 8u);
+        RomGbaMolokoState6Decision(ew31g, mol);
+        assert(ew31g[(mol + 9u) - 0x02000000u] == 7u);
+        RomGbaMolokoState7Charge(ew31g, mol, &cbs);
+        assert(ew31g[(mol + 0x20u) - 0x02000000u] == 0x3Cu && ew31g[(mol + 0x0Au) - 0x02000000u] == 4u);
+
+        /* 2) Dharma: RS/BM dispatch, Init, Decision (moves=5 -> State 9 Attack, +0x64=1) */
+        ew31g[(dha + 4u) - 0x02000000u] = 3u;
+        assert(RomGbaDharmaTypeRoutine(ew31g, dha, 0u, &cbs) == 0x080B9B68u);
+        assert(RomGbaDharmaTypeRoutine(ew31g, dha, 1u, &cbs) == 0x080B9B74u);
+        RomGbaDharmaInit(ew31g, dha, 0u, &cbs);
+        assert(ew31g[(dha + 8u) - 0x02000000u] == 4u);
+        ew31g[(dha + 0x78u + 9u) - 0x02000000u] = 5u;
+        RomGbaDharmaState6Decision(ew31g, dha, 0x0203B180u, &cbs);
+        assert(ew31g[(dha + 9u) - 0x02000000u] == 9u && ew31g[(dha + 0x64u) - 0x02000000u] == 1u);
+
+        /* 3) Trumpy: RS/BM dispatch, Init, Decision (cnt=4 -> State 9 Song) */
+        ew31g[(tru + 4u) - 0x02000000u] = 4u;
+        assert(RomGbaTrumpyTypeRoutine(ew31g, tru, 0u, &cbs) == 0x080BD4D4u);
+        assert(RomGbaTrumpyTypeRoutine(ew31g, tru, 1u, &cbs) == 0x080BD4E0u);
+        RomGbaTrumpyInit(ew31g, tru, 0u, &cbs);
+        assert(ew31g[(tru + 8u) - 0x02000000u] == 4u);
+        ew31g[(tru + 0x80u + 9u) - 0x02000000u] = 4u;
+        RomGbaTrumpyState6Decision(ew31g, tru, &cbs);
+        assert(ew31g[(tru + 9u) - 0x02000000u] == 7u || ew31g[(tru + 9u) - 0x02000000u] == 9u);
+
+        /* 4) ROM-byte verification of Moloko, Dharma & Trumpy tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpMolShield[6]  = { 1u, 4u, 8u, 12u, 16u, 20u };
+            static const u8 kExpDhaFrames[6]  = { 40u, 28u, 22u, 18u, 15u, 12u };
+            static const u8 kExpDhaDmg[6]     = { 15u, 30u, 60u, 100u, 150u, 200u };
+            static const u8 kExpTruWait[6]    = { 30u, 25u, 20u, 15u, 10u, 10u };
+            static const u8 kExpTruSong[6]    = { 120u, 180u, 120u, 180u, 48u, 180u };
+            static const u8 kExpTruPer[6]     = { 64u, 64u, 64u, 64u, 255u, 64u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0B5DC8L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMolShield, 6) == 0);
+            assert(fseek(rf, 0x0B9F70L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpDhaFrames, 6) == 0);
+            assert(fseek(rf, 0x0BA090L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpDhaDmg, 6) == 0);
+            assert(fseek(rf, 0x0BD758L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruWait, 6) == 0);
+            assert(fseek(rf, 0x0BD7F0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruSong, 6) == 0);
+            assert(fseek(rf, 0x0BD858L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruPer, 6) == 0);
+            fclose(rf);
+        }
+    } /* cprep31g */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

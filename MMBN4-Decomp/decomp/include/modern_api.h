@@ -5766,6 +5766,79 @@ void RomGbaNavBlackState9WideSword(u8 *ewram, u32 actorAddr, const struct RomGba
 void RomGbaNavBlackState10Bomb(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
 /* end cprep33j */
 
+/* cprep31g */
+/* Moloko (T1=0x07, RS 0x080B5C84..0x080B6207), Dharma (T1=0x15, RS 0x080B9B44..0x080BA0AB),
+ * Trumpy (T1=0x21, RS 0x080BD4B0..0x080BD9BF); BM = RS + 0x0C. */
+struct RomGbaVirus31gCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    u32  (*time_stop)(void *ctx);
+    void (*t3_sprite_step)(void *ctx, u32 actorAddr);
+    void (*virus_present)(void *ctx, u32 actorAddr);
+    void (*sprite_load)(void *ctx, u32 actorAddr, u8 r0, u8 cat, u8 id);
+    void (*sprite_pause_anim)(void *ctx, u32 actorAddr);
+    void (*sprite_finish_init)(void *ctx, u32 actorAddr, u8 pal);
+    u32  (*init_collision)(void *ctx, u32 actorAddr);
+    void (*object_delete)(void *ctx, u32 actorAddr);
+    void (*setup_collision_box)(void *ctx, u32 actorAddr, u8 r1, u8 r2, u8 r3);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    u32  (*get_anim_status)(void *ctx, u32 actorAddr);
+    void (*shield_block_hit)(void *ctx, u32 actorAddr);
+    void (*prestep)(void *ctx, u32 actorAddr);
+    void (*hit_effect)(void *ctx, u32 actorAddr);
+    void (*state_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    void (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    s32  (*get_facing_sign)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*spawn_world_fx)(void *ctx, u32 actorAddr, u32 x, u32 y, u32 z, u32 fxId);
+    void (*spawn_panel_fx)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 z, u32 fxId);
+    void (*play_sfx)(void *ctx, u32 sfxId);
+    u32  (*moloko_charge_step_panel)(void *ctx, u32 actorAddr);
+    u32  (*moloko_pick_reenter_row)(void *ctx, u32 actorAddr);
+    u32  (*check_held_chip)(void *ctx, u32 actorAddr);
+    u32  (*dharma_pick_slide_panel)(void *ctx, u32 actorAddr);
+    u32  (*spawn_dharma_puck)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 param, u32 dmgWord);
+    u32  (*trumpy_pick_vert_panel)(void *ctx, u32 actorAddr);
+    void (*trumpy_allies_invinc)(void *ctx, u32 actorAddr, u32 objListAddr, u8 enable);
+    void (*trumpy_allies_heal)(void *ctx, u32 actorAddr, u32 objListAddr);
+    void (*trumpy_status_wave)(void *ctx, u32 actorAddr, u8 kind);
+    void (*camera_shake)(void *ctx, u8 strength, u8 frames);
+}; /* RomGbaVirus31gCbs */
+
+u32  RomGbaMolokoTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoResetShield(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoSetAnim(u8 *ewram, u32 actorAddr, u8 anim);
+void RomGbaMolokoShieldStep(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoState6Decision(u8 *ewram, u32 actorAddr);
+u32  RomGbaMolokoHasSiblingAtPanel(const u8 *ewram, u32 actorAddr, u32 objListAddr, u8 col, u8 row);
+void RomGbaMolokoState7Charge(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaMolokoState8Return(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+u32  RomGbaDharmaTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaDharmaInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaDharmaUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaDharmaState6Decision(u8 *ewram, u32 actorAddr, u32 objListAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaDharmaState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaDharmaState8Slide(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaDharmaState9Attack(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+u32  RomGbaTrumpyTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaTrumpyInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaTrumpyUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31gCbs *cbs);
+u32  RomGbaTrumpyFindAllies(const u8 *ewram, u32 objListAddr, u32 *outBuf);
+void RomGbaTrumpyState6Decision(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaTrumpyState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaTrumpyState8Teleport(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31gCbs *cbs);
+void RomGbaTrumpyState9Song(u8 *ewram, u32 actorAddr, u32 objListAddr, const struct RomGbaVirus31gCbs *cbs);
+/* end cprep31g */
+
 #ifdef __cplusplus
 }
 #endif
