@@ -5097,6 +5097,83 @@ void RomGbaSparkManState11FlashBolt(u8 *ewram, u32 actorAddr, u32 timeStop,
                                     const u8 *rom, u32 romSize,
                                     const struct RomGbaNaviBoss3Cbs *cbs);
 /* end cprep33d */
+/* cprep33h */
+struct RomGbaNaviBassCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*after_step)(void *ctx, u32 actorAddr);
+    u32  (*sprite_init)(void *ctx, u32 actorAddr, u8 a0, u8 a1, u8 a2, u8 pal);
+    void (*delete_obj)(void *ctx, u32 actorAddr);
+    void (*coll_init)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    void (*navi_prestep)(void *ctx, u32 actorAddr);
+    void (*navi_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    void (*generic_state)(void *ctx, u32 fnAddr, u32 actorAddr);
+    void (*set_event_flag)(void *ctx, u8 bank, u8 bit);
+    void (*set_flip)(void *ctx, u32 objAddr, u32 flip);
+    u32  (*rng)(void *ctx);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    u32  (*panel_flags)(void *ctx, u8 col, u8 row);
+    void (*crack_panel)(void *ctx, u8 col, u8 row);
+    u32  (*pick_move_panel)(void *ctx, u32 pickerAddr, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    void (*hide_collision)(void *ctx, u32 actorAddr);
+    void (*show_collision)(void *ctx, u32 actorAddr, u32 mode);
+    void (*barrier_set)(void *ctx, u32 actorAddr, u8 kind);
+    u32  (*anim_status)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    u32  (*time_stop)(void *ctx);
+    void (*spawn_fx)(void *ctx, u32 actorAddr, u8 fxId);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*spawn_obj)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+}; /* RomGbaNaviBassCbs */
+
+u32  RomGbaBassTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                           const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                    const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                      const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassDefeatedSetFlag(const u8 *ewram, u32 actorAddr,
+                               const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState3Flinch(u8 *ewram, u32 actorAddr,
+                            const struct RomGbaNaviBassCbs *cbs);
+u32  RomGbaBassEaseStep(u16 totalFrames, u16 curTimer);
+void RomGbaBassRakeCooldownTick(u8 *ewram, u32 actorAddr);
+void RomGbaBassCrackPlayerCols(const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassAuraTick(u8 *ewram, u32 actorAddr,
+                        const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassSyncFlips(const u8 *ewram, u32 actorAddr,
+                         const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassDecision(u8 *ewram, u32 actorAddr,
+                        const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaBassDashStart(u8 *ewram, u32 actorAddr,
+                         const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState8Teleport(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassFireBusterRakeShot(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState9BusterRake(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassFireDarknessOverload(const u8 *ewram, u32 actorAddr, u32 waveIdx,
+                                    const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState10DarknessOverload(u8 *ewram, u32 actorAddr,
+                                       const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassSpawnDarkArmSlash(const u8 *ewram, u32 actorAddr, u32 sideIdx, u32 wide,
+                                 const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState11VanishingWorld(u8 *ewram, u32 actorAddr,
+                                     const struct RomGbaNaviBassCbs *cbs);
+void RomGbaBassState12DarkArmBlade(u8 *ewram, u32 actorAddr,
+                                    const struct RomGbaNaviBassCbs *cbs);
+/* end cprep33h */
 
 #ifdef __cplusplus
 }
