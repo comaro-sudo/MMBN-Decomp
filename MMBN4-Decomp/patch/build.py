@@ -4,7 +4,7 @@
     python patch/build.py              build both versions -> build/*.gba + build/*.bps
     python patch/build.py bm           build Blue Moon only (bm | rs | all)
     python patch/build.py --hello      include the hello-world test patch (Cannon = 99 dmg)
-    python patch/build.py --check      run the identity tests (no output ROMs kept)
+    python patch/build.py --check      run the identity tests and assemble the patch (no output ROMs kept)
     python patch/build.py --public     leave out local-only third-party art (ref/chip-art) for a shareable patch
 
 Pipeline: verify ROM hash -> armips -> TextPet (patch/src/scripts/text/*.tpl, if any)
@@ -373,14 +373,9 @@ def insert_text(key: str, rom: Path) -> None:
     print(f"   text: {len(patched)} script file(s) patched into {len(used)} archive(s) with TextPet")
 
 
-def build(key: str, hello: bool, public: bool = False) -> None:
-    v = check_inputs(key)
-    BUILD.mkdir(exist_ok=True)
-    suffix = "_hello" if hello else ""
-    out_rom = BUILD / f"bn4_{key}_overhaul{suffix}.gba"
-    out_bps = BUILD / f"bn4_{key}_overhaul{suffix}.bps"
-    print(f"== {v['name']}")
-
+def assemble_patch(key: str, v: dict, out_rom: Path, hello: bool = False, public: bool = False) -> None:
+    """Assemble the whole patch into out_rom, insert the text, fix the header and run the byte checks.
+    Shared by build() and check(), so --check fails on the same errors a real build does."""
     armips(PATCH / "src" / "main.asm", v["rom"], out_rom, v["version_file"],
            ["-definelabel", "HELLO", "1" if hello else "0",
             "-strequ", "OTHER_REWARD_ROWS", other_reward_rows(key).as_posix(),
@@ -391,6 +386,16 @@ def build(key: str, hello: bool, public: bool = False) -> None:
     verify_wildcards(out_rom)
     verify_stat_program(key, out_rom)
     verify_custom3(key, out_rom)
+
+
+def build(key: str, hello: bool, public: bool = False) -> None:
+    v = check_inputs(key)
+    BUILD.mkdir(exist_ok=True)
+    suffix = "_hello" if hello else ""
+    out_rom = BUILD / f"bn4_{key}_overhaul{suffix}.gba"
+    out_bps = BUILD / f"bn4_{key}_overhaul{suffix}.bps"
+    print(f"== {v['name']}")
+    assemble_patch(key, v, out_rom, hello, public)
 
     original = v["rom"].read_bytes()
     built = out_rom.read_bytes()
@@ -424,12 +429,22 @@ def check(key: str) -> None:
     if not ok:
         sys.exit(1)
 
+    # The whole patch, into a temporary ROM: armips errors and failed byte checks stop here
+    # (fail() exits). build/*.gba and *.bps are not touched.
+    tmp = BUILD / f".check_{key}.gba"
+    try:
+        assemble_patch(key, v, tmp)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    print("   patch assembly and byte checks: PASS")
+
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("version", nargs="?", default="all", choices=["all", *VERSIONS])
     ap.add_argument("--hello", action="store_true", help="include the hello-world test patch")
-    ap.add_argument("--check", action="store_true", help="run identity tests only")
+    ap.add_argument("--check", action="store_true", help="identity tests plus a full patch assembly and its byte checks; keeps no ROMs")
     ap.add_argument("--public", action="store_true",
                     help="leave out local-only third-party art (ref/chip-art) for a shareable patch")
     args = ap.parse_args()

@@ -13,7 +13,7 @@ From `MMBN4-Decomp/`:
 ```powershell
 python patch/build.py            # both versions: build/bn4_{rs,bm}_overhaul.gba + .bps
 python patch/build.py rs         # one version
-python patch/build.py --check    # identity tests (chip table re-assembles byte-identical)
+python patch/build.py --check    # identity tests, plus the whole patch assembled into a temp ROM with all byte checks (keeps no ROMs)
 python patch/build.py --hello    # test patch (Cannon 40 -> 99) instead of the overhaul
 python patch/build.py --public   # leave out the local-only Duo / Grand Prix Power art (shareable patch)
 ```
