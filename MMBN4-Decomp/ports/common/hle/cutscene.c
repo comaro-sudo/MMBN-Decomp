@@ -283,8 +283,9 @@ static int cs_stay(Cs* s, int cycles) {
 }
 
 /* 0x0802C3DC op 02 (u8 frames, bit tid) and 0x0802C428 op 03 (u16 frames, bit tid + 4).
- * The C reads a counter from the VM before it sets the wait bit, the asm after:
- * a counter taken from the wait bits themselves is declined. */
+ * Both set the wait bit before they read the counter, and op 03's ldrh rotates on
+ * an odd offset (cprep7 A3/A5, relax2). r4 keeps the full rotated word; the slot
+ * keeps its low half. */
 static int cs_wait_frames(Emu* emu, EmuCpu* c, void* user, bool wide) {
     Cs s;
     if (!cs_begin(&s, emu, c, user)) return -1;
@@ -292,16 +293,19 @@ static int cs_wait_frames(Emu* emu, EmuCpu* c, void* user, bool wide) {
     if (tid > 3) return -1;
     uint32_t bit = wide ? tid + 4 : tid, slot = wide ? 0x14 + 2 * tid : 0x0C + tid, reg = s.code[1];
     bool setup = !RomCutsceneTestWaitBit(s.vm, bit);
-    if (setup && reg != 0xFF) {
-        uint32_t w = wide ? 2 : 1;
-        if ((reg & (w - 1)) || reg + w > CS_VM_SIZE || cs_overlap(reg, w, 0x2C, 4)) return -1;
-    }
-    uint32_t val = 0;  /* the count the first call loads */
+    uint32_t w = wide ? 2 : 1, al = reg & ~(w - 1);
+    if (setup && reg != 0xFF && al + w > CS_VM_SIZE) return -1;
+    uint32_t val = 0;  /* the count the first call loads (r4) */
     if (setup) {
         if (reg == 0xFF) val = wide ? RomMapScriptReadU16(s.code, 2) : s.code[2];
-        else val = wide ? (uint32_t) s.vm->raw[reg] | (uint32_t) s.vm->raw[reg + 1] << 8 : s.vm->raw[reg];
+        else {
+            struct RomCutsceneVmRam t = *s.vm;  /* the VM once the wait bit is set */
+            RomCutsceneSetWaitBit(&t, bit);
+            val = wide ? (uint32_t) t.raw[al] | (uint32_t) t.raw[al + 1] << 8 : t.raw[reg];
+            if (wide && (reg & 1)) val = (val & 0xFFu) << 24 | val >> 8;  /* ldrh, odd address */
+        }
     }
-    uint32_t old = setup ? val
+    uint32_t old = setup ? val & (wide ? 0xFFFFu : 0xFFu)  /* the slot, reloaded after the store */
                  : wide ? (uint32_t) s.vm->raw[slot] | (uint32_t) s.vm->raw[slot + 1] << 8
                         : s.vm->raw[slot];
 
@@ -363,8 +367,9 @@ static int hle_cs_op09(Emu* emu, EmuCpu* c, void* user) {
 }
 
 /* 0x0802C50E op 0A: wait until the thread whose pc is at vm+code[1] points at a
- * yield (0x10). The C resolves ROM addresses only, so a pc outside the ROM (RAM,
- * or 1 for an ended thread 0) is declined. */
+ * yield (0x10). The C reads the ROM and RAM (cprep7 A6, relax2). Declined: a pc
+ * below RAM (1 for an ended thread 0: the CPU reads open bus in the BIOS) or past
+ * it, on the dead stack, or an unaligned slot (ldr rotates, the C aligns). */
 static int hle_cs_op0a(Emu* emu, EmuCpu* c, void* user) {
     static u8 rom[CS_ROM_SIZE];  /* a sparse ROM view: only the byte at the thread's pc is filled */
     Cs s;
@@ -372,12 +377,17 @@ static int hle_cs_op0a(Emu* emu, EmuCpu* c, void* user) {
     uint32_t off = s.code[1];
     if ((off & 3) || off + 4 > CS_VM_SIZE) return -1;
     uint32_t tpc = emu_read32(emu, c->r[5] + off);
-    if (tpc < CS_ROM_BASE || tpc - CS_ROM_BASE >= CS_ROM_SIZE) return -1;
+    bool in_rom = tpc >= CS_ROM_BASE && tpc - CS_ROM_BASE < CS_ROM_SIZE;
+    if (!in_rom && !ram_ptr(emu, tpc, 1)) return -1;
+    if (!in_rom && tpc >= c->r[13] - CS_DEAD && tpc < c->r[13]) return -1;
     u8 byte = (u8) emu_read8(emu, tpc);
-    rom[tpc - CS_ROM_BASE] = byte;
+    size_t size;
     struct RomMapScriptMemView mem = { 0 };
+    if (in_rom) rom[tpc - CS_ROM_BASE] = byte;
     mem.rom = rom;
     mem.romSize = CS_ROM_SIZE;
+    mem.ewram = emu_mem_ptr(emu, EMU_MEM_EWRAM, &size);
+    mem.iwram = emu_mem_ptr(emu, EMU_MEM_IWRAM, &size);
     cs_push(&s);
     cs_read(&s, 4, 1, 1);
     u32 next = 0;
@@ -426,17 +436,17 @@ static int hle_cs_op10(Emu* emu, EmuCpu* c, void* user) {
     return HLE_CYCLES_CS_YIELD;
 }
 
-/* A thread slot operand the C and the asm agree on: an aligned word in the VM. */
-static bool cs_slot(uint32_t off) { return !(off & 3) && off + 4 <= CS_VM_SIZE; }
+/* A thread slot operand inside the VM; str aligns it, in the asm and the C (cprep7 A8). */
+static bool cs_slot(uint32_t off) { return (off & ~3u) + 4 <= CS_VM_SIZE; }
 
 /* 0x0802C598 op 11: pc of thread slot code[1] = u32 at code[2]; clears the thread's
- * two wait bits. Below slot 0x1C the asm's shift takes the low byte of a huge
- * thread number (slot 0x0C clears bit 0), the C does nothing: declined. */
+ * two wait bits. Below slot 0x1C the shift takes the low byte of a huge thread
+ * number (slot 0x0C clears bit 0), in the asm and the C (cprep7 A7, relax2). */
 static int hle_cs_op11(Emu* emu, EmuCpu* c, void* user) {
     Cs s;
     if (!cs_begin(&s, emu, c, user)) return -1;
     uint32_t off = s.code[1], tid = (off - 0x1C) >> 2;
-    if (!cs_slot(off) || off < 0x1C) return -1;
+    if (!cs_slot(off)) return -1;
     cs_push(&s);
     c->r[0] = cs_read(&s, 4, 2, 4);
     cs_read(&s, 12, 1, 1);
@@ -547,7 +557,8 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         bool wide = strstr(n, "Op03") != NULL;
         uint32_t tid = frand() % 16 ? frand() % 4 : frand() % 8;
         emu_write8(emu, F_VM + 0x12, (uint8_t) tid);
-        uint32_t reg = match ? 0xFF : frand() % 8 ? (wide ? frand() % 0x42 * 2 : frand() % CS_VM_SIZE) : frand() & 0xFF;
+        uint32_t reg = match ? 0xFF : frand() % 8 ? frand() % CS_VM_SIZE : frand() & 0xFF;  /* odd, wait bits: relax2 */
+        if (frand() % 8 == 0) reg = 0x2C + frand() % 4;
         cs_put(emu, pc + 1, reg, 1);
         uint32_t val = frand() % 4 ? frand() % 3 : frand();
         if (reg == 0xFF) cs_put(emu, pc + 2, val, wide ? 2 : 1);
@@ -563,7 +574,7 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         uint32_t off = frand() % 8 ? 0x1C + 4 * (frand() % 4) : frand() & 0x7F;
         uint32_t idle = 0x0802C2DCu + (bm ? 4u : 0u);
         uint32_t tpc = match ? idle : frand() % 4 ? CS_ROM_BASE + frand() % CS_ROM_SIZE
-                             : frand() % 2 ? 1 : F_SCRIPT + frand() % 16;
+                             : frand() % 3 == 0 ? 1 : F_SCRIPT + frand() % 16;  /* RAM: relax2 */
         cs_put(emu, pc + 1, off, 1);
         if (!(off & 3) && off + 4 <= CS_VM_SIZE) emu_write32(emu, F_VM + off, tpc);
     } else if (strstr(n, "Op0D") || strstr(n, "Op0E")) {
@@ -574,7 +585,7 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         if (id < CS_FLAG_IDS)
             emu_write8(emu, base + (id >> 3), (uint8_t) (m == 0 ? 0xFF : m == 1 ? frand() : 0));
     } else if (strstr(n, "Op11") || strstr(n, "Op12")) {
-        uint32_t off = frand() % 4 ? 0x1C + 4 * (frand() % 4) : frand() % 8 ? 4 * (frand() % 0x21) : frand() & 0xFF;
+        uint32_t off = frand() % 4 ? 0x1C + 4 * (frand() % 4) : frand() % 4 ? frand() % CS_VM_SIZE : frand() & 0xFF;
         cs_put(emu, pc + 1, off, 1);
     }
 }

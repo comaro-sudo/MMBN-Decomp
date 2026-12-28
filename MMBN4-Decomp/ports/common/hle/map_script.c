@@ -332,9 +332,21 @@ static int ms_if_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, con
 static int hle_ms_if_range_set(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomMsOp04_JumpIfFlagRangeAllSet); }
 static int hle_ms_if_range_not(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomMsOp06_JumpIfFlagRangeNotAllSet); }
 
+/* A load the hook can repeat and get the same value: ROM, RAM, palette, VRAM, OAM.
+ * Not IO: VCOUNT, DISPSTAT and the timers change between the C's read and the
+ * asm's (the fuzz caught it). */
+static bool ms_load_ok(Emu* emu, uint32_t a, uint32_t w, uint8_t* buf) {
+    if (read_src(emu, a, w, buf, 4)) return true;
+    bool vid = (a >= 0x05000000u && a + w <= 0x05000400u) ||
+              (a >= 0x06000000u && a + w <= 0x06018000u) || (a >= 0x07000000u && a + w <= 0x07000400u);
+    if (!vid) return false;
+    for (uint32_t i = 0; i < w; ++i) buf[i] = (uint8_t) emu_read8(emu, a + i);
+    return true;
+}
+
 /* 0x0802A9CA op 0x07: size at +1, address at +2, target at +6, value at +0x0A.
- * The value is read through a copy, so ROM and RAM addresses work alike;
- * unaligned addresses rotate in the asm and are declined. */
+ * The aligned unit is read through a copy (ROM, RAM, IO, PRAM, VRAM, OAM);
+ * the C rotates an unaligned ldrh/ldr as the ARM does (relax2). */
 static int hle_ms_if_mem_eq(Emu* emu, EmuCpu* c, void* user) {
     Ms m;
     if (!ms_begin(&m, emu, c, user)) return -1;
@@ -342,10 +354,11 @@ static int hle_ms_if_mem_eq(Emu* emu, EmuCpu* c, void* user) {
     uint32_t addr = RomMapScriptReadU32(m.code, 2), target = RomMapScriptReadU32(m.code, 6);
     uint32_t n = w == 2 ? 0x0C : w == 4 ? 0x0E : 0x0B;
     uint8_t val[4] = { 0 }, code[16];
-    if ((addr & (w - 1)) || !read_src(emu, addr, w, val, sizeof val)) return -1;
-    if (addr + w > c->r[13] - 64u && addr < c->r[13]) return -1;
+    uint32_t al = addr & ~(w - 1);
+    if (!ms_load_ok(emu, al, w, val)) return -1;
+    if (al + w > c->r[13] - 64u && al < c->r[13]) return -1;
     memcpy(code, m.code, sizeof code);
-    code[2] = 0, code[3] = 0, code[4] = 0, code[5] = 0x02;  /* 0x02000000 = val */
+    code[2] = (uint8_t) (addr & (w - 1)), code[3] = 0, code[4] = 0, code[5] = 0x02;  /* 0x02000000 = val */
     struct RomMapScriptMemView mem = { 0 };
     mem.ewram = val;
     u32 next = 0;
@@ -520,14 +533,14 @@ static int hle_ms_set_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, 
 static int hle_ms_clear_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, c, u, RomMsOp21_ClearFlagList); }
 
 /* 0x0802ADAA/ADC2/ADDA ops 0x24..0x26: store the value at +5 to the address at
- * +1. Declines a target outside RAM (the C drops it), unaligned (the asm aligns
- * it) or on the dead stack. */
+ * +1; strh/str align it, in the asm and the C (relax2). Declines a target outside
+ * RAM (check mode can undo only RAM) or on the dead stack. */
 static int ms_write_mem(Emu* emu, EmuCpu* c, void* user, uint32_t w,
                         u32 (*op)(const u8*, const struct RomMapScriptMemView*, u32*)) {
     Ms m;
     if (!ms_begin(&m, emu, c, user)) return -1;
-    uint32_t addr = RomMapScriptReadU32(m.code, 1);
-    if ((addr & (w - 1)) || !ram_ptr(emu, addr, w)) return -1;
+    uint32_t addr = RomMapScriptReadU32(m.code, 1) & ~(w - 1);
+    if (!ram_ptr(emu, addr, w)) return -1;
     if (addr + w > c->r[13] - 64u && addr < c->r[13]) return -1;
     size_t size;
     struct RomMapScriptMemView mem = { 0 };
@@ -700,7 +713,11 @@ void hle_fuzz_map_script(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     } else if (strstr(n, "Op07")) {
         uint32_t mode = frand() % 4, w = mode == 1 ? 2 : mode == 2 ? 4 : 1;
         uint32_t addr = frand() % 4 ? F_MEM + (frand() % 0x18 & ~(w - 1)) : 0x08000000u + (frand() % 0x1000 & ~(w - 1));
-        if (frand() % 16 == 0) addr = F_MEM + 1 + 4 * (frand() % 4);
+        if (frand() % 6 == 0) addr = F_MEM + 1 + (frand() % 3) + 4 * (frand() % 4);  /* unaligned */
+        if (frand() % 12 == 0) {
+            static const uint32_t far[] = { 0x04000004u, 0x05000000u, 0x06000000u, 0x07000000u };  /* IO: declined */
+            addr = far[frand() % 4] + (frand() % 0x10);
+        }
         put(emu, pc + 1, mode, 1);
         put(emu, pc + 2, addr, 4);
         if (match)
@@ -726,7 +743,7 @@ void hle_fuzz_map_script(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     } else if (strstr(n, "Op24") || strstr(n, "Op25") || strstr(n, "Op26")) {
         uint32_t w = strstr(n, "Op25") ? 2 : strstr(n, "Op26") ? 4 : 1;
         uint32_t addr = F_MEM + (frand() % 0x18 & ~(w - 1));
-        if (frand() % 16 == 0) addr += 1;
+        if (frand() % 4 == 0) addr += 1 + frand() % 3;  /* unaligned: strh/str align it */
         put(emu, pc + 1, addr, 4);
     } else if (strstr(n, "Op36")) {
         if (match) put(emu, pc + 1, 1, 1);
