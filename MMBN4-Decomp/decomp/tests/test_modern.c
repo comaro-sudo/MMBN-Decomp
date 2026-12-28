@@ -8851,6 +8851,74 @@ int main(void) {
         ew47[0x0200A7E0u - 0x02000000u] = 0x38u;
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_UNKNOWN && d.bgDepth[1] == 0u && d.objDepth[2] == 0u);
     } /* cprep47 */
+        /* cprep31e: Gaia (0x080BB158), Kilby (0x080BC3FC), Weather (0x080BCA20) */
+        static u8 ew31e[0x40000];
+        struct RomGbaVirusC31eCbs v31e;
+        u32 bs = 0x02007000u, gAct = 0x02007100u, kAct = 0x02007200u, wAct = 0x02007300u;
+        FILE *rf31e;
+
+        memset(&v31e, 0, sizeof(v31e));
+        memset(ew31e + 0x7000u, 0, 0x400u);
+
+        /* 1) Gaia */
+        ew31e[(gAct + 8u) - 0x02000000u] = 4u;
+        assert(RomGbaGaiaTypeRoutine(ew31e, gAct, &v31e) == 0x080BB1D6u);
+        RomGbaGaiaUpdate(ew31e, gAct, &v31e);
+        ew31e[(gAct + 0x89u) - 0x02000000u] = 4u;
+        ew31e[(gAct + 0x2Au) - 0x02000000u] = 0xFFu; ew31e[(gAct + 0x2Bu) - 0x02000000u] = 0xFFu;
+        RomGbaGaiaDecision(ew31e, gAct, bs, &v31e);
+        assert(ew31e[(gAct + 9u) - 0x02000000u] == 8u && ew31e[(gAct + 0x89u) - 0x02000000u] == 0u);
+        RomGbaGaiaState8Attack(ew31e, gAct, NULL, 0u, &v31e);
+        RomGbaGaiaResetHeldChip(ew31e, gAct);
+        assert(ew31e[(gAct + 9u) - 0x02000000u] == 7u);
+        RomGbaGaiaState7Wait(ew31e, gAct, NULL, 0u, &v31e);
+        RomGbaGaiaState2Death(ew31e, gAct, &v31e);
+
+        /* 2) Kilby */
+        ew31e[(kAct + 8u) - 0x02000000u] = 4u;
+        assert(RomGbaKilbyTypeRoutine(ew31e, kAct, &v31e) == 0x080BC478u);
+        RomGbaKilbyUpdate(ew31e, kAct, &v31e);
+        RomGbaKilbyRollMoveCount(ew31e, kAct, NULL, 0u, &v31e);
+        assert(ew31e[(kAct + 0x88u) - 0x02000000u] == 3u);
+        ew31e[(kAct + 0x89u) - 0x02000000u] = 3u;
+        RomGbaKilbyDecision(ew31e, kAct, bs, &v31e);
+        assert(ew31e[(kAct + 9u) - 0x02000000u] == 9u);
+        RomGbaKilbyDecelStep(ew31e, kAct);
+        RomGbaKilbyState7Wait(ew31e, kAct);
+        RomGbaKilbyState8Slide(ew31e, kAct, NULL, 0u, &v31e);
+        RomGbaKilbyState9Attack(ew31e, kAct, NULL, 0u, &v31e);
+
+        /* 3) Weather */
+        ew31e[(wAct + 8u) - 0x02000000u] = 4u;
+        assert(RomGbaWeatherTypeRoutine(ew31e, wAct, &v31e) == 0x080BCAA4u);
+        RomGbaWeatherUpdate(ew31e, wAct, &v31e);
+        ew31e[(wAct + 0x89u) - 0x02000000u] = 2u;
+        RomGbaWeatherDecision(ew31e, wAct, bs, &v31e);
+        assert(ew31e[(wAct + 0x81u) - 0x02000000u] == 8u);
+        RomGbaWeatherState7Ascend(ew31e, wAct, &v31e);
+        RomGbaWeatherState9Attack(ew31e, wAct, NULL, 0u, &v31e);
+
+        /* 4) ROM-byte verification of Gaia, Kilby, Weather tables */
+        rf31e = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf31e != NULL) {
+            static const u8 kGaiaWait[6]  = { 0x32, 0x32, 0x28, 0x28, 0x1E, 0x1E };
+            static const u8 kGaiaDmg[6]   = { 0x14, 0x28, 0x46, 0x64, 0x96, 0xC8 };
+            static const u8 kKilbyBase[6] = { 3, 3, 3, 3, 2, 2 };
+            static const u8 kKilbyDur[6]  = { 0x14, 0x14, 0x10, 0x10, 0x0D, 0x0A };
+            static const u8 kKilbyDmg[6]  = { 0x1E, 0x32, 0x46, 0x64, 0x96, 0xC8 };
+            static const u8 kWeathHov[6]  = { 0x3C, 0x36, 0x30, 0x2A, 0x26, 0x20 };
+            static const u8 kWeathDmg[6]  = { 0x14, 0x28, 0x50, 0x78, 0xA0, 0xC8 };
+            u8 rbuf[6];
+            assert(fseek(rf31e, 0x0BB424L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kGaiaWait, 6) == 0);
+            assert(fseek(rf31e, 0x0BB594L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kGaiaDmg, 6) == 0);
+            assert(fseek(rf31e, 0x0BC5B8L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kKilbyBase, 6) == 0);
+            assert(fseek(rf31e, 0x0BC778L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kKilbyDur, 6) == 0);
+            assert(fseek(rf31e, 0x0BC97CL, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kKilbyDmg, 6) == 0);
+            assert(fseek(rf31e, 0x0BCEE8L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kWeathHov, 6) == 0);
+            assert(fseek(rf31e, 0x0BD034L, SEEK_SET) == 0 && fread(rbuf, 1, 6, rf31e) == 6 && memcmp(rbuf, kWeathDmg, 6) == 0);
+            fclose(rf31e);
+        }
+    } /* cprep31e */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

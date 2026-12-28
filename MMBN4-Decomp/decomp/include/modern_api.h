@@ -5130,6 +5130,66 @@ struct RomGbaSceneDepth {
 
 u8 RomGbaSceneDepthClassify(const u8 *ewram, struct RomGbaSceneDepth *out);
 /* end cprep47 */
+/* cprep31e */
+struct RomGbaVirusC31eCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 fnAddr, u32 actorAddr);
+    void (*virus_present)(void *ctx, u32 actorAddr);
+    void (*prestep)(void *ctx, u32 actorAddr);
+    void (*state_runner)(void *ctx, u32 actorAddr, u32 tableAddr);
+    void (*post_update)(void *ctx, u32 actorAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*is_time_stopped)(void *ctx);
+    u32  (*side_can_use_chip)(void *ctx, u8 side);
+    s32  (*battle_timer)(void *ctx);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    s32  (*facing_dir)(void *ctx, u32 actorAddr);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    u32  (*anim_status)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    void (*spawn_atk)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u8 col, u8 row, u32 dmgWord, u32 param, u32 extra);
+}; /* RomGbaVirusC31eCbs */
+
+u32  RomGbaGaiaTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaState2Death(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaResetHeldChip(u8 *ewram, u32 actorAddr);
+u32  RomGbaGaiaCheckHeldChip(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaDecision(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                        const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaState7Wait(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                          const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaGaiaState8Attack(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                            const struct RomGbaVirusC31eCbs *cbs);
+u32  RomGbaKilbyTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaKilbyUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaKilbyRollMoveCount(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                              const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaKilbyDecision(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                         const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaKilbyDecelStep(u8 *ewram, u32 actorAddr);
+void RomGbaKilbyState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaKilbyState8Slide(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                            const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaKilbyState9Attack(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                             const struct RomGbaVirusC31eCbs *cbs);
+u32  RomGbaWeatherTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaWeatherUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaWeatherDecision(u8 *ewram, u32 actorAddr, u32 battleStateAddr,
+                           const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaWeatherState7Ascend(u8 *ewram, u32 actorAddr, const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaWeatherState8Descend(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                const struct RomGbaVirusC31eCbs *cbs);
+void RomGbaWeatherState9Attack(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                               const struct RomGbaVirusC31eCbs *cbs);
+/* end cprep31e */
 
 #ifdef __cplusplus
 }

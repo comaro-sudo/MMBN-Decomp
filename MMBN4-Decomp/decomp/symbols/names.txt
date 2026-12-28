@@ -2170,3 +2170,25 @@
 080B7B20 080B7B2C code   CE           SparkMan_State9SparkWave         SparkMan state 9 SparkWave (spawns 0x080D0F1A)
 080B7BCC 080B7BD8 code   CE           SparkMan_State10SparkArm         SparkMan state 10 SparkArm (spawns 0x080D1252)
 080B7CC0 080B7CCC code   CE           SparkMan_State11FlashBolt        SparkMan state 11 Flash (0x080E2B38) + SparkBolt (0x080D171A)
+
+# cprep31e: Gaia (T1=0x1B, 0x13..0x18), Kilby (T1=0x1E, 0x43..0x48), Weather (T1=0x1F, 0x49..0x4E) — BM = RS + 0x0C
+080BB158 080BB164 code   CE           Gaia_TypeRoutine                 Gaia T1=0x1B type routine
+080BB1D6 080BB1E2 code   CE           Gaia_Update                      Gaia update (BN4_PRESTEP + BN4_STATE_RUNNER 0x080BB1EC)
+080BB210 080BB21C code   CE           Gaia_State2Death                 Gaia death wrapper (cancels child 0x080DCD84 -> 0x0801014C)
+080BB27C 080BB288 code   CE           Gaia_Decision                    Gaia decision (held chip, sibling 0x13..0x18 check, attack/wait)
+080BB2DA 080BB2E6 code   CE           Gaia_ResetHeldChip               Gaia clear held chip & enter state 7
+080BB35C 080BB368 code   CE           Gaia_CheckHeldChip               Gaia held-chip check (0x78, 0x75, 0x7B, 0x61)
+080BB3E0 080BB3EC code   CE           Gaia_State7Wait                  Gaia state 7 armor wait (0x080BB424)
+080BB42A 080BB436 code   CE           Gaia_State8Attack                Gaia state 8 quake attack (0x080DCD3A, 0x080D06BE/0x080D0740)
+080BC4FC 080BC508 code   CE           Kilby_Decision                   Kilby decision (sibling 0x43..0x48 check, attack/slide)
+080BC594 080BC5A0 code   CE           Kilby_RollMoveCount              Kilby roll moves before attack (0x080BC5B8)
+080BC63C 080BC648 code   CE           Kilby_DecelStep                  Kilby slide velocity deceleration leaf
+080BC6AC 080BC6B8 code   CE           Kilby_State7Wait                 Kilby state 7 wait countdown -> state 6
+080BC6C0 080BC6CC code   CE           Kilby_State8Slide                Kilby state 8 decelerating panel slide
+080BC7E0 080BC7EC code   CE           Kilby_State9Attack               Kilby state 9 teleport slash (0x080CD7E2, SFX 0xCD)
+080BCA20 080BCA2C code   CE           Weather_TypeRoutine              Weather T1=0x1F type routine
+080BCAA4 080BCAB0 code   CE           Weather_Update                   Weather update (Z-height coll toggle + BN4_STATE_RUNNER 0x080BCB0C)
+080BCBA6 080BCBB2 code   CE           Weather_Decision                 Weather decision (sibling 0x49..0x4E check, descend/attack)
+080BCD1A 080BCD26 code   CE           Weather_State7Ascend             Weather state 7 ascend to Z=0x00B40000
+080BCE00 080BCE0C code   CE           Weather_State8Descend            Weather state 8 descend to Z=0x00100000
+080BCF60 080BCF6C code   CE           Weather_State9Attack             Weather state 9 cloud attack (spawns 0x080D3B42)
