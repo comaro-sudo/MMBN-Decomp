@@ -5142,6 +5142,16 @@ struct RomGbaVirusC31eCbs {
     u32  (*is_time_stopped)(void *ctx);
     u32  (*side_can_use_chip)(void *ctx, u8 side);
     s32  (*battle_timer)(void *ctx);
+/* cprep33e */
+struct RomGbaNaviBoss4Cbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*after_step)(void *ctx, u32 actorAddr);
+    void (*navi_prestep)(void *ctx, u32 actorAddr);
+    void (*navi_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    void (*coll_region_set)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    u32  (*rng)(void *ctx);
     u32  (*get_status)(void *ctx, u32 actorAddr);
     void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
     void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
@@ -5190,6 +5200,51 @@ void RomGbaWeatherState8Descend(u8 *ewram, u32 actorAddr, const u8 *rom, u32 rom
 void RomGbaWeatherState9Attack(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
                                const struct RomGbaVirusC31eCbs *cbs);
 /* end cprep31e */
+    u32  (*check_panel)(void *ctx, u8 col, u8 row, u32 want, u32 refuse);
+    u32  (*pick_move_panel)(void *ctx, u32 pickerAddr, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    u32  (*anim_status)(void *ctx, u32 actorAddr);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*spawn_obj)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+}; /* RomGbaNaviBoss4Cbs */
+
+u32  RomGbaBurnerManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManSpawnFlame(u8 *ewram, u32 actorAddr, u32 flameIdx, u32 slotOff,
+                               const u8 *rom, u32 romSize, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManFlameTick(u8 *ewram, u32 actorAddr, u32 slotOff, u32 timeStop,
+                              const u8 *rom, u32 romSize, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManUpdate(u8 *ewram, u32 actorAddr, u32 timeStop, const u8 *rom, u32 romSize,
+                           const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManState0Appear(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManState3Flinch(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManDecision(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaBurnerManState8Teleport(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                   const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManState9Flamethrower(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                       const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaBurnerManState10Dash(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                const struct RomGbaNaviBoss4Cbs *cbs);
+u32  RomGbaColdManTypeRoutine(const u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManUpdate(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManResetCollision(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+u32  RomGbaColdManPackCubePanels(u32 patternIdx, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManDecision(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaColdManState8Teleport(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                 const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManState9JumpSlam(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManState10IceBreath(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                   const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManState11SpawnIceCubes(u8 *ewram, u32 actorAddr, const u8 *rom, u32 romSize,
+                                       const struct RomGbaNaviBoss4Cbs *cbs);
+void RomGbaColdManState12KickIceCube(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
+/* end cprep33e */
 
 #ifdef __cplusplus
 }
