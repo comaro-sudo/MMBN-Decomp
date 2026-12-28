@@ -9195,6 +9195,61 @@ int main(void) {
         }
     } /* cprep33h */
 
+    { /* cprep33i: HealNavi 1, NormalNavi, HealNavi 2 (core_navi_generic_rom.c) */
+        static u8 ew33i[0x40000];
+        struct RomGbaNaviGenericCbs cbs;
+        u32 h1 = 0x02006000u, nn = 0x02006200u, h2 = 0x02006400u;
+        FILE *rf;
+
+        memset(ew33i, 0, sizeof(ew33i));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) HealNavi 1: RS vs BM, Init, Decision */
+        assert(RomGbaHealNavi1TypeRoutine(ew33i, h1, 0u, &cbs) == 0x080C3FD8u);
+        assert(RomGbaHealNavi1TypeRoutine(ew33i, h1, 1u, &cbs) == 0x080C3FE4u);
+        RomGbaHealNavi1Init(ew33i, h1, 0u, &cbs);
+        assert(ew33i[(h1 + 8u) - 0x02000000u] == 4u);
+        RomGbaHealNavi1Decision(ew33i, h1, &cbs);
+        assert(ew33i[(h1 + 0x78u) - 0x02000000u] == 4u && ew33i[(h1 + 0x81u) - 0x02000000u] == 1u);
+
+        /* 2) NormalNavi: RS vs BM, Init, State 9 Buster */
+        assert(RomGbaNormalNaviTypeRoutine(ew33i, nn, 0u, &cbs) == 0x080B5000u);
+        assert(RomGbaNormalNaviTypeRoutine(ew33i, nn, 1u, &cbs) == 0x080B500Cu);
+        RomGbaNormalNaviInit(ew33i, nn, &cbs);
+        assert(ew33i[(nn + 8u) - 0x02000000u] == 4u);
+        RomGbaNormalNaviState9Buster(ew33i, nn, &cbs);
+        assert(ew33i[(nn + 0x10u) - 0x02000000u] == 8u && ew33i[(nn + 0x20u) - 0x02000000u] == 0x0Fu);
+
+        /* 3) HealNavi 2: RS vs BM, Init, State 11 Summon */
+        assert(RomGbaHealNavi2TypeRoutine(ew33i, h2, 0u, &cbs) == 0x080BB650u);
+        assert(RomGbaHealNavi2TypeRoutine(ew33i, h2, 1u, &cbs) == 0x080BB65Cu);
+        RomGbaHealNavi2Init(ew33i, h2, 0u, &cbs);
+        assert(ew33i[(h2 + 8u) - 0x02000000u] == 4u);
+        ew33i[(h2 + 0x0Au) - 0x02000000u] = 4u;
+        ew33i[(h2 + 0x20u) - 0x02000000u] = 0u;
+        RomGbaHealNavi2State11Summon(ew33i, h2, &cbs);
+        assert(ew33i[(h2 + 0x68u) - 0x02000000u] == 1u && ew33i[(h2 + 0x0Au) - 0x02000000u] == 8u);
+
+        /* 4) ROM-byte verification of copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpH1Tele[4]  = { 40u, 30u, 25u, 20u };
+            static const u8 kExpH1Sword[8] = { 0x14,0x00, 0x32,0x00, 0x64,0x00, 0x96,0x00 };
+            static const u8 kExpNnWait[4]  = { 45u, 20u, 15u, 60u };
+            static const u8 kExpNnDmg[4]   = { 20u, 60u, 100u, 10u };
+            static const u8 kExpH2Wait7[4] = { 35u, 50u, 50u, 45u };
+            static const u8 kExpH2Sum[12]  = { 7,0x13,0x25, 7,0x13,0x25, 8,0x14,0x26, 9,0x15,0x27 };
+            u8 rb[12];
+            assert(fseek(rf, 0x0C42F8L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpH1Tele, 4) == 0);
+            assert(fseek(rf, 0x0C44A4L, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpH1Sword, 8) == 0);
+            assert(fseek(rf, 0x0B585CL, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpNnWait, 4) == 0);
+            assert(fseek(rf, 0x0B5924L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpNnDmg, 4) == 0);
+            assert(fseek(rf, 0x0BBAD0L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpH2Wait7, 4) == 0);
+            assert(fseek(rf, 0x0BC064L, SEEK_SET) == 0 && fread(rb, 1, 12, rf) == 12 && memcmp(rb, kExpH2Sum, 12) == 0);
+            fclose(rf);
+        }
+    } /* cprep33i */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

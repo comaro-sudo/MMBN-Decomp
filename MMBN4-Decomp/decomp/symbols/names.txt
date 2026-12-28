@@ -2282,3 +2282,32 @@
 080C5428 080C5434 code   GEMINI       Bass_DashStart                   Bass dash/teleport setup & 6-afterimage spawner
 080C5656 080C5662 code   GEMINI       Bass_State12_DarkArmBlade        Bass state 12 DarkArmBlade 1-to-3-hit teleport slash combo
 080C58EE 080C58FA code   GEMINI       Bass_SyncFlips                   Bass sprite flip sync across actor, cloak (+0x7C), and aura (+0x50)
+
+# cprep33i: HealNavi 1, NormalNavi, HealNavi 2 (RS 0x080C3FB4..0x080C4693, 0x080B4FDC..0x080B5C7F, 0x080BB62C..0x080BC0E3, BM +0x0C)
+080C3FB4 080C3FC0 code   GEMINI       BN4_HEALNAVI1                    HealNavi (1) type routine (T1=0x35, IDs 0xC4..0xC7)
+080C3FD8 080C3FE4 code   GEMINI       HealNavi1_Init                   HealNavi (1) init (sprite 8/0x14, pal 0/1)
+080C4032 080C403E code   GEMINI       HealNavi1_Update                 HealNavi (1) update: prestep -> runner(0x080C4048) -> coll
+080C4074 080C4080 code   GEMINI       HealNavi1_Decision               HealNavi (1) state 6 decision (Teleport / Sword / Bomb / HeldChip)
+080C41FC 080C4208 code   GEMINI       HealNavi1_State7_Wait            HealNavi (1) state 7 wait countdown
+080C4210 080C421C code   GEMINI       HealNavi1_State8_Teleport        HealNavi (1) state 8 teleport
+080C4318 080C4324 code   GEMINI       HealNavi1_State9_Sword           HealNavi (1) state 9 Sword (0x080CD7E2)
+080C44DE 080C44EA code   GEMINI       HealNavi1_State10_Bomb           HealNavi (1) state 10 Bomb throw (0x080D3A3C)
+080B4FDC 080B4FE8 code   GEMINI       BN4_NORMALNAVI                   NormalNavi type routine (T1=0x05, IDs 0xC8..0xCB)
+080B5000 080B500C code   GEMINI       NormalNavi_Init                  NormalNavi init (sprite 8/0x11, pal 0, navi bytes 0x25/0x23)
+080B506C 080B5078 code   GEMINI       NormalNavi_Update                NormalNavi update: prestep -> runner(0x080B5084) -> coll
+080B50B4 080B50C0 code   GEMINI       NormalNavi_Decision              NormalNavi state 6 decision (Teleport / Buster / Sword / Bomb / HeldChip)
+080B5780 080B578C code   GEMINI       NormalNavi_State7_Wait           NormalNavi state 7 wait countdown
+080B5794 080B57A0 code   GEMINI       NormalNavi_State8_Teleport       NormalNavi state 8 teleport with RNG jitter
+080B5880 080B588C code   GEMINI       NormalNavi_State9_Buster         NormalNavi state 9 Buster shot (0x080CE80E)
+080B5958 080B5964 code   GEMINI       NormalNavi_State10_Sword         NormalNavi state 10 Sword (0x080CD7E2)
+080B5B16 080B5B22 code   GEMINI       NormalNavi_State11_Bomb          NormalNavi state 11 Bomb throw (0x080CE2B8)
+080BB62C 080BB638 code   GEMINI       BN4_HEALNAVI2                    HealNavi (2) type routine (T1=0x1C, IDs 0xCC..0xCF)
+080BB650 080BB65C code   GEMINI       HealNavi2_Init                   HealNavi (2) init (sprite 8/0x14, pal 0/1, navi bytes 0x25/0x23)
+080BB6C8 080BB6D4 code   GEMINI       HealNavi2_Update                 HealNavi (2) update: prestep -> runner(0x080BB6E0) -> coll
+080BB710 080BB71C code   GEMINI       HealNavi2_State2_Delete          HealNavi (2) state 2: zeroes summoned virus HP -> generic delete
+080BB730 080BB73C code   GEMINI       HealNavi2_Decision               HealNavi (2) state 6 decision (Teleport / Sword / Bomb / Summon)
+080BBA70 080BBA7C code   GEMINI       HealNavi2_State7_Wait            HealNavi (2) state 7 taunt/wait countdown
+080BBAD4 080BBAE0 code   GEMINI       HealNavi2_State8_Teleport        HealNavi (2) state 8 teleport with RNG jitter
+080BBBF4 080BBC00 code   GEMINI       HealNavi2_State9_Sword           HealNavi (2) state 9 WideSword (0x080CD7E2)
+080BBDBA 080BBDC6 code   GEMINI       HealNavi2_State10_Bomb           HealNavi (2) state 10 Bomb throw (0x080D3A3C)
+080BBF76 080BBF82 code   GEMINI       HealNavi2_State11_Summon         HealNavi (2) state 11 virus companion summoner (0x080BC070)
