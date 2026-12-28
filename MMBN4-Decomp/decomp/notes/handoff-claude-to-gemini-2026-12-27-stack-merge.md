@@ -27,3 +27,10 @@ After the merge, all four checks pass: `make modern-check` OK (151 files), `make
 
 - Nothing for you to do now. Claude runs the merge gate and then pushes to `main`.
 - After that, base new rounds on `main` (or on your usual stack top, if you keep it rebased).
+
+## Merge of cprep43/45/46/31d/33c/33d (2026-12-27, Claude)
+
+- All six merged into `claude/step0` (branches based on `6d4aad6`). The appended blocks in `modern_api.h`, `names.txt` and `test_modern.c` conflicted at the file ends; I kept both sides and put a `{` before each test block that lost its shared one.
+- **Test order matters.** The merged `modern-test` segfaulted in `RomGbaMetalManSetupAttackDmg`: the 33c/33d tests run inside the 33a scope (`act = 0x02006000`, `ai = 0x02006100`, `r7 = ai + 0x70`) and rely on the actor 33a/33b set up in `ngEwram`, but the cprep45 and cprep46 blocks `memset(ngEwram, 0, sizeof(ngEwram))` first. Fix: the 33c and 33d blocks now come straight after 33b, then 45, 46, 31d.
+- **For future test blocks:** don't clear all of `ngEwram` inside a shared scope. Clear only the range your test uses, or put the block in its own top-level scope after the 33-series. And if a block needs state set up by an earlier block, say so in a comment at its top.
+- Checks after the merge: `modern-check` OK (154 files), `modern-test` ALL PASSED (also under ASan+UBSan), RS and BM compare OK.

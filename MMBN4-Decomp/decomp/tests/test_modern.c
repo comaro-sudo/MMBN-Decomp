@@ -8459,6 +8459,157 @@ int main(void) {
                     } /* cprep33b */
 
                     {
+                        /* cprep33c: MetalMan, JunkMan, WoodMan (finishes all 12 Soul Navis) */
+                        FILE *rf33c;
+
+                        /* 1) MetalMan */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaMetalManTypeRoutine(ngEwram, act, &cbs) == 0x080C7908u);
+                        ngEwram[(act + 0x70u) - 0x02000000u] = 1u;
+                        RomGbaMetalManUpdate(ngEwram, act, &cbs);
+                        assert(tc.runnerTable == 0x080C7924u && ngEwram[(act + 0x70u) - 0x02000000u] == 0u);
+                        memset(ngEwram + (act + 0x60u) - 0x02000000u, 0, 0x20u);
+                        ngEwram[(act + 0x60u) - 0x02000000u] = 3u;
+                        RomGbaMetalManSetupAttackDmg(ngEwram, act, 8u, NULL, 0u);
+                        assert((u16)(ngEwram[(r7 + 8u) - 0x02000000u] | ((u16)ngEwram[(r7 + 9u) - 0x02000000u] << 8)) == 300u);
+                        ngEwram[(act + 0x6Du) - 0x02000000u] = 1u;
+                        assert(RomGbaMetalManCheckResetFlag6D(ngEwram, act) == 1u && ngEwram[(act + 0x6Du) - 0x02000000u] == 0u);
+                        RomGbaMetalManToggleGearLane(ngEwram, act);
+                        RomGbaMetalManToggleGearSide(ngEwram, act);
+                        assert(RomGbaMetalManPickMovePanel(ngEwram, act, NULL, 0u, &cbs) == 1u);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaMetalManExecMove(ngEwram, act, &cbs);
+                        RomGbaMetalManExecBlade(ngEwram, act, &cbs);
+                        RomGbaMetalManExecMissile(ngEwram, act, NULL, 0u, &cbs);
+                        RomGbaMetalManExecMetalFist(ngEwram, act, &cbs);
+                        RomGbaMetalManExecGearSpawn(ngEwram, act, &cbs);
+                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 3u;
+                        ngEwram[(act + 0x24u) - 0x02000000u] = 200u; ngEwram[(act + 0x25u) - 0x02000000u] = 0u;
+                        ngEwram[(act + 0x26u) - 0x02000000u] = 250u; ngEwram[(act + 0x27u) - 0x02000000u] = 0u;
+                        RomGbaMetalManDecision(ngEwram, act, 0u, 0u, NULL, 0u, &cbs);
+                        assert(tc.lastAction == 0x0Bu);
+
+                        /* 2) JunkMan (incl. BN4_JUNKMAN_CLEAR & BN4_JUNKMAN_JUNK) */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaJunkManTypeRoutine(ngEwram, act, &cbs) == 0x080C9226u);
+                        ngEwram[(act + 0x73u) - 0x02000000u] = 1u;
+                        ngEwram[(act + 9u) - 0x02000000u] = 6u;
+                        ngEwram[(act + 0x64u) - 0x02000000u] = 1u;
+                        ngEwram[(act + 0x6Cu) - 0x02000000u] = 0u;
+                        ngEwram[(act + 0x6Du) - 0x02000000u] = 0u;
+                        ngEwram[(act + 0x6Eu) - 0x02000000u] = 0u;
+                        RomGbaJunkManUpdate(ngEwram, act, 1u, 0u, 0u, NULL, 0u, &cbs);
+                        assert(ngEwram[(act + 0x73u) - 0x02000000u] == 0u && tc.lastSpawner == 0x080DFF60u);
+                        RomGbaJunkManSetupAttackDmg(ngEwram, act, 4u, NULL, 0u);
+                        assert((u16)(ngEwram[(r7 + 8u) - 0x02000000u] | ((u16)ngEwram[(r7 + 9u) - 0x02000000u] << 8)) == 300u);
+                        RomGbaJunkManSetMoveDelay(ngEwram, act, NULL, 0u, &cbs);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaJunkManExecMove(ngEwram, act, &cbs);
+                        RomGbaJunkManExecCubeThrow(ngEwram, act, &cbs);
+                        RomGbaJunkManExecPoltergeist(ngEwram, act, 0x80u, &cbs);
+                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 4u;
+                        RomGbaJunkManDecision(ngEwram, act, NULL, 0u, &cbs);
+
+                        /* 3) WoodMan (state 7 = shared 0x080EE752) */
+                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaWoodManTypeRoutine(ngEwram, act, &cbs) == 0x080C8F3Eu);
+                        RomGbaWoodManUpdate(ngEwram, act, &cbs);
+                        assert(tc.runnerTable == 0x080C8F54u);
+                        memset(ngEwram + (r6 - 0x02000000u), 0, 0x40u);
+                        ngEwram[(r6 + 8u) - 0x02000000u] = 2u;
+                        RomGbaWoodManDecision(ngEwram, act, NULL, 0u, &cbs);
+                        assert(tc.lastAction == 9u);
+                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
+                        RomGbaWoodManExecJumpSlam(ngEwram, act, &cbs);
+                        RomGbaWoodManExecWoodTower(ngEwram, act, 0x80u, &cbs);
+                        RomGbaWoodManExecWoodShot(ngEwram, act, NULL, 0u, &cbs);
+
+                        /* 4) ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
+                        rf33c = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf33c != NULL) {
+                            static const u8 kMetDmg[16]   = { 0x1E,0x3C,0x78,0xC8, 0x1E,0x3C,0x78,0xC8, 0x32,0x64,0xC8,0x97, 0x1E,0x3C,0x78,0xC8 };
+                            static const u8 kMetDelay[4]  = { 0x32, 0x2A, 0x22, 0x1E };
+                            static const u8 kJunkDmg[12]  = { 0x28,0x50,0x78,0xC8, 0x3C,0x78,0xB4,0x97, 0x28,0x50,0x78,0xC8 };
+                            static const u8 kJunkBias[16] = { 1,0,1,1, 1,1,0,1, 0,1,1,1, 1,0,1,1 };
+                            static const u8 kWoodShot[4]  = { 0x10, 0x11, 0x12, 0x12 };
+                            static const u8 kWoodDmg[4]   = { 0x1E, 0x3C, 0x78, 0xC8 };
+                            u8 rbuf[16];
+                            assert(fseek(rf33c, 0x0C7D08L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf33c) == 16 && memcmp(rbuf, kMetDmg, 16) == 0);
+                            assert(fseek(rf33c, 0x0C7AECL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kMetDelay, 4) == 0);
+                            assert(fseek(rf33c, 0x0C95B8L, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf33c) == 12 && memcmp(rbuf, kJunkDmg, 12) == 0);
+                            assert(fseek(rf33c, 0x0C9578L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf33c) == 16 && memcmp(rbuf, kJunkBias, 16) == 0);
+                            assert(fseek(rf33c, 0x0F50E4L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kWoodShot, 4) == 0);
+                            assert(fseek(rf33c, 0x0C90D8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kWoodDmg, 4) == 0);
+                            fclose(rf33c);
+                        }
+                    } /* cprep33c */
+
+                    {
+                        /* cprep33d: TopMan (0x080B68B0) & SparkMan (0x080B7734) in core_navi_boss3_rom.c */
+                        struct RomGbaNaviBoss3Cbs b3;
+                        u32 topAct = 0x02006C00u;
+                        u32 spkAct = 0x02006D00u;
+                        FILE *rf33d;
+
+                        memset(&b3, 0, sizeof(b3));
+                        memset(ngEwram + 0x6C00u, 0, 0x200u);
+
+                        /* 1) TopMan */
+                        ngEwram[(topAct + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaTopManTypeRoutine(ngEwram, topAct, &b3) == 0x080B6934u);
+                        RomGbaTopManUpdate(ngEwram, topAct, &b3);
+                        RomGbaTopManState3Flinch(ngEwram, topAct, &b3);
+                        ngEwram[(topAct + 0x78u + 9u) - 0x02000000u] = 5u;
+                        RomGbaTopManDecision(ngEwram, topAct, &b3);
+                        assert(ngEwram[(topAct + 9u) - 0x02000000u] == 0x0Au);
+                        RomGbaTopManSetSpinVelocity(ngEwram, topAct, 0u, 0u, &b3);
+                        RomGbaTopManBounceBounds(ngEwram, topAct, &b3);
+                        assert(RomGbaTopManCheckPastRightEdge(ngEwram, topAct) == 0u);
+                        ngEwram[(topAct + 0x20u) - 0x02000000u] = 0u;
+                        RomGbaTopManState7Wait(ngEwram, topAct);
+                        assert(ngEwram[(topAct + 9u) - 0x02000000u] == 6u);
+                        RomGbaTopManState8Teleport(ngEwram, topAct, NULL, 0u, &b3);
+                        RomGbaTopManState9SpinDash(ngEwram, topAct, NULL, 0u, &b3);
+                        RomGbaTopManState10MiniTops(ngEwram, topAct, &b3);
+                        RomGbaTopManState11AirDropCrush(ngEwram, topAct, NULL, 0u, &b3);
+
+                        /* 2) SparkMan */
+                        ngEwram[(spkAct + 8u) - 0x02000000u] = 4u;
+                        assert(RomGbaSparkManTypeRoutine(ngEwram, spkAct, &b3) == 0x080B77AEu);
+                        RomGbaSparkManUpdate(ngEwram, spkAct, &b3);
+                        RomGbaSparkManState6To7(ngEwram, spkAct);
+                        assert(ngEwram[(spkAct + 9u) - 0x02000000u] == 7u);
+                        ngEwram[(spkAct + 0x78u + 9u) - 0x02000000u] = 6u;
+                        RomGbaSparkManState7HideAndPick(ngEwram, spkAct, NULL, 0u, &b3);
+                        assert(ngEwram[(spkAct + 0x60u) - 0x02000000u] == 0x0Au);
+                        RomGbaSparkManState8Teleport(ngEwram, spkAct, NULL, 0u, &b3);
+                        RomGbaSparkManState9SparkWave(ngEwram, spkAct, NULL, 0u, &b3);
+                        RomGbaSparkManState10SparkArm(ngEwram, spkAct, NULL, 0u, &b3);
+                        RomGbaSparkManState11FlashBolt(ngEwram, spkAct, 0u, NULL, 0u, &b3);
+
+                        /* 3) ROM-byte verification of TopMan & SparkMan copied tables */
+                        rf33d = fopen("../roms/bn4_rs_us.gba", "rb");
+                        if (rf33d != NULL) {
+                            static const u8 kTopWait[12]  = { 0x50,0x41,0x32,0x28, 0x3C,0x28,0x1E,0x1E, 0x28,0x19,0x14,0x14 };
+                            static const u8 kTopProb[4]   = { 0x10, 0x08, 0x04, 0x04 };
+                            static const u8 kTopCrush[8]  = { 0x1E,0x00, 0x5A,0x00, 0x96,0x00, 0x2C,0x01 };
+                            static const u8 kSpkProb[4]   = { 0x06, 0x0A, 0x0D, 0x0F };
+                            static const u8 kSpkWait[4]   = { 0x3C, 0x23, 0x1B, 0x14 };
+                            static const u8 kSpkDmg[4]    = { 0x14, 0x3C, 0x64, 0xC8 };
+                            u8 rbuf[12];
+                            assert(fseek(rf33d, 0x0B6E30L, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf33d) == 12 && memcmp(rbuf, kTopWait, 12) == 0);
+                            assert(fseek(rf33d, 0x0B6F88L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kTopProb, 4) == 0);
+                            assert(fseek(rf33d, 0x0B72C4L, SEEK_SET) == 0 && fread(rbuf, 1, 8, rf33d) == 8 && memcmp(rbuf, kTopCrush, 8) == 0);
+                            assert(fseek(rf33d, 0x0B7A18L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkProb, 4) == 0);
+                            assert(fseek(rf33d, 0x0B7AF4L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkWait, 4) == 0);
+                            assert(fseek(rf33d, 0x0B7BC8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
+                            assert(fseek(rf33d, 0x0B7CA8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
+                            assert(fseek(rf33d, 0x0B7D90L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
+                            fclose(rf33d);
+                        }
+                    } /* cprep33d */
+
+                    {
                         /* cprep45: per-scene BG layer & DISPCNT setup */
                         u32 sl45 = 0x02009E70u;
                         u32 disp = 0x0200B150u;
@@ -8622,157 +8773,6 @@ int main(void) {
                             fclose(rf31d);
                         }
                     } /* cprep31d */
-
-                    {
-                        /* cprep33c: MetalMan, JunkMan, WoodMan (finishes all 12 Soul Navis) */
-                        FILE *rf33c;
-
-                        /* 1) MetalMan */
-                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
-                        assert(RomGbaMetalManTypeRoutine(ngEwram, act, &cbs) == 0x080C7908u);
-                        ngEwram[(act + 0x70u) - 0x02000000u] = 1u;
-                        RomGbaMetalManUpdate(ngEwram, act, &cbs);
-                        assert(tc.runnerTable == 0x080C7924u && ngEwram[(act + 0x70u) - 0x02000000u] == 0u);
-                        memset(ngEwram + (act + 0x60u) - 0x02000000u, 0, 0x20u);
-                        ngEwram[(act + 0x60u) - 0x02000000u] = 3u;
-                        RomGbaMetalManSetupAttackDmg(ngEwram, act, 8u, NULL, 0u);
-                        assert((u16)(ngEwram[(r7 + 8u) - 0x02000000u] | ((u16)ngEwram[(r7 + 9u) - 0x02000000u] << 8)) == 300u);
-                        ngEwram[(act + 0x6Du) - 0x02000000u] = 1u;
-                        assert(RomGbaMetalManCheckResetFlag6D(ngEwram, act) == 1u && ngEwram[(act + 0x6Du) - 0x02000000u] == 0u);
-                        RomGbaMetalManToggleGearLane(ngEwram, act);
-                        RomGbaMetalManToggleGearSide(ngEwram, act);
-                        assert(RomGbaMetalManPickMovePanel(ngEwram, act, NULL, 0u, &cbs) == 1u);
-                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
-                        RomGbaMetalManExecMove(ngEwram, act, &cbs);
-                        RomGbaMetalManExecBlade(ngEwram, act, &cbs);
-                        RomGbaMetalManExecMissile(ngEwram, act, NULL, 0u, &cbs);
-                        RomGbaMetalManExecMetalFist(ngEwram, act, &cbs);
-                        RomGbaMetalManExecGearSpawn(ngEwram, act, &cbs);
-                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 3u;
-                        ngEwram[(act + 0x24u) - 0x02000000u] = 200u; ngEwram[(act + 0x25u) - 0x02000000u] = 0u;
-                        ngEwram[(act + 0x26u) - 0x02000000u] = 250u; ngEwram[(act + 0x27u) - 0x02000000u] = 0u;
-                        RomGbaMetalManDecision(ngEwram, act, 0u, 0u, NULL, 0u, &cbs);
-                        assert(tc.lastAction == 0x0Bu);
-
-                        /* 2) JunkMan (incl. BN4_JUNKMAN_CLEAR & BN4_JUNKMAN_JUNK) */
-                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
-                        assert(RomGbaJunkManTypeRoutine(ngEwram, act, &cbs) == 0x080C9226u);
-                        ngEwram[(act + 0x73u) - 0x02000000u] = 1u;
-                        ngEwram[(act + 9u) - 0x02000000u] = 6u;
-                        ngEwram[(act + 0x64u) - 0x02000000u] = 1u;
-                        ngEwram[(act + 0x6Cu) - 0x02000000u] = 0u;
-                        ngEwram[(act + 0x6Du) - 0x02000000u] = 0u;
-                        ngEwram[(act + 0x6Eu) - 0x02000000u] = 0u;
-                        RomGbaJunkManUpdate(ngEwram, act, 1u, 0u, 0u, NULL, 0u, &cbs);
-                        assert(ngEwram[(act + 0x73u) - 0x02000000u] == 0u && tc.lastSpawner == 0x080DFF60u);
-                        RomGbaJunkManSetupAttackDmg(ngEwram, act, 4u, NULL, 0u);
-                        assert((u16)(ngEwram[(r7 + 8u) - 0x02000000u] | ((u16)ngEwram[(r7 + 9u) - 0x02000000u] << 8)) == 300u);
-                        RomGbaJunkManSetMoveDelay(ngEwram, act, NULL, 0u, &cbs);
-                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
-                        RomGbaJunkManExecMove(ngEwram, act, &cbs);
-                        RomGbaJunkManExecCubeThrow(ngEwram, act, &cbs);
-                        RomGbaJunkManExecPoltergeist(ngEwram, act, 0x80u, &cbs);
-                        ngEwram[(act + 0x7Cu) - 0x02000000u] = 4u;
-                        RomGbaJunkManDecision(ngEwram, act, NULL, 0u, &cbs);
-
-                        /* 3) WoodMan (state 7 = shared 0x080EE752) */
-                        ngEwram[(act + 8u) - 0x02000000u] = 4u;
-                        assert(RomGbaWoodManTypeRoutine(ngEwram, act, &cbs) == 0x080C8F3Eu);
-                        RomGbaWoodManUpdate(ngEwram, act, &cbs);
-                        assert(tc.runnerTable == 0x080C8F54u);
-                        memset(ngEwram + (r6 - 0x02000000u), 0, 0x40u);
-                        ngEwram[(r6 + 8u) - 0x02000000u] = 2u;
-                        RomGbaWoodManDecision(ngEwram, act, NULL, 0u, &cbs);
-                        assert(tc.lastAction == 9u);
-                        memset(ngEwram + (r7 - 0x02000000u), 0, 0x30u);
-                        RomGbaWoodManExecJumpSlam(ngEwram, act, &cbs);
-                        RomGbaWoodManExecWoodTower(ngEwram, act, 0x80u, &cbs);
-                        RomGbaWoodManExecWoodShot(ngEwram, act, NULL, 0u, &cbs);
-
-                        /* 4) ROM-byte verification of copied tables against ../roms/bn4_rs_us.gba */
-                        rf33c = fopen("../roms/bn4_rs_us.gba", "rb");
-                        if (rf33c != NULL) {
-                            static const u8 kMetDmg[16]   = { 0x1E,0x3C,0x78,0xC8, 0x1E,0x3C,0x78,0xC8, 0x32,0x64,0xC8,0x97, 0x1E,0x3C,0x78,0xC8 };
-                            static const u8 kMetDelay[4]  = { 0x32, 0x2A, 0x22, 0x1E };
-                            static const u8 kJunkDmg[12]  = { 0x28,0x50,0x78,0xC8, 0x3C,0x78,0xB4,0x97, 0x28,0x50,0x78,0xC8 };
-                            static const u8 kJunkBias[16] = { 1,0,1,1, 1,1,0,1, 0,1,1,1, 1,0,1,1 };
-                            static const u8 kWoodShot[4]  = { 0x10, 0x11, 0x12, 0x12 };
-                            static const u8 kWoodDmg[4]   = { 0x1E, 0x3C, 0x78, 0xC8 };
-                            u8 rbuf[16];
-                            assert(fseek(rf33c, 0x0C7D08L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf33c) == 16 && memcmp(rbuf, kMetDmg, 16) == 0);
-                            assert(fseek(rf33c, 0x0C7AECL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kMetDelay, 4) == 0);
-                            assert(fseek(rf33c, 0x0C95B8L, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf33c) == 12 && memcmp(rbuf, kJunkDmg, 12) == 0);
-                            assert(fseek(rf33c, 0x0C9578L, SEEK_SET) == 0 && fread(rbuf, 1, 16, rf33c) == 16 && memcmp(rbuf, kJunkBias, 16) == 0);
-                            assert(fseek(rf33c, 0x0F50E4L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kWoodShot, 4) == 0);
-                            assert(fseek(rf33c, 0x0C90D8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33c) == 4 && memcmp(rbuf, kWoodDmg, 4) == 0);
-                            fclose(rf33c);
-                        }
-                    } /* cprep33c */
-
-                    {
-                        /* cprep33d: TopMan (0x080B68B0) & SparkMan (0x080B7734) in core_navi_boss3_rom.c */
-                        struct RomGbaNaviBoss3Cbs b3;
-                        u32 topAct = 0x02006C00u;
-                        u32 spkAct = 0x02006D00u;
-                        FILE *rf33d;
-
-                        memset(&b3, 0, sizeof(b3));
-                        memset(ngEwram + 0x6C00u, 0, 0x200u);
-
-                        /* 1) TopMan */
-                        ngEwram[(topAct + 8u) - 0x02000000u] = 4u;
-                        assert(RomGbaTopManTypeRoutine(ngEwram, topAct, &b3) == 0x080B6934u);
-                        RomGbaTopManUpdate(ngEwram, topAct, &b3);
-                        RomGbaTopManState3Flinch(ngEwram, topAct, &b3);
-                        ngEwram[(topAct + 0x78u + 9u) - 0x02000000u] = 5u;
-                        RomGbaTopManDecision(ngEwram, topAct, &b3);
-                        assert(ngEwram[(topAct + 9u) - 0x02000000u] == 0x0Au);
-                        RomGbaTopManSetSpinVelocity(ngEwram, topAct, 0u, 0u, &b3);
-                        RomGbaTopManBounceBounds(ngEwram, topAct, &b3);
-                        assert(RomGbaTopManCheckPastRightEdge(ngEwram, topAct) == 0u);
-                        ngEwram[(topAct + 0x20u) - 0x02000000u] = 0u;
-                        RomGbaTopManState7Wait(ngEwram, topAct);
-                        assert(ngEwram[(topAct + 9u) - 0x02000000u] == 6u);
-                        RomGbaTopManState8Teleport(ngEwram, topAct, NULL, 0u, &b3);
-                        RomGbaTopManState9SpinDash(ngEwram, topAct, NULL, 0u, &b3);
-                        RomGbaTopManState10MiniTops(ngEwram, topAct, &b3);
-                        RomGbaTopManState11AirDropCrush(ngEwram, topAct, NULL, 0u, &b3);
-
-                        /* 2) SparkMan */
-                        ngEwram[(spkAct + 8u) - 0x02000000u] = 4u;
-                        assert(RomGbaSparkManTypeRoutine(ngEwram, spkAct, &b3) == 0x080B77AEu);
-                        RomGbaSparkManUpdate(ngEwram, spkAct, &b3);
-                        RomGbaSparkManState6To7(ngEwram, spkAct);
-                        assert(ngEwram[(spkAct + 9u) - 0x02000000u] == 7u);
-                        ngEwram[(spkAct + 0x78u + 9u) - 0x02000000u] = 6u;
-                        RomGbaSparkManState7HideAndPick(ngEwram, spkAct, NULL, 0u, &b3);
-                        assert(ngEwram[(spkAct + 0x60u) - 0x02000000u] == 0x0Au);
-                        RomGbaSparkManState8Teleport(ngEwram, spkAct, NULL, 0u, &b3);
-                        RomGbaSparkManState9SparkWave(ngEwram, spkAct, NULL, 0u, &b3);
-                        RomGbaSparkManState10SparkArm(ngEwram, spkAct, NULL, 0u, &b3);
-                        RomGbaSparkManState11FlashBolt(ngEwram, spkAct, 0u, NULL, 0u, &b3);
-
-                        /* 3) ROM-byte verification of TopMan & SparkMan copied tables */
-                        rf33d = fopen("../roms/bn4_rs_us.gba", "rb");
-                        if (rf33d != NULL) {
-                            static const u8 kTopWait[12]  = { 0x50,0x41,0x32,0x28, 0x3C,0x28,0x1E,0x1E, 0x28,0x19,0x14,0x14 };
-                            static const u8 kTopProb[4]   = { 0x10, 0x08, 0x04, 0x04 };
-                            static const u8 kTopCrush[8]  = { 0x1E,0x00, 0x5A,0x00, 0x96,0x00, 0x2C,0x01 };
-                            static const u8 kSpkProb[4]   = { 0x06, 0x0A, 0x0D, 0x0F };
-                            static const u8 kSpkWait[4]   = { 0x3C, 0x23, 0x1B, 0x14 };
-                            static const u8 kSpkDmg[4]    = { 0x14, 0x3C, 0x64, 0xC8 };
-                            u8 rbuf[12];
-                            assert(fseek(rf33d, 0x0B6E30L, SEEK_SET) == 0 && fread(rbuf, 1, 12, rf33d) == 12 && memcmp(rbuf, kTopWait, 12) == 0);
-                            assert(fseek(rf33d, 0x0B6F88L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kTopProb, 4) == 0);
-                            assert(fseek(rf33d, 0x0B72C4L, SEEK_SET) == 0 && fread(rbuf, 1, 8, rf33d) == 8 && memcmp(rbuf, kTopCrush, 8) == 0);
-                            assert(fseek(rf33d, 0x0B7A18L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkProb, 4) == 0);
-                            assert(fseek(rf33d, 0x0B7AF4L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkWait, 4) == 0);
-                            assert(fseek(rf33d, 0x0B7BC8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
-                            assert(fseek(rf33d, 0x0B7CA8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
-                            assert(fseek(rf33d, 0x0B7D90L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33d) == 4 && memcmp(rbuf, kSpkDmg, 4) == 0);
-                            fclose(rf33d);
-                        }
-                    } /* cprep33d */
 
                 }
             }
