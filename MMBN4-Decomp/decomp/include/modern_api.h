@@ -5885,6 +5885,78 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep58 */
+struct RomGbaSceneReqCalls {
+    void (*screenFadeStart)(void *ctx, u32 mode, u32 speed); /* 0x08005AFC (0x080054EE only) */
+    void (*stopAllSound)(void *ctx);                         /* 0x080006D4 */
+    void (*playSfx)(void *ctx, u32 sfxId);                   /* 0x08000560 */
+}; /* RomGbaSceneReqCalls */
+
+struct RomGbaWarpCalls {
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask);          /* 0x08003516 (cprep57) */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo);           /* 0x08025064 (x2) */
+    void (*copyWarpEntry16)(void *ctx, u32 srcAddr, u32 dstAddr);  /* 0x08000994 */
+    void (*onLeaveMap)(void *ctx, u32 group, u32 map);             /* 0x08001CB4 */
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);            /* 0x0802509C */
+}; /* RomGbaWarpCalls */
+
+struct RomGbaSceneTeardownCalls {
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask); /* 0x08003516 (56C0/5710) */
+    void (*preHook)(void *ctx);                           /* 567E:08048AE4, 56C0:0802D094, 5710:0802D76C */
+    void (*resetHBlankVBlank)(void *ctx);                 /* 0x08001E94 */
+    void (*sub08002028)(void *ctx);
+    void (*sub08002554)(void *ctx);
+    void (*sub0800264E)(void *ctx);
+    void (*sub08003856)(void *ctx);
+    void (*sub08001D80)(void *ctx);
+    void (*sub08035130)(void *ctx);
+}; /* RomGbaSceneTeardownCalls */
+
+struct RomGbaMapSpawnNpcsCalls {
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);  /* 0x0802509C */
+    void (*spawnNpcList)(void *ctx, u32 listPtr);        /* 0x08026748 */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x08025064 */
+}; /* RomGbaMapSpawnNpcsCalls */
+
+struct RomKeyFlagEntry {
+    u16 key;
+    u16 flag;
+}; /* RomKeyFlagEntry */
+
+void RomGbaSceneReq54EECb(u8 *ewram, u32 slAddr, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                          const struct RomGbaSceneReqCalls *calls, void *ctx);
+void RomGbaSceneReq5520Cb(u8 *ewram, u32 slAddr, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                          const struct RomGbaSceneReqCalls *calls, void *ctx);
+void RomGbaStartBattleDefaultFCb(u32 r0, u32 r1, u32 r2, u32 r3,
+                                 void (*startBattleFn)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4),
+                                 void *ctx);
+void RomGbaSceneReq554ECb(u8 *ewram, u32 slAddr, u32 r1, u32 r2,
+                          const struct RomGbaSceneReqCalls *calls, void *ctx);
+void RomGbaSceneReq555CCb(u8 *ewram, u32 slAddr, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                          const struct RomGbaSceneReqCalls *calls, void *ctx);
+void RomGbaSceneReq5564Cb(u8 *ewram, u32 slAddr, u32 r1, u32 r2,
+                          const struct RomGbaSceneReqCalls *calls, void *ctx);
+void RomGbaWarpCb(u8 *ewram, u32 slAddr, u32 mode,
+                  const struct RomGbaWarpCalls *calls, void *ctx);
+void RomGbaWarpRequest(u8 *ewram, u32 slAddr, u32 listPtr, u32 entryIdx);
+u32  RomGbaWarpIsPending(const u8 *ewram, u32 slAddr);
+void RomGbaSceneChangeMode18Cb(u8 *ewram, u32 slAddr,
+                               const struct RomGbaSceneTeardownCalls *calls, void *ctx);
+void RomGbaSceneChangeMode10Cb(u8 *ewram, u32 slAddr,
+                               const struct RomGbaSceneTeardownCalls *calls, void *ctx);
+void RomGbaSceneChangeMode14Cb(u8 *ewram, u32 slAddr,
+                               const struct RomGbaSceneTeardownCalls *calls, void *ctx);
+void RomGbaSceneReq5760(u8 *ewram, u32 slAddr, u32 r0, u32 r1);
+void RomGbaSceneReq5774(u8 *ewram, u32 slAddr);
+u32  RomStoryBattleEntryAddr(u32 tableBaseAddr, u32 idx);
+u32  RomStoryBattleEntryAddrAlt(u32 tableBaseAddr, u32 idx);
+void RomGbaMapSpawnNpcsCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                          u32 slAddr, u32 rwTableAddr, u32 cwTableAddr,
+                          const struct RomGbaMapSpawnNpcsCalls *calls, void *ctx);
+u32  RomGbaApplyKeyFlagsCb(u32 key, const struct RomKeyFlagEntry *table, u32 maxEntries,
+                           void (*setEventFlagFn)(void *ctx, u32 flag), void *ctx);
+/* end cprep58 */
+
 #ifdef __cplusplus
 }
 #endif

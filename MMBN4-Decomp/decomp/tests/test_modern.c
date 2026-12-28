@@ -4292,6 +4292,50 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep58 test helpers */
+struct TestCprep58Ctx {
+    u8 *ewram;
+    u32 flag7B;
+    u32 flag81;
+    u32 lastList;
+    u32 lastFlags[8];
+    u32 flagCnt;
+    u32 log[16];
+    u32 n;
+};
+static void tc58_fade(void *ctx, u32 m, u32 s) { (void)m; (void)s; ((struct TestCprep58Ctx *)ctx)->log[((struct TestCprep58Ctx *)ctx)->n++] = 1u; }
+static void tc58_stop(void *ctx) { ((struct TestCprep58Ctx *)ctx)->log[((struct TestCprep58Ctx *)ctx)->n++] = 2u; }
+static void tc58_sfx(void *ctx, u32 id) { (void)id; ((struct TestCprep58Ctx *)ctx)->log[((struct TestCprep58Ctx *)ctx)->n++] = 3u; }
+static void tc58_del(void *ctx, u32 mask) { (void)mask; ((struct TestCprep58Ctx *)ctx)->log[((struct TestCprep58Ctx *)ctx)->n++] = 10u; }
+static void tc58_clr_hl(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep58Ctx *c = (struct TestCprep58Ctx *)ctx;
+    (void)hi;
+    if (lo == 0x7Bu) { c->flag7B = 0u; }
+    if (lo == 0x81u) { c->flag81 = 0u; }
+    c->log[c->n++] = 20u + (lo & 0xFu);
+}
+static u32 tc58_tst_hl(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep58Ctx *c = (struct TestCprep58Ctx *)ctx;
+    (void)hi;
+    c->log[c->n++] = 30u;
+    return (lo == 0x7Bu) ? c->flag7B : c->flag81;
+}
+static void tc58_copy16(void *ctx, u32 src, u32 dst) {
+    struct TestCprep58Ctx *c = (struct TestCprep58Ctx *)ctx;
+    c->log[c->n++] = 11u;
+    memcpy(c->ewram + (dst - 0x02000000u), c->ewram + (src - 0x02000000u), 16u);
+}
+static void tc58_leave(void *ctx, u32 g, u32 m) { (void)g; (void)m; ((struct TestCprep58Ctx *)ctx)->log[((struct TestCprep58Ctx *)ctx)->n++] = 12u; }
+static void tc58_spawn_npc(void *ctx, u32 ptr) {
+    struct TestCprep58Ctx *c = (struct TestCprep58Ctx *)ctx;
+    c->lastList = ptr;
+    c->log[c->n++] = 40u;
+}
+static void tc58_set_flag(void *ctx, u32 f) {
+    struct TestCprep58Ctx *c = (struct TestCprep58Ctx *)ctx;
+    c->lastFlags[c->flagCnt++] = f;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9807,6 +9851,103 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep58: scene-change requests, warp, story-battle lookup, MapSpawnNPCs, key flags */
+        static u8 ew58[0x40000];
+        static u8 rom58[0x100];
+        struct TestCprep58Ctx c58;
+        struct RomGbaSceneReqCalls rcalls;
+        struct RomGbaWarpCalls wcalls;
+        struct RomGbaMapSpawnNpcsCalls mcalls;
+        const u32 sl = 0x02001000u;
+        const u32 gs = 0x02002000u;
+        const u32 prog = 0x02002200u;
+        const u32 pl = 0x02002400u;
+        const u32 wb = 0x02002600u;
+        const u32 sl8 = 0x02002800u;
+        const u32 wlist = 0x02002A00u;
+
+        memset(ew58, 0, sizeof(ew58));
+        memset(rom58, 0, sizeof(rom58));
+        /* Wire sl pointers */
+        ew58[0x1008] = 0x00u; ew58[0x1009] = 0x28u; ew58[0x100B] = 0x02u; /* sl+8 = sl8 */
+        ew58[0x1014] = 0x00u; ew58[0x1015] = 0x26u; ew58[0x1017] = 0x02u; /* sl+14 = wb */
+        ew58[0x1040] = 0x00u; ew58[0x1041] = 0x20u; ew58[0x1043] = 0x02u; /* sl+40 = gs */
+        ew58[0x1044] = 0x00u; ew58[0x1045] = 0x22u; ew58[0x1047] = 0x02u; /* sl+44 = prog */
+        ew58[0x2028] = 0x00u; ew58[0x2029] = 0x24u; ew58[0x202B] = 0x02u; /* gs+28 = pl */
+
+        /* 1. Thin wrappers 54EE / 554E / 5564 / 5760 / 5774 & story-battle lookups */
+        rcalls.screenFadeStart = tc58_fade; rcalls.stopAllSound = tc58_stop; rcalls.playSfx = tc58_sfx;
+        memset(&c58, 0, sizeof(c58));
+        RomGbaSceneReq554ECb(ew58, sl, 0u, 0x0Au, &rcalls, &c58);
+        assert(ew58[0x200F] == 0xFFu && ew58[0x200B] == 0x0Au && ew58[0x202C] == 0x80u && ew58[0x202D] == 0xB4u);
+        assert(c58.n == 3u && c58.log[0] == 1u && c58.log[1] == 2u && c58.log[2] == 3u);
+        memset(&c58, 0, sizeof(c58));
+        RomGbaSceneReq5564Cb(ew58, sl, 0u, 0x0Bu, &rcalls, &c58);
+        assert(ew58[0x200B] == 0x0Bu && c58.n == 2u && c58.log[0] == 2u && c58.log[1] == 3u);
+        RomGbaSceneReq5760(ew58, sl, 0x08012345u, 0x07u);
+        assert(ew58[0xA148] == 0x45u && ew58[0xA143] == 0x07u && ew58[0x2000] == 0x10u);
+        ew58[0x2424] = 0x55u; ew58[0x2410] = 0x03u;
+        RomGbaSceneReq5774(ew58, sl);
+        assert(ew58[0x2038] == 0x55u && ew58[0x2044] == 0x03u && ew58[0x2000] == 0x18u);
+        assert(RomStoryBattleEntryAddr(0x08007E00u, 5u) == 0x08007E3Cu);
+        assert(RomStoryBattleEntryAddrAlt(0x08007E04u, 2u) == 0x08007E1Cu);
+
+        /* 2. warp (0x08005572) + warp_2 (0x08005664) + warpIsPending (0x08005674) on both flag 7B paths */
+        RomGbaWarpRequest(ew58, sl, wlist, 0u);
+        assert(RomGbaWarpIsPending(ew58, sl) == 1u);
+        /* Dest map in wlist[0]: group=0x82 (CW), map=0x03, facing=2, x=0x11 */
+        ew58[0x2A00] = 0x82u; ew58[0x2A01] = 0x03u; ew58[0x2A03] = 0x02u; ew58[0x2A04] = 0x11u;
+        ew58[0x2004] = 0x01u; ew58[0x2005] = 0x05u; /* current RW (0x01, 0x05) */
+        wcalls.objectDeleteKindsByMask = tc58_del;
+        wcalls.clearEventFlagHL = tc58_clr_hl;
+        wcalls.copyWarpEntry16 = tc58_copy16;
+        wcalls.onLeaveMap = tc58_leave;
+        wcalls.testEventFlagHL = tc58_tst_hl;
+        memset(&c58, 0, sizeof(c58)); c58.ewram = ew58; c58.flag7B = 0u;
+        RomGbaWarpCb(ew58, sl, 0u, &wcalls, &c58);
+        assert(ew58[0x2004] == 0x82u && ew58[0x2005] == 0x03u);
+        assert(ew58[0x200C] == 0x01u && ew58[0x200D] == 0x05u);
+        assert(ew58[0x2048] == 0x55u && ew58[0x2058] == 0x01u && ew58[0x2059] == 0x05u); /* saved RW pos at gs+0x48 */
+        assert(ew58[0x2800] == 0x40u && ew58[0x2610] == 2u);
+        /* Second warp with flag 7B == 1 skips saving domain pos, mode=1 restores gs+0x48 */
+        memset(&c58, 0, sizeof(c58)); c58.ewram = ew58; c58.flag7B = 1u;
+        RomGbaWarpCb(ew58, sl, 1u, &wcalls, &c58);
+        assert(ew58[0x2004] == 0x01u && ew58[0x2005] == 0x05u && c58.flag7B == 0u);
+
+        /* 3. MapSpawnNPCs: RW match, CW switch, and flag-81-set skip */
+        /* rom58: RW table at 0x08000010 -> groupPtr 0x08000020 -> listPtr 0x08090001
+         *        CW table at 0x08000030 -> groupPtr 0x08000040 -> listPtr 0x08090002 */
+        rom58[0x14] = 0x20u; rom58[0x17] = 0x08u; /* RW[1] = 0x08000020 */
+        rom58[0x28] = 0x01u; rom58[0x2A] = 0x09u; rom58[0x2B] = 0x08u; /* map 2 -> 0x08090001 */
+        rom58[0x38] = 0x40u; rom58[0x3B] = 0x08u; /* CW[2] = 0x08000040 */
+        rom58[0x4C] = 0x02u; rom58[0x4E] = 0x09u; rom58[0x4F] = 0x08u; /* map 3 -> 0x08090002 */
+        mcalls.testEventFlagHL = tc58_tst_hl; mcalls.spawnNpcList = tc58_spawn_npc; mcalls.clearEventFlagHL = tc58_clr_hl;
+        ew58[0x2004] = 1u; ew58[0x2005] = 2u;
+        memset(&c58, 0, sizeof(c58)); c58.flag81 = 0u;
+        RomGbaMapSpawnNpcsCb(ew58, rom58, sizeof(rom58), sl, 0x08000010u, 0x08000030u, &mcalls, &c58);
+        assert(c58.lastList == 0x08090001u);
+        ew58[0x2004] = 0x82u; ew58[0x2005] = 3u;
+        memset(&c58, 0, sizeof(c58)); c58.flag81 = 0u;
+        RomGbaMapSpawnNpcsCb(ew58, rom58, sizeof(rom58), sl, 0x08000010u, 0x08000030u, &mcalls, &c58);
+        assert(c58.lastList == 0x08090002u);
+        memset(&c58, 0, sizeof(c58)); c58.flag81 = 1u;
+        RomGbaMapSpawnNpcsCb(ew58, rom58, sizeof(rom58), sl, 0x08000010u, 0x08000030u, &mcalls, &c58);
+        assert(c58.lastList == 0u && c58.flag81 == 0u);
+
+        /* 4. Key-flag walk (0x0802A4C8) with 0 and 3 keys */
+        {
+            static const struct RomKeyFlagEntry kfEmpty[] = { { 0x00FFu, 0u } };
+            static const struct RomKeyFlagEntry kf3[] = {
+                { 0x000Du, 0x0030u }, { 0x0078u, 0x0032u }, { 0x000Du, 0x0039u }, { 0x00FFu, 0u }
+            };
+            memset(&c58, 0, sizeof(c58));
+            assert(RomGbaApplyKeyFlagsCb(0x000Du, kfEmpty, 1u, tc58_set_flag, &c58) == 0u);
+            assert(RomGbaApplyKeyFlagsCb(0x000Du, kf3, 4u, tc58_set_flag, &c58) == 2u);
+            assert(c58.flagCnt == 2u && c58.lastFlags[0] == 0x0030u && c58.lastFlags[1] == 0x0039u);
+        }
+        (void)gs; (void)prog; (void)pl; (void)wb; (void)sl8;
+    } /* cprep58 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
