@@ -2000,14 +2000,14 @@
 080BA73A 080BA746 code   GEMINI       Spikey_WarpFinish                Spikey warp sub-state 0xC: cooldown -> state 6
 080BA74E 080BA75A code   GEMINI       Spikey_State9_AttackDispatch     Spikey state 9 Fireball attack dispatcher (4 entries)
 080BA7A4 080BA7B0 code   GEMINI       Spikey_AttackFire                Spikey attack sub-state 0xC: spawns Fireball (0x080D2F70, dmg 30..200)
-080BA7F4 080BA800 code   GEMINI       Lark_TypeRoutine                 Lark family (type 0x18) entry routine + BN4_VIRUS_PRESENT
-080BA88E 080BA89A code   GEMINI       Lark_Update                      Lark state-4 update: clears dead boomerang [actor+0x60] & runs dat_080BA8B4
-080BAB08 080BAB14 code   GEMINI       Lark_State7_Wait                 Lark state 7 wait countdown -> state 6
-080BAB1C 080BAB28 code   GEMINI       Lark_State8_MoveDispatch         Lark state 8 slide-move dispatcher (2 entries)
-080BAB38 080BAB44 code   GEMINI       Lark_SlideStart                  Lark slide sub-state 0: normal/fast 12-entry per-tier speed
-080BABD8 080BABE4 code   GEMINI       Lark_SlideStep                   Lark slide sub-state 4: integrate Y vel & snap on arrival
-080BAC48 080BAC54 code   GEMINI       Lark_State9_AttackDispatch       Lark state 9 Boomerang attack dispatcher (3 entries)
-080BAC68 080BAC74 code   GEMINI       Lark_AttackFire                  Lark attack sub-state 0: spawns BN4_BOOMER_SPAWN (0x080D3430, dmg 15..200)
+080BA7F4 080BA800 code   GEMINI       Boomer_TypeRoutine                 Boomer family (type 0x18) entry routine + BN4_VIRUS_PRESENT
+080BA88E 080BA89A code   GEMINI       Boomer_Update                      Boomer state-4 update: clears dead boomerang [actor+0x60] & runs dat_080BA8B4
+080BAB08 080BAB14 code   GEMINI       Boomer_State7_Wait                 Boomer state 7 wait countdown -> state 6
+080BAB1C 080BAB28 code   GEMINI       Boomer_State8_MoveDispatch         Boomer state 8 slide-move dispatcher (2 entries)
+080BAB38 080BAB44 code   GEMINI       Boomer_SlideStart                  Boomer slide sub-state 0: normal/fast 12-entry per-tier speed
+080BABD8 080BABE4 code   GEMINI       Boomer_SlideStep                   Boomer slide sub-state 4: integrate Y vel & snap on arrival
+080BAC48 080BAC54 code   GEMINI       Boomer_State9_AttackDispatch       Boomer state 9 Boomerang attack dispatcher (3 entries)
+080BAC68 080BAC74 code   GEMINI       Boomer_AttackFire                  Boomer attack sub-state 0: spawns BN4_BOOMER_SPAWN (0x080D3430, dmg 15..200)
 
 # cprep33
 080BC168 080BC174 code   GEMINI       Roll_Update                      Roll state-4 update: BN4_ROLL_PRE -> BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(BN4_ROLL_STATES)
@@ -2107,3 +2107,18 @@
 # cprep46
 080078A8 080078A8 code   GEMINI       OamQueue_Push                    Appends 16-byte sprite entry {r0..r3} to IWRAM OAM queue at 0x03003260 and increments count at 0x03002038
 080078CC 080078CC code   GEMINI       OamQueue_Reset                   Zeroes IWRAM OAM queue count at 0x03002038
+# cprep31d: Real Lark (T1=0x24, 0x55..0x5A) and Walla (T1=0x25, 0x67..0x6C)
+080BE34C 080BE358 code   CE           Lark_TypeRoutine                 Lark T1=0x24 type routine (RS 0x080BE34C / BM 0x080BE358)
+080BE3FE 080BE40A code   CE           Lark_Update                      Lark update (BN4_PRESTEP + BN4_STATE_RUNNER 0x080BE414)
+080BE47C 080BE488 code   CE           Lark_Decision                    Lark decision (cooldown, sibling 0x55..0x5A check, attack/move)
+080BE4D4 080BE4E0 code   CE           Lark_TryMove                     Lark slide direction check & fallback
+080BE5CE 080BE5DA code   CE           Lark_ResetHeldChip               Lark clear held chip & return to state 6
+080BE650 080BE65C code   CE           Lark_CheckHeldChip               Lark held-chip trigger check
+080BE6D4 080BE6E0 code   CE           Lark_State7Slide                 Lark state 7 smooth panel slide
+080BE7D6 080BE7E2 code   CE           Lark_State8Attack                Lark state 8 attack (spawns 0x080D4ADA)
+080BE888 080BE894 code   CE           Walla_TypeRoutine                Walla T1=0x25 type routine (RS 0x080BE888 / BM 0x080BE894)
+080BE8FE 080BE90A code   CE           Walla_Update                     Walla update (BN4_PRESTEP + BN4_STATE_RUNNER 0x080BE914)
+080BE970 080BE97C code   CE           Walla_Decision                   Walla decision (held chip, same-row shockwave)
+080BE9D2 080BE9DE code   CE           Walla_ResetHeldChip              Walla clear held chip & return to state 6
+080BE9EE 080BE9FA code   CE           Walla_CheckHeldChip              Walla held-chip trigger + Recovery 0x6E/0x70 heal
+080BEAB8 080BEAC4 code   CE           Walla_State7Attack               Walla state 7 twin shockwave (spawns 2x 0x080D4D06)
