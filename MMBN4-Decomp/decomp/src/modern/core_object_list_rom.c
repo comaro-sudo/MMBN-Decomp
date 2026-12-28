@@ -215,3 +215,283 @@ int RomObjectRunnerGate(u8 flags, u8 paused, int hitstop) {
     }
     return 1;
 }
+
+/* ============================================================================
+ * cprep57 Part A: 7 spawn wrappers, ObjectKind5_Spawn/Delete, Object_SpawnList,
+ *                 Object_DeleteKindsByMask, TileAnim_StartList (all RS == BM)
+ * ============================================================================ */
+
+/* Internal helper: spawn via BN4_SPAWN_COMMON + insert position (0=AfterCurrent, 1=Tail, 2=Head) */
+static u32 spawn_wrapper_plain(u8 *ewram, const struct RomGbaObjPool *pool,
+                               const u32 params[5], u32 insertMode)
+{
+    struct RomGbaObjSpawn res;
+    if (!ewram || !pool) {
+        return 0u;
+    }
+    res.obj = 0u;
+    if (!RomGbaObjSpawnCommon(ewram, pool, params, &res) || res.obj == 0u) {
+        return 0u;
+    }
+    if (insertMode == 0u) {
+        (void)RomGbaObjListInsertAfterCurrent(ewram, res.obj - 0x10u, NULL, NULL);
+    } else if (insertMode == 1u) {
+        (void)RomGbaObjListInsertTail(ewram, res.obj - 0x10u, NULL);
+    } else {
+        (void)RomGbaObjListInsertHead(ewram, res.obj - 0x10u, NULL);
+    }
+    return res.obj;
+}
+
+static u32 spawn_wrapper_cb(u32 kind, const u32 params[5],
+                            const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    u32 obj = 0u;
+    if (calls && calls->spawnCommon) {
+        obj = calls->spawnCommon(ctx, kind, params);
+    }
+    if (obj != 0u && calls && calls->insertNode) {
+        calls->insertNode(ctx, obj - 0x10u);
+    }
+    return obj;
+}
+
+/* 0x080032B8 (RS == BM): BN4_SPAWN_1 (kind 1, InsertAfterCurrent 0x0800337C) */
+u32 RomGbaSpawn1(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool1, params, 0u);
+}
+u32 RomGbaSpawn1Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(1u, params, calls, ctx);
+}
+
+/* 0x080032D4 (RS == BM): BN4_SPAWN_1_LAST (kind 1, InsertTail 0x080033A4) */
+u32 RomGbaSpawn1Last(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool1, params, 1u);
+}
+u32 RomGbaSpawn1LastCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(1u, params, calls, ctx);
+}
+
+/* 0x080032F0 (RS == BM): BN4_SPAWN_3 (kind 3, InsertAfterCurrent 0x0800337C) */
+u32 RomGbaSpawn3(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool3, params, 0u);
+}
+u32 RomGbaSpawn3Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(3u, params, calls, ctx);
+}
+
+/* 0x0800330C (RS == BM): BN4_SPAWN_3_LAST (kind 3, InsertTail 0x080033A4) */
+u32 RomGbaSpawn3Last(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool3, params, 1u);
+}
+u32 RomGbaSpawn3LastCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(3u, params, calls, ctx);
+}
+
+/* 0x08003328 (RS == BM): BN4_SPAWN_3_FIRST (kind 3, InsertHead 0x080033BC) */
+u32 RomGbaSpawn3First(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool3, params, 2u);
+}
+u32 RomGbaSpawn3FirstCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(3u, params, calls, ctx);
+}
+
+/* 0x08003344 (RS == BM): BN4_SPAWN_4 (kind 4, InsertAfterCurrent 0x0800337C) */
+u32 RomGbaSpawn4(u8 *ewram, const struct RomGbaObjPool *pool4, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool4, params, 0u);
+}
+u32 RomGbaSpawn4Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(4u, params, calls, ctx);
+}
+
+/* 0x08003360 (RS == BM): BN4_SPAWN_1_LAST2 (kind 1, InsertTail 0x080033A4) */
+u32 RomGbaSpawn1Last2(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5])
+{
+    return spawn_wrapper_plain(ewram, pool1, params, 1u);
+}
+u32 RomGbaSpawn1Last2Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx)
+{
+    return spawn_wrapper_cb(1u, params, calls, ctx);
+}
+
+/* 0x08004460 (RS == BM): ObjectKind5_Spawn
+ * 32 slots at 0x0200B820..0x0200CF20, stride 0xB8, alloc mask at 0x0200B140. */
+u32 RomGbaObjKind5Spawn(u8 *ewram, const u32 params[5])
+{
+    const u32 maskAddr = 0x0200B140u;
+    const u32 poolStart = 0x0200B820u;
+    const u32 poolEnd = 0x0200CF20u;
+    u32 mask, bit = 0x80000000u, obj = poolStart;
+
+    if (!ewram || !params || !ew_ok(maskAddr, 4u, 4u)) {
+        return 0u;
+    }
+    mask = ew_r32(ewram, maskAddr);
+    while ((mask & bit) != 0u) {
+        bit >>= 1;
+        obj += 0xB8u;
+        if (obj >= poolEnd) {
+            return 0u;
+        }
+    }
+    if (!ew_ok(obj, 0x40u, 4u)) {
+        return 0u;
+    }
+    ew_w32(ewram, maskAddr, mask | bit);
+    ew_w8(ewram, obj + 0x00u, 9u);
+    ew_w8(ewram, obj + 0x01u, (u8)(params[0] & 0xFFu));
+    ew_w32(ewram, obj + 0x34u, params[1]);
+    ew_w32(ewram, obj + 0x38u, params[2]);
+    ew_w32(ewram, obj + 0x3Cu, params[3]);
+    ew_w32(ewram, obj + 0x04u, params[4]);
+    ew_w32(ewram, obj + 0x08u, 0u);
+    return obj;
+}
+
+/* 0x0800449A (RS == BM): ObjectKind5_Delete (callback form).
+ * Clears bit (31 - obj[3]) of 0x0200B140, sets obj[0] = 0, calls SpriteObj_FreeAffine (0x08002DBE). */
+void RomGbaObjKind5DeleteCb(u8 *ewram, u32 objAddr,
+                            void (*freeAffineFn)(void *ctx, u32 objAddr), void *ctx)
+{
+    const u32 maskAddr = 0x0200B140u;
+    u32 idx, bit;
+
+    if (!ewram || !ew_ok(maskAddr, 4u, 4u) || !ew_ok(objAddr, 4u, 1u)) {
+        return;
+    }
+    idx = (u32)ew_r8(ewram, objAddr + 3u);
+    bit = (idx < 32u) ? (0x80000000u >> idx) : 0u;
+    ew_w32(ewram, maskAddr, ew_r32(ewram, maskAddr) & ~bit);
+    ew_w8(ewram, objAddr + 0u, 0u);
+    if (freeAffineFn) {
+        freeAffineFn(ctx, objAddr);
+    }
+}
+
+static void k5_plain_free_affine(void *vctx, u32 objAddr)
+{
+    u8 *ewram = (u8 *)vctx;
+    struct RomGbaObjDelete dummy;
+    u32 spriteOff, sprite, mode;
+    if (!ewram || !ew_ok(objAddr, 4u, 1u)) { return; }
+    spriteOff = (u32)ew_r8(ewram, objAddr + 2u) & 0xF0u;
+    sprite = objAddr + spriteOff;
+    if (!ew_ok(sprite, 0x14u, 1u)) { return; }
+    mode = (u32)ew_r8(ewram, sprite + 0x11u);
+    if ((mode & 3u) != 0u) {
+        u32 b13;
+        ew_w8(ewram, sprite + 0x11u, mode & ~3u);
+        b13 = (u32)ew_r8(ewram, sprite + 0x13u);
+        ew_w8(ewram, sprite + 0x13u, b13 & ~0x3Eu);
+        free_affine_slot(ewram, (b13 & 0x3Eu) >> 1, &dummy);
+    }
+}
+
+/* 0x0800449A (RS == BM): ObjectKind5_Delete (plain form). */
+void RomGbaObjKind5Delete(u8 *ewram, u32 objAddr)
+{
+    RomGbaObjKind5DeleteCb(ewram, objAddr, k5_plain_free_affine, ewram);
+}
+
+/* 0x080034E4 (RS == BM): Object_SpawnList
+ * Walks 0xFF-terminated 20-byte entries, dispatching through caller-passed spawnTable. */
+u32 RomGbaObjSpawnListCb(const struct RomObjSpawnListEntry *entries, u32 maxEntries,
+                         const u32 *spawnTable, u32 spawnTableLen,
+                         u32 (*indirectSpawnFn)(void *ctx, u32 target, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4),
+                         void *ctx)
+{
+    u32 spawned = 0u;
+    u32 i;
+    if (!entries || !spawnTable) {
+        return 0u;
+    }
+    for (i = 0u; i < maxEntries; i++) {
+        u8 kind = entries[i].kind;
+        if (kind == 0xFFu) {
+            break;
+        }
+        if ((u32)kind < spawnTableLen && indirectSpawnFn) {
+            u32 obj = indirectSpawnFn(ctx, spawnTable[kind],
+                                      (u32)entries[i].typeId,
+                                      entries[i].p1, entries[i].p2,
+                                      entries[i].p3, entries[i].p4);
+            if (obj != 0u) {
+                spawned++;
+            }
+        }
+    }
+    return spawned;
+}
+
+/* 0x08003516 (RS == BM): Object_DeleteKindsByMask
+ * For each set bit k in kindMask, walks active bits (bit 31 down) of *allocMaskPtrTable[k]
+ * and invokes indirectDeleteFn(ctx, deleteTable[k], poolBaseTable[k] + slot * strideTable[k]). */
+void RomGbaObjDeleteKindsByMaskCb(const u8 *ewram, u32 kindMask,
+                                  const struct RomObjDeleteKindTables *tables,
+                                  void (*indirectDeleteFn)(void *ctx, u32 target, u32 objAddr),
+                                  void *ctx)
+{
+    u32 k = 0u;
+    if (!ewram || !tables) {
+        return;
+    }
+    while (kindMask != 0u && k < tables->numKinds) {
+        if ((kindMask & 1u) != 0u) {
+            u32 maskPtr = tables->allocMaskPtrTable[k];
+            if (ew_ok(maskPtr, 4u, 4u)) {
+                u32 allocBits = ew_r32(ewram, maskPtr);
+                u32 objAddr = tables->poolBaseTable[k];
+                u32 bit = 0x80000000u;
+                while (allocBits != 0u && bit != 0u) {
+                    if ((allocBits & bit) != 0u) {
+                        if (indirectDeleteFn) {
+                            indirectDeleteFn(ctx, tables->deleteTable[k], objAddr);
+                        }
+                    }
+                    allocBits &= ~bit;
+                    bit >>= 1;
+                    if (allocBits != 0u) {
+                        objAddr += tables->strideTable[k];
+                    }
+                }
+            }
+        }
+        kindMask >>= 1;
+        k++;
+    }
+}
+
+/* 0x08002500 (RS == BM): TileAnim_StartList
+ * Calls tileAnimStartFn(ctx, desc) for each non-negative u32 descriptor until (s32)desc < 0. */
+u32 RomGbaTileAnimStartListCb(const u32 *descriptors, u32 maxEntries,
+                              void (*tileAnimStartFn)(void *ctx, u32 desc), void *ctx)
+{
+    u32 count = 0u;
+    u32 i;
+    if (!descriptors) {
+        return 0u;
+    }
+    for (i = 0u; i < maxEntries; i++) {
+        u32 d = descriptors[i];
+        if ((s32)d < 0) {
+            break;
+        }
+        if (tileAnimStartFn) {
+            tileAnimStartFn(ctx, d);
+        }
+        count++;
+    }
+    return count;
+}

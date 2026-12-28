@@ -5885,6 +5885,71 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep57 */
+struct RomGbaSpawnWrapperCalls {
+    u32  (*spawnCommon)(void *ctx, u32 kind, const u32 params[5]); /* 0x08003210 */
+    void (*insertNode)(void *ctx, u32 nodeAddr);                   /* 0x0800337C / 33A4 / 33BC */
+}; /* RomGbaSpawnWrapperCalls */
+
+struct RomObjSpawnListEntry {
+    u8  kind;
+    u8  typeId;
+    u16 pad;
+    u32 p1;
+    u32 p2;
+    u32 p3;
+    u32 p4;
+}; /* RomObjSpawnListEntry */
+
+struct RomObjDeleteKindTables {
+    u32 numKinds;
+    const u32 *deleteTable;       /* gObjectDeleteTable       0x080030CC */
+    const u32 *poolBaseTable;     /* gObjectPoolBaseTable     0x080030E4 */
+    const u32 *allocMaskPtrTable; /* gObjectAllocMaskPtrTable 0x080030FC */
+    const u32 *strideTable;       /* gObjectStrideTable       0x08003114 */
+}; /* RomObjDeleteKindTables */
+
+u32  RomGbaSpawn1(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5]);
+u32  RomGbaSpawn1Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn1Last(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5]);
+u32  RomGbaSpawn1LastCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn3(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5]);
+u32  RomGbaSpawn3Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn3Last(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5]);
+u32  RomGbaSpawn3LastCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn3First(u8 *ewram, const struct RomGbaObjPool *pool3, const u32 params[5]);
+u32  RomGbaSpawn3FirstCb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn4(u8 *ewram, const struct RomGbaObjPool *pool4, const u32 params[5]);
+u32  RomGbaSpawn4Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+u32  RomGbaSpawn1Last2(u8 *ewram, const struct RomGbaObjPool *pool1, const u32 params[5]);
+u32  RomGbaSpawn1Last2Cb(const u32 params[5], const struct RomGbaSpawnWrapperCalls *calls, void *ctx);
+
+u32  RomGbaObjKind5Spawn(u8 *ewram, const u32 params[5]);
+void RomGbaObjKind5Delete(u8 *ewram, u32 objAddr);
+void RomGbaObjKind5DeleteCb(u8 *ewram, u32 objAddr,
+                            void (*freeAffineFn)(void *ctx, u32 objAddr), void *ctx);
+
+u32  RomGbaObjSpawnListCb(const struct RomObjSpawnListEntry *entries, u32 maxEntries,
+                          const u32 *spawnTable, u32 spawnTableLen,
+                          u32 (*indirectSpawnFn)(void *ctx, u32 target, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4),
+                          void *ctx);
+void RomGbaObjDeleteKindsByMaskCb(const u8 *ewram, u32 kindMask,
+                                  const struct RomObjDeleteKindTables *tables,
+                                  void (*indirectDeleteFn)(void *ctx, u32 target, u32 objAddr),
+                                  void *ctx);
+u32  RomGbaTileAnimStartListCb(const u32 *descriptors, u32 maxEntries,
+                               void (*tileAnimStartFn)(void *ctx, u32 desc), void *ctx);
+
+u32  RomGbaSpawnEffect(u8 *ewram, const struct RomGbaObjPool *pool4,
+                       u32 x, u32 y, u32 z, u32 effectId);
+u32  RomGbaSpawnEffectCb(u32 x, u32 y, u32 z, u32 effectId,
+                         u32 (*spawn4Fn)(void *ctx, const u32 params[5]), void *ctx);
+u32  RomGbaSpawnKind4WithParent6B(u8 *ewram, const struct RomGbaObjPool *pool4,
+                                  u32 x, u32 y, u32 z, u32 param4, u32 parentAddr);
+u32  RomGbaSpawnKind4WithParent6BCb(u8 *ewram, u32 x, u32 y, u32 z, u32 param4, u32 parentAddr,
+                                    u32 (*spawn4Fn)(void *ctx, const u32 params[5]), void *ctx);
+/* end cprep57 */
+
 #ifdef __cplusplus
 }
 #endif

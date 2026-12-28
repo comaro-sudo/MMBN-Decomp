@@ -4292,6 +4292,52 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep57 test helpers */
+struct TestCprep57Ctx {
+    u32 logTarget[16];
+    u32 logArg[16];
+    u32 n;
+};
+static u32 tc57_spawn_common(void *ctx, u32 kind, const u32 params[5]) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    (void)params;
+    c->logTarget[c->n] = kind;
+    c->logArg[c->n] = 1u;
+    c->n++;
+    return 0x02010010u;
+}
+static void tc57_insert(void *ctx, u32 node) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    c->logTarget[c->n] = 0x99u;
+    c->logArg[c->n] = node;
+    c->n++;
+}
+static u32 tc57_ind_spawn(void *ctx, u32 target, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    (void)r1; (void)r2; (void)r3; (void)r4;
+    c->logTarget[c->n] = target;
+    c->logArg[c->n] = r0;
+    c->n++;
+    return 0x02010010u;
+}
+static void tc57_ind_del(void *ctx, u32 target, u32 objAddr) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    c->logTarget[c->n] = target;
+    c->logArg[c->n] = objAddr;
+    c->n++;
+}
+static void tc57_tile_start(void *ctx, u32 desc) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    c->logArg[c->n++] = desc;
+}
+static u32 tc57_spawn4_cb(void *ctx, const u32 params[5]) {
+    struct TestCprep57Ctx *c = (struct TestCprep57Ctx *)ctx;
+    c->logTarget[c->n] = params[0];
+    c->logArg[c->n] = params[4];
+    c->n++;
+    return 0x02011010u;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9807,6 +9853,107 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep57: 7 spawn wrappers, ObjectKind5, SpawnList, DeleteKindsByMask, TileAnim_StartList, BN4_SPAWN_EFFECT, 0x080E9988 */
+        static u8 ew57[0x40000];
+        struct RomGbaObjPool pool;
+        struct RomGbaSpawnWrapperCalls wcalls;
+        struct TestCprep57Ctx c57;
+        u32 params[5] = { 0x12u, 0x100u, 0x200u, 0x300u, 0x44u };
+        u32 o1, o2, o3;
+
+        memset(ew57, 0, sizeof(ew57));
+        RomGbaObjListInit(ew57);
+        pool.maskAddr = 0x0200B100u;
+        pool.first = 0x02010000u;
+        pool.end = 0x020101A0u; /* 2 slots of stride 0xD0 */
+        pool.stride = 0xD0u;
+        pool.clearSize = 0x80u;
+        pool.flags = 9u;
+
+        /* 1. Spawn wrappers: empty -> fill -> full pool returns 0; all insert positions */
+        o1 = RomGbaSpawn3First(ew57, &pool, params);
+        assert(o1 == 0x02010010u);
+        o2 = RomGbaSpawn1Last(ew57, &pool, params);
+        assert(o2 == 0x020100E0u);
+        o3 = RomGbaSpawn1(ew57, &pool, params);
+        assert(o3 == 0u); /* full */
+        /* Verify list order: HEAD -> o1-0x10 -> o2-0x10 -> TAIL */
+        assert(*(u32 *)(ew57 + (ROM_OBJLIST_HEAD_ADDR + 4u - 0x02000000u)) == o1 - 0x10u);
+        assert(*(u32 *)(ew57 + (ROM_OBJLIST_TAIL_ADDR - 0x02000000u)) == o2 - 0x10u);
+
+        /* Callback form for wrappers */
+        memset(&c57, 0, sizeof(c57));
+        wcalls.spawnCommon = tc57_spawn_common; wcalls.insertNode = tc57_insert;
+        assert(RomGbaSpawn3Cb(params, &wcalls, &c57) == 0x02010010u);
+        assert(c57.n == 2u && c57.logTarget[0] == 3u && c57.logTarget[1] == 0x99u && c57.logArg[1] == 0x02010000u);
+
+        /* 2. ObjectKind5_Spawn (empty & full) + ObjectKind5_Delete */
+        o1 = RomGbaObjKind5Spawn(ew57, params);
+        assert(o1 == 0x0200B820u && ew57[0xB820] == 9u && ew57[0xB821] == 0x12u);
+        ew57[0xB823] = 0u; /* slot 0 */
+        RomGbaObjKind5Delete(ew57, o1);
+        assert(ew57[0xB820] == 0u && *(u32 *)(ew57 + 0xB140u) == 0u);
+        /* Full kind-5 pool */
+        ew57[0xB140] = 0xFFu; ew57[0xB141] = 0xFFu; ew57[0xB142] = 0xFFu; ew57[0xB143] = 0xFFu;
+        assert(RomGbaObjKind5Spawn(ew57, params) == 0u);
+
+        /* 3. Object_SpawnList (0 and 3 entries) */
+        {
+            static const u32 spawnTbl[5] = { 0u, 0x080032B9u, 0u, 0x080032F1u, 0x08003345u };
+            static const struct RomObjSpawnListEntry emptyList[] = { { 0xFFu, 0u, 0u, 0u, 0u, 0u, 0u } };
+            static const struct RomObjSpawnListEntry list3[] = {
+                { 1u, 0x0Au, 0u, 1u, 2u, 3u, 4u },
+                { 3u, 0x0Bu, 0u, 1u, 2u, 3u, 4u },
+                { 4u, 0x0Cu, 0u, 1u, 2u, 3u, 4u },
+                { 0xFFu, 0u, 0u, 0u, 0u, 0u, 0u }
+            };
+            memset(&c57, 0, sizeof(c57));
+            assert(RomGbaObjSpawnListCb(emptyList, 1u, spawnTbl, 5u, tc57_ind_spawn, &c57) == 0u);
+            assert(RomGbaObjSpawnListCb(list3, 4u, spawnTbl, 5u, tc57_ind_spawn, &c57) == 3u);
+            assert(c57.n == 3u && c57.logTarget[0] == 0x080032B9u && c57.logTarget[2] == 0x08003345u);
+        }
+
+        /* 4. Object_DeleteKindsByMask (mixed kinds 0 and 2) */
+        {
+            static const u32 delTbl[4] = { 0x080033D5u, 0x080033D5u, 0x0800449Bu, 0u };
+            static const u32 baseTbl[4] = { 0x02010010u, 0u, 0x0200B820u, 0u };
+            static const u32 maskPtrTbl[4] = { 0x0200B110u, 0x0200B114u, 0x0200B118u, 0x0200B11Cu };
+            static const u32 strideTbl[4] = { 0x100u, 0x100u, 0xB8u, 0u };
+            struct RomObjDeleteKindTables dt = { 4u, delTbl, baseTbl, maskPtrTbl, strideTbl };
+            /* kind 0: slot 0 & 2 active (0xA0000000); kind 2: slot 1 active (0x40000000) */
+            ew57[0xB113] = 0xA0u;
+            ew57[0xB11B] = 0x40u;
+            memset(&c57, 0, sizeof(c57));
+            RomGbaObjDeleteKindsByMaskCb(ew57, 0x05u, &dt, tc57_ind_del, &c57);
+            assert(c57.n == 3u);
+            assert(c57.logArg[0] == 0x02010010u && c57.logArg[1] == 0x02010210u && c57.logArg[2] == 0x0200B8D8u);
+        }
+
+        /* 5. TileAnim_StartList (0 and 3 entries) */
+        {
+            static const u32 taEmpty[] = { 0xFFFFFFFFu };
+            static const u32 ta3[] = { 0x08010000u, 0x08010010u, 0x08010020u, 0x80000000u };
+            memset(&c57, 0, sizeof(c57));
+            assert(RomGbaTileAnimStartListCb(taEmpty, 1u, tc57_tile_start, &c57) == 0u);
+            assert(RomGbaTileAnimStartListCb(ta3, 4u, tc57_tile_start, &c57) == 3u);
+            assert(c57.n == 3u && c57.logArg[2] == 0x08010020u);
+        }
+
+        /* 6. BN4_SPAWN_EFFECT (last effect id 0x95) + 0x080E9988 (stores parent at +0x4C) */
+        ew57[0xB100] = 0u; ew57[0xB101] = 0u; ew57[0xB102] = 0u; ew57[0xB103] = 0u;
+        RomGbaObjListInit(ew57);
+        o1 = RomGbaSpawnEffect(ew57, &pool, 0x10u, 0x20u, 0x30u, 0x95u);
+        assert(o1 == 0x02010010u && ew57[0x10011] == 0u && ew57[0x10014] == 0x95u);
+        o2 = RomGbaSpawnKind4WithParent6B(ew57, &pool, 1u, 2u, 3u, 4u, 0x02005555u);
+        assert(o2 == 0x020100E0u && ew57[0x100E1] == 0x6Bu && *(u32 *)(ew57 + 0x1012Cu) == 0x02005555u);
+        memset(&c57, 0, sizeof(c57));
+        assert(RomGbaSpawnEffectCb(1u, 2u, 3u, 0x95u, tc57_spawn4_cb, &c57) == 0x02011010u);
+        assert(c57.n == 1u && c57.logTarget[0] == 0u && c57.logArg[0] == 0x95u);
+        memset(&c57, 0, sizeof(c57));
+        assert(RomGbaSpawnKind4WithParent6BCb(ew57, 1u, 2u, 3u, 7u, 0x02006666u, tc57_spawn4_cb, &c57) == 0x02011010u);
+        assert(c57.n == 1u && c57.logTarget[0] == 0x6Bu && *(u32 *)(ew57 + 0x1105Cu) == 0x02006666u);
+    } /* cprep57 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
