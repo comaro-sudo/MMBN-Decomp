@@ -85,8 +85,8 @@ the second run, after the fixes.
 caught. After the two fixes the 4 changed hooks (`MoodAddClampedFF`, `MoodAddClampedFE`, `MoodSubClamped1`,
 `CustomHandHasDeckOff`) were mutated again: 4 of 4 caught.
 
-**Declines,** baseline (`f0ab6b4`, the RT-3 logs) against this branch. Total fuzz declines 7,274 → 3,358; game
-declines (walk, battle, forced) 7,354 → 7,354; no bad rows.
+**Declines,** baseline (`f0ab6b4`, the RT-3 logs) against this branch. Total fuzz declines 7,274 â†’ 3,358; game
+declines (walk, battle, forced) 7,354 â†’ 7,354; no bad rows.
 
 | Hook | fuzz RS calls / declined, before -> after | fuzz BM calls / declined, before -> after | game declined (3 runs), before -> after |
 |---|---|---|---|
@@ -181,4 +181,17 @@ The full gate result for the branch is below.
 **Gate (`mmbn-qa gate` on `claude/relax2`): PASS, 22 of 22, 26m47s.** Fuzz RS and BM: 528 rows each, 0 bad. Corpus: 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (161 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,690,674 calls of 528 functions match the asm (183 required reached).
 
 **Still not done:** the Custom Screen leftovers (D4-D6), `sprite_loader`'s `*Ex` loaders, moving the wrappers to the canonical C copies, and the cutscene frame stepper `0x0802CFF2`.
+
+## Relax 3: the Custom Screen leftovers (2026-12-28)
+
+Branch `claude/n15b` (with N15 part 2). Each hook: 300 fuzz calls and a 20-call mutation run, RS and BM.
+
+| Hook | Was declined | Now | Fuzz | Mutation |
+|---|---|---|---|---|
+| `CustomRefillCount` `0x080202A4` (D4) | more picked chips than the hand can hold (a negative count) | runs; the C's signed count gives the same 32-bit `r0` as the asm | 0 bad, 0 declined | caught |
+| `CustomRecomputeSelectable` `0x0801F9E0` (D5) | 5 picks | runs; state 4, and `RomCustomRecomputeSelectableEx` gets the stale locals `[sp+4]`, `[sp+0xC]` from the dead stack | 0 bad, 0 declined | caught |
+| `DeckShiftLeft` `0x0801EFC2` (D6) | a start at or past the end (`r1 + 2 >= r6`) | runs when a `0xFFFF` lies within 0x400 bytes: `r2` never meets `r6`, so the asm and the C copy on to it | 0 bad, 0 declined | caught |
+
+- The fuzz now makes these cases: a quarter of the `CustomRefillCount` calls have more picked than left, `CustomRecomputeSelectable` gets 0-5 picks with random stale locals, and a quarter of the `DeckShiftLeft` calls start at or past the end.
+- **Still not done:** `sprite_loader`'s `*Ex` loaders, moving the wrappers to the canonical C copies, and the cutscene frame stepper `0x0802CFF2`.
 
