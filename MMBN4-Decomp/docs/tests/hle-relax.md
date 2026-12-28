@@ -85,8 +85,8 @@ the second run, after the fixes.
 caught. After the two fixes the 4 changed hooks (`MoodAddClampedFF`, `MoodAddClampedFE`, `MoodSubClamped1`,
 `CustomHandHasDeckOff`) were mutated again: 4 of 4 caught.
 
-**Declines,** baseline (`f0ab6b4`, the RT-3 logs) against this branch. Total fuzz declines 7,274 â†’ 3,358; game
-declines (walk, battle, forced) 7,354 â†’ 7,354; no bad rows.
+**Declines,** baseline (`f0ab6b4`, the RT-3 logs) against this branch. Total fuzz declines 7,274 → 3,358; game
+declines (walk, battle, forced) 7,354 → 7,354; no bad rows.
 
 | Hook | fuzz RS calls / declined, before -> after | fuzz BM calls / declined, before -> after | game declined (3 runs), before -> after |
 |---|---|---|---|

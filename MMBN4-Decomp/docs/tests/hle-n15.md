@@ -19,7 +19,7 @@ The first slice of N15 ([tasks sheet](../tasks-claude-agent-2026-12-27b.md), "N1
 
 ## Not hooked
 
-- **`BattleCheckSoulUniteReq` `0x0800B8B0`: a C bug, sent to Gemini (fixed in cprep49, with two more functions that had the same mistake; hooked in part 2).** The asm calls `AiGetRequestBits2` (`0x0800BFD0`: `ldr r3, [r5, #0x58]; ldr r0, [r3, #0x44]`) and tests `& 0x1000` on that. `RomGbaBattleCheckSoulUniteReq` tests the word at `0x02035B20 + side Ãƒâ€” 0xC0` instead. The fuzz showed it: 94-96 bad calls out of 300, with the C writing `0x0F` to `[actor+0x58]+0x10` where the asm did not.
+- **`BattleCheckSoulUniteReq` `0x0800B8B0`: a C bug, sent to Gemini (fixed in cprep49, with two more functions that had the same mistake; hooked in part 2).** The asm calls `AiGetRequestBits2` (`0x0800BFD0`: `ldr r3, [r5, #0x58]; ldr r0, [r3, #0x44]`) and tests `& 0x1000` on that. `RomGbaBattleCheckSoulUniteReq` tests the word at `0x02035B20 + side × 0xC0` instead. The fuzz showed it: 94-96 bad calls out of 300, with the C writing `0x0F` to `[actor+0x58]+0x10` where the asm did not.
 - **Already hooked by earlier batches** (under other names): `0x08007A12`, `0x08007A8C`, `0x0800C67E`, `0x0800C5EA`, `0x080131E4`.
 - **Part 2, callees all hooked:** `BattleSideBugDrainStep` `0x0800C194`, `BattleStepAngerMode` `0x0800C560`, `BattleCheckIcePanelSlide` `0x0801335A`, `BattleActorUpdateDrawVis` `0x080117B6`, `BattleCheckDarkSoulAutoFlag` `0x0800EBC8`.
 - **Part 2, need an unhooked callee first:** `0x08013318` (`0x08009DC4`), `0x08009086` and `0x080090D2` (`0x080090FE`), `0x0800BB18` (`0x08007BE4`), `0x0800EE4C` (`0x0800EEA2`), `0x080117FC` (`0x08014620`).
@@ -47,7 +47,7 @@ Same area file. All RS = BM (bytes compared over each function).
 | `BattleJitterXZ` | `0x08014620` | composite (`GetRNG`) | no | 30 (estimate) |
 | `BattleDarkSoulBlueFlashStep` | `0x0800BB18` | composite (`GetClock`, `SpriteObj_SetFlashColor`) | yes: 116 (RS forced), 84 (BM battle) | 18 (probe, early exit) |
 | `BattleRecordHitPanelPos` | `0x0800EE4C` | composite (`BattlePickCloserPanelXY`) | no | 40 (estimate) |
-| `BattleCheckDarkSoulAutoFlag` | `0x0800EBC8` | composite (emotion, `NaviByte` Ã—2, `BattleCountEnemiesInIdRange`, `BattleSetSideFlag`) | no | 24 (estimate) |
+| `BattleCheckDarkSoulAutoFlag` | `0x0800EBC8` | composite (emotion, `NaviByte` ×2, `BattleCountEnemiesInIdRange`, `BattleSetSideFlag`) | no | 24 (estimate) |
 | `BattleActorUpdateDrawVis` | `0x080117B6` | composite (`BattleIsTimeStop`, `BattleFindPlayer`, `StatusGetBits`) | no | 30 (estimate) |
 | `BattleCheckSoulUniteReq` | `0x0800B8B0` | composite (`StatusGetBits`, `AiGetRequestBits2`) | no | 20 (estimate) |
 
@@ -72,6 +72,6 @@ Same area file. All RS = BM (bytes compared over each function).
 
 - **Two C bugs, sent to Gemini as cprep52** (`decomp/notes/handoff-claude-to-gemini-2026-12-28-cprep52.md`):
   - `RomTimeFreezeSlotGet` `0x080090FE`: `struct RomTimeFreezeSlot` is 12 bytes (24 on a 64-bit host), but the asm's slot stride is `0x50`, so side 1 gets the wrong slot. Its callers `0x08009086` and `0x080090D2` wait with it.
-  - `RomGbaBattleCheckIcePanelSlide` `0x0801335A`: the C reads the panel at `0x0203AD90 + (row Ã— 8 + col) Ã— 0x20`; `GetPanelPtr` (`0x0800A3D8`) uses base `0x0203AC70`, 9 cells lower. The fuzz showed 5 bad calls in 300 (an extra slide bit in `[coll+0x0D]`).
+  - `RomGbaBattleCheckIcePanelSlide` `0x0801335A`: the C reads the panel at `0x0203AD90 + (row × 8 + col) × 0x20`; `GetPanelPtr` (`0x0800A3D8`) uses base `0x0203AC70`, 9 cells lower. The fuzz showed 5 bad calls in 300 (an extra slide bit in `[coll+0x0D]`).
 - **Counter stores that would run twice:** `BattleSideBugDrainStep` `0x0800C194`, `BattleStepAngerMode` `0x0800C560`, `BattleActorTimeStopJitterStep` `0x080117FC`. Their C makes the whole step (counters, HP, RNG), so it can't follow the callee hooks; they need a C split into the steps between calls, or a transcription check instead of a C call.
 - **`0x08009ADC` and its callers** (`0x08009DC4` `SetPanelType`, `0x08013318`): `mov lr, pc; bx` gives an even `lr`, which the nested-call helper does not model yet.
