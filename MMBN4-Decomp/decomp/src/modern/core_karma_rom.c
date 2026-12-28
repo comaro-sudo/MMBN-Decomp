@@ -486,7 +486,7 @@ u32 RomGbaBattleCheckDarkHoleCleanse(u8 *ewram, u32 actorAddr, u32 targetObjAddr
     col = (u8)ew_r8(ewram, actorAddr + 0x12u);
     row = (u8)ew_r8(ewram, actorAddr + 0x13u);
     if (col < 1u || col > 6u || row < 1u || row > 3u) { return 0u; }
-    panelAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    panelAddr = 0x0203AC70u + (((u32)row << 3) + (u32)col) * 0x20u;
     if (!ew_ok(panelAddr, 1u, 1u) || ew_r8(ewram, panelAddr) != 0x0Bu) { return 0u; }
     karma = RomBattleGetSideKarma(ewram, side);
     if ((s32)(u32)karma <= 0x1F3) { return 0u; }
@@ -494,7 +494,7 @@ u32 RomGbaBattleCheckDarkHoleCleanse(u8 *ewram, u32 actorAddr, u32 targetObjAddr
         u8 tCol = (u8)ew_r8(ewram, targetObjAddr + 8u);
         u8 tRow = (u8)ew_r8(ewram, targetObjAddr + 9u);
         if (tCol >= 1u && tCol <= 6u && tRow >= 1u && tRow <= 3u) {
-            u32 tPanel = 0x0203AD90u + (((u32)tRow << 3) + (u32)tCol) * 0x20u;
+            u32 tPanel = 0x0203AC70u + (((u32)tRow << 3) + (u32)tCol) * 0x20u;
             if (ew_ok(tPanel, 0x14u, 1u)) {
                 ew_w8(ewram, tPanel, 2u);
                 return 1u;
@@ -605,4 +605,52 @@ u32 RomGbaSynchroAuraStep(u8 *ewram, u32 slAddr, u32 auraAddr,
         return 1u;
     }
     return 0u;
+}
+
+/* RS/BM 0x0800C560: BattleStepAngerMode (callback form for HLE hooking, cprep53 Part B).
+ * Every bl in the asm goes through calls->*, in exact asm order; only [aux+0x2E] stores
+ * are made directly. Keeps aux (r4) in a local across calls. */
+void RomGbaBattleStepAngerModeCb(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaBattleStepAngerModeCalls *calls, void *ctx) {
+    u32 aux;
+    u8 side;
+
+    if (!ewram || !calls || !ew_ok(actorAddr, 0x5Cu, 4u)) { return; }
+    aux = ew_r32(ewram, actorAddr + 0x58u);
+    if (!ew_ok(aux, 0x30u, 2u)) { return; }
+
+    if ((calls->naviByte && calls->naviByte(ctx, actorAddr, 0x23u) != 0u) ||
+        (calls->naviByte && calls->naviByte(ctx, actorAddr, 0x24u) != 0u)) {
+        if (calls->statusClearAilmentBits) calls->statusClearAilmentBits(ctx, actorAddr, 1u << 9);
+        if (calls->statusClearBits) calls->statusClearBits(ctx, actorAddr, 1u << 21);
+        return;
+    }
+    side = ew_r8(ewram, actorAddr + 0x16u);
+    if ((calls->battleGetEmotion && calls->battleGetEmotion(ctx, side) == 5u) ||
+        ew_r8(ewram, actorAddr + 4u) != 0u) {
+        if (calls->statusClearAilmentBits) calls->statusClearAilmentBits(ctx, actorAddr, 1u << 9);
+        if (calls->statusClearBits) calls->statusClearBits(ctx, actorAddr, 1u << 21);
+        return;
+    }
+
+    if (!calls->statusGetBits || (calls->statusGetBits(ctx, actorAddr) & (1u << 21)) == 0u) {
+        if (calls->statusGetAilmentBits && (calls->statusGetAilmentBits(ctx, actorAddr) & (1u << 9)) != 0u) {
+            if (calls->statusClearAilmentBits) calls->statusClearAilmentBits(ctx, actorAddr, 1u << 9);
+            if (calls->statusSetBits) calls->statusSetBits(ctx, actorAddr, 1u << 21);
+            ew_w16(ewram, aux + 0x2Eu, 0x0258u); /* 600 frames */
+            if (calls->moodSet) calls->moodSet(ctx, ew_r8(ewram, actorAddr + 0x16u), 0x80u);
+        }
+    } else {
+        u16 t;
+        if (calls->statusClearAilmentBits) calls->statusClearAilmentBits(ctx, actorAddr, 1u << 9);
+        t = ew_r16(ewram, aux + 0x2Eu);
+        if (t != 0u) {
+            s32 next = (s32)t - 1;
+            ew_w16(ewram, aux + 0x2Eu, (u16)next);
+            if (next > 0) {
+                return;
+            }
+        }
+        if (calls->clearAngerState) calls->clearAngerState(ctx, actorAddr);
+    }
 }

@@ -5885,6 +5885,24 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep53 */
+/* RS/BM 0x0800C560: callback form of BattleStepAngerMode (callees in asm order). */
+struct RomGbaBattleStepAngerModeCalls {
+    u8   (*naviByte)(void *ctx, u32 actorAddr, u8 offset);              /* 0x0800D7CA */
+    u8   (*battleGetEmotion)(void *ctx, u8 side);                       /* 0x0800F49C */
+    u32  (*statusGetBits)(void *ctx, u32 actorAddr);                    /* 0x08012F96 */
+    u32  (*statusGetAilmentBits)(void *ctx, u32 actorAddr);             /* 0x08012FB0 */
+    void (*statusClearAilmentBits)(void *ctx, u32 actorAddr, u32 mask); /* 0x08012FA6 */
+    void (*statusSetBits)(void *ctx, u32 actorAddr, u32 mask);          /* 0x08012F82 */
+    void (*moodSet)(void *ctx, u8 side, u8 mood);                       /* 0x0800F4DE */
+    void (*clearAngerState)(void *ctx, u32 actorAddr);                  /* 0x0800C5EA */
+    void (*statusClearBits)(void *ctx, u32 actorAddr, u32 mask);        /* 0x08012F8C */
+}; /* RomGbaBattleStepAngerModeCalls */
+
+void RomGbaBattleStepAngerModeCb(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaBattleStepAngerModeCalls *calls, void *ctx);
+/* end cprep53 */
+
 #ifdef __cplusplus
 }
 #endif

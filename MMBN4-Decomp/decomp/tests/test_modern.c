@@ -4292,6 +4292,62 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep53 test callback helpers */
+struct TestCprep53Ctx {
+    u8 *ewram;
+    u32 flagsBase;
+    u32 log[16];
+    u32 nLog;
+};
+static u8 tc53_navi_byte(void *ctx, u32 actorAddr, u8 off) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    u8 side = c->ewram[(actorAddr + 0x16u) - 0x02000000u];
+    if (c->nLog < 16u) c->log[c->nLog++] = 0x100u + off;
+    return c->ewram[(0x0203BEC0u + (u32)side * 0x40u + off) - 0x02000000u];
+}
+static u8 tc53_emotion(void *ctx, u8 side) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    u32 na = 0x0203BEC0u + (u32)side * 0x40u;
+    if (c->nLog < 16u) c->log[c->nLog++] = 2u;
+    return (u8)RomBattleGetEmotion(c->ewram[na - 0x02000000u], c->ewram[(na + 0x24u) - 0x02000000u], 0u);
+}
+static u32 tc53_get_st(void *ctx, u32 actorAddr) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 3u;
+    return RomStatusGetBits(c->ewram, actorAddr);
+}
+static u32 tc53_get_ail(void *ctx, u32 actorAddr) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 4u;
+    return RomStatusGetAilmentBits(c->ewram, actorAddr);
+}
+static void tc53_clr_ail(void *ctx, u32 actorAddr, u32 mask) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 5u;
+    RomStatusClearAilmentBits(c->ewram, actorAddr, mask);
+}
+static void tc53_set_st(void *ctx, u32 actorAddr, u32 mask) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 6u;
+    RomStatusSetBits(c->ewram, actorAddr, mask);
+}
+static void tc53_mood_set(void *ctx, u8 side, u8 mood) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    u32 na = 0x0203BEC0u + (u32)side * 0x40u;
+    if (c->nLog < 16u) c->log[c->nLog++] = 7u;
+    c->ewram[na - 0x02000000u] = RomMoodSet(c->ewram[na - 0x02000000u], mood, 0u);
+}
+static void tc53_clear_anger(void *ctx, u32 actorAddr) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 8u;
+    RomGbaBattleCalmAnger(c->ewram, c->flagsBase, actorAddr);
+}
+static void tc53_clr_st(void *ctx, u32 actorAddr, u32 mask) {
+    struct TestCprep53Ctx *c = (struct TestCprep53Ctx *)ctx;
+    if (c->nLog < 16u) c->log[c->nLog++] = 9u;
+    RomStatusClearBits(c->ewram, actorAddr, mask);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -6019,14 +6075,14 @@ int main(void) {
                     /* 0x08013318: BattleCheckDarkHoleCleanse (karma > 499 cleanses 0x0B -> 2) */
                     ngEwram[(actor21 + 0x12u) - 0x02000000u] = 2u;
                     ngEwram[(actor21 + 0x13u) - 0x02000000u] = 2u;
-                    ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 0x0Bu;
+                    ngEwram[(0x0203AC70u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 0x0Bu;
                     ngEwram[(actor21 + 8u) - 0x02000000u] = 2u;
                     ngEwram[(actor21 + 9u) - 0x02000000u] = 2u;
                     RomBattleSetSideKarma(ngEwram, 0u, 499u);
                     assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 0u);
                     RomBattleSetSideKarma(ngEwram, 0u, 500u);
                     assert(RomGbaBattleCheckDarkHoleCleanse(ngEwram, actor21, actor21, 0u) == 1u);
-                    assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u);
+                    assert(ngEwram[(0x0203AC70u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u);
 
                     /* 0x0800D836: BattleInitActorMoodAndFlags (karma 500 -> mood 0x99; FstBarr; coll+0x12=0x2D0) */
                     ngEwram[0x0203BEC0u - 0x02000000u] = 0x80u;
@@ -9807,6 +9863,81 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep53: DarkHoleCleanse 0x0203AC70 vs 0x0203AD90 & BattleStepAngerModeCb */
+        static u8 ew53a[0x40000];
+        static u8 ew53b[0x40000];
+        u32 act = 0x02035000u;
+        u32 col = 0x02035100u;
+        u32 aux = 0x02035200u;
+        u32 flg = 0x02035300u;
+        u32 goodP = 0x0203AC70u + ((2u << 3) + 2u) * 0x20u;
+        u32 badP  = 0x0203AD90u + ((2u << 3) + 2u) * 0x20u;
+        struct TestCprep53Ctx c53;
+        struct RomGbaBattleStepAngerModeCalls calls53;
+
+        memset(ew53a, 0, sizeof(ew53a));
+        /* Part A: DarkHole only at 0x0203AD90 must NOT cleanse; at 0x0203AC70 MUST cleanse */
+        ew53a[(act + 0x12u) - 0x02000000u] = 2u;
+        ew53a[(act + 0x13u) - 0x02000000u] = 2u;
+        ew53a[(act + 8u) - 0x02000000u] = 2u;
+        ew53a[(act + 9u) - 0x02000000u] = 2u;
+        RomBattleSetSideKarma(ew53a, 0u, 500u);
+        ew53a[badP - 0x02000000u] = 0x0Bu;
+        ew53a[goodP - 0x02000000u] = 2u;
+        assert(RomGbaBattleCheckDarkHoleCleanse(ew53a, act, act, 0u) == 0u);
+        ew53a[goodP - 0x02000000u] = 0x0Bu;
+        assert(RomGbaBattleCheckDarkHoleCleanse(ew53a, act, act, 0u) == 1u);
+        assert(ew53a[goodP - 0x02000000u] == 2u);
+
+        /* Part B: BattleStepAngerModeCb matches plain RomGbaBattleStepAngerMode + call order */
+        memset(ew53a, 0, sizeof(ew53a));
+        ew53a[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+        ew53a[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+        ew53a[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+        ew53a[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+        ew53a[(act + 0x58u) - 0x02000000u] = (u8)(aux & 0xFFu);
+        ew53a[(act + 0x59u) - 0x02000000u] = (u8)((aux >> 8) & 0xFFu);
+        ew53a[(act + 0x5Au) - 0x02000000u] = (u8)((aux >> 16) & 0xFFu);
+        ew53a[(act + 0x5Bu) - 0x02000000u] = (u8)((aux >> 24) & 0xFFu);
+        ew53a[0x0203BEC0u - 0x02000000u] = 0x80u; /* Normal mood (not Evil 0) */
+        ew53a[(col + 0x68u + 1u) - 0x02000000u] = 0x02u; /* ailment bit 9 */
+        memcpy(ew53b, ew53a, sizeof(ew53a));
+
+        calls53.naviByte = tc53_navi_byte;
+        calls53.battleGetEmotion = tc53_emotion;
+        calls53.statusGetBits = tc53_get_st;
+        calls53.statusGetAilmentBits = tc53_get_ail;
+        calls53.statusClearAilmentBits = tc53_clr_ail;
+        calls53.statusSetBits = tc53_set_st;
+        calls53.moodSet = tc53_mood_set;
+        calls53.clearAngerState = tc53_clear_anger;
+        calls53.statusClearBits = tc53_clr_st;
+
+        /* 1) Trigger path: calls 0x123, 0x124, 2, 3, 4, 5, 6, 7 and sets [aux+0x2E] = 600 */
+        memset(&c53, 0, sizeof(c53)); c53.ewram = ew53b; c53.flagsBase = flg;
+        RomGbaBattleStepAngerMode(ew53a, flg, act);
+        RomGbaBattleStepAngerModeCb(ew53b, act, &calls53, &c53);
+        assert(memcmp(ew53a, ew53b, sizeof(ew53a)) == 0);
+        assert(c53.nLog == 8u && c53.log[0] == 0x123u && c53.log[1] == 0x124u &&
+               c53.log[2] == 2u && c53.log[3] == 3u && c53.log[4] == 4u &&
+               c53.log[5] == 5u && c53.log[6] == 6u && c53.log[7] == 7u);
+
+        /* 2) Tick path (600 -> 599): calls 0x123, 0x124, 2, 3, 5 */
+        memset(&c53, 0, sizeof(c53)); c53.ewram = ew53b; c53.flagsBase = flg;
+        RomGbaBattleStepAngerMode(ew53a, flg, act);
+        RomGbaBattleStepAngerModeCb(ew53b, act, &calls53, &c53);
+        assert(memcmp(ew53a, ew53b, sizeof(ew53a)) == 0);
+        assert(c53.nLog == 5u && c53.log[3] == 3u && c53.log[4] == 5u);
+
+        /* 3) End path (1 -> 0 -> clearAngerState): calls 0x123, 0x124, 2, 3, 5, 8 */
+        ew53a[(aux + 0x2Eu) - 0x02000000u] = 1u; ew53a[(aux + 0x2Fu) - 0x02000000u] = 0u;
+        ew53b[(aux + 0x2Eu) - 0x02000000u] = 1u; ew53b[(aux + 0x2Fu) - 0x02000000u] = 0u;
+        memset(&c53, 0, sizeof(c53)); c53.ewram = ew53b; c53.flagsBase = flg;
+        RomGbaBattleStepAngerMode(ew53a, flg, act);
+        RomGbaBattleStepAngerModeCb(ew53b, act, &calls53, &c53);
+        assert(ew53b[(aux + 0x2Eu) - 0x02000000u] == 0u && c53.nLog == 6u && c53.log[5] == 8u);
+    } /* cprep53 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
