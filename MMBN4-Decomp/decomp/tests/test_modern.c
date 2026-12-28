@@ -8778,6 +8778,92 @@ int main(void) {
             }
         }
     }
+    { /* cprep33f: KendoMan & VideoMan (core_navi_boss5_rom.c) */
+        static u8 ew33f[0x40000];
+        struct RomGbaNaviBoss5Cbs cbs;
+        u32 ka = 0x02006000u, va = 0x02006200u;
+        u8 tc = 0u, tr = 0u;
+        FILE *rf;
+
+        memset(ew33f, 0, sizeof(ew33f));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) KendoMan type routine (RS vs BM) + Init sets state=4 */
+        assert(RomGbaKendoManTypeRoutine(ew33f, ka, 0u, &cbs) == 0x080C1B78u);
+        assert(RomGbaKendoManTypeRoutine(ew33f, ka, 1u, &cbs) == 0x080C1B84u);
+        RomGbaKendoManInit(ew33f, ka, 0u, &cbs);
+        assert(ew33f[(ka + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaKendoManTypeRoutine(ew33f, ka, 0u, &cbs) == 0x080C1BCEu);
+
+        /* KendoMan Decision -> State 9 (Counter stance) + queues slide (ai+1=4) */
+        RomGbaKendoManDecision(ew33f, ka, &cbs);
+        assert(ew33f[(ka + 9u) - 0x02000000u] == 9u &&
+               ew33f[(ka + 0x79u) - 0x02000000u] == 4u &&
+               ew33f[(ka + 0x80u) - 0x02000000u] == 1u);
+
+        /* KendoMan State 11 Men-Strike step: sub 0 init sets timer 8 -> 7 */
+        ew33f[(ka + 9u) - 0x02000000u] = 0x0Bu;
+        ew33f[(ka + 0x0Au) - 0x02000000u] = 0u;
+        ew33f[(ka + 0x0Bu) - 0x02000000u] = 0u;
+        RomGbaKendoManState11MenStrike(ew33f, ka, &cbs);
+        assert(ew33f[(ka + 0x0Bu) - 0x02000000u] == 1u &&
+               ew33f[(ka + 0x20u) - 0x02000000u] == 7u);
+
+        /* KendoMan State 7 wait: 0 -> -1 transitions to state 6 */
+        ew33f[(ka + 9u) - 0x02000000u] = 7u;
+        ew33f[(ka + 0x20u) - 0x02000000u] = 0u;
+        RomGbaKendoManState7Wait(ew33f, ka);
+        assert(ew33f[(ka + 9u) - 0x02000000u] == 6u);
+
+        /* 2) VideoMan type routine (RS vs BM) + Init sets state=4 */
+        assert(RomGbaVideoManTypeRoutine(ew33f, va, 0u, &cbs) == 0x080C2AC0u);
+        assert(RomGbaVideoManTypeRoutine(ew33f, va, 1u, &cbs) == 0x080C2ACCu);
+        RomGbaVideoManInit(ew33f, va, 0u, &cbs);
+        assert(ew33f[(va + 8u) - 0x02000000u] == 4u);
+
+        /* VideoMan State 10 (FastForward) sub 0x10 sets [actor+0x60]=1 & [actor+0x70]=1 */
+        ew33f[(va + 9u) - 0x02000000u] = 0x0Au;
+        ew33f[(va + 0x0Au) - 0x02000000u] = 0x10u;
+        RomGbaVideoManState10_11TapeMode(ew33f, va, &cbs);
+        assert(ew33f[(va + 0x60u) - 0x02000000u] == 1u &&
+               ew33f[(va + 0x70u) - 0x02000000u] == 1u &&
+               ew33f[(va + 9u) - 0x02000000u] == 6u);
+
+        /* VideoMan PickLaserTarget clamping */
+        RomGbaVideoManPickLaserTarget(1u, 1u, 1u, 1u, &tc, &tr);
+        assert(tc == 1u && tr == 1u);
+        RomGbaVideoManPickLaserTarget(0u, 0u, 6u, 3u, &tc, &tr);
+        assert(tc == 5u && tr == 2u);
+
+        /* VideoMan State 3 flinch clears FF/RW flags */
+        ew33f[(va + 0x64u) - 0x02000000u] = 1u;
+        ew33f[(va + 0x0Au) - 0x02000000u] = 0u;
+        RomGbaVideoManState3Flinch(ew33f, va, &cbs);
+        assert(ew33f[(va + 0x60u) - 0x02000000u] == 0u &&
+               ew33f[(va + 0x64u) - 0x02000000u] == 0u);
+
+        /* 3) ROM-byte verification of copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpKendoCounter[4] = { 20u, 40u, 60u, 100u };
+            static const u8 kExpKendoMen[4] = { 40u, 80u, 120u, 200u };
+            static const u8 kExpKendoCount[4] = { 9u, 11u, 13u, 15u };
+            static const u8 kExpKendoClone[4] = { 20u, 30u, 40u, 50u };
+            static const u8 kExpVideoRewind[4] = { 12u, 10u, 8u, 6u };
+            static const u8 kExpVideoTele[4] = { 36u, 32u, 28u, 24u };
+            static const u8 kExpVideoLaser[4] = { 20u, 30u, 40u, 50u };
+            u8 rb[4];
+            assert(fseek(rf, 0x0C2294L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpKendoCounter, 4) == 0);
+            assert(fseek(rf, 0x0C2384L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpKendoMen, 4) == 0);
+            assert(fseek(rf, 0x0C2594L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpKendoCount, 4) == 0);
+            assert(fseek(rf, 0x0C2618L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpKendoClone, 4) == 0);
+            assert(fseek(rf, 0x0C2E28L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpVideoRewind, 4) == 0);
+            assert(fseek(rf, 0x0C2F04L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpVideoTele, 4) == 0);
+            assert(fseek(rf, 0x0C2FE4L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpVideoLaser, 4) == 0);
+            fclose(rf);
+        }
+    } /* cprep33f */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }
