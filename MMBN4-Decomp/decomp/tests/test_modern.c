@@ -8803,15 +8803,18 @@ int main(void) {
         RomGbaSetBgPreset(ew47, sl47, 4u);
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_OVERWORLD);
         assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgDepth[0] == 0u);
-        assert(d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgDepth[1] == 4u);
-        assert(d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 2u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[1] == 3u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[2] == 1u);
         assert(d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
+        assert(d.objDepth[2] == 2u && d.objDepth[3] == 2u);
 
         /* 3) Battle (MainSub 0x08, preset 0x13) */
         ew47[0x0200A7E0u - 0x02000000u] = 0x08u;
         RomGbaSceneSetupMapLeaveBg(ew47, sl47);
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BATTLE);
-        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP &&
+               d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 3u &&
+               d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
 
         /* 4) PET Main (MainSub 0x0C, preset 0x0B) */
         ew47[0x0200A7E0u - 0x02000000u] = 0x0Cu;
@@ -9579,6 +9582,168 @@ int main(void) {
         assert((ew49[(aux49 + 0x45u) - 0x02000000u] & 0x10u) == 0x10u);
         assert((ew49[(0x02035B20u + 1u) - 0x02000000u] & 0x10u) == 0x00u);
     } /* cprep49 */
+
+    { /* cprep47b: live-frame shadow verification for Battle (RS frame 1600) and Lan's room (RS frame 1400) */
+        static u8 ew47b[0x40000];
+        struct RomGbaSceneDepth d;
+        u32 disp = 0x0200B150u;
+        memset(ew47b, 0, sizeof(ew47b));
+
+        /* 1) Battle forced RS frame 1600: DISPCNT=7F60; BG0..3CNT = 1C08 1D03 1E02 1F08 */
+        ew47b[0x0200A7E0u - 0x02000000u] = 0x08u;
+        ew47b[(disp + 0u) - 0x02000000u] = 0x60u; ew47b[(disp + 1u) - 0x02000000u] = 0x7Fu;
+        ew47b[(disp + 4u) - 0x02000000u] = 0x08u; ew47b[(disp + 5u) - 0x02000000u] = 0x1Cu;
+        ew47b[(disp + 6u) - 0x02000000u] = 0x03u; ew47b[(disp + 7u) - 0x02000000u] = 0x1Du;
+        ew47b[(disp + 8u) - 0x02000000u] = 0x02u; ew47b[(disp + 9u) - 0x02000000u] = 0x1Eu;
+        ew47b[(disp + 10u) - 0x02000000u] = 0x08u; ew47b[(disp + 11u) - 0x02000000u] = 0x1Fu;
+        assert(RomGbaSceneDepthClassify(ew47b, &d) == ROM_SCENE_BATTLE);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD       && d.bgDepth[0] == 0u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP  && d.bgDepth[1] == 4u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 3u);
+        assert(d.bgRole[3] == ROM_DEPTH_ROLE_HUD       && d.bgDepth[3] == 0u);
+        assert(d.objDepth[2] < d.bgDepth[2] && d.objDepth[3] <= d.bgDepth[2]);
+
+        /* 2) Lan's room RS frame 1400: DISPCNT=1740; BG0..3CNT = 3C08 3D83 3E82 3F8D */
+        ew47b[0x0200A7E0u - 0x02000000u] = 0x04u;
+        ew47b[(disp + 0u) - 0x02000000u] = 0x40u; ew47b[(disp + 1u) - 0x02000000u] = 0x17u;
+        ew47b[(disp + 4u) - 0x02000000u] = 0x08u; ew47b[(disp + 5u) - 0x02000000u] = 0x3Cu;
+        ew47b[(disp + 6u) - 0x02000000u] = 0x83u; ew47b[(disp + 7u) - 0x02000000u] = 0x3Du;
+        ew47b[(disp + 8u) - 0x02000000u] = 0x82u; ew47b[(disp + 9u) - 0x02000000u] = 0x3Eu;
+        ew47b[(disp + 10u) - 0x02000000u] = 0x8Du; ew47b[(disp + 11u) - 0x02000000u] = 0x3Fu;
+        assert(RomGbaSceneDepthClassify(ew47b, &d) == ROM_SCENE_OVERWORLD);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD        && d.bgDepth[0] == 0u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_MID_FLOOR  && d.bgDepth[1] == 3u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[2] == 1u);
+        assert(d.bgRole[3] == ROM_DEPTH_ROLE_OFF        && d.bgDepth[3] == 0u);
+        /* Lan (OAM prio 2/3) sits strictly between foreground BG2 (1) and floor BG1 (3) */
+        assert(d.bgDepth[2] < d.objDepth[2] && d.objDepth[2] < d.bgDepth[1]);
+        assert(d.bgDepth[2] < d.objDepth[3] && d.objDepth[3] < d.bgDepth[1]);
+    } /* cprep47b */
+
+    { /* cprep31g: Moloko (T1=0x07), Dharma (T1=0x15), Trumpy (T1=0x21) */
+        static u8 ew31g[0x40000];
+        struct RomGbaVirus31gCbs cbs;
+        u32 mol = 0x02035000u;
+        u32 dha = 0x02035200u;
+        u32 tru = 0x02035400u;
+        FILE *rf;
+
+        memset(ew31g, 0, sizeof(ew31g));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) Moloko: RS/BM dispatch, Init shield HP (tier 2 -> 8), Decision -> State 7 Charge */
+        ew31g[(mol + 4u) - 0x02000000u] = 2u;
+        assert(RomGbaMolokoTypeRoutine(ew31g, mol, 0u, &cbs) == 0x080B5CB8u);
+        assert(RomGbaMolokoTypeRoutine(ew31g, mol, 1u, &cbs) == 0x080B5CC4u);
+        RomGbaMolokoInit(ew31g, mol, 0u, &cbs);
+        assert(ew31g[(mol + 8u) - 0x02000000u] == 4u && ew31g[(mol + 0x60u) - 0x02000000u] == 8u);
+        RomGbaMolokoState6Decision(ew31g, mol);
+        assert(ew31g[(mol + 9u) - 0x02000000u] == 7u);
+        RomGbaMolokoState7Charge(ew31g, mol, &cbs);
+        assert(ew31g[(mol + 0x20u) - 0x02000000u] == 0x3Cu && ew31g[(mol + 0x0Au) - 0x02000000u] == 4u);
+
+        /* 2) Dharma: RS/BM dispatch, Init, Decision (moves=5 -> State 9 Attack, +0x64=1) */
+        ew31g[(dha + 4u) - 0x02000000u] = 3u;
+        assert(RomGbaDharmaTypeRoutine(ew31g, dha, 0u, &cbs) == 0x080B9B68u);
+        assert(RomGbaDharmaTypeRoutine(ew31g, dha, 1u, &cbs) == 0x080B9B74u);
+        RomGbaDharmaInit(ew31g, dha, 0u, &cbs);
+        assert(ew31g[(dha + 8u) - 0x02000000u] == 4u);
+        ew31g[(dha + 0x78u + 9u) - 0x02000000u] = 5u;
+        RomGbaDharmaState6Decision(ew31g, dha, 0x0203B180u, &cbs);
+        assert(ew31g[(dha + 9u) - 0x02000000u] == 9u && ew31g[(dha + 0x64u) - 0x02000000u] == 1u);
+
+        /* 3) Trumpy: RS/BM dispatch, Init, Decision (cnt=4 -> State 9 Song) */
+        ew31g[(tru + 4u) - 0x02000000u] = 4u;
+        assert(RomGbaTrumpyTypeRoutine(ew31g, tru, 0u, &cbs) == 0x080BD4D4u);
+        assert(RomGbaTrumpyTypeRoutine(ew31g, tru, 1u, &cbs) == 0x080BD4E0u);
+        RomGbaTrumpyInit(ew31g, tru, 0u, &cbs);
+        assert(ew31g[(tru + 8u) - 0x02000000u] == 4u);
+        ew31g[(tru + 0x80u + 9u) - 0x02000000u] = 4u;
+        RomGbaTrumpyState6Decision(ew31g, tru, &cbs);
+        assert(ew31g[(tru + 9u) - 0x02000000u] == 7u || ew31g[(tru + 9u) - 0x02000000u] == 9u);
+
+        /* 4) ROM-byte verification of Moloko, Dharma & Trumpy tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpMolShield[6]  = { 1u, 4u, 8u, 12u, 16u, 20u };
+            static const u8 kExpDhaFrames[6]  = { 40u, 28u, 22u, 18u, 15u, 12u };
+            static const u8 kExpDhaDmg[6]     = { 15u, 30u, 60u, 100u, 150u, 200u };
+            static const u8 kExpTruWait[6]    = { 30u, 25u, 20u, 15u, 10u, 10u };
+            static const u8 kExpTruSong[6]    = { 120u, 180u, 120u, 180u, 48u, 180u };
+            static const u8 kExpTruPer[6]     = { 64u, 64u, 64u, 64u, 255u, 64u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0B5DC8L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpMolShield, 6) == 0);
+            assert(fseek(rf, 0x0B9F70L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpDhaFrames, 6) == 0);
+            assert(fseek(rf, 0x0BA090L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpDhaDmg, 6) == 0);
+            assert(fseek(rf, 0x0BD758L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruWait, 6) == 0);
+            assert(fseek(rf, 0x0BD7F0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruSong, 6) == 0);
+            assert(fseek(rf, 0x0BD858L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpTruPer, 6) == 0);
+            fclose(rf);
+        }
+    } /* cprep31g */
+
+    { /* cprep31h: Spidy (T1=0x27), BomBoy (T1=0x28), WindBox (T1=0x39) */
+        static u8 ew31h[0x40000];
+        struct RomGbaVirus31hCbs cbs;
+        u32 spi = 0x02035000u;
+        u32 bom = 0x02035200u;
+        u32 wnd = 0x02035400u;
+        FILE *rf;
+
+        memset(ew31h, 0, sizeof(ew31h));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) Spidy: RS/BM dispatch, Init, Decision (sub1=0 -> wait 60, State 7) */
+        ew31h[(spi + 4u) - 0x02000000u] = 2u;
+        assert(RomGbaSpidyTypeRoutine(ew31h, spi, 0u, &cbs) == 0x080BF104u);
+        assert(RomGbaSpidyTypeRoutine(ew31h, spi, 1u, &cbs) == 0x080BF110u);
+        RomGbaSpidyInit(ew31h, spi, 0u, &cbs);
+        assert(ew31h[(spi + 8u) - 0x02000000u] == 4u);
+        RomGbaSpidyState6Decision(ew31h, spi, 0x0203B180u, &cbs);
+        assert(ew31h[(spi + 9u) - 0x02000000u] == 7u && ew31h[(spi + 0x20u) - 0x02000000u] == 0x3Cu);
+
+        /* 2) BomBoy: RS/BM dispatch, Init, Decision (sub1=0 -> State 7, timer=20, sub1=4) */
+        ew31h[(bom + 4u) - 0x02000000u] = 1u;
+        assert(RomGbaBomBoyTypeRoutine(ew31h, bom, 0u, &cbs) == 0x080BF67Cu);
+        assert(RomGbaBomBoyTypeRoutine(ew31h, bom, 1u, &cbs) == 0x080BF688u);
+        RomGbaBomBoyInit(ew31h, bom, 0u, &cbs);
+        assert(ew31h[(bom + 8u) - 0x02000000u] == 4u);
+        RomGbaBomBoyState6Decision(ew31h, bom, &cbs);
+        assert(ew31h[(bom + 9u) - 0x02000000u] == 7u && ew31h[(bom + 0x20u) - 0x02000000u] == 0x14u &&
+               ew31h[(bom + 0x81u) - 0x02000000u] == 4u);
+
+        /* 3) WindBox: RS/BM dispatch, Init cfg ptr, State6Start (delay=1 -> State 7, row=3) */
+        ew31h[(wnd + 4u) - 0x02000000u] = 1u;
+        assert(RomGbaWindBoxTypeRoutine(ew31h, wnd, 0u, &cbs) == 0x080C6088u);
+        assert(RomGbaWindBoxTypeRoutine(ew31h, wnd, 1u, &cbs) == 0x080C6094u);
+        RomGbaWindBoxInit(ew31h, wnd, 0u, &cbs);
+        assert(ew31h[(wnd + 8u) - 0x02000000u] == 4u);
+        RomGbaWindBoxState6Start(ew31h, wnd, &cbs);
+        assert(ew31h[(wnd + 0x22u) - 0x02000000u] == 1u && ew31h[(wnd + 0x0Au) - 0x02000000u] == 4u);
+        RomGbaWindBoxState6Start(ew31h, wnd, &cbs);
+        assert(ew31h[(wnd + 9u) - 0x02000000u] == 7u && ew31h[(wnd + 0x6Cu) - 0x02000000u] == 3u);
+
+        /* 4) ROM-byte verification of Spidy, BomBoy & WindBox tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpSpiX[6]   = { 54u, 46u, 42u, 36u, 34u, 30u };
+            static const u8 kExpSpiY[6]   = { 32u, 28u, 24u, 22u, 20u, 18u };
+            static const u8 kExpSpiW[6]   = { 20u, 20u, 16u, 16u, 12u, 12u };
+            static const u8 kExpSpiDmg[6] = { 40u, 70u, 100u, 130u, 160u, 200u };
+            static const u8 kExpBomDmg[6] = { 30u, 60u, 90u, 120u, 160u, 200u };
+            static const u8 kExpBomFr[6]  = { 100u, 80u, 67u, 57u, 50u, 44u };
+            static const u8 kExpWndCfg[4] = { 1u, 0u, 1u, 1u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0BF4D0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiX, 6) == 0);
+            assert(fseek(rf, 0x0BF4D6L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiY, 6) == 0);
+            assert(fseek(rf, 0x0BF5CCL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiW, 6) == 0);
+            assert(fseek(rf, 0x0BF650L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiDmg, 6) == 0);
+            assert(fseek(rf, 0x0BF7C0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpBomDmg, 6) == 0);
+            assert(fseek(rf, 0x0BFA50L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpBomFr, 6) == 0);
+            assert(fseek(rf, 0x0C6060L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpWndCfg, 4) == 0);
+            fclose(rf);
+        }
+    } /* cprep31h */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

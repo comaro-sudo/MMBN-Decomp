@@ -5839,6 +5839,72 @@ void RomGbaTrumpyState8Teleport(u8 *ewram, u32 actorAddr, const struct RomGbaVir
 void RomGbaTrumpyState9Song(u8 *ewram, u32 actorAddr, u32 objListAddr, const struct RomGbaVirus31gCbs *cbs);
 /* end cprep31g */
 
+/* cprep31h */
+/* Spidy (T1=0x27, RS 0x080BF0E0..0x080BF657), BomBoy (T1=0x28, RS 0x080BF658..0x080BFAEB),
+ * WindBox (T1=0x39, RS 0x080C6064..0x080C6277); BM = RS + 0x0C. */
+struct RomGbaVirus31hCbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*virus_present)(void *ctx, u32 actorAddr);
+    void (*sprite_load)(void *ctx, u32 actorAddr, u8 r0, u8 cat, u8 id);
+    void (*sprite_pause_anim)(void *ctx, u32 actorAddr);
+    void (*sprite_finish_init)(void *ctx, u32 actorAddr, u8 pal);
+    void (*sprite_set_flip)(void *ctx, u32 actorAddr, u8 flip);
+    u32  (*init_collision)(void *ctx, u32 actorAddr);
+    void (*object_delete)(void *ctx, u32 actorAddr);
+    void (*setup_collision_box)(void *ctx, u32 actorAddr, u8 r1, u8 r2, u8 r3);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*prestep)(void *ctx, u32 actorAddr);
+    void (*hit_effect)(void *ctx, u32 actorAddr);
+    void (*state_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    u32  (*rng)(void *ctx);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    void (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    s32  (*get_facing_sign)(void *ctx, u32 actorAddr);
+    u32  (*get_player_panel)(void *ctx, u32 actorAddr);
+    u32  (*check_panel_open)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 r2, u32 r3);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    void (*spawn_world_fx)(void *ctx, u32 actorAddr, u32 x, u32 y, u32 z, u32 fxId);
+    void (*spawn_panel_fx)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 z, u32 fxId);
+    void (*play_sfx)(void *ctx, u32 sfxId);
+    void (*spawn_spidy_web)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 dmgWord, u32 countAddr);
+    void (*spawn_bomboy_bomb)(void *ctx, u32 actorAddr, u8 col, u8 row, u32 dmgWord, u32 outSlotAddr);
+    u32  (*bomboy_pick_back_panel)(void *ctx, u32 actorAddr);
+    u32  (*bomboy_push_bomb)(void *ctx, u32 bombX, u32 bombAddr);
+    void (*bomboy_detonate_bomb)(void *ctx, u32 bombAddr);
+    u32  (*windbox_find_gust_panel)(void *ctx, u32 actorAddr, u8 row);
+    void (*spawn_gust)(void *ctx, u32 actorAddr, u8 col, u8 row, u8 side, u8 pullFlag);
+}; /* RomGbaVirus31hCbs */
+
+u32  RomGbaSpidyTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyApplyDirAnim(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyPickChaseDir(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyState6Decision(u8 *ewram, u32 actorAddr, u32 objListAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaSpidyState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaSpidyState8Chase(u8 *ewram, u32 actorAddr, u32 objListAddr, const struct RomGbaVirus31hCbs *cbs);
+u32  RomGbaBomBoyTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaBomBoyInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaBomBoyUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+u32  RomGbaBomBoyCheckBombAligned(u8 *ewram, u32 actorAddr);
+void RomGbaBomBoyState6Decision(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaBomBoyState7Wait(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaBomBoyState8Teleport(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaBomBoyState9PushBomb(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+u32  RomGbaWindBoxTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaWindBoxInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaWindBoxUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaWindBoxState6Start(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
+/* end cprep31h */
+
 #ifdef __cplusplus
 }
 #endif
