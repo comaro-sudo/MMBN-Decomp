@@ -2262,3 +2262,23 @@
 080C01B0 080C01BC code   GEMINI       LaserMan_State10_DarkHole        LaserMan state 10 DarkHole (0x080E3DDE)
 080C0224 080C0230 code   GEMINI       LaserMan_State11_StatusBeam      LaserMan state 11 StatusBeam (0x080E3EEC)
 080C02C4 080C02D0 code   GEMINI       LaserMan_State12_SkyLaserCharge  LaserMan state 12 SkyLaser charge (sets [actor+0x64])
+# cprep33h: Bass V1 / Omega / XX (RS 0x080C4694..0x080C591F, BM = RS + 0x0C)
+080C46B8 080C46C4 code   GEMINI       Bass_Init                        Bass init (sprite 8/0x19, pal 0/7/9, cloak 0x080CC5F4)
+080C4730 080C473C code   GEMINI       Bass_Update                      Bass update: prestep -> runner(0x080C474C) -> coll -> aura tick
+080C479C 080C47A8 code   GEMINI       Bass_State3_Flinch               Bass flinch: reset [actor+0x78] & [+5] -> generic flinch
+080C47B0 080C47BC code   GEMINI       Bass_Decision                    Bass state 6 decision (Teleport / BusterRake / DarknessOverload / VanishingWorld / DarkArmBlade)
+080C4A44 080C4A50 code   GEMINI       Bass_EaseStep                    Bass dash easing curve lookup (6/8/12/16 frames)
+080C4AB4 080C4AC0 code   GEMINI       Bass_FireBusterRakeShot          Bass BusterRake panel target picker + shot spawner (0x080DB7B4)
+080C4C90 080C4C9C code   GEMINI       Bass_RakeCooldownTick            Bass BusterRake 18-panel cooldown decrementer
+080C4CA4 080C4CB0 code   GEMINI       Bass_FireDarknessOverload        Bass DarknessOverload / Hell'sRolling spawner (0x080DBA2C)
+080C4CF8 080C4D04 code   GEMINI       Bass_SpawnDarkArmSlash           Bass DarkArmBlade slash spawner (0x080CD7E2, SFX 0x91)
+080C4E28 080C4E34 code   GEMINI       Bass_CrackPlayerCols             Bass VanishingWorld cracks player cols 1..2 rows 1..3
+080C4E4E 080C4E5A code   GEMINI       Bass_AuraTick                    Bass XX (tier 1) auto-recharging LifeAura ticker (0x080E74B4)
+080C4EA8 080C4EB4 code   GEMINI       Bass_State7_Wait                 Bass state 7 wait countdown
+080C4EBC 080C4EC8 code   GEMINI       Bass_State8_Teleport             Bass state 8 6-afterimage teleport
+080C5042 080C504E code   GEMINI       Bass_State9_BusterRake           Bass state 9 BusterRake multi-shot barrage
+080C5134 080C5140 code   GEMINI       Bass_State10_DarknessOverload    Bass state 10 DarknessOverload / Hell'sRolling
+080C51FC 080C5208 code   GEMINI       Bass_State11_VanishingWorld      Bass state 11 VanishingWorld / EarthBreaker
+080C5428 080C5434 code   GEMINI       Bass_DashStart                   Bass dash/teleport setup & 6-afterimage spawner
+080C5656 080C5662 code   GEMINI       Bass_State12_DarkArmBlade        Bass state 12 DarkArmBlade 1-to-3-hit teleport slash combo
+080C58EE 080C58FA code   GEMINI       Bass_SyncFlips                   Bass sprite flip sync across actor, cloak (+0x7C), and aura (+0x50)

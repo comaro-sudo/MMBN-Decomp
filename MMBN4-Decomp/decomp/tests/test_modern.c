@@ -9130,6 +9130,61 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep33g */
+    { /* cprep33h: Bass V1 / Omega / XX (core_navi_bass_rom.c) */
+        static u8 ew33h[0x40000];
+        struct RomGbaNaviBassCbs cbs;
+        u32 ba = 0x02006000u;
+        FILE *rf;
+
+        memset(ew33h, 0, sizeof(ew33h));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) Type routine (RS vs BM) + Init sets state=4 & aura timer=10 */
+        assert(RomGbaBassTypeRoutine(ew33h, ba, 0u, &cbs) == 0x080C46B8u);
+        assert(RomGbaBassTypeRoutine(ew33h, ba, 1u, &cbs) == 0x080C46C4u);
+        RomGbaBassInit(ew33h, ba, 0u, &cbs);
+        assert(ew33h[(ba + 8u) - 0x02000000u] == 4u &&
+               ew33h[(ba + 0x74u) - 0x02000000u] == 0x0Au);
+        assert(RomGbaBassTypeRoutine(ew33h, ba, 0u, &cbs) == 0x080C4730u);
+
+        /* 2) Bass XX (tier 1) AuraTick decrements [actor+0x74] when state != 0 */
+        ew33h[(ba + 4u) - 0x02000000u] = 1u;
+        ew33h[(ba + 9u) - 0x02000000u] = 6u;
+        RomGbaBassAuraTick(ew33h, ba, &cbs);
+        assert(ew33h[(ba + 0x74u) - 0x02000000u] == 9u);
+
+        /* 3) EaseStep & BusterRake State 9 sub 4 loads shot count (tier 1 = 30) */
+        assert(RomGbaBassEaseStep(6u, 6u) == 0u);
+        assert(RomGbaBassEaseStep(6u, 1u) == (0x00010000u - ((3u << 16) / 36u)));
+        ew33h[(ba + 0x0Au) - 0x02000000u] = 4u;
+        ew33h[(ba + 0x20u) - 0x02000000u] = 1u;
+        RomGbaBassState9BusterRake(ew33h, ba, &cbs);
+        assert(ew33h[(ba + 0x22u) - 0x02000000u] == 30u &&
+               ew33h[(ba + 0x0Au) - 0x02000000u] == 8u);
+
+        /* 4) ROM-byte verification of Bass V1 / Omega / XX tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpRakeDmg[8]     = { 0x64,0x00, 0x2C,0x01, 0x2C,0x01, 0xC8,0x00 };
+            static const u8 kExpOverloadDmg[8] = { 0xC8,0x00, 0x58,0x02, 0x58,0x02, 0x90,0x01 };
+            static const u8 kExpBladeDmg[8]    = { 0x64,0x00, 0x2C,0x01, 0x2C,0x01, 0xC8,0x00 };
+            static const u8 kExpEarthDmg[8]    = { 0x2C,0x01, 0x84,0x03, 0x84,0x03, 0x58,0x02 };
+            static const u8 kExpTeleFrames[4]  = { 16u, 12u, 12u, 12u };
+            static const u8 kExpTeleWait[4]    = { 20u, 10u, 10u, 15u };
+            static const u8 kExpRakeShots[4]   = { 18u, 30u, 30u, 22u };
+            static const u8 kExpRakeDelay[4]   = { 10u, 6u, 6u, 8u };
+            u8 rb[8];
+            assert(fseek(rf, 0x0C4B38L, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpRakeDmg, 8) == 0);
+            assert(fseek(rf, 0x0C4CECL, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpOverloadDmg, 8) == 0);
+            assert(fseek(rf, 0x0C4D6CL, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpBladeDmg, 8) == 0);
+            assert(fseek(rf, 0x0C53D0L, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpEarthDmg, 8) == 0);
+            assert(fseek(rf, 0x0C4FC0L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpTeleFrames, 4) == 0);
+            assert(fseek(rf, 0x0C5014L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpTeleWait, 4) == 0);
+            assert(fseek(rf, 0x0C50C0L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpRakeShots, 4) == 0);
+            assert(fseek(rf, 0x0C5108L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpRakeDelay, 4) == 0);
+            fclose(rf);
+        }
+    } /* cprep33h */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
