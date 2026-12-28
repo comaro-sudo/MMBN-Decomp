@@ -146,3 +146,39 @@ What the remaining fuzz declines are:
   than before for that reason: the old fuzz never reached those ids.
 - `ChipCheckKarmaHeld480`: a fuzzed actor whose side byte is not in EWRAM (any chip id is accepted now).
 - `CsOp*`, `MsOp*`: also the dead-stack register reads and ops the batch left alone (see "Not done").
+
+## Relax 2 (2026-12-28)
+
+Branch `claude/relax2`, from `ff23d56`. It drops most of the declines that "Not done" lists above.
+
+| Hook | Was declined | Now | Why it is safe |
+|---|---|---|---|
+| `MsOp07_IfMemEq` | unaligned addresses; anything but ROM/RAM | unaligned accepted; palette, VRAM and OAM accepted | the C rotates `ldrh`/`ldr` like the ARM (`MsArmLdrh`/`MsArmLdr`) |
+| `MsOp24`/`25`/`26_WriteMem*` | unaligned addresses | accepted | `strh`/`str` align, in the asm and the C |
+| `MsOp04`/`06`, `MsOp1E`/`1F` | count 0, ids past `0x1F00` | accepted, any flag byte in EWRAM | Gemini's cprep48 EWRAM forms (`RomGbaMsOp04_*` ...) |
+| `MsOp20`/`21` (lists) | ids past `0x1F00`, a list inside the flag bytes | accepted; the list is read live through the bus | cprep48; one decline kept: a list that holds a byte the op writes |
+| `CsOp02`/`03_WaitFrames*` | a counter read from the wait bits; an odd op 03 counter | accepted | cprep7 A3/A5: the bit is set before the read, `ldrh` rotates |
+| `CsOp0A_WaitThreadIdle` | a thread pc outside the ROM | RAM pcs accepted | cprep7 A6 |
+| `CsOp11`/`12` | slots below `0x1C`, unaligned slots | accepted | cprep7 A7/A8 |
+
+**Still declined, on purpose:**
+- `MsOp07` loads from IO: VCOUNT, DISPSTAT and the timers change between the C's read and the asm's. The fuzz caught it: 4 bad calls in 300, all reading VCOUNT.
+- `CsOp0A` with a pc below RAM, such as 1 for an ended thread 0: the CPU reads open bus in the BIOS. Also an unaligned slot: `ldr` rotates it, but the C aligns it.
+- Writes outside RAM: check mode can only undo RAM.
+
+**Results.** Per hook, RS and BM: 300 fuzz calls, 0 bad. A 20-call mutation run per hook: all 15 caught. Declined calls in those runs:
+
+| Hooks | Declined of 300 |
+|---|---|
+| `MsOp07` | 8 (IO addresses, sent on purpose) |
+| `MsOp24`-`26`, `MsOp04`/`06`/`1E`/`1F` | 0 |
+| `MsOp20`/`21` | 20 and 17 (odd lists and lists over the limit) |
+| `CsOp02`/`03`, `11`/`12` | 19-23 (slots past the VM) |
+| `CsOp0A` | 62 (pc 1 and unaligned slots) |
+
+The full gate result for the branch is below.
+
+**Gate (`mmbn-qa gate` on `claude/relax2`): PASS, 22 of 22, 26m47s.** Fuzz RS and BM: 528 rows each, 0 bad. Corpus: 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (161 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,690,674 calls of 528 functions match the asm (183 required reached).
+
+**Still not done:** the Custom Screen leftovers (D4-D6), `sprite_loader`'s `*Ex` loaders, moving the wrappers to the canonical C copies, and the cutscene frame stepper `0x0802CFF2`.
+
