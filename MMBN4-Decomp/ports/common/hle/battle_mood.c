@@ -6,8 +6,8 @@
  * 0x08007CE6, BattleSetSideFlag 0x08008020, BattleGetSideFlagByte 0x08007EE2.
  * Composites (callees through hle_call, the data effect through the C):
  * BattleAddSideDamageTaken 0x0800C75C, BattleAccumOppHits3A 0x08013288,
- * BattleAngerRedFlashStep 0x0800C6A6. (BattleCheckSoulUniteReq 0x0800B8B0 waits for a
- * C fix: the asm tests [[actor+0x58]+0x44] & 0x1000, the C the AI record word +0.)
+ * BattleAngerRedFlashStep 0x0800C6A6. (BattleCheckSoulUniteReq 0x0800B8B0 waited for a
+ * C fix, cprep49: the asm tests [[actor+0x58]+0x44] & 0x1000; hooked in part 2.)
  *
  * Every hook declines (the asm runs) when a byte it touches is outside EWRAM,
  * where the C does nothing. Cycles: --hle probe medians for the two the corpus
@@ -468,7 +468,47 @@ static void b_update_draw_vis(HleNest* n) {
     hle_pop(n, 0, true);
 }
 
+/* 0x0800B8B0 (r5 = actor): r0 = 0 with status bit 0x10000; else, with
+ * [[actor+0x58]+0x44] & 0x1000 (AiGetRequestBits2), [aux+0x10] = 0x0F and
+ * r0 = 1; else r0 = 1 when [aux+0x10] is neither 0xFF nor 0. The C (fixed in
+ * cprep49) runs at the store, or at the end, and gives r0. */
+static void b_soul_unite_req(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x5C, 4))) return;
+    uint32_t aux = nr32(n, actor + 0x58u);
+    if (!need(n, ew(aux, 0x48, 4))) return;
+    hle_push(n, 0, true);
+    hle_call(n, "StatusGetBits", 0x0800B8B2u);
+    if (n->fail) return;
+    n->c.r[1] = 0x10000u;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, n->c.r[0] & 0x10000u), 0, !!(n->c.cpsr & EMU_CPSR_V));  /* lsls #16: C = 0 */
+    u32 res = 0;
+    if (!(n->c.r[0] & 0x10000u)) {
+        hle_call(n, "AiGetRequestBits2", 0x0800B8BEu);
+        if (n->fail) return;
+        n->c.r[3] = aux;
+        n->c.r[1] = 0x1000u;
+        hle_nz(n, n->c.r[0] & 0x1000u);
+        if (n->c.r[0] & 0x1000u) {
+            hle_nz(n, 0xFu);
+            res = RomGbaBattleCheckSoulUniteReq(ewram(n->emu), actor);  /* the store */
+        } else {
+            uint32_t f = nr8(n, aux + 0x10u);
+            n->c.r[1] = f;
+            hle_cmp(n, f, 0xFFu);
+            if (f != 0xFFu) hle_cmp(n, f, 0);
+            res = RomGbaBattleCheckSoulUniteReq(ewram(n->emu), actor);
+        }
+    } else {
+        res = RomGbaBattleCheckSoulUniteReq(ewram(n->emu), actor);
+    }
+    n->c.r[0] = res;
+    hle_nz(n, res);
+    hle_pop(n, 0, true);
+}
+
 HLE_BODY(hle_jitter_xz, b_jitter_xz, 30, false)
+HLE_BODY(hle_soul_unite_req, b_soul_unite_req, 20, true)
 HLE_BODY(hle_dark_blue_flash, b_dark_blue_flash, 18, true)  /* probe: 18 without the calls */
 HLE_BODY(hle_record_hit_panel, b_record_hit_panel, 40, false)
 HLE_BODY(hle_dark_auto_flag, b_dark_auto_flag, 24, true)
@@ -492,6 +532,7 @@ const HleDef hle_defs_battle_mood[] = {
     { "BattleDarkSoulBlueFlashStep", 0x0800BB18u, 0, 0x6DABB500u, hle_dark_blue_flash, { 0x0800BB3Au }, false, false },
     { "BattleRecordHitPanelPos", 0x0800EE4Cu, 0, 0x7DA8B5D0u, hle_record_hit_panel, { 0x0800EE94u, 0x0800EEA0u }, false, false },
     { "BattleCheckDarkSoulAutoFlag", 0x0800EBC8u, 0, 0x2700B5C0u, hle_dark_auto_flag, { 0x0800EC12u }, false, false },
+    { "BattleCheckSoulUniteReq", 0x0800B8B0u, 0, 0xF007B500u, hle_soul_unite_req, { 0x0800B8DCu, 0x0800B8E0u }, false, false },
     { "BattleActorUpdateDrawVis", 0x080117B6u, 0, 0xF7F6B500u, hle_update_draw_vis, { 0x080117FAu }, false, false },
 };
 const int hle_n_battle_mood = (int) (sizeof hle_defs_battle_mood / sizeof hle_defs_battle_mood[0]);
@@ -534,6 +575,14 @@ void hle_fuzz_battle_mood(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         c->r[0] = frand() % 4 ? frand() % 0x200 : frand() % 2 ? 0x10000u - frand() % 0x100 : frand();
     } else if (!strcmp(n, "BattleAccumOppHits3A")) {
         emu_write16(emu, coll + 0x3A, (uint16_t) (frand() % 4 ? frand() % 8 : frand()));
+    } else if (!strcmp(n, "BattleCheckSoulUniteReq")) {
+        uint32_t st = frand();
+        if (frand() % 2) st &= ~0x10000u;
+        emu_write32(emu, coll + 0x64, st);
+        emu_write32(emu, aux + 0x44, frand() % 2 ? frand() & ~0x1000u : frand() | 0x1000u);
+        emu_write8(emu, aux + 0x10, (uint8_t) (frand() % 3 ? frand() % 2 ? 0xFF : 0 : frand()));
+        for (uint32_t s = 0; s < 2; ++s)  /* the AI record word the old C read: disagree with aux+0x44 */
+            emu_write32(emu, AI_SIDES + 0xC0 * s, emu_read32(emu, aux + 0x44) ^ 0x1000u);
     } else if (!strcmp(n, "BattleAngerRedFlashStep")) {
         emu_write16(emu, aux + 0x2E, (uint16_t) (frand() % 2 ? 0 : frand()));
     } else if (!strcmp(n, "NaviCustClearMoodVar0")) {
