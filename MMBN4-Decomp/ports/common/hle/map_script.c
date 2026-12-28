@@ -77,15 +77,6 @@ static int hle_ms_read_u32(Emu* e, EmuCpu* c, void* u) { return ms_reader(e, c, 
 
 static uint8_t* ms_ewram(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
 
-/* For the range opcodes 04/06/1E/1F and the flag lists, whose C still takes the
- * 0x3E0-byte struct (no EWRAM version yet): the flag bytes if [first, first +
- * count) is a range that C models (count > 0, ids below 0x1F00). */
-static struct RomEventFlags* ms_flags(Emu* emu, uint32_t sl, uint32_t first, uint32_t count, uint32_t* base) {
-    if ((int32_t) count <= 0 || first >= MS_FLAG_IDS || count > MS_FLAG_IDS - first) return NULL;
-    *base = emu_read32(emu, sl + 0x48);
-    return (struct RomEventFlags*) (void*) ram_ptr(emu, *base, MS_FLAG_BYTES);
-}
-
 /* The passes the loop makes, or 0 if the call is declined; *base = the flag bytes. */
 static uint32_t ms_range(Emu* emu, uint32_t sl, uint32_t first, uint32_t count, uint32_t* base) {
     uint32_t passes = (int32_t) count <= 0 ? 1u : count;
@@ -308,29 +299,31 @@ static int ms_if_flag(Emu* emu, EmuCpu* c, void* user,
 static int hle_ms_if_flag_set(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomGbaMsOp03_JumpIfFlagSet); }
 static int hle_ms_if_flag_clear(Emu* e, EmuCpu* c, void* u) { return ms_if_flag(e, c, u, RomGbaMsOp05_JumpIfFlagClear); }
 
-/* 0x0802A942 op 0x04 and 0x0802A99E op 0x06: count at +1, first flag at +2 */
-static int ms_if_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, const struct RomEventFlags*, u32*)) {
+/* 0x0802A942 op 0x04 and 0x0802A99E op 0x06: count at +1 (0 makes one pass),
+ * first flag at +2, any flag byte in EWRAM (cprep48's EWRAM forms, relax2) */
+static int ms_if_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, const u8*, u32, u32*)) {
     Ms m;
     uint32_t base;
     if (!ms_begin(&m, emu, c, user)) return -1;
     uint32_t count = m.code[1], first = RomMapScriptReadU16(m.code, 2);
-    const struct RomEventFlags* ef = ms_flags(emu, c->r[10], first, count, &base);
-    if (!ef) return -1;
+    uint8_t* ew = ms_ewram(emu);
+    uint32_t passes = ew ? ms_range(emu, c->r[10], first, count, &base) : 0;
+    if (!passes) return -1;
     u32 next = 0;
     bool taken;
-    op(m.code, ef, &next);
+    op(m.code, ew, base, &next);
     if (!ms_taken(&m, next, 8, 4, &taken)) return -1;
     ms_push(&m);
     ms_read(&m, 4, 1, 1, false);
     ms_read(&m, 12, 2, 2, false);
     const uint32_t pushed[5] = { c->r[4], c->r[5], c->r[6], c->r[7], ms_bl(&m, 20) };
     push_words(emu, m.sp, pushed, 5);
-    ms_flag_regs(&m, base, first + count - 1);
-    c->r[2] = 0;
-    return ms_branch(&m, taken, 28, 4, 8, HLE_CYCLES_MS_FLAG_TEST + HLE_CYCLES_RANGE_BIT * (int) count);
+    ms_flag_regs(&m, base, first + passes - 1);
+    c->r[2] = count - passes;
+    return ms_branch(&m, taken, 28, 4, 8, HLE_CYCLES_MS_FLAG_TEST + HLE_CYCLES_RANGE_BIT * (int) passes);
 }
-static int hle_ms_if_range_set(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomMsOp04_JumpIfFlagRangeAllSet); }
-static int hle_ms_if_range_not(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomMsOp06_JumpIfFlagRangeNotAllSet); }
+static int hle_ms_if_range_set(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomGbaMsOp04_JumpIfFlagRangeAllSet); }
+static int hle_ms_if_range_not(Emu* e, EmuCpu* c, void* u) { return ms_if_range(e, c, u, RomGbaMsOp06_JumpIfFlagRangeNotAllSet); }
 
 /* A load the hook can repeat and get the same value: ROM, RAM, palette, VRAM, OAM.
  * Not IO: VCOUNT, DISPSTAT and the timers change between the C's read and the
@@ -468,58 +461,66 @@ static int ms_change_flag(Emu* emu, EmuCpu* c, void* user,
 static int hle_ms_set_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomGbaMsOp1C_SetFlag); }
 static int hle_ms_clear_flag(Emu* e, EmuCpu* c, void* u) { return ms_change_flag(e, c, u, RomGbaMsOp1D_ClearFlag); }
 
-/* 0x0802ACF8 op 0x1E and 0x0802AD16 op 0x1F: count at +1, first flag at +2 */
-static int ms_change_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, struct RomEventFlags*, u32*)) {
+/* 0x0802ACF8 op 0x1E and 0x0802AD16 op 0x1F: count at +1 (0 makes one pass),
+ * first flag at +2, any flag byte in EWRAM (cprep48, relax2) */
+static int ms_change_range(Emu* emu, EmuCpu* c, void* user, u32 (*op)(const u8*, u8*, u32, u32*)) {
     Ms m;
     uint32_t base;
     if (!ms_begin(&m, emu, c, user)) return -1;
     uint32_t count = m.code[1], first = RomMapScriptReadU16(m.code, 2);
-    struct RomEventFlags* ef = ms_flags(emu, c->r[10], first, count, &base);
-    if (!ef) return -1;
+    uint8_t* ew = ms_ewram(emu);
+    uint32_t passes = ew ? ms_range(emu, c->r[10], first, count, &base) : 0;
+    if (!passes) return -1;
     ms_push(&m);
     u32 next = m.pc;
-    op(m.code, ef, &next);
+    op(m.code, ew, base, &next);
     ms_read(&m, 4, 1, 1, false);
     ms_read(&m, 12, 2, 2, false);
     const uint32_t pushed[3] = { c->r[4], c->r[5], ms_bl(&m, 20) };
     push_words(emu, m.sp, pushed, 3);
-    ms_flag_regs(&m, base, first + count - 1);
-    c->r[2] = 0;
-    return ms_end(&m, next, HLE_CYCLES_MS_FLAG + HLE_CYCLES_RANGE_BIT * (int) count);
+    ms_flag_regs(&m, base, first + passes - 1);
+    c->r[2] = count - passes;
+    return ms_end(&m, next, HLE_CYCLES_MS_FLAG + HLE_CYCLES_RANGE_BIT * (int) passes);
 }
-static int hle_ms_set_range(Emu* e, EmuCpu* c, void* u) { return ms_change_range(e, c, u, RomMsOp1E_SetFlagRange); }
-static int hle_ms_clear_range(Emu* e, EmuCpu* c, void* u) { return ms_change_range(e, c, u, RomMsOp1F_ClearFlagRange); }
+static int hle_ms_set_range(Emu* e, EmuCpu* c, void* u) { return ms_change_range(e, c, u, RomGbaMsOp1E_SetFlagRange); }
+static int hle_ms_clear_range(Emu* e, EmuCpu* c, void* u) { return ms_change_range(e, c, u, RomGbaMsOp1F_ClearFlagRange); }
 
 /* 0x0802AD34 op 0x20 and 0x0802AD54 op 0x21: the s16 flag list at the address
- * at +1, up to the first negative one. The C walks a copy of the list. Declines
- * an odd address, more than MS_LIST_MAX flags, a flag past the flag bytes and a
- * list inside them. r4 = the terminator's address, r1 = 0, r3 = the last flag's byte. */
+ * at +1, up to the first negative one; any flag byte in EWRAM (cprep48, relax2).
+ * The C reads the list live through the bus. Declines an odd address, more than
+ * MS_LIST_MAX flags, a list outside ROM/RAM, on the dead stack, or holding a byte
+ * the op writes. r4 = the terminator's address, r1 = 0, r3 = the last flag's byte. */
+static u16 ms_bus16(u32 a, void* ctx) { return (u16) emu_read16((Emu*) ctx, a); }
 static int ms_flag_list(Emu* emu, EmuCpu* c, void* user,
-                        u32 (*op)(const u8*, const struct RomMapScriptMemView*, u32*)) {
+                        u32 (*op)(const u8*, u8*, u32, const struct RomMapScriptMemView*, u32*)) {
     Ms m;
-    uint32_t base;
     if (!ms_begin(&m, emu, c, user)) return -1;
+    uint8_t* ew = ms_ewram(emu);
+    if (!ew || (c->r[10] & 3) || !ram_ptr(emu, c->r[10] + 0x48, 4)) return -1;
+    uint32_t base = emu_read32(emu, c->r[10] + 0x48);
     uint32_t list = RomMapScriptReadU32(m.code, 1), n = 0, last = 0;
-    uint8_t copy[2 * (MS_LIST_MAX + 1)], code[16];
-    struct RomEventFlags* ef = ms_flags(emu, c->r[10], 0, 1, &base);
-    if (!ef || (list & 1)) return -1;
+    uint32_t bytes[MS_LIST_MAX];
+    if (list & 1) return -1;
     for (;;) {
-        if (n > MS_LIST_MAX || !read_src(emu, list + 2 * n, 2, copy + 2 * n, 2)) return -1;
-        uint32_t v = (uint32_t) copy[2 * n] | (uint32_t) copy[2 * n + 1] << 8;
+        uint8_t hw[2];
+        if (n > MS_LIST_MAX || !read_src(emu, list + 2 * n, 2, hw, 2)) return -1;
+        uint32_t v = (uint32_t) hw[0] | (uint32_t) hw[1] << 8;
         if (v & 0x8000u) break;
-        if (v >= MS_FLAG_IDS || n == MS_LIST_MAX) return -1;
+        uint32_t at = base + (v >> 3);
+        if (n == MS_LIST_MAX || at < 0x02000000u || at >= 0x02040000u) return -1;
+        bytes[n] = at;
         last = v, ++n;
     }
     uint32_t end = list + 2 * n + 2;
-    if ((end > base && list < base + MS_FLAG_BYTES) || (end > c->r[13] - 64u && list < c->r[13])) return -1;
-    memcpy(code, m.code, sizeof code);
-    code[1] = 0, code[2] = 0, code[3] = 0, code[4] = 0x02;  /* 0x02000000 = copy */
+    if (end > c->r[13] - 64u && list < c->r[13]) return -1;
+    for (uint32_t i = 0; i < n; ++i)
+        if (bytes[i] >= list && bytes[i] < end) return -1;
     struct RomMapScriptMemView mem = { 0 };
-    mem.ewram = copy;
-    mem.eventFlags = ef;
+    mem.busRead16 = ms_bus16;
+    mem.busCtx = emu;
     ms_push(&m);
     u32 next = m.pc;
-    op(code, &mem, &next);
+    op(m.code, ew, base, &mem, &next);
     ms_read(&m, 4, 1, 4, false);
     c->r[1] = 0;
     c->r[4] = list + 2 * n;
@@ -529,8 +530,8 @@ static int ms_flag_list(Emu* emu, EmuCpu* c, void* user,
     }
     return ms_end(&m, next, HLE_CYCLES_MS_LIST_BASE + HLE_CYCLES_MS_LIST_ITEM * (int) n);
 }
-static int hle_ms_set_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, c, u, RomMsOp20_SetFlagList); }
-static int hle_ms_clear_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, c, u, RomMsOp21_ClearFlagList); }
+static int hle_ms_set_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, c, u, RomGbaMsOp20_SetFlagList); }
+static int hle_ms_clear_list(Emu* e, EmuCpu* c, void* u) { return ms_flag_list(e, c, u, RomGbaMsOp21_ClearFlagList); }
 
 /* 0x0802ADAA/ADC2/ADDA ops 0x24..0x26: store the value at +5 to the address at
  * +1; strh/str align it, in the asm and the C (relax2). Declines a target outside
