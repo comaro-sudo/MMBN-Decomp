@@ -1,10 +1,11 @@
 #include "modern_api.h"
+#include "core_ewram_rom.h"
 
 /*
- * core_timefreeze_rom.c
+ * core_timefreeze_rom.c (cprep52 EWRAM rewrite)
  *
  * ROM-traced Time-Freeze / Support-Object Turn Arbiter (0x0203BF90, 2 x 0x50 B)
- * and Support Chip lifecycle state handlers from MMBN4 (RS/BM):
+ * and Support Chip lifecycle state handlers from MMBN4 (RS/BM, RS == BM):
  *   - 0x080090FE (sub_080090FE): RomTimeFreezeSlotGet (20 callers)
  *   - 0x08009108 (sub_08009108): RomTimeFreezeClearAll
  *   - 0x08008B4C (sub_08008B4C): RomTimeFreezeSetState (13 callers)
@@ -18,206 +19,211 @@
  *   - 0x08008EB8 (sub_08008EB8): RomSupportObjDone / BN4_SUPPORT_OBJECT_DONE
  *   - 0x08008EEE (sub_08008EEE): RomSupportObjEnd / BN4_SUPPORT_OBJECT_END
  *
- * Total: 52 direct ROM callers + state-table dispatch, 0 CPSR-flag callers.
+ * All slot accesses use EWRAM address 0x0203BF90 + side * 0x50 with ew_r8/ew_w8/ew_r32/ew_w32.
  */
 
-/* sub_080090FE: 0x0203BF90 + side * 0x50 */
-struct RomTimeFreezeSlot *RomTimeFreezeSlotGet(struct RomTimeFreezeSlot slots[2], u8 side)
+#define ROM_TIMEFREEZE_BASE   0x0203BF90u
+#define ROM_TIMEFREEZE_STRIDE 0x50u
+
+/* RS/BM 0x080090FE (sub_080090FE): 0x0203BF90 + side * 0x50 */
+u32 RomTimeFreezeSlotGet(u32 side)
 {
-    if (!slots || side >= 2u) {
-        return 0;
-    }
-    return &slots[side];
+    return ROM_TIMEFREEZE_BASE + side * ROM_TIMEFREEZE_STRIDE;
 }
 
-/* sub_08009108: zero both 0x50-byte slots (0xA0 bytes) */
-void RomTimeFreezeClearAll(struct RomTimeFreezeSlot slots[2])
+/* RS/BM 0x08009108 (sub_08009108): zero both 0x50-byte slots (0xA0 bytes at 0x0203BF90) */
+void RomTimeFreezeClearAll(u8 *ewram)
 {
     u32 i;
-    if (!slots) {
+    if (!ewram || !ew_ok(ROM_TIMEFREEZE_BASE, 0xA0u, 1u)) {
         return;
     }
-    for (i = 0u; i < 2u; i++) {
-        slots[i].activeSide00 = 0u;
-        slots[i].state01 = 0u;
-        slots[i].initiatorSide03 = 0u;
-        slots[i].ownerObj08 = 0;
+    for (i = 0u; i < 0xA0u; i++) {
+        ew_w8(ewram, ROM_TIMEFREEZE_BASE + i, 0u);
     }
 }
 
-/* sub_08008B4C: slots[side].state01 = state */
-void RomTimeFreezeSetState(struct RomTimeFreezeSlot slots[2], u8 side, u8 state)
+/* RS/BM 0x08008B4C (sub_08008B4C): [slot + 0x01] = state */
+void RomTimeFreezeSetState(u8 *ewram, u32 side, u8 state)
 {
-    struct RomTimeFreezeSlot *s = RomTimeFreezeSlotGet(slots, side);
-    if (s) {
-        s->state01 = state;
-    }
-}
-
-/* sub_08008B5A: return slots[side].state01 */
-u8 RomTimeFreezeGetState(const struct RomTimeFreezeSlot slots[2], u8 side)
-{
-    if (!slots || side >= 2u) {
-        return 0u;
-    }
-    return slots[side].state01;
-}
-
-/* sub_08008B64: slots[side].state01 = 0; slots[side].ownerObj08 = NULL */
-void RomTimeFreezeRelease(struct RomTimeFreezeSlot slots[2], u8 side)
-{
-    struct RomTimeFreezeSlot *s = RomTimeFreezeSlotGet(slots, side);
-    if (s) {
-        s->state01 = 0u;
-        s->ownerObj08 = 0;
-    }
-}
-
-/* sub_08008B74: set activeSide00 on both sides */
-void RomTimeFreezeSetActiveSide(struct RomTimeFreezeSlot slots[2], u8 side)
-{
-    if (!slots) {
+    u32 slot = RomTimeFreezeSlotGet(side);
+    if (!ewram || !ew_ok(slot, 2u, 1u)) {
         return;
     }
-    slots[0].activeSide00 = side;
-    slots[1].activeSide00 = side;
+    ew_w8(ewram, slot + 1u, state);
 }
 
-/* sub_08008B8A: 1 if slots[side].activeSide00 == side else 0 */
-u32 RomTimeFreezeIsActiveSide(const struct RomTimeFreezeSlot slots[2], u8 side)
+/* RS/BM 0x08008B5A (sub_08008B5A): return [slot + 0x01] */
+u8 RomTimeFreezeGetState(const u8 *ewram, u32 side)
 {
-    if (!slots || side >= 2u) {
+    u32 slot = RomTimeFreezeSlotGet(side);
+    if (!ewram || !ew_ok(slot, 2u, 1u)) {
         return 0u;
     }
-    return (slots[side].activeSide00 == side) ? 1u : 0u;
+    return ew_r8(ewram, slot + 1u);
 }
 
-/* sub_08008BA0: 1 if slots[side].initiatorSide03 == side else 0 */
-u32 RomTimeFreezeIsInitiator(const struct RomTimeFreezeSlot slots[2], u8 side)
+/* RS/BM 0x08008B64 (sub_08008B64): [slot + 0x01] = 0; [slot + 0x08] = 0 (u32 ownerObj) */
+void RomTimeFreezeRelease(u8 *ewram, u32 side)
 {
-    if (!slots || side >= 2u) {
+    u32 slot = RomTimeFreezeSlotGet(side);
+    if (!ewram || !ew_ok(slot, 0x0Cu, 4u)) {
+        return;
+    }
+    ew_w8(ewram, slot + 1u, 0u);
+    ew_w32(ewram, slot + 8u, 0u);
+}
+
+/* RS/BM 0x08008B74 (sub_08008B74): set [slot0 + 0] = side and [slot1 + 0] = side */
+void RomTimeFreezeSetActiveSide(u8 *ewram, u8 side)
+{
+    u32 s0 = RomTimeFreezeSlotGet(0u);
+    u32 s1 = RomTimeFreezeSlotGet(1u);
+    if (!ewram || !ew_ok(s0, 1u, 1u) || !ew_ok(s1, 1u, 1u)) {
+        return;
+    }
+    ew_w8(ewram, s0, side);
+    ew_w8(ewram, s1, side);
+}
+
+/* RS/BM 0x08008B8A (sub_08008B8A): 1 if [slot + 0x00] == side else 0 */
+u32 RomTimeFreezeIsActiveSide(const u8 *ewram, u32 side)
+{
+    u32 slot = RomTimeFreezeSlotGet(side);
+    if (!ewram || !ew_ok(slot, 1u, 1u)) {
         return 0u;
     }
-    return (slots[side].initiatorSide03 == side) ? 1u : 0u;
+    return ((u32)ew_r8(ewram, slot) == side) ? 1u : 0u;
 }
 
-/* sub_08008BD8 (BN4_SUPPORT_OBJECT_BEGIN):
- * Transitions obj->state08 = 4. Returns 0x04 if battle time-stop flag should be set. */
-u8 RomSupportObjBegin(struct RomSupportObjState *obj,
-                      const struct RomTimeFreezeSlot slots[2])
+/* RS/BM 0x08008BA0 (sub_08008BA0): 1 if [slot + 0x03] == side else 0 */
+u32 RomTimeFreezeIsInitiator(const u8 *ewram, u32 side)
+{
+    u32 slot = RomTimeFreezeSlotGet(side);
+    if (!ewram || !ew_ok(slot, 4u, 1u)) {
+        return 0u;
+    }
+    return ((u32)ew_r8(ewram, slot + 3u) == side) ? 1u : 0u;
+}
+
+/* RS/BM 0x08008BD8 (BN4_SUPPORT_OBJECT_BEGIN):
+ * Transitions [obj+0x08] = 4. Returns 0x04 if battle time-stop flag should be set. */
+u8 RomSupportObjBegin(u8 *ewram, u32 objAddr)
 {
     u8 setFlag = 0u;
-    if (!obj) {
+    if (!ewram || !ew_ok(objAddr, 0x17u, 1u)) {
         return 0u;
     }
-    if (RomTimeFreezeIsInitiator(slots, obj->side16) != 0u) {
+    if (RomTimeFreezeIsInitiator(ewram, (u32)ew_r8(ewram, objAddr + 0x16u)) != 0u) {
         setFlag = 0x04u;
     }
-    obj->state08 = 4u;
+    ew_w8(ewram, objAddr + 8u, 4u);
     return setFlag;
 }
 
-/* sub_08008BF8 (BN4_SUPPORT_OBJECT_WAIT):
- * On first call (sub0B == 0): requests dim fade (0x3C, step 4), zeroes waitFrames20,
- * sets sub0B = 4. Increments waitFrames20; once fadeBusy == 0, advances step09 += 4
- * and clears sub0A/sub0B. Returns 1 if dim fade was started this frame. */
-u8 RomSupportObjWait(struct RomSupportObjState *obj, u8 fadeBusy)
+/* RS/BM 0x08008BF8 (BN4_SUPPORT_OBJECT_WAIT):
+ * On first call ([obj+0x0B] == 0): requests dim fade (0x3C, step 4), zeroes [obj+0x20],
+ * sets [obj+0x0B] = 4. Increments [obj+0x20]; once fadeBusy == 0, advances [obj+0x09] += 4
+ * and clears [obj+0x0A]/[obj+0x0B]. Returns 1 if dim fade was started this frame. */
+u8 RomSupportObjWait(u8 *ewram, u32 objAddr, u8 fadeBusy)
 {
     u8 startedFade = 0u;
-    if (!obj) {
+    if (!ewram || !ew_ok(objAddr, 0x22u, 2u)) {
         return 0u;
     }
-    if (obj->sub0B == 0u) {
+    if (ew_r8(ewram, objAddr + 0x0Bu) == 0u) {
         startedFade = 1u; /* caller runs ScreenFadeStart(0x3C, 4) */
-        obj->waitFrames20 = 0u;
-        obj->sub0B = 4u;
+        ew_w16(ewram, objAddr + 0x20u, 0u);
+        ew_w8(ewram, objAddr + 0x0Bu, 4u);
     }
-    obj->waitFrames20++;
+    ew_w16(ewram, objAddr + 0x20u, (u16)(ew_r16(ewram, objAddr + 0x20u) + 1u));
     if (fadeBusy == 0u) {
-        obj->step09 = (u8)(obj->step09 + 4u);
-        obj->sub0A = 0u;
-        obj->sub0B = 0u;
+        ew_w8(ewram, objAddr + 9u, (u8)(ew_r8(ewram, objAddr + 9u) + 4u));
+        ew_w8(ewram, objAddr + 0x0Au, 0u);
+        ew_w8(ewram, objAddr + 0x0Bu, 0u);
     }
     return startedFade;
 }
 
-/* sub_08008EB8 (BN4_SUPPORT_OBJECT_DONE):
+/* RS/BM 0x08008EB8 (BN4_SUPPORT_OBJECT_DONE):
  * Starts undim fade (0x38, step 4) only if opponent state is 0 or 5; else skips fade
- * straight to state08 = 8. Once fadeBusy == 0, sets state08 = 8 (clearing step09/sub0A/sub0B).
+ * straight to [obj+0x08] = 8. Once fadeBusy == 0, sets [obj+0x08] = 8 (clearing +9/+A/+B).
  * Returns 1 if undim fade was started this frame. */
-u8 RomSupportObjDone(struct RomSupportObjState *obj,
-                     const struct RomTimeFreezeSlot slots[2],
-                     u8 fadeBusy)
+u8 RomSupportObjDone(u8 *ewram, u32 objAddr, u8 fadeBusy)
 {
     u8 startedUndim = 0u;
-    if (!obj) {
+    if (!ewram || !ew_ok(objAddr, 0x17u, 1u)) {
         return 0u;
     }
-    if (obj->sub0B == 0u) {
-        u8 oppState = RomTimeFreezeGetState(slots, (u8)(obj->side16 ^ 1u));
+    if (ew_r8(ewram, objAddr + 0x0Bu) == 0u) {
+        u32 oppSide = (u32)(ew_r8(ewram, objAddr + 0x16u) ^ 1u);
+        u8 oppState = RomTimeFreezeGetState(ewram, oppSide);
         if (oppState == 5u || oppState == 0u) {
             startedUndim = 1u; /* caller runs ScreenFadeStart(0x38, 4) */
-            obj->sub0B = 4u;
+            ew_w8(ewram, objAddr + 0x0Bu, 4u);
         } else {
-            obj->state08 = 8u;
-            obj->step09 = 0u;
-            obj->sub0A = 0u;
-            obj->sub0B = 0u;
+            ew_w8(ewram, objAddr + 8u, 8u);
+            ew_w8(ewram, objAddr + 9u, 0u);
+            ew_w8(ewram, objAddr + 0x0Au, 0u);
+            ew_w8(ewram, objAddr + 0x0Bu, 0u);
             return 0u;
         }
     }
     if (fadeBusy == 0u) {
-        obj->state08 = 8u;
-        obj->step09 = 0u;
-        obj->sub0A = 0u;
-        obj->sub0B = 0u;
+        ew_w8(ewram, objAddr + 8u, 8u);
+        ew_w8(ewram, objAddr + 9u, 0u);
+        ew_w8(ewram, objAddr + 0x0Au, 0u);
+        ew_w8(ewram, objAddr + 0x0Bu, 0u);
     }
     return startedUndim;
 }
 
-/* sub_08008EEE (BN4_SUPPORT_OBJECT_END):
+/* RS/BM 0x08008EEE (BN4_SUPPORT_OBJECT_END):
  * Releases time-freeze turn, forces opponent support object to immediate end if initiator,
  * sets *outClearTimeStopFlag = 0x04 when initiator clears time-stop, and returns 1 when
  * the object should be freed (0 if still waiting on opponent). */
-u8 RomSupportObjEnd(struct RomSupportObjState *obj,
-                    struct RomTimeFreezeSlot slots[2],
-                    u8 *outClearTimeStopFlag)
+u8 RomSupportObjEnd(u8 *ewram, u32 objAddr, u8 *outClearTimeStopFlag)
 {
-    u8 oppSide;
+    u32 side;
+    u32 oppSide;
     u8 oppState;
 
     if (outClearTimeStopFlag) {
         *outClearTimeStopFlag = 0u;
     }
-    if (!obj) {
+    if (!ewram || !ew_ok(objAddr, 0x17u, 1u)) {
         return 1u;
     }
-    if (obj->sub0B != 0u) {
+    if (ew_r8(ewram, objAddr + 0x0Bu) != 0u) {
         return 1u; /* immediate free */
     }
 
-    RomTimeFreezeSetState(slots, obj->side16, 5u);
-    oppSide = (u8)(obj->side16 ^ 1u);
-    oppState = RomTimeFreezeGetState(slots, oppSide);
+    side = (u32)ew_r8(ewram, objAddr + 0x16u);
+    RomTimeFreezeSetState(ewram, side, 5u);
+    oppSide = side ^ 1u;
+    oppState = RomTimeFreezeGetState(ewram, oppSide);
     if (oppState != 5u && oppState != 0u) {
         return 0u; /* wait for opponent counter-dim to finish */
     }
 
-    if (RomTimeFreezeIsInitiator(slots, obj->side16) != 0u) {
-        struct RomTimeFreezeSlot *oppSlot = RomTimeFreezeSlotGet(slots, oppSide);
-        if (oppSlot && oppSlot->ownerObj08) {
-            oppSlot->ownerObj08->state08 = 8u;
-            oppSlot->ownerObj08->step09 = 0u;
-            oppSlot->ownerObj08->sub0A = 0u;
-            oppSlot->ownerObj08->sub0B = 4u;
+    if (RomTimeFreezeIsInitiator(ewram, side) != 0u) {
+        u32 oppSlot = RomTimeFreezeSlotGet(oppSide);
+        if (ew_ok(oppSlot, 0x0Cu, 4u)) {
+            u32 oppObj = ew_r32(ewram, oppSlot + 8u);
+            if (oppObj != 0u && ew_ok(oppObj, 0x0Cu, 1u)) {
+                ew_w8(ewram, oppObj + 8u, 8u);
+                ew_w8(ewram, oppObj + 9u, 0u);
+                ew_w8(ewram, oppObj + 0x0Au, 0u);
+                ew_w8(ewram, oppObj + 0x0Bu, 4u);
+            }
         }
-        RomTimeFreezeRelease(slots, oppSide);
+        RomTimeFreezeRelease(ewram, oppSide);
         if (outClearTimeStopFlag) {
             *outClearTimeStopFlag = 0x04u;
         }
     }
 
-    RomTimeFreezeSetState(slots, obj->side16, 0u);
-    RomTimeFreezeRelease(slots, obj->side16);
+    RomTimeFreezeSetState(ewram, side, 0u);
+    RomTimeFreezeRelease(ewram, side);
     return 1u;
 }

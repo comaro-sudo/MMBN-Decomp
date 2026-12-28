@@ -3444,40 +3444,51 @@ static void test_custom_unite_rom(void) {
         assert(RomSoundQueueProcess(&sq) == 12u && g_test_m4a_calls == 12u && g_test_m4a_last0 == 0x95u);
     }
 
-    /* core_timefreeze_rom.c: Time-Freeze Turn Arbiter & Support-Object lifecycle */
+    /* core_timefreeze_rom.c: Time-Freeze Turn Arbiter & Support-Object lifecycle (cprep52 EWRAM) */
     {
-        struct RomTimeFreezeSlot slots[2];
-        struct RomSupportObjState pObj, eObj;
+        static u8 tfEwram[0x40000];
+        u32 pObj = 0x02036000u;
+        u32 eObj = 0x02036100u;
+        u32 s0 = 0x0203BF90u;
+        u32 s1 = 0x0203BF90u + 0x50u;
         u8 clearFlag = 0u;
 
-        RomTimeFreezeClearAll(slots);
-        memset(&pObj, 0, sizeof(pObj));
-        memset(&eObj, 0, sizeof(eObj));
-        pObj.side16 = 0u;
-        eObj.side16 = 1u;
+        memset(tfEwram, 0, sizeof(tfEwram));
+        RomTimeFreezeClearAll(tfEwram);
+        tfEwram[(pObj + 0x16u) - 0x02000000u] = 0u;
+        tfEwram[(eObj + 0x16u) - 0x02000000u] = 1u;
 
-        slots[0].initiatorSide03 = 0u;
-        slots[0].ownerObj08 = &pObj;
-        slots[1].ownerObj08 = &eObj;
-        RomTimeFreezeSetActiveSide(slots, 0u);
-        assert(RomTimeFreezeIsActiveSide(slots, 0u) == 1u && RomTimeFreezeIsActiveSide(slots, 1u) == 0u);
-        assert(RomTimeFreezeIsInitiator(slots, 0u) == 1u && RomTimeFreezeIsInitiator(slots, 1u) == 0u);
+        tfEwram[(s0 + 3u) - 0x02000000u] = 0u;
+        tfEwram[(s0 + 8u) - 0x02000000u] = (u8)(pObj & 0xFFu);
+        tfEwram[(s0 + 9u) - 0x02000000u] = (u8)((pObj >> 8) & 0xFFu);
+        tfEwram[(s0 + 10u) - 0x02000000u] = (u8)((pObj >> 16) & 0xFFu);
+        tfEwram[(s0 + 11u) - 0x02000000u] = (u8)((pObj >> 24) & 0xFFu);
+        tfEwram[(s1 + 8u) - 0x02000000u] = (u8)(eObj & 0xFFu);
+        tfEwram[(s1 + 9u) - 0x02000000u] = (u8)((eObj >> 8) & 0xFFu);
+        tfEwram[(s1 + 10u) - 0x02000000u] = (u8)((eObj >> 16) & 0xFFu);
+        tfEwram[(s1 + 11u) - 0x02000000u] = (u8)((eObj >> 24) & 0xFFu);
 
-        assert(RomSupportObjBegin(&pObj, slots) == 0x04u && pObj.state08 == 4u);
-        assert(RomSupportObjWait(&pObj, 1u) == 1u && pObj.sub0B == 4u && pObj.waitFrames20 == 1u);
-        assert(RomSupportObjWait(&pObj, 0u) == 0u && pObj.step09 == 4u && pObj.sub0B == 0u && pObj.waitFrames20 == 2u);
+        RomTimeFreezeSetActiveSide(tfEwram, 0u);
+        assert(RomTimeFreezeIsActiveSide(tfEwram, 0u) == 1u && RomTimeFreezeIsActiveSide(tfEwram, 1u) == 0u);
+        assert(RomTimeFreezeIsInitiator(tfEwram, 0u) == 1u && RomTimeFreezeIsInitiator(tfEwram, 1u) == 0u);
+
+        assert(RomSupportObjBegin(tfEwram, pObj) == 0x04u && tfEwram[(pObj + 8u) - 0x02000000u] == 4u);
+        assert(RomSupportObjWait(tfEwram, pObj, 1u) == 1u && tfEwram[(pObj + 0x0Bu) - 0x02000000u] == 4u &&
+               tfEwram[(pObj + 0x20u) - 0x02000000u] == 1u);
+        assert(RomSupportObjWait(tfEwram, pObj, 0u) == 0u && tfEwram[(pObj + 9u) - 0x02000000u] == 4u &&
+               tfEwram[(pObj + 0x0Bu) - 0x02000000u] == 0u && tfEwram[(pObj + 0x20u) - 0x02000000u] == 2u);
 
         /* Opponent counter-dimming (state 2): Done skips undim straight to state 8, End waits */
-        RomTimeFreezeSetState(slots, 1u, 2u);
-        assert(RomSupportObjDone(&pObj, slots, 1u) == 0u && pObj.state08 == 8u);
-        assert(RomSupportObjEnd(&pObj, slots, &clearFlag) == 0u && RomTimeFreezeGetState(slots, 0u) == 5u);
+        RomTimeFreezeSetState(tfEwram, 1u, 2u);
+        assert(RomSupportObjDone(tfEwram, pObj, 1u) == 0u && tfEwram[(pObj + 8u) - 0x02000000u] == 8u);
+        assert(RomSupportObjEnd(tfEwram, pObj, &clearFlag) == 0u && RomTimeFreezeGetState(tfEwram, 0u) == 5u);
 
         /* Once opponent reaches state 5, initiator frees both & clears time-stop flag 0x04 */
-        RomTimeFreezeSetState(slots, 1u, 5u);
-        assert(RomSupportObjEnd(&pObj, slots, &clearFlag) == 1u && clearFlag == 0x04u);
-        assert(eObj.state08 == 8u && eObj.sub0B == 4u);
-        assert(slots[0].ownerObj08 == NULL && slots[1].ownerObj08 == NULL);
-        assert(RomSupportObjEnd(&eObj, slots, &clearFlag) == 1u && clearFlag == 0u);
+        RomTimeFreezeSetState(tfEwram, 1u, 5u);
+        assert(RomSupportObjEnd(tfEwram, pObj, &clearFlag) == 1u && clearFlag == 0x04u);
+        assert(tfEwram[(eObj + 8u) - 0x02000000u] == 8u && tfEwram[(eObj + 0x0Bu) - 0x02000000u] == 4u);
+        assert(tfEwram[(s0 + 8u) - 0x02000000u] == 0u && tfEwram[(s1 + 8u) - 0x02000000u] == 0u);
+        assert(RomSupportObjEnd(tfEwram, eObj, &clearFlag) == 1u && clearFlag == 0u);
     }
 
     /* core_turn_transition_rom.c: BN4_FORM_TURN_START, HandQueueAdvance, ClearPanelsAhead & Battle/Bracket transitions */
@@ -6916,11 +6927,11 @@ int main(void) {
                         ngEwram[(bs23 + 0x13u) - 0x02000000u] = 1u;
                         ngEwram[(act23 + 0x12u) - 0x02000000u] = 2u;
                         ngEwram[(act23 + 0x13u) - 0x02000000u] = 2u;
-                        ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 9u; /* Holy panel */
+                        ngEwram[(0x0203AC70u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] = 9u; /* Holy panel */
                         ngEwram[(col23 + 0x54u) - 0x02000000u] = 0x40u; /* counter-hit stun bit */
                         ngEwram[(col23 + 0x54u + 2u) - 0x02000000u] = 0x02u; /* guard hit bit 0x20000 */
                         RomGbaBattleNaviPrestep(ngEwram, sl23, act23, &preCbs, NULL);
-                        assert(ngEwram[(0x0203AD90u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u); /* Holy -> Normal */
+                        assert(ngEwram[(0x0203AC70u + ((2u << 3) + 2u) * 0x20u) - 0x02000000u] == 2u); /* Holy -> Normal */
                         assert((ngEwram[(col23 + 0x68u + 1u) - 0x02000000u] & 0x80u) == 0x80u); /* ailment 0x8000 */
                     }
                 }
@@ -9744,6 +9755,58 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep31h */
+
+    { /* cprep52: Time-freeze 0x50-byte slot stride & 0x0203AC70 panel grid base tests */
+        static u8 ew52[0x40000];
+        u32 act = 0x02035000u;
+        u32 col = 0x02035100u;
+        u32 s0  = 0x0203BF90u;
+        u32 s1  = 0x0203BF90u + 0x50u;
+        u32 goodP = 0x0203AC70u + ((2u << 3) + 3u) * 0x20u;
+        u32 badP  = 0x0203AD90u + ((2u << 3) + 3u) * 0x20u;
+
+        memset(ew52, 0, sizeof(ew52));
+
+        /* 1) Time-freeze 0x50-byte stride: side 1 touches 0x0203BFE0, leaves side 0 untouched */
+        assert(RomTimeFreezeSlotGet(0u) == s0);
+        assert(RomTimeFreezeSlotGet(1u) == s1);
+        ew52[(s0 + 1u) - 0x02000000u] = 0xAAu;
+        ew52[(s0 + 8u) - 0x02000000u] = 0x55u;
+        RomTimeFreezeSetState(ew52, 1u, 3u);
+        assert(ew52[(s1 + 1u) - 0x02000000u] == 3u && RomTimeFreezeGetState(ew52, 1u) == 3u);
+        assert(ew52[(s0 + 1u) - 0x02000000u] == 0xAAu);
+        ew52[(s1 + 8u) - 0x02000000u] = 0x77u;
+        RomTimeFreezeRelease(ew52, 1u);
+        assert(ew52[(s1 + 1u) - 0x02000000u] == 0u && ew52[(s1 + 8u) - 0x02000000u] == 0u);
+        assert(ew52[(s0 + 1u) - 0x02000000u] == 0xAAu && ew52[(s0 + 8u) - 0x02000000u] == 0x55u);
+        ew52[(s1 + 3u) - 0x02000000u] = 1u;
+        assert(RomTimeFreezeIsInitiator(ew52, 1u) == 1u && RomTimeFreezeIsInitiator(ew52, 0u) == 1u);
+        RomTimeFreezeClearAll(ew52);
+        assert(ew52[(s0 + 1u) - 0x02000000u] == 0u && ew52[(s1 + 3u) - 0x02000000u] == 0u);
+
+        /* 2) Ice panel slide: type-7 at 0x0203AD90 does NOT trigger; type-7 at 0x0203AC70 DOES */
+        ew52[(act + 0x54u) - 0x02000000u] = (u8)(col & 0xFFu);
+        ew52[(act + 0x55u) - 0x02000000u] = (u8)((col >> 8) & 0xFFu);
+        ew52[(act + 0x56u) - 0x02000000u] = (u8)((col >> 16) & 0xFFu);
+        ew52[(act + 0x57u) - 0x02000000u] = (u8)((col >> 24) & 0xFFu);
+        ew52[(col + 8u) - 0x02000000u] = 3u;  /* col 3 */
+        ew52[(col + 9u) - 0x02000000u] = 2u;  /* row 2 */
+        ew52[(col + 0x0Au) - 0x02000000u] = 1u; /* dir 1 -> slide bit 0x40 */
+        /* status: bit 19 (0x00080000 landed) + bit 25 (0x02000000 grounded) */
+        ew52[(col + 0x64u + 2u) - 0x02000000u] = 0x08u;
+        ew52[(col + 0x64u + 3u) - 0x02000000u] = 0x02u;
+        ew52[badP - 0x02000000u] = 7u;
+        ew52[goodP - 0x02000000u] = 2u;
+        assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 0u);
+        assert(ew52[(col + 0x0Du) - 0x02000000u] == 0u);
+
+        /* Re-arm bit 19 and put type-7 at 0x0203AC70 */
+        ew52[(col + 0x64u + 2u) - 0x02000000u] = 0x08u;
+        ew52[badP - 0x02000000u] = 2u;
+        ew52[goodP - 0x02000000u] = 7u;
+        assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
+        assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
+    } /* cprep52 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

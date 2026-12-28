@@ -2143,7 +2143,7 @@ static u32 cprep26_unreserve_panel(u8 *ewram, u32 actorAddr, u8 col, u8 row)
     if (!ewram || col < 1u || col > 6u || row < 1u || row > 3u) {
         return 0u;
     }
-    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    pAddr = 0x0203AC70u + (((u32)row << 3) + (u32)col) * 0x20u;
     if (!ew_ok(pAddr, 0x18u, 4u)) {
         return 0u;
     }
@@ -2590,7 +2590,7 @@ static u32 cprep27_reserve_panel(u8 *ewram, u32 actorAddr, u8 col, u8 row)
     if (!ewram || col < 1u || col > 6u || row < 1u || row > 3u) {
         return 0u;
     }
-    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    pAddr = 0x0203AC70u + (((u32)row << 3) + (u32)col) * 0x20u;
     if (!ew_ok(pAddr, 0x18u, 4u) || ew_r32(ewram, pAddr + 0x14u) != 0u) {
         return 0u;
     }
@@ -3605,7 +3605,7 @@ u32 RomGbaBattleCheckHolyPanelBreak(u8 *ewram, u32 actorAddr,
     if (col < 1u || col > 6u || row < 1u || row > 3u) {
         return 0u;
     }
-    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    pAddr = 0x0203AC70u + (((u32)row << 3) + (u32)col) * 0x20u;
     if (!ew_ok(pAddr, 1u, 1u) || ew_r8(ewram, pAddr) != 9u) {
         return 0u;
     }
@@ -3651,7 +3651,7 @@ u32 RomGbaBattleCheckIcePanelSlide(u8 *ewram, u32 actorAddr)
     if (col < 1u || col > 6u || row < 1u || row > 3u) {
         return 0u;
     }
-    pAddr = 0x0203AD90u + (((u32)row << 3) + (u32)col) * 0x20u;
+    pAddr = 0x0203AC70u + (((u32)row << 3) + (u32)col) * 0x20u;
     if (!ew_ok(pAddr, 1u, 1u) || ew_r8(ewram, pAddr) != 7u) {
         return 0u;
     }
