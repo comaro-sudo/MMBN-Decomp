@@ -8778,6 +8778,67 @@ int main(void) {
             }
         }
     }
+
+    {
+        /* cprep33e: BurnerMan (0x080BD9C0) & ColdMan (0x080C9AEC) in core_navi_boss4_rom.c */
+        static u8 ew33e[0x40000];
+        struct RomGbaNaviBoss4Cbs b4;
+        u32 bmAct = 0x02007400u, cmAct = 0x02007500u;
+        FILE *rf33e;
+
+        memset(&b4, 0, sizeof(b4));
+        memset(ew33e + 0x7400u, 0, 0x200u);
+
+        /* 1) BurnerMan */
+        ew33e[(bmAct + 8u) - 0x02000000u] = 4u;
+        assert(RomGbaBurnerManTypeRoutine(ew33e, bmAct, &b4) == 0x080BDA98u);
+        RomGbaBurnerManUpdate(ew33e, bmAct, 0u, NULL, 0u, &b4);
+        RomGbaBurnerManState0Appear(ew33e, bmAct, &b4);
+        RomGbaBurnerManState3Flinch(ew33e, bmAct, &b4);
+        ew33e[(bmAct + 0x78u + 8u) - 0x02000000u] = 3u;
+        RomGbaBurnerManDecision(ew33e, bmAct, &b4);
+        assert(ew33e[(bmAct + 0x78u) - 0x02000000u] == 8u);
+        RomGbaBurnerManState7Wait(ew33e, bmAct);
+        RomGbaBurnerManState8Teleport(ew33e, bmAct, NULL, 0u, &b4);
+        RomGbaBurnerManState9Flamethrower(ew33e, bmAct, NULL, 0u, &b4);
+        RomGbaBurnerManState10Dash(ew33e, bmAct, NULL, 0u, &b4);
+
+        /* 2) ColdMan */
+        ew33e[(cmAct + 8u) - 0x02000000u] = 4u;
+        assert(RomGbaColdManTypeRoutine(ew33e, cmAct, &b4) == 0x080C9B78u);
+        RomGbaColdManUpdate(ew33e, cmAct, &b4);
+        RomGbaColdManResetCollision(ew33e, cmAct, &b4);
+        assert(RomGbaColdManPackCubePanels(0u, &b4) == 0x00152535u);
+        ew33e[(cmAct + 0x78u + 8u) - 0x02000000u] = 3u;
+        RomGbaColdManDecision(ew33e, cmAct, &b4);
+        assert(ew33e[(cmAct + 0x78u + 1u) - 0x02000000u] == 4u);
+        RomGbaColdManState7Wait(ew33e, cmAct);
+        RomGbaColdManState8Teleport(ew33e, cmAct, NULL, 0u, &b4);
+        RomGbaColdManState9JumpSlam(ew33e, cmAct, &b4);
+        RomGbaColdManState10IceBreath(ew33e, cmAct, NULL, 0u, &b4);
+        RomGbaColdManState11SpawnIceCubes(ew33e, cmAct, NULL, 0u, &b4);
+        RomGbaColdManState12KickIceCube(ew33e, cmAct, &b4);
+
+        /* 3) ROM-byte verification of BurnerMan & ColdMan tables */
+        rf33e = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf33e != NULL) {
+            static const u8 kBmWait[4]  = { 0x2D, 0x23, 0x19, 0x0F };
+            static const u8 kBmFlame[4] = { 0x28, 0x50, 0x78, 0xC8 };
+            static const u8 kBmDash[8]  = { 0x3C,0x00, 0x78,0x00, 0xB4,0x00, 0x2C,0x01 };
+            static const u8 kCmWait[4]  = { 0x23, 0x1E, 0x19, 0x14 };
+            static const u8 kCmBrth[4]  = { 0x1E, 0x50, 0x64, 0x96 };
+            static const u8 kCmCube[4]  = { 0x32, 0x64, 0x96, 0xC8 };
+            u8 rbuf[8];
+            assert(fseek(rf33e, 0x0BDEACL, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33e) == 4 && memcmp(rbuf, kBmWait, 4) == 0);
+            assert(fseek(rf33e, 0x0BDF60L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33e) == 4 && memcmp(rbuf, kBmFlame, 4) == 0);
+            assert(fseek(rf33e, 0x0BE048L, SEEK_SET) == 0 && fread(rbuf, 1, 8, rf33e) == 8 && memcmp(rbuf, kBmDash, 8) == 0);
+            assert(fseek(rf33e, 0x0C9FC4L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33e) == 4 && memcmp(rbuf, kCmWait, 4) == 0);
+            assert(fseek(rf33e, 0x0CA2D8L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33e) == 4 && memcmp(rbuf, kCmBrth, 4) == 0);
+            assert(fseek(rf33e, 0x0CA350L, SEEK_SET) == 0 && fread(rbuf, 1, 4, rf33e) == 4 && memcmp(rbuf, kCmCube, 4) == 0);
+            fclose(rf33e);
+        }
+    } /* cprep33e */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

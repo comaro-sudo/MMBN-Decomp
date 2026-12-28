@@ -2170,3 +2170,24 @@
 080B7B20 080B7B2C code   CE           SparkMan_State9SparkWave         SparkMan state 9 SparkWave (spawns 0x080D0F1A)
 080B7BCC 080B7BD8 code   CE           SparkMan_State10SparkArm         SparkMan state 10 SparkArm (spawns 0x080D1252)
 080B7CC0 080B7CCC code   CE           SparkMan_State11FlashBolt        SparkMan state 11 Flash (0x080E2B38) + SparkBolt (0x080D171A)
+
+# cprep33e: BurnerMan (0x080BD9C0) and ColdMan (0x080C9AEC) — BM = RS + 0x0C
+080BDA5A 080BDA66 code   CE           BurnerMan_SpawnFlame             BurnerMan spawn burner flame (0x080D4638)
+080BDA98 080BDAA4 code   CE           BurnerMan_Update                 BurnerMan update (prestep + 2x flames + BN4_NAVI_RUNNER)
+080BDAE8 080BDAF4 code   CE           BurnerMan_State0Appear           BurnerMan state 0 appear (clears flame bit 3)
+080BDB06 080BDB12 code   CE           BurnerMan_State3Flinch           BurnerMan state 3 flinch (resets coll region 1,2,3)
+080BDB1E 080BDB2A code   CE           BurnerMan_Decision               BurnerMan state 6 decision
+080BDDB4 080BDDC0 code   CE           BurnerMan_State7Wait             BurnerMan state 7 wait -> state 6
+080BDDC8 080BDDD4 code   CE           BurnerMan_State8Teleport         BurnerMan state 8 teleport
+080BDEC4 080BDED0 code   CE           BurnerMan_State9Flamethrower     BurnerMan state 9 flamethrower (spawns 0x080D3FA8)
+080BDF94 080BDFA0 code   CE           BurnerMan_State10Dash            BurnerMan state 10 dash (spawns 0x080D4132)
+080C9B78 080C9B84 code   CE           ColdMan_Update                   ColdMan update (BN4_NAVI_PRESTEP + BN4_NAVI_RUNNER 0x080C9B90)
+080C9BFA 080C9C06 code   CE           ColdMan_ResetCollision           ColdMan reset coll region & Z=0
+080C9C34 080C9C40 code   CE           ColdMan_Decision                 ColdMan state 6 decision
+080C9E08 080C9E14 code   CE           ColdMan_PackCubePanels           ColdMan pack 3 ice-cube coordinates from 0x080C9E50
+080C9EEC 080C9EF8 code   CE           ColdMan_State7Wait               ColdMan state 7 wait -> state 6
+080C9F00 080C9F0C code   CE           ColdMan_State8Teleport           ColdMan state 8 teleport
+080C9FE0 080C9FEC code   CE           ColdMan_State9JumpSlam           ColdMan state 9 jump slam (cracks panel)
+080CA21A 080CA226 code   CE           ColdMan_State10IceBreath         ColdMan state 10 ice breath (3x 0x080E0B18)
+080CA2FE 080CA30A code   CE           ColdMan_State11SpawnIceCubes     ColdMan state 11 spawn ice cubes (0x080EA03C)
+080CA360 080CA36C code   CE           ColdMan_State12KickIceCube       ColdMan state 12 kick ice cube (0x080CD7E2)
