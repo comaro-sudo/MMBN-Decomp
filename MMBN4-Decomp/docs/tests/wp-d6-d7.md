@@ -56,7 +56,7 @@ The values are the same on RS and BM unless a row says otherwise.
 | 5 Off the Command Line: HP | PASS | PASS | HP bonus 0 → 400 |
 | 5 On the Command Line | PASS | PASS | bug class 6 counter=1. The stats still apply (4,4,4 and 400) |
 | 5 Name and description in the list | PASS | PASS | "StatMAX", "BusterMAX / HP+400!", white icon (screenshots, checked by eye; not in the script) |
-| Grant: beating Duo gives one StatMAX (flag `0x0E73`), once | SKIP | SKIP | manual: a scripted win against Duo isn't available |
+| Grant: beating Duo gives one StatMAX (flag `0x0E73`), once | PASS | PASS | 2026-12-28, `-k duogrant`: Duo V1 (HP 2000), first win sets `0x0E73` and gives one StatMAX (and the Duo Soul flag `0x0E72`); a win with `0x0E73` already set gives none. See [below](#t2-the-duo-grant-scripted) |
 | New Game+ keeps the programs and gives no second copy | SKIP | SKIP | manual |
 
 ## Fixed bug: DarkChips were overwritten by the 10-chip hand
@@ -115,3 +115,13 @@ How these states were reached. Nothing is forced in RAM.
 - An inventory count alone is not enough: the game treats the item as not owned unless its check byte matches (`sub_08006394`; `[[sl+0x80]+id]` = `[0x02000240+id]` XOR a per-save key).
 - Removing placed programs by editing the save also needs the colour list (save offset `0x190`, 32 bytes) and the colour count (block `+0x14`) cleared, or the "too many colours" bug stays.
 - The game's Library counts (`GetLibraryCountStandard`/`Mega`) skip the other version's chips: save `22565` counts 60 Mega, while `savetool.py` prints 80. "60 Mega" means all of this version's Mega chips.
+
+## T2: the Duo grant, scripted
+
+Added 2026-12-28 as the `duogrant` case of `patch/test/navicust/ncp_test.py`. PASS on RS and BM (4 rows).
+
+- **The fight:** a test-only ROM copy whose encounter check returns the patch's Duo V1 rematch record (`duo_rematch_recs`, WP-D3; found by its header and object list, at `0x087FB734` in both builds of 2026-12-28). The save is the cleared one (`FULL_SAVE`).
+- **The win:** `--poke16` holds Duo's HP (`[enemy+0x24]`) at 0 from the first turn on. Duo's own deletion state runs, so `duo_defeat_hook` pays the rewards as in a real win.
+- **Rows:** the first win sets `0x0E73` and gives one StatMAX (item `0x160` = 1), with the Duo Soul flag `0x0E72` set too; with `0x0E73` already set before the fight, the win gives no StatMAX. That second row stands in for "a second win": both read the same flag.
+- **Found on the way:** `duo_rom` (the `boss` case's ROM copy, story record 6) gives a **ShadeMan** fight (the name shows ShadMan, HP 1200), not Duo. The `boss` rows check flag `0x0416` and the Custom Screen path, which may not need Duo, but the case's docstring and row names say Duo. Not changed yet.
+

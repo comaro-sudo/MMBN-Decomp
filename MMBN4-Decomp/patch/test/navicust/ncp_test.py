@@ -21,7 +21,8 @@ The `cursor`, `unison`, `junk2`, `dark` and `evil` groups force nothing in RAM: 
 screens (cursor, picks, UNITE, later turns) from a save state made at the first one. Only the save is edited: the
 folder is filled with chips of the wanted kind, so UNITE is offered; `unison` sets a Soul's flag if the save lacks
 it (with the pseudo-chip key, and the key of the folder's chip); `evil` lowers the karma and its check word. `boss` uses a third test-only ROM copy (the encounter check returns the Duo story
-battle, both versions).
+battle, both versions). `duogrant` (T2) uses a fourth: the encounter check returns the patch's Duo V1 rematch record,
+and `--poke16` holds Duo's HP at 0 from the first turn, so his own deletion state pays the grant.
 """
 import argparse
 import shutil
@@ -248,7 +249,7 @@ class Emu:
             raise smoke.Skip(f"missing {p.relative_to(ROOT)}")
         return p
 
-    def run(self, rom, sav, inp, frames, name, state_in=None, state_out=None):
+    def run(self, rom, sav, inp, frames, name, state_in=None, state_out=None, extra=()):
         self.n += 1
         sav_copy = self.work / f"r{self.n}.sav"       # the port may write the save back
         shutil.copy(sav, sav_copy)
@@ -262,6 +263,7 @@ class Emu:
             cmd += ["--state-out", str(state_out)]
         if self.shots:
             cmd += ["--shot", str(self.shots / f"{name}.bmp")]
+        cmd += list(extra)
         r = smoke.run_exe(cmd, timeout=900)  # sleep-safe deadline (smoke.Deadline), not subprocess's timeout
         if r.returncode != 0 or "dump=" not in r.stdout or "could not load state" in r.stderr:
             raise RuntimeError(f"mmbn4.exe failed ({r.returncode}): {r.stdout[-200:]} {r.stderr[-200:]}")
@@ -635,6 +637,55 @@ def c_boss(e, ver):
                        f"{[hex(i) for i in r.dark_chips()]}")
 
 
+def duo_v1_rom(src, dst, ver):
+    """Test-only copy: the encounter check returns the patch's Duo V1 rematch record (WP-D3, `duo_rematch_recs`),
+    found by its header and its object list (MegaMan, then Duo 0xE0)."""
+    rom = bytearray(src.read_bytes())
+    head, objs = bytes([0, 0, 0x64, 0x16, 0x33, 0x17, 0x9F, 0]), bytes([0, 2, 2, 0, 0xE0, 5, 2, 1, 0xFF])
+    i = rom.find(head)
+    while i >= 0:
+        p = struct.unpack_from("<I", rom, i + 8)[0] - 0x08000000
+        if 0 <= p < len(rom) and rom[p:p + len(objs)] == objs:
+            break
+        i = rom.find(head, i + 1)
+    assert i >= 0, "the Duo V1 record is not in the patched ROM"
+    check = DUO_FORCE[ver][0] - 0x08000000
+    rom[check:check + 8] = struct.pack("<HHI", 0x4800, 0x4770, 0x08000000 + i)
+    dst.write_bytes(rom)
+    return dst
+
+
+def c_duo_grant(e, ver):
+    """T2: beating Duo V1 gives one StatMAX and sets 0x0E73; with 0x0E73 already set, no copy. The win is scripted:
+    Duo's HP (+0x24) is held at 0 from the first turn on (`--poke16`), so his own deletion state runs the grant."""
+    for name, preset in (("duo1", False), ("duo2", True)):
+        s = ncp_save(ver, FULL_SAVE[ver])
+        if preset:
+            s.flags_on.append(GIVEN_STATMAX)
+        field = e.work / f"{name}_field.state"
+        before = e.play(e.rom(ver), s, "w60", name + "_field", state_out=field)
+        rom = duo_v1_rom(e.rom(ver), e.work / f"{name}_{ver}_duov1.gba", ver)
+        sav, state = e.work / f"{name}_field.sav", e.work / f"{name}.state"
+        fight = e.run(rom, sav, None, 1500, name + "_t1", state_in=field, state_out=state)
+        bs = fight.ptr(0x18)
+        duo = struct.unpack_from("<I", fight.d, bs + 0x48)[0]
+        if not 0x02000000 <= duo < 0x02040000:
+            yield (f"T2 {name}: Duo V1 in battle", False, f"enemy slot 0 = {duo:#x}")
+            continue
+        hp = struct.unpack_from("<H", fight.d, duo - 0x02000000 + 0x24)[0]
+        inp, end = timeline("START w20 A w60", t0=60, boot=False)
+        r = e.run(rom, sav, inp, end + 1500, name + "_win", state_in=state, extra=("--poke16", f"{end}:{duo + 0x24:x}=0"))
+        seen = (f"Duo HP {hp}; before: flag {before.flag(GIVEN_STATMAX)}, StatMAX {before.inv(STATMAX)}; after: flag "
+                f"{r.flag(GIVEN_STATMAX)}, StatMAX {r.inv(STATMAX)}, Duo Soul flag 0x0E72 {r.flag(0x0E72)}")
+        if preset:
+            yield ("T2 flag 0x0E73 already set: beating Duo V1 gives no StatMAX",
+                   hp == 2000 and r.flag(0x0E72) and r.inv(STATMAX) == before.inv(STATMAX), seen)
+        else:
+            yield ("T2 first win against Duo V1: flag 0x0E73 set, one StatMAX",
+                   hp == 2000 and not before.flag(GIVEN_STATMAX) and before.inv(STATMAX) == 0
+                   and r.flag(GIVEN_STATMAX) and r.inv(STATMAX) == 1, seen)
+
+
 def c_dark(e, ver):
     """DarkChips offered to a worried MegaMan: hit for a while, then the next Custom screen."""
     for label, custom3, name in (("control, no Custom3", False, "dark_ctl"), ("hand of 10", True, "dark")):
@@ -652,7 +703,7 @@ def c_dark(e, ver):
 
 CASES = [("grant", c_grant), ("hand", c_hand), ("clamp", c_clamp), ("statmax", c_statmax), ("cursor", c_cursor),
          ("unison", c_unison), ("junk2", c_junk2), ("dark", c_dark), ("evil", c_evil),
-         ("boss", c_boss)]
+         ("boss", c_boss), ("duogrant", c_duo_grant)]
 
 
 def main():
