@@ -3442,7 +3442,6 @@ void RomGbaBattleAddSideDamageTaken(u8 *ewram, u32 actorAddr, u32 dmg)
 u32 RomGbaBattleCheckSoulUniteReq(u8 *ewram, u32 actorAddr)
 {
     u32 aux;
-    u32 aiAddr;
     u8 formReq;
 
     if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
@@ -3452,11 +3451,11 @@ u32 RomGbaBattleCheckSoulUniteReq(u8 *ewram, u32 actorAddr)
         return 0u;
     }
     aux = ew_r32(ewram, actorAddr + 0x58u);
-    aiAddr = 0x02035B20u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0xC0u;
-    if (!ew_ok(aux, 0x11u, 1u) || !ew_ok(aiAddr, 4u, 4u)) {
+    if (!ew_ok(aux, 0x48u, 4u)) {
         return 0u;
     }
-    if ((ew_r32(ewram, aiAddr) & 0x1000u) != 0u) {
+    /* 0x0800BFD0 (AiGetRequestBits2): reads [[actor+0x58] + 0x44] */
+    if ((ew_r32(ewram, aux + 0x44u) & 0x1000u) != 0u) {
         ew_w8(ewram, aux + 0x10u, 0x0Fu);
         return 1u;
     }
@@ -3683,17 +3682,18 @@ void RomGbaBattleMegaManTimeStopStep(u8 *ewram, u32 slAddr, u32 actorAddr,
     u32 bs;
     u8 mode;
     u32 side;
-    u32 aiAddr;
+    u32 aux;
 
-    if (!ewram || !ew_ok(actorAddr, 0x58u, 4u)) {
+    if (!ewram || !ew_ok(actorAddr, 0x5Cu, 4u)) {
         return;
     }
     bs = cprep22_battle_state(ewram, slAddr);
     mode = ew_ok(bs, 0x10u, 1u) ? ew_r8(ewram, bs + 0x0Fu) : 0u;
     side = (u32)ew_r8(ewram, actorAddr + 0x16u);
-    aiAddr = 0x02035B20u + side * 0xC0u;
+    aux = ew_r32(ewram, actorAddr + 0x58u);
 
-    if ((s32)(u32)mode >= 0x46 && ew_ok(aiAddr, 4u, 4u) && (ew_r32(ewram, aiAddr) & 0x800u) != 0u) {
+    /* 0x0800BFD0 (read) & 0x0800BFC0 (clear): [[actor+0x58] + 0x44] bit 0x800 */
+    if ((s32)(u32)mode >= 0x46 && ew_ok(aux, 0x48u, 4u) && (ew_r32(ewram, aux + 0x44u) & 0x800u) != 0u) {
         if (RomGbaBattleCanCounterDimChip(ewram, actorAddr) != 0u) {
             u32 handAddr = 0x02035CB0u + side * 0x50u;
             u32 cur = ew_ok(handAddr, 1u, 1u) ? (u32)ew_r8(ewram, handAddr) : 0u;
@@ -3710,7 +3710,7 @@ void RomGbaBattleMegaManTimeStopStep(u8 *ewram, u32 slAddr, u32 actorAddr,
                 }
             }
         }
-        ew_w32(ewram, aiAddr, ew_r32(ewram, aiAddr) & ~0x800u);
+        ew_w32(ewram, aux + 0x44u, ew_r32(ewram, aux + 0x44u) & ~0x800u);
     }
 
     RomGbaBattleActorTimeStopJitterOnly(ewram, actorAddr);
@@ -3777,10 +3777,8 @@ u32 RomGbaBattleMegaManApplyHit(u8 *ewram, u32 slAddr, u32 actorAddr, u32 stateT
     }
     if (markDead) {
         if (cbs && cbs->checkDarkSoulAutoFn && cbs->checkDarkSoulAutoFn(actorAddr, ctx) != 0u) {
-            u32 aiAddr = 0x02035B20u + (u32)ew_r8(ewram, actorAddr + 0x16u) * 0xC0u;
-            if (ew_ok(aiAddr, 4u, 4u)) {
-                ew_w32(ewram, aiAddr, ew_r32(ewram, aiAddr) | 0x1000u);
-            }
+            /* 0x0800BFB6: sets [[actor+0x58] + 0x44] |= 0x1000 */
+            ew_w32(ewram, aux + 0x44u, ew_r32(ewram, aux + 0x44u) | 0x1000u);
             ew_w16(ewram, actorAddr + 0x24u, 1u);
         } else {
             RomStatusSetAilmentBits(ewram, actorAddr, 1u);
