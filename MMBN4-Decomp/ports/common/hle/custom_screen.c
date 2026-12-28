@@ -294,9 +294,7 @@ static int hle_recompute(Emu* e, EmuCpu* c, void* user) {
 static bool refill_ok(Emu* e, const EmuCpu* c) {
     uint32_t r5 = c->r[5];
     if (!ram_ptr(e, r5, 0x22) || (r5 & 1u)) return false;
-    uint32_t hand = rd8(e, r5 + 0x11), rem = rd8(e, r5 + 0x15);
-    uint32_t avail = rem >= hand ? hand : rem;
-    if (rd8(e, r5 + 0x12) > avail) return false;  /* the asm goes negative, the C returns 0 */
+    /* a negative count (picked > avail) runs on, in the asm and the C alike (cprep7 D4) */
     return in_ewram(rd32(e, c->r[10] + 0x18u), 0x18);
 }
 
@@ -2436,6 +2434,11 @@ void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         uint32_t rem = frand() % 4 ? hand + frand() % (31 - hand) : picked + frand() % (hand - picked + 1);
         emu_write8(emu, st + 0x11, (uint8_t) hand);
         emu_write8(emu, st + 0x12, (uint8_t) picked);
+        if (!strcmp(n, "CustomRefillCount") && frand() % 4 == 0) {  /* more picked than left: a negative count */
+            picked = 1 + frand() % 6;
+            rem = frand() % picked;
+            emu_write8(emu, st + 0x12, (uint8_t) picked);
+        }
         emu_write8(emu, st + 0x15, (uint8_t) rem);
         for (uint32_t k = 0; k < 12; ++k) {
             /* at least the picked ones are flagged 0x200; even deck offsets */
