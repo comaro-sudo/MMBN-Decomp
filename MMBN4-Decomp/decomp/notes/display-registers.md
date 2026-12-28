@@ -62,8 +62,8 @@ All scenes configure `BG0CNT..BG3CNT` (`0x0200B154..0x0200B15B`) via `SetBgPrese
 
 | Scene | MainSub (`0x0200A7E0`) | Entry / Setup (RS) | Preset | DISPCNT | BG0 (`BG0CNT` & 3 / Role) | BG1 (`BG1CNT` & 3 / Role) | BG2 (`BG2CNT` & 3 / Role) | BG3 (`BG3CNT` & 3 / Role) | Scroll Source |
 |---|---:|---|---:|---|---|---|---|---|---|
-| **Overworld (Real & Cyber)** | `0x04` (1) | `0x08004BE0` (`SetMapBgPreset`) | 4–10 | `0x1F40` | `0x3C08` (**P0**: Dialogue / HUD) | `0x3D03`/`3D83`/`3D0B` (**P3**: Backdrop / sky / cyber grid) | `0x3E02`/`3E82`/`3E06` (**P2**: Map floor) | `0x3F05`/`3F09`/`3F8D` (**P1**: Map fg/overlay; P2/P3 on presets 8–9) | `core_camera_scroll_rom.c` |
-| **Battle** | `0x08` (2) | `0x08005040` (`BN4_MAP_LEAVE`) | `0x13` (19) | `0x0040`→`0x1F40` | `0x3C08` (**P0**: Battle HUD / Custom) | `0x3D0B` (**P3**: Scrolling battle backdrop) | `0x3E0A` (**P2**: Battle mid-effects) | `0x3F09` (**P1**: Battlefield panels / front overlay) | `BN4_BATTLE_BG_SCROLL` (`0x08085488`) |
+| **Overworld (Real & Cyber)** | `0x04` (1) | `0x08004BE0` (`SetMapBgPreset`) | 4–10 | `0x1740`/`0x1F40` | `0x3C08` (**P0**: Text box / HUD) | `0x3D03`/`3D83`/`3D0B` (**P3**: Map floor & walls) | `0x3E02`/`3E82`/`3E06` (**P2**: Foreground parts in front of Lan) | `0x3F05`/`3F09`/`3F8D` (Off on Real World; Cyber overlay/backdrop) | `core_camera_scroll_rom.c` |
+| **Battle** | `0x08` (2) | `0x08006AB8` (`dat_08006AD4`; leave=`0x13`) | `dat_08006AD4` | `0x7F60` | `0x1C08` (**P0**: Enemy names / HUD) | `0x1D03` (**P3**: Scrolling space/cyber backdrop) | `0x1E02` (**P2**: Battlefield panels) | `0x1F00`/`0x1F08` (**P0**: Custom Screen; P1 on preset `0x13`) | `BN4_BATTLE_BG_SCROLL` (`0x08085488`) |
 | **Battle Return** | `0x04` (1) | `0x08004F34` | `0x14` (20) | `0x1F40` | `0x3C08` (**P0**: HUD) | `0x3D83` (**P3**: Backdrop) | `0x3E82` (**P2**: Map floor) | `0x3F8D` (**P1**: Map fg/overlay) | Camera scroll |
 | **PET Main** | `0x0C` (3) | `0x0802996C` | `0x0B` (11) | table | `0x3C08` (**P0**: Text/Cursor) | `0x3D03` (**P3**: Menu backdrop) | `0x3E06` (**P2**: Menu cards/panel) | `0x0000` (Off) | Static (0, 0) |
 | **PET Submenus** | `0x1C`/`0x20` (7/8) | `0x0802E2F8`..`0x0804C2FC` | `0x12` (18) | `0x1F40` | `0x3C08` (**P0**: Text/Icons) | `0x3D03` (**P3**: Scrolling PET backdrop) | `0x3E02` (**P2**: Grid/List) | `0x3F09` (**P1**: Foreground UI frame) | Menu BG ticker |
@@ -87,8 +87,8 @@ All scenes configure `BG0CNT..BG3CNT` (`0x0200B154..0x0200B15B`) via `SetBgPrese
 
 | Scene (`RomGbaSceneId`) | `MainSub` | `BG0` | `BG1` | `BG2` | `BG3` | `OBJ P0..P3` |
 |---|---:|---:|---:|---:|---:|---|
-| `OVERWORLD` (1) | `0x04` | `0` (HUD) | `4` (Backdrop) | `2` (Floor) | `1` (Fg; `2`/`4` on P2/P3 presets) | `0, 1, 2, 3` |
-| `BATTLE` (2) | `0x08` | `0` (HUD) | `4` (Backdrop) | `3` (Mid FX) | `2` (Panels) | `0, 1, 2, 3` |
+| `OVERWORLD` (1) | `0x04` | `0` (HUD) | `3` (Map floor & walls) | `1` (Foreground in front of Lan) | `0` (Off) / `1`/`2`/`4` when on | `0, 1, 2, 2` |
+| `BATTLE` (2) | `0x08` | `0` (HUD / enemy names) | `4` (Backdrop) | `3` (Battlefield panels) | `0` (Custom Screen) / `1` on preset `0x13` | `0, 1, 2, 3` |
 | `PET_MAIN` (3) | `0x0C` | `0` (HUD) | `2` (Backdrop) | `1` (Cards) | `0` (Off) | `0, 0, 1, 2` |
 | `JACK_IN` (4) | `0x10` | `0` (HUD) | `1` (Tunnel fg) | `2` (Mid) | `4` (Backdrop) | `0, 1, 2, 3` |
 | `CONTINUE` (5) | `0x00` | `0` (HUD) | `3` (Backdrop) | `2` (Mid) | `1` (Fg art) | `0, 1, 2, 3` |

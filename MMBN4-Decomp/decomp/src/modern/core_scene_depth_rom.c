@@ -53,16 +53,28 @@ u8 RomGbaSceneDepthClassify(const u8 *ewram, struct RomGbaSceneDepth *out) {
     }
 
     switch (subByte) {
-    case 0x04u: /* MainSub 1 (0x08004B90): Overworld (Real & Cyber), presets 4-10 & 20 */
+    case 0x04u: /* MainSub 1 (0x08004B90): Overworld (Real & Cyber), presets 4-10 & 20.
+                 * Keyed by layer role (verified on live frames in cprep47b):
+                 *   BG0 (P0): text box / HUD (depth 0)
+                 *   BG1 (P3): map floor & walls (MID_FLOOR, depth 3)
+                 *   BG2 (P2): foreground parts in front of Lan (FG_OVERLAY, depth 1)
+                 *   BG3: off on Real World (e.g. Lan's room DISPCNT 0x1740); when enabled,
+                 *        classified by priority (P0 HUD 0, P1 FG 1, P2 MID 2, P3 BACKDROP 4). */
         out->sceneId = ROM_SCENE_OVERWORLD;
         out->flags = 1u; /* stereo enabled */
         for (i = 0u; i < 4u; i++) {
             if (bgEn[i] == 0u || bgCnt[i] == 0u) {
                 out->bgRole[i] = ROM_DEPTH_ROLE_OFF;
                 out->bgDepth[i] = 0u;
-            } else if (bgPrio[i] == 0u) {
+            } else if (i == 0u || bgPrio[i] == 0u) {
                 out->bgRole[i] = ROM_DEPTH_ROLE_HUD;
                 out->bgDepth[i] = 0u;
+            } else if (i == 1u) {
+                out->bgRole[i] = ROM_DEPTH_ROLE_MID_FLOOR;
+                out->bgDepth[i] = 3u;
+            } else if (i == 2u) {
+                out->bgRole[i] = ROM_DEPTH_ROLE_FG_OVERLAY;
+                out->bgDepth[i] = 1u;
             } else if (bgPrio[i] == 1u) {
                 out->bgRole[i] = ROM_DEPTH_ROLE_FG_OVERLAY;
                 out->bgDepth[i] = 1u;
@@ -76,11 +88,16 @@ u8 RomGbaSceneDepthClassify(const u8 *ewram, struct RomGbaSceneDepth *out) {
         }
         out->objDepth[0] = 0u; /* HUD / speech icons */
         out->objDepth[1] = 1u; /* Front-plane world sprites */
-        out->objDepth[2] = 2u; /* Main map player/NPCs/props */
-        out->objDepth[3] = 3u; /* Behind-floor / shadow sprites */
+        out->objDepth[2] = 2u; /* Lan / NPCs (BN4_SPRITE_LOAD default prio 2): between BG2 (1) & BG1 (3) */
+        out->objDepth[3] = 2u; /* Behind-BG2 world sprites (prio 3): still in front of BG1 floor (3) */
         return out->sceneId;
 
-    case 0x08u: /* MainSub 2 (0x08006B14): Battle, preset 0x13 (BG0=P0, BG3=P1, BG2=P2, BG1=P3) */
+    case 0x08u: /* MainSub 2 (0x08006B14): Battle (dat_08006AD4: 1C08 1D03 1E02 1F00/1F08, DISPCNT 7F60;
+                 * transition preset 0x13: 3C08 3D0B 3E0A 3F09).
+                 *   BG0 (P0): enemy names / HUD (depth 0)
+                 *   BG1 (P3): scrolling space/cyber backdrop (BACKDROP, depth 4)
+                 *   BG2 (P2): battlefield panels (MID_FLOOR, depth 3)
+                 *   BG3 (P0): Custom Screen (HUD, depth 0); P1 on preset 0x13 -> FG_OVERLAY (1) */
         out->sceneId = ROM_SCENE_BATTLE;
         out->flags = 1u;
         for (i = 0u; i < 4u; i++) {
@@ -88,23 +105,23 @@ u8 RomGbaSceneDepthClassify(const u8 *ewram, struct RomGbaSceneDepth *out) {
                 out->bgRole[i] = ROM_DEPTH_ROLE_OFF;
                 out->bgDepth[i] = 0u;
             } else if (bgPrio[i] == 0u) {
-                out->bgRole[i] = ROM_DEPTH_ROLE_HUD;       /* Battle HUD / Custom Screen */
+                out->bgRole[i] = ROM_DEPTH_ROLE_HUD;       /* BG0 enemy names / BG3 Custom Screen */
                 out->bgDepth[i] = 0u;
-            } else if (bgPrio[i] == 1u) {
-                out->bgRole[i] = ROM_DEPTH_ROLE_FG_OVERLAY;/* Stage panels / front overlay */
-                out->bgDepth[i] = 2u;
-            } else if (bgPrio[i] == 2u) {
-                out->bgRole[i] = ROM_DEPTH_ROLE_MID_FLOOR; /* Battle mid-effects */
+            } else if (i == 2u || bgPrio[i] == 2u) {
+                out->bgRole[i] = ROM_DEPTH_ROLE_MID_FLOOR; /* BG2 battlefield panels */
                 out->bgDepth[i] = 3u;
+            } else if (bgPrio[i] == 1u) {
+                out->bgRole[i] = ROM_DEPTH_ROLE_FG_OVERLAY;/* Transition / front overlay (preset 0x13 BG3) */
+                out->bgDepth[i] = 1u;
             } else {
-                out->bgRole[i] = ROM_DEPTH_ROLE_BACKDROP;  /* Scrolling battle BG (BG1) */
+                out->bgRole[i] = ROM_DEPTH_ROLE_BACKDROP;  /* BG1 scrolling battle backdrop */
                 out->bgDepth[i] = 4u;
             }
         }
         out->objDepth[0] = 0u; /* Battle HUD / Custom icons */
-        out->objDepth[1] = 1u; /* Front-row actors / projectiles */
-        out->objDepth[2] = 2u; /* Mid/back-row actors */
-        out->objDepth[3] = 3u; /* Background effects */
+        out->objDepth[1] = 1u; /* Front-plane overlays / HP numbers */
+        out->objDepth[2] = 2u; /* Battle actors & attacks (BN4_SPRITE_LOAD default prio 2): in front of panels (3) */
+        out->objDepth[3] = 3u; /* Ground/panel-flush effects: on panels (3), in front of backdrop (4) */
         return out->sceneId;
 
     case 0x0Cu: /* MainSub 3 (0x0802989C): PET Main Menu, preset 0x0B (BG3 off) */
