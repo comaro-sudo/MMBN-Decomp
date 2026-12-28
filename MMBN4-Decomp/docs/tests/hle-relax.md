@@ -195,3 +195,4 @@ Branch `claude/n15b` (with N15 part 2). Each hook: 300 fuzz calls and a 20-call 
 - The fuzz now makes these cases: a quarter of the `CustomRefillCount` calls have more picked than left, `CustomRecomputeSelectable` gets 0-5 picks with random stale locals, and a quarter of the `DeckShiftLeft` calls start at or past the end.
 - **Still not done:** `sprite_loader`'s `*Ex` loaders, moving the wrappers to the canonical C copies, and the cutscene frame stepper `0x0802CFF2`.
 
+**Gate (`mmbn-qa gate` on `claude/n15b`, with N15 part 2, relax 3 and Gemini's 51/49/47b/31g/31h): PASS, 22 of 22, 29m36s.** Fuzz RS and BM: 536 rows each, 0 bad. Corpus: 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,697,573 calls of 536 functions match the asm (183 required reached).
