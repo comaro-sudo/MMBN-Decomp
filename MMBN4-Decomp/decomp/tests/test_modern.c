@@ -9516,6 +9516,69 @@ int main(void) {
         }
     } /* cprep33j */
 
+    { /* cprep31h: Spidy (T1=0x27), BomBoy (T1=0x28), WindBox (T1=0x39) */
+        static u8 ew31h[0x40000];
+        struct RomGbaVirus31hCbs cbs;
+        u32 spi = 0x02035000u;
+        u32 bom = 0x02035200u;
+        u32 wnd = 0x02035400u;
+        FILE *rf;
+
+        memset(ew31h, 0, sizeof(ew31h));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) Spidy: RS/BM dispatch, Init, Decision (sub1=0 -> wait 60, State 7) */
+        ew31h[(spi + 4u) - 0x02000000u] = 2u;
+        assert(RomGbaSpidyTypeRoutine(ew31h, spi, 0u, &cbs) == 0x080BF104u);
+        assert(RomGbaSpidyTypeRoutine(ew31h, spi, 1u, &cbs) == 0x080BF110u);
+        RomGbaSpidyInit(ew31h, spi, 0u, &cbs);
+        assert(ew31h[(spi + 8u) - 0x02000000u] == 4u);
+        RomGbaSpidyState6Decision(ew31h, spi, 0x0203B180u, &cbs);
+        assert(ew31h[(spi + 9u) - 0x02000000u] == 7u && ew31h[(spi + 0x20u) - 0x02000000u] == 0x3Cu);
+
+        /* 2) BomBoy: RS/BM dispatch, Init, Decision (sub1=0 -> State 7, timer=20, sub1=4) */
+        ew31h[(bom + 4u) - 0x02000000u] = 1u;
+        assert(RomGbaBomBoyTypeRoutine(ew31h, bom, 0u, &cbs) == 0x080BF67Cu);
+        assert(RomGbaBomBoyTypeRoutine(ew31h, bom, 1u, &cbs) == 0x080BF688u);
+        RomGbaBomBoyInit(ew31h, bom, 0u, &cbs);
+        assert(ew31h[(bom + 8u) - 0x02000000u] == 4u);
+        RomGbaBomBoyState6Decision(ew31h, bom, &cbs);
+        assert(ew31h[(bom + 9u) - 0x02000000u] == 7u && ew31h[(bom + 0x20u) - 0x02000000u] == 0x14u &&
+               ew31h[(bom + 0x81u) - 0x02000000u] == 4u);
+
+        /* 3) WindBox: RS/BM dispatch, Init cfg ptr, State6Start (delay=1 -> State 7, row=3) */
+        ew31h[(wnd + 4u) - 0x02000000u] = 1u;
+        assert(RomGbaWindBoxTypeRoutine(ew31h, wnd, 0u, &cbs) == 0x080C6088u);
+        assert(RomGbaWindBoxTypeRoutine(ew31h, wnd, 1u, &cbs) == 0x080C6094u);
+        RomGbaWindBoxInit(ew31h, wnd, 0u, &cbs);
+        assert(ew31h[(wnd + 8u) - 0x02000000u] == 4u);
+        RomGbaWindBoxState6Start(ew31h, wnd, &cbs);
+        assert(ew31h[(wnd + 0x22u) - 0x02000000u] == 1u && ew31h[(wnd + 0x0Au) - 0x02000000u] == 4u);
+        RomGbaWindBoxState6Start(ew31h, wnd, &cbs);
+        assert(ew31h[(wnd + 9u) - 0x02000000u] == 7u && ew31h[(wnd + 0x6Cu) - 0x02000000u] == 3u);
+
+        /* 4) ROM-byte verification of Spidy, BomBoy & WindBox tables against ../roms/bn4_rs_us.gba */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpSpiX[6]   = { 54u, 46u, 42u, 36u, 34u, 30u };
+            static const u8 kExpSpiY[6]   = { 32u, 28u, 24u, 22u, 20u, 18u };
+            static const u8 kExpSpiW[6]   = { 20u, 20u, 16u, 16u, 12u, 12u };
+            static const u8 kExpSpiDmg[6] = { 40u, 70u, 100u, 130u, 160u, 200u };
+            static const u8 kExpBomDmg[6] = { 30u, 60u, 90u, 120u, 160u, 200u };
+            static const u8 kExpBomFr[6]  = { 100u, 80u, 67u, 57u, 50u, 44u };
+            static const u8 kExpWndCfg[4] = { 1u, 0u, 1u, 1u };
+            u8 rb[6];
+            assert(fseek(rf, 0x0BF4D0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiX, 6) == 0);
+            assert(fseek(rf, 0x0BF4D6L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiY, 6) == 0);
+            assert(fseek(rf, 0x0BF5CCL, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiW, 6) == 0);
+            assert(fseek(rf, 0x0BF650L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpSpiDmg, 6) == 0);
+            assert(fseek(rf, 0x0BF7C0L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpBomDmg, 6) == 0);
+            assert(fseek(rf, 0x0BFA50L, SEEK_SET) == 0 && fread(rb, 1, 6, rf) == 6 && memcmp(rb, kExpBomFr, 6) == 0);
+            assert(fseek(rf, 0x0C6060L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpWndCfg, 4) == 0);
+            fclose(rf);
+        }
+    } /* cprep31h */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

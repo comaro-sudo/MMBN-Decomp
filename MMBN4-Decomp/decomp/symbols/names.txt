@@ -2352,3 +2352,27 @@
 080C6A54 080C6A60 code   GEMINI       NavBlack_State8_Teleport         NavBlack state 8 teleport sequence
 080C6B5C 080C6B68 code   GEMINI       NavBlack_State9_WideSword        NavBlack state 9 WideSword teleport slash (0x080CD7E2)
 080C6D1E 080C6D2A code   GEMINI       NavBlack_State10_Bomb            NavBlack state 10 Bomb toss attack (0x080D3A3C)
+
+# cprep31h
+080BF0E0 080BF0EC code   GEMINI       Spidy_TypeRoutine                Spidy (0x4F..0x54, T1=0x27) main type routine
+080BF104 080BF110 code   GEMINI       Spidy_Init                       Spidy init (sprite 4/0x0E, status 0x30)
+080BF162 080BF16E code   GEMINI       Spidy_Update                     Spidy update (prestep, hit_effect, runner 0x080BF17C)
+080BF1A4 080BF1B0 code   GEMINI       Spidy_State6_Decision            Spidy state 6 sibling stagger & column ambush decision
+080BF264 080BF270 code   GEMINI       Spidy_State7_Wait                Spidy state 7 wait countdown
+080BF278 080BF284 code   GEMINI       Spidy_State8_Chase               Spidy state 8 teleport-ambush, crawl & spiderweb drop
+080BF548 080BF554 code   GEMINI       Spidy_PickChaseDir               Spidy grid chase direction chooser
+080BF5D2 080BF5DE code   GEMINI       Spidy_ApplyDirAnim               Spidy animation & flip setter from chase direction
+080BF658 080BF664 code   GEMINI       BomBoy_TypeRoutine               BomBoy (0x73..0x78, T1=0x28) main type routine
+080BF67C 080BF688 code   GEMINI       BomBoy_Init                      BomBoy init (sprite 4/0x14, coll 1/2/3)
+080BF6CA 080BF6D6 code   GEMINI       BomBoy_Update                    BomBoy update (prestep, runner 0x080BF6E0)
+080BF74A 080BF756 code   GEMINI       BomBoy_State6_Decision           BomBoy state 6 bomb spawn (0x080D51D6) / push decision
+080BF854 080BF860 code   GEMINI       BomBoy_CheckBombAligned          BomBoy rolling-bomb alignment check (+0x60)
+080BF87A 080BF886 code   GEMINI       BomBoy_State7_Wait               BomBoy state 7 wait with bomb check
+080BF89C 080BF8A8 code   GEMINI       BomBoy_State8_Teleport           BomBoy state 8 retreat teleport
+080BF980 080BF98C code   GEMINI       BomBoy_State9_PushBomb           BomBoy state 9 rolling-bomb forward push (0x080D520C)
+080C6064 080C6070 code   GEMINI       WindBox_TypeRoutine              WindBox/VacuumFan (0x79..0x7E, T1=0x39) main type routine
+080C6088 080C6094 code   GEMINI       WindBox_Init                     WindBox init (sprite 0xC/0x21, cfg ptr dat_080C6060)
+080C60E8 080C60F4 code   GEMINI       WindBox_Update                   WindBox update (prestep, runner 0x080C6100)
+080C6120 080C612C code   GEMINI       WindBox_State6_Start             WindBox state 6 startup delay & SFX 0x121
+080C616A 080C6176 code   GEMINI       WindBox_State7_Blow              WindBox state 7 row-cycling gust spawner (BN4_GUST_SPAWN)
+080C61D4 080C61E0 code   GEMINI       WindBox_DeleteCleanup            WindBox obstacle delete cleanup & SFX 0x70
