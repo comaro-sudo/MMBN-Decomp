@@ -4292,6 +4292,60 @@ static u32  tc33_spawn_enemy(void *ctx, u32 a, u8 eid) { (void)ctx; (void)a; (vo
 static u32  tc33_wind_spawn(void *ctx, u32 a, u32 d) { (void)a; (void)d; ((struct TestCprep33Ctx *)ctx)->windCount++; return 0x02006B00u; }
 static void tc33_wind_end(void *ctx, u32 w) { (void)w; ((struct TestCprep33Ctx *)ctx)->windEndCount++; }
 
+/* cprep59 test helpers */
+struct TestCprep59Ctx {
+    u8 *ewram;
+    const u8 *rom;
+    u32 romSize;
+    u32 log[16];
+    u32 n;
+};
+static void tc59_zero_w(void *ctx, u32 dst, u32 sz) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    c->log[c->n++] = 1u;
+    if (c->ewram && dst >= 0x02000000u && dst + sz <= 0x02040000u) memset(c->ewram + (dst - 0x02000000u), 0, sz);
+}
+static void tc59_copy_hw(void *ctx, u32 src, u32 dst, u32 sz) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    u32 i;
+    c->log[c->n++] = 2u;
+    for (i = 0u; i + 2u <= sz; i += 2u) {
+        u32 off = src + i - 0x08000000u;
+        c->ewram[dst + i - 0x02000000u] = c->rom[off];
+        c->ewram[dst + i + 1u - 0x02000000u] = c->rom[off + 1u];
+    }
+}
+static void tc59_set_flags(void *ctx, u32 mask) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    c->log[c->n++] = 3u;
+    RomGbaDialogueSetFlags(c->ewram, mask);
+}
+static void tc59_clear_bufs(void *ctx, u32 dlg) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    c->log[c->n++] = 4u;
+    RomGbaDialogueClearTextBuffers(c->ewram, dlg, NULL, NULL);
+}
+static void tc59_set_sub(void *ctx, u32 dlg, u32 mask) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    c->log[c->n++] = 5u;
+    RomGbaDialogueSetSubFlags(c->ewram, dlg, mask);
+}
+static void tc59_dma(void *ctx, u32 src, u32 dst, u32 sz) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    (void)src; (void)dst; (void)sz;
+    c->log[c->n++] = 6u;
+}
+static void tc59_copy8w(void *ctx, u32 src, u32 dst, u32 sz) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    (void)src; (void)sz;
+    c->log[c->n++] = (dst == 0x03002C30u) ? 7u : 8u;
+}
+static void tc59_zero8w(void *ctx, u32 dst, u32 sz) {
+    struct TestCprep59Ctx *c = (struct TestCprep59Ctx *)ctx;
+    (void)sz;
+    c->log[c->n++] = dst;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9807,6 +9861,116 @@ int main(void) {
         assert(RomGbaBattleCheckIcePanelSlide(ew52, act) == 1u);
         assert((ew52[(col + 0x0Du) - 0x02000000u] & 0x40u) == 0x40u);
     } /* cprep52 */
+
+    { /* cprep59: OpenCustomDialogue + 0x0804E660 + 0x0805393C */
+        static u8 ew59_a[0x40000];
+        static u8 ew59_b[0x40000];
+        static u8 rom59[0x200];
+        struct RomGbaOpenCustomDialogueAddrs addrs;
+        const u32 sl = 0x02001000u;
+        const u32 dlg = 0x02002000u;
+        const u32 arc = 0x08000040u;
+
+        memset(ew59_a, 0, sizeof(ew59_a));
+        memset(ew59_b, 0, sizeof(ew59_b));
+        memset(rom59, 0, sizeof(rom59));
+
+        /* dat_0804E4A8 at rom59+0x10: 0x0065, 0x0068, 0x0066, 0x0067 */
+        rom59[0x10] = 0x65u; rom59[0x11] = 0x00u;
+        rom59[0x12] = 0x68u; rom59[0x13] = 0x00u;
+        rom59[0x14] = 0x66u; rom59[0x15] = 0x00u;
+        rom59[0x16] = 0x67u; rom59[0x17] = 0x00u;
+        /* Text archive at 0x08000040: index 0 -> +0x0010, index 3 -> +0x0034 */
+        rom59[0x40] = 0x10u; rom59[0x41] = 0x00u;
+        rom59[0x46] = 0x34u; rom59[0x47] = 0x00u;
+
+        addrs.dat0804E4A8Addr = 0x08000010u;
+        addrs.dat08756028Addr = 0x08756028u;
+        addrs.dat087562A8Addr = 0x087562A8u;
+        addrs.dat0869F4BCAddr = 0x0869F4BCu;
+
+        /* Wire [sl+0x2C]=dlg, [sl+0x40]=gs, preserved [dlg+0x4C..0x58] */
+        ew59_a[0x102C] = 0x00u; ew59_a[0x102D] = 0x20u; ew59_a[0x102E] = 0x00u; ew59_a[0x102F] = 0x02u;
+        ew59_a[0x1040] = 0x00u; ew59_a[0x1041] = 0x30u; ew59_a[0x1042] = 0x00u; ew59_a[0x1043] = 0x02u;
+        ew59_a[0x204C] = 0x11u; ew59_a[0x2050] = 0x22u; ew59_a[0x2054] = 0x33u; ew59_a[0x2058] = 0x44u;
+        ew59_a[0xD920] = 0x99u; ew59_a[0xE820] = 0x88u;
+        ew59_a[0x3000] = 0x04u; /* gs[0] != 0x18 */
+        memcpy(ew59_b, ew59_a, sizeof(ew59_a));
+
+        /* Index 0 via plain form */
+        RomGbaOpenCustomDialogue(ew59_a, rom59, sizeof(rom59), sl, arc, 0u, &addrs, NULL, NULL);
+        assert(ew59_a[0x2000] == 1u);
+        assert(ew59_a[0x2001] == 0u);
+        assert(ew59_a[0x2008] == 2u);
+        assert(ew59_a[0x200C] == 1u);
+        assert(ew59_a[0x2011] == 1u);
+        assert(ew59_a[0x2018] == 0x3Fu && ew59_a[0x2019] == 0x6Du);
+        assert(ew59_a[0x201A] == 0xE2u && ew59_a[0x201B] == 0x8Du);
+        assert(ew59_a[0x201D] == 0x0Cu && ew59_a[0x201E] == 0x1Eu && ew59_a[0x201F] == 0x08u);
+        assert(ew59_a[0x202C] == 0x50u && ew59_a[0x202D] == 0x00u && ew59_a[0x202F] == 0x08u);
+        assert(ew59_a[0x2034] == 0x50u);
+        assert(ew59_a[0x2038] == 0x20u && ew59_a[0x2039] == 0xCFu && ew59_a[0x203B] == 0x02u);
+        assert(ew59_a[0x203E] == 0x00u && ew59_a[0x203F] == 0x01u); /* subFlags |= 0x100 */
+        assert(ew59_a[0x204C] == 0x11u && ew59_a[0x2050] == 0x22u && ew59_a[0x2054] == 0x33u && ew59_a[0x2058] == 0x44u);
+        assert(ew59_a[0x2068] == 0x65u && ew59_a[0x206A] == 0x68u && ew59_a[0x206C] == 0x66u && ew59_a[0x206E] == 0x67u);
+        assert(ew59_a[0x2074] == 1u && ew59_a[0x2078] == 4u);
+        assert(ew59_a[0x2084] == 0x19u && ew59_a[0x2088] == 0x80u);
+        assert(ew59_a[0x2090] == 0x0Du && ew59_a[0x2094] == 0x3Fu);
+        assert(ew59_a[0xA600] == 0x80u);
+        assert(ew59_a[0xD920] == 0u && ew59_a[0xE820] == 0u);
+
+        /* Last index (3) with gs[0] == 0x18 */
+        ew59_b[0x3000] = 0x18u;
+        RomGbaOpenCustomDialogue(ew59_b, rom59, sizeof(rom59), sl, arc, 3u, &addrs, NULL, NULL);
+        assert(ew59_b[0x2001] == 3u);
+        assert(ew59_b[0x202C] == 0x74u && ew59_b[0x202D] == 0x00u && ew59_b[0x202F] == 0x08u);
+        assert(ew59_b[0x2034] == 0x74u);
+        assert(ew59_b[0x203F] == 0x01u);
+
+        /* Direct leaf checks + Cb call order & byte-identical match */
+        RomGbaDialogueSetSubFlags(ew59_b, dlg, 0x0024u);
+        assert(ew59_b[0x203E] == 0x24u && ew59_b[0x203F] == 0x01u);
+
+        {
+            static u8 ew59_cb[0x40000];
+            struct TestCprep59Ctx c59;
+            struct RomGbaOpenCustomDialogueCalls cbs;
+            struct RomGbaDialogueClearTextBuffersCalls clrcbs;
+
+            memset(ew59_cb, 0, sizeof(ew59_cb));
+            ew59_cb[0x102C] = 0x00u; ew59_cb[0x102D] = 0x20u; ew59_cb[0x102E] = 0x00u; ew59_cb[0x102F] = 0x02u;
+            ew59_cb[0x1040] = 0x00u; ew59_cb[0x1041] = 0x30u; ew59_cb[0x1042] = 0x00u; ew59_cb[0x1043] = 0x02u;
+            ew59_cb[0x204C] = 0x11u; ew59_cb[0x2050] = 0x22u; ew59_cb[0x2054] = 0x33u; ew59_cb[0x2058] = 0x44u;
+            ew59_cb[0xD920] = 0x99u; ew59_cb[0xE820] = 0x88u;
+            ew59_cb[0x3000] = 0x04u;
+            memset(&c59, 0, sizeof(c59));
+            c59.ewram = ew59_cb; c59.rom = rom59; c59.romSize = sizeof(rom59);
+            cbs.zeroFillByWord = tc59_zero_w;
+            cbs.copyHalfwords = tc59_copy_hw;
+            cbs.dialogueSetFlags = tc59_set_flags;
+            cbs.dialogueClearTextBuffers = tc59_clear_bufs;
+            cbs.dialogueSetSubFlags = tc59_set_sub;
+            cbs.dmaQueuePushMode2 = tc59_dma;
+            cbs.copyByEightWords = tc59_copy8w;
+            RomGbaOpenCustomDialogueCb(ew59_cb, rom59, sizeof(rom59), sl, arc, 0u, &addrs, &cbs, &c59);
+            assert(memcmp(ew59_cb, ew59_a, sizeof(ew59_a)) == 0);
+            assert(c59.n == 8u);
+            assert(c59.log[0] == 1u && c59.log[1] == 2u && c59.log[2] == 3u && c59.log[3] == 4u);
+            assert(c59.log[4] == 5u && c59.log[5] == 6u && c59.log[6] == 7u && c59.log[7] == 8u);
+
+            /* gs[0] == 0x18 skips 0x03002C30 copy (7 calls) */
+            c59.n = 0u;
+            ew59_cb[0x3000] = 0x18u;
+            RomGbaOpenCustomDialogueCb(ew59_cb, rom59, sizeof(rom59), sl, arc, 3u, &addrs, &cbs, &c59);
+            assert(c59.n == 7u && c59.log[5] == 6u && c59.log[6] == 8u);
+
+            /* ClearTextBuffersCb: 3 ZeroFillByEightWords calls in exact order */
+            c59.n = 0u;
+            clrcbs.zeroFillByEightWords = tc59_zero8w;
+            RomGbaDialogueClearTextBuffersCb(ew59_cb, dlg, &clrcbs, &c59);
+            assert(c59.n == 3u && c59.log[0] == 0x0200D920u && c59.log[1] == 0x0200E820u && c59.log[2] == 0x06015700u);
+        }
+    } /* cprep59 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

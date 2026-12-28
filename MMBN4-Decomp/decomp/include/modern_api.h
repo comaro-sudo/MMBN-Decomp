@@ -5885,6 +5885,53 @@ void RomGbaWindBoxState7Blow(u8 *ewram, u32 actorAddr, const struct RomGbaVirus3
 void RomGbaWindBoxDeleteCleanup(u8 *ewram, u32 actorAddr, const struct RomGbaVirus31hCbs *cbs);
 /* end cprep31h */
 
+/* cprep59 */
+struct RomGbaDialogueClearTextBuffersCalls {
+    void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 size); /* 0x08000958 (x3: 0200D920, 0200E820, 06015700) */
+}; /* RomGbaDialogueClearTextBuffersCalls */
+
+struct RomGbaOpenCustomDialogueAddrs {
+    u32 dat0804E4A8Addr; /* RS 0x0804E4A8: 4 x u16 copied to [dlg+0x68] */
+    u32 dat08756028Addr; /* RS 0x08756028: DMA src to VRAM 0x0600D580 (0x280 B) */
+    u32 dat087562A8Addr; /* RS 0x087562A8: CopyByEightWords src to IWRAM 0x03002C30 (0x20 B, when [gs]!=0x18) */
+    u32 dat0869F4BCAddr; /* RS 0x0869F4BC: CopyByEightWords src to IWRAM 0x03002800 (0x20 B) */
+}; /* RomGbaOpenCustomDialogueAddrs */
+
+struct RomGbaOpenCustomDialogueIo {
+    void (*vramZeroByEightWords)(void *ctx, u32 dst, u32 size);
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size);
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size);
+}; /* RomGbaOpenCustomDialogueIo */
+
+struct RomGbaOpenCustomDialogueCalls {
+    void (*zeroFillByWord)(void *ctx, u32 dst, u32 size);           /* 0x08000938 */
+    void (*copyHalfwords)(void *ctx, u32 src, u32 dst, u32 size);   /* 0x08000982 */
+    void (*dialogueSetFlags)(void *ctx, u32 mask);                  /* 0x080538F8 */
+    void (*dialogueClearTextBuffers)(void *ctx, u32 dlgAddr);       /* 0x0805393C */
+    void (*dialogueSetSubFlags)(void *ctx, u32 dlgAddr, u32 mask);  /* 0x0804E660 */
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size); /* 0x0800087C */
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size);  /* 0x080009A8 (x1 or x2) */
+}; /* RomGbaOpenCustomDialogueCalls */
+
+void RomGbaDialogueSetSubFlags(u8 *ewram, u32 dlgAddr, u32 mask);
+void RomGbaDialogueClearTextBuffers(u8 *ewram, u32 dlgAddr,
+                                    void (*vramZeroFn)(void *ctx, u32 dst, u32 size),
+                                    void *ctx);
+void RomGbaDialogueClearTextBuffersCb(u8 *ewram, u32 dlgAddr,
+                                      const struct RomGbaDialogueClearTextBuffersCalls *calls,
+                                      void *ctx);
+void RomGbaOpenCustomDialogue(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 slAddr, u32 textArcAddr, u32 msgIdx,
+                              const struct RomGbaOpenCustomDialogueAddrs *addrs,
+                              const struct RomGbaOpenCustomDialogueIo *io,
+                              void *ctx);
+void RomGbaOpenCustomDialogueCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 slAddr, u32 textArcAddr, u32 msgIdx,
+                                const struct RomGbaOpenCustomDialogueAddrs *addrs,
+                                const struct RomGbaOpenCustomDialogueCalls *calls,
+                                void *ctx);
+/* end cprep59 */
+
 #ifdef __cplusplus
 }
 #endif
