@@ -4922,6 +4922,16 @@ void RomGbaSceneSetupBootBg(u8 *ewram, u32 slAddr, u8 forcedBlankFlag);
 void RomGbaSceneSetupBracketBg(u8 *ewram, u32 slAddr);
 void RomGbaSceneSetupTitleBg(u8 *ewram, u32 slAddr);
 /* end cprep45 */
+/* cprep46 */
+void RomGbaSpriteObjSetBlendMode(u8 *ewram, u32 actorAddr, u32 slAddr, u8 eva, u8 modeBits);
+void RomGbaSpriteObjSetSemiTransparent(u8 *ewram, u32 actorAddr);
+u32  RomGbaOamQueuePush(u8 *iwram, u32 w0, u32 w1, u32 w2, u32 w3);
+void RomGbaOamQueueReset(u8 *iwram);
+u32  RomGbaIwramSpriteCullPoint(s32 x, s32 y, s32 screenX);
+u32  RomGbaIwramSpriteCullSubOamMask(const u8 *subOamTable, u32 maxEntries,
+                                    s32 baseX, s32 baseY, s32 screenX,
+                                    u8 hflip, u8 vflip);
+/* end cprep46 */
 
 #ifdef __cplusplus
 }

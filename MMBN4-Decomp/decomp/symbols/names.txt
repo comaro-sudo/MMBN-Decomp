@@ -2103,3 +2103,7 @@
 080F30EC 080F30F8 code   GEMINI       NumberMan_ExecTimeBomb           NumberMan state 9 3x TimeBomb (0x080CEA44) executor
 080F31E6 080F31F2 code   GEMINI       NumberMan_ExecNumberBall         NumberMan state 10 NumberBall (0x080CEE94) executor
 080F32B0 080F32BC code   GEMINI       NumberMan_ExecDice               NumberMan state 11 Dice (0x080CDCB8) executor using primary GetRNG + dat_080F3350
+
+# cprep46
+080078A8 080078A8 code   GEMINI       OamQueue_Push                    Appends 16-byte sprite entry {r0..r3} to IWRAM OAM queue at 0x03003260 and increments count at 0x03002038
+080078CC 080078CC code   GEMINI       OamQueue_Reset                   Zeroes IWRAM OAM queue count at 0x03002038
