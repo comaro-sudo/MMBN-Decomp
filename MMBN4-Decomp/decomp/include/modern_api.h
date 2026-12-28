@@ -5097,6 +5097,104 @@ void RomGbaSparkManState11FlashBolt(u8 *ewram, u32 actorAddr, u32 timeStop,
                                     const u8 *rom, u32 romSize,
                                     const struct RomGbaNaviBoss3Cbs *cbs);
 /* end cprep33d */
+/* cprep33g */
+struct RomGbaNaviBoss6Cbs {
+    void *ctx;
+    void (*dispatch)(void *ctx, u32 targetAddr, u32 actorAddr);
+    void (*after_step)(void *ctx, u32 actorAddr);
+    u32  (*sprite_init)(void *ctx, u32 actorAddr, u8 a0, u8 a1, u8 a2, u8 pal);
+    void (*delete_obj)(void *ctx, u32 actorAddr);
+    void (*coll_init)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    void (*navi_prestep)(void *ctx, u32 actorAddr);
+    void (*alt_prestep)(void *ctx, u32 actorAddr);
+    void (*navi_runner)(void *ctx, u32 actorAddr, u32 stateTableAddr);
+    void (*collision_present)(void *ctx, u32 actorAddr);
+    void (*coll_region_set)(void *ctx, u32 actorAddr, u32 a1, u32 a2, u32 a3);
+    void (*generic_state)(void *ctx, u32 fnAddr, u32 actorAddr);
+    void (*set_flash_color)(void *ctx, u32 actorAddr, u16 rgb555);
+    u32  (*rng)(void *ctx);
+    u32  (*get_status)(void *ctx, u32 actorAddr);
+    void (*set_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    void (*clear_status_bits)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*can_move)(void *ctx, u32 actorAddr);
+    s32  (*facing_dir)(void *ctx, u32 actorAddr);
+    void (*enemy_player_panel)(void *ctx, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*check_player_flag)(void *ctx, u32 actorAddr, u32 mask);
+    u32  (*test_event_flag)(void *ctx, u8 bank, u8 bit);
+    u32  (*panel_count)(void *ctx, u8 panelType, u8 side);
+    u32  (*pick_move_panel)(void *ctx, u32 pickerAddr, u32 actorAddr, u8 *outCol, u8 *outRow);
+    u32  (*reserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*unreserve_panel)(void *ctx, u32 actorAddr, u8 col, u8 row);
+    void (*snap_to_panel)(void *ctx, u32 actorAddr);
+    void (*update_occupant)(void *ctx, u32 actorAddr);
+    void (*hide_collision)(void *ctx, u32 actorAddr);
+    void (*show_collision)(void *ctx, u32 actorAddr, u32 mode);
+    void (*set_counter_window)(void *ctx, u32 actorAddr, u8 frames);
+    u32  (*battle_blocked)(void *ctx);
+    u32  (*time_stop)(void *ctx);
+    void (*heal_actor)(void *ctx, u32 actorAddr, u16 amount);
+    void (*camera_shake)(void *ctx, u8 mode, u8 dur);
+    void (*spawn_fx)(void *ctx, u32 actorAddr, u8 fxId);
+    void (*play_sfx)(void *ctx, u16 sfxId);
+    u32  (*spawn_obj)(void *ctx, u32 spawnerAddr, u32 actorAddr,
+                      u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+}; /* RomGbaNaviBoss6Cbs */
+
+u32  RomGbaShadeManTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                               const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManInit(u8 *ewram, u32 actorAddr,
+                        const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                          const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState3Flinch(u8 *ewram, u32 actorAddr,
+                                const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState5Cleanup(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManDarkDrainCheck(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManHitReactCheck(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManSetBatVelocity(u8 *ewram, u32 actorAddr, u8 packedPanel, u8 flyOut);
+void RomGbaShadeManDecision(u8 *ewram, u32 actorAddr,
+                            const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState8Wait(u8 *ewram, u32 actorAddr);
+void RomGbaShadeManState7Teleport(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState9ClawWave(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState10BatAttack(u8 *ewram, u32 actorAddr,
+                                    const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState11Vanish(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaShadeManState12BatSwarm(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviBoss6Cbs *cbs);
+u32  RomGbaLaserManTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                               const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                        const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                          const struct RomGbaNaviBoss6Cbs *cbs);
+u32  RomGbaLaserManValidateChargeFx(const u8 *ewram, u32 objAddr);
+void RomGbaLaserManState5Cleanup(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManPanelHealTick(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManSkyBeamTick(u8 *ewram, u32 actorAddr,
+                               const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManDecision(u8 *ewram, u32 actorAddr,
+                            const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaLaserManState8Teleport(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManState9LaserBeam(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManState10DarkHole(u8 *ewram, u32 actorAddr,
+                                   const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManState11StatusBeam(u8 *ewram, u32 actorAddr,
+                                     const struct RomGbaNaviBoss6Cbs *cbs);
+void RomGbaLaserManState12SkyLaserCharge(u8 *ewram, u32 actorAddr,
+                                         const struct RomGbaNaviBoss6Cbs *cbs);
+/* end cprep33g */
 
 #ifdef __cplusplus
 }

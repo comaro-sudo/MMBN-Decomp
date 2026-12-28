@@ -8778,6 +8778,75 @@ int main(void) {
             }
         }
     }
+    { /* cprep33g: ShadeMan & LaserMan (core_navi_boss6_rom.c) */
+        static u8 ew33g[0x40000];
+        struct RomGbaNaviBoss6Cbs cbs;
+        u32 sa = 0x02006000u, la = 0x02006200u, coll = 0x02006400u;
+        FILE *rf;
+
+        memset(ew33g, 0, sizeof(ew33g));
+        memset(&cbs, 0, sizeof(cbs));
+
+        /* 1) ShadeMan type routine (RS vs BM) + Init sets state=4 */
+        assert(RomGbaShadeManTypeRoutine(ew33g, sa, 0u, &cbs) == 0x080B40ECu);
+        assert(RomGbaShadeManTypeRoutine(ew33g, sa, 1u, &cbs) == 0x080B40F8u);
+        RomGbaShadeManInit(ew33g, sa, &cbs);
+        assert(ew33g[(sa + 8u) - 0x02000000u] == 4u);
+        assert(RomGbaShadeManTypeRoutine(ew33g, sa, 0u, &cbs) == 0x080B414Au);
+
+        /* ShadeMan HitReactCheck: tier 0 hit -> State 11 Vanish; tier 3 hit >=10 -> State 12 BatSwarm */
+        ew33g[(sa + 0x54u) - 0x02000000u] = (u8)(coll & 0xFFu);
+        ew33g[(sa + 0x55u) - 0x02000000u] = (u8)((coll >> 8) & 0xFFu);
+        ew33g[(sa + 0x56u) - 0x02000000u] = (u8)((coll >> 16) & 0xFFu);
+        ew33g[(sa + 0x57u) - 0x02000000u] = (u8)((coll >> 24) & 0xFFu);
+        ew33g[(coll + 0x28u) - 0x02000000u] = 20u;
+        RomGbaShadeManHitReactCheck(ew33g, sa, &cbs);
+        assert(ew33g[(sa + 9u) - 0x02000000u] == 0x0Bu);
+        ew33g[(sa + 4u) - 0x02000000u] = 3u;
+        RomGbaShadeManHitReactCheck(ew33g, sa, &cbs);
+        assert(ew33g[(sa + 9u) - 0x02000000u] == 0x0Cu);
+
+        /* ShadeMan State 10 BatAttack sub 0 sets timer 0x23 & anim 3 */
+        ew33g[(sa + 0x0Au) - 0x02000000u] = 0u;
+        RomGbaShadeManState10BatAttack(ew33g, sa, &cbs);
+        assert(ew33g[(sa + 0x0Au) - 0x02000000u] == 4u &&
+               ew33g[(sa + 0x20u) - 0x02000000u] == 0x23u &&
+               ew33g[(sa + 0x10u) - 0x02000000u] == 3u);
+
+        /* 2) LaserMan type routine (RS vs BM) + Init sets state=4 */
+        assert(RomGbaLaserManTypeRoutine(ew33g, la, 0u, &cbs) == 0x080BFB10u);
+        assert(RomGbaLaserManTypeRoutine(ew33g, la, 1u, &cbs) == 0x080BFB1Cu);
+        RomGbaLaserManInit(ew33g, la, 0u, &cbs);
+        assert(ew33g[(la + 8u) - 0x02000000u] == 4u);
+
+        /* LaserMan State 12 SkyLaserCharge sub 0x0C at timer=5 sets [actor+0x64]=0x0168 (tier 0) */
+        ew33g[(la + 4u) - 0x02000000u] = 0u;
+        ew33g[(la + 0x0Au) - 0x02000000u] = 0x0Cu;
+        ew33g[(la + 0x20u) - 0x02000000u] = 5u;
+        RomGbaLaserManState12SkyLaserCharge(ew33g, la, &cbs);
+        assert(ew33g[(la + 0x64u) - 0x02000000u] == 0x68u &&
+               ew33g[(la + 0x65u) - 0x02000000u] == 0x01u);
+
+        /* 3) ROM-byte verification of ShadeMan & LaserMan copied tier tables */
+        rf = fopen("../roms/bn4_rs_us.gba", "rb");
+        if (rf != NULL) {
+            static const u8 kExpShadeFollow[4] = { 6u, 10u, 12u, 14u };
+            static const u8 kExpShadeClaw[4] = { 20u, 60u, 100u, 200u };
+            static const u8 kExpShadeBatCnt[4] = { 2u, 3u, 3u, 3u };
+            static const u8 kExpLaserHeal[4] = { 10u, 8u, 6u, 4u };
+            static const u8 kExpLaserDmg[4] = { 50u, 100u, 150u, 200u };
+            static const u8 kExpLaserSky[8] = { 0x68u, 0x01u, 0xE0u, 0x01u, 0x58u, 0x02u, 0xD0u, 0x02u };
+            u8 rb[8];
+            assert(fseek(rf, 0x0B42B8L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpShadeFollow, 4) == 0);
+            assert(fseek(rf, 0x0B4A68L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpShadeClaw, 4) == 0);
+            assert(fseek(rf, 0x0B4BF0L, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpShadeBatCnt, 4) == 0);
+            assert(fseek(rf, 0x0BFC6CL, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpLaserHeal, 4) == 0);
+            assert(fseek(rf, 0x0BFCDCL, SEEK_SET) == 0 && fread(rb, 1, 4, rf) == 4 && memcmp(rb, kExpLaserDmg, 4) == 0);
+            assert(fseek(rf, 0x0C03D8L, SEEK_SET) == 0 && fread(rb, 1, 8, rf) == 8 && memcmp(rb, kExpLaserSky, 8) == 0);
+            fclose(rf);
+        }
+    } /* cprep33g */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

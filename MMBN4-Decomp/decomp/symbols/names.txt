@@ -2170,3 +2170,30 @@
 080B7B20 080B7B2C code   CE           SparkMan_State9SparkWave         SparkMan state 9 SparkWave (spawns 0x080D0F1A)
 080B7BCC 080B7BD8 code   CE           SparkMan_State10SparkArm         SparkMan state 10 SparkArm (spawns 0x080D1252)
 080B7CC0 080B7CCC code   CE           SparkMan_State11FlashBolt        SparkMan state 11 Flash (0x080E2B38) + SparkBolt (0x080D171A)
+
+# cprep33g: ShadeMan & LaserMan (RS 0x080B40C8..0x080B4FDB, 0x080BFAEC..0x080C03F3, BM = RS + 0x0C)
+080B40EC 080B40F8 code   GEMINI       ShadeMan_Init                    ShadeMan init (sprite 8/0x10, pal 0/6, status 0x30)
+080B414A 080B4156 code   GEMINI       ShadeMan_Update                  ShadeMan update: prestep + hit react + drain check + runner(0x080B417C)
+080B41B0 080B41BC code   GEMINI       ShadeMan_State3_Flinch           ShadeMan flinch: clear [actor+0x6C] -> generic flinch
+080B41C6 080B41D2 code   GEMINI       ShadeMan_State5_Cleanup          ShadeMan state 5: clear [actor+0x6C] -> generic 0x08010FAE
+080B41DC 080B41E8 code   GEMINI       ShadeMan_Decision                ShadeMan state 6 decision (Teleport / ClawWave / BatAttack)
+080B45E6 080B45F2 code   GEMINI       ShadeMan_DarkDrainCheck          ShadeMan tier-3 <=50% HP counter-drain trigger (0x080CF73E)
+080B4650 080B465C code   GEMINI       ShadeMan_HitReactCheck           ShadeMan hit reaction -> State 11 Vanish or State 12 BatSwarm
+080B474C 080B4758 code   GEMINI       ShadeMan_State8_Wait             ShadeMan state 8 wait countdown
+080B4760 080B476C code   GEMINI       ShadeMan_State7_Teleport         ShadeMan state 7 teleport
+080B4880 080B488C code   GEMINI       ShadeMan_State9_ClawWave         ShadeMan state 9 ClawWave (0x080CEFA2)
+080B4A78 080B4A84 code   GEMINI       ShadeMan_State10_BatAttack       ShadeMan state 10 BatAttack (0x080CF2D4)
+080B4BF4 080B4C00 code   GEMINI       ShadeMan_State11_Vanish          ShadeMan state 11 invincible fade-out vanish
+080B4D62 080B4D6E code   GEMINI       ShadeMan_State12_BatSwarm        ShadeMan state 12 split into 3 bats (0x080CFB6C)
+080BFB10 080BFB1C code   GEMINI       LaserMan_Init                    LaserMan init (sprite 8/0x16, pal 0/0x0A, status 1<<17)
+080BFB6E 080BFB7A code   GEMINI       LaserMan_Update                  LaserMan update: panel heal + sky beam + runner(0x080BFB94)
+080BFBC8 080BFBD4 code   GEMINI       LaserMan_State5_Cleanup          LaserMan state 5: cancel charge fx + generic 0x08010FAE
+080BFC30 080BFC3C code   GEMINI       LaserMan_PanelHealTick           LaserMan periodic 1-HP heal via 0x0800ABBA on panel type 0x0B
+080BFC70 080BFC7C code   GEMINI       LaserMan_SkyBeamTick             LaserMan active sky-beam storm ticker (0x080D0A40)
+080BFD18 080BFD24 code   GEMINI       LaserMan_Decision                LaserMan state 6 decision (LaserBeam / DarkHole / StatusBeam / SkyCharge)
+080BFFB4 080BFFC0 code   GEMINI       LaserMan_State7_Wait             LaserMan state 7 wait countdown
+080BFFCC 080BFFD8 code   GEMINI       LaserMan_State8_Teleport         LaserMan state 8 flash-fade teleport
+080C00EC 080C00F8 code   GEMINI       LaserMan_State9_LaserBeam        LaserMan state 9 LaserBeam (0x080D5596)
+080C01B0 080C01BC code   GEMINI       LaserMan_State10_DarkHole        LaserMan state 10 DarkHole (0x080E3DDE)
+080C0224 080C0230 code   GEMINI       LaserMan_State11_StatusBeam      LaserMan state 11 StatusBeam (0x080E3EEC)
+080C02C4 080C02D0 code   GEMINI       LaserMan_State12_SkyLaserCharge  LaserMan state 12 SkyLaser charge (sets [actor+0x64])
