@@ -119,6 +119,10 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **46** | **OBJ depth cues:** OAM priority bits, semi-transparency and blend per sprite, windows and mosaic where they change what is in front | `SpriteObj_SetBlendMode` (`0x08002CEA`), `SpriteObj_SetSemiTransparent` (`0x08002D22`), the OAM queue (`0x080078A8`) | N34 **Done 2026-12-27** by Gemini: `8417d43`, `core_sprite_depth_rom.c`, 6 functions (`OamQueue_Push`/`Reset` `0x080078A8`/`0x080078CC`, the IWRAM cull), `decomp/notes/sprite-depth.md` |
 | **47** | **Reserve: per-scene depth data** for the 3DS port: a table of scene → layer roles, built from cprep45's routines | (T) | the 3DS port (Claude, `ports/`). **Done 2026-12-28** by Gemini: `3387282`, `core_scene_depth_rom.c` (`RomGbaSceneDepthClassify`), `display-registers.md` §6 fixed and §7 added. **47b open:** battle BG2 and overworld BG1/BG2 roles are wrong, [stereo-depth.md](../../docs/tests/stereo-depth.md) |
 | **48** | **EWRAM forms of map-script ops 04/06/1E/1F/20/21** (any count, any flag byte in EWRAM), for the HLE relax leftovers | `0x0802A942`, `0x0802A99E`, `0x0802ACF8`..`0x0802AD54` (`code_02`) | the map-script hooks, [hle-relax.md](../../docs/tests/hle-relax.md). **Done 2026-12-28** by Gemini (`40b0331`); the hooks use it (relax 2) |
+| **49** | **Fix `RomGbaBattleCheckSoulUniteReq`** (reads the AI record, the asm `[[actor+0x58]+0x44]`) and sweep cprep22-24 for the same mistake | `0x0800B8B0`, `0x0800BFD0` | N15 part 2, [hle-n15.md](../../docs/tests/hle-n15.md). Handoff 2026-12-28 |
+| **31g** | **Viruses:** the T1 `0x07`, `0x15`, `0x21` families (Spidy among them) | 31f's table | N22. Handoff 2026-12-28 |
+| **31h** | **Viruses:** the T1 `0x27`, `0x28`, `0x39` families, new `core_virus_ai2_rom.c`; closes the virus list | 31f's table | N22. Handoff 2026-12-28 |
+| **51** | **UBSan:** the negative left shifts in `core_camera_rom.c`, `core_battle_fx_rom.c`, `core_navi_boss2_rom.c` | the sanitizer run | the 3DS/Wii U compilers. Handoff 2026-12-28 |
 
 ## Totals and order
 
