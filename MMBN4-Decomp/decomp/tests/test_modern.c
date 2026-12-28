@@ -8803,15 +8803,18 @@ int main(void) {
         RomGbaSetBgPreset(ew47, sl47, 4u);
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_OVERWORLD);
         assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgDepth[0] == 0u);
-        assert(d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgDepth[1] == 4u);
-        assert(d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 2u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[1] == 3u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[2] == 1u);
         assert(d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
+        assert(d.objDepth[2] == 2u && d.objDepth[3] == 2u);
 
         /* 3) Battle (MainSub 0x08, preset 0x13) */
         ew47[0x0200A7E0u - 0x02000000u] = 0x08u;
         RomGbaSceneSetupMapLeaveBg(ew47, sl47);
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BATTLE);
-        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP && d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP &&
+               d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 3u &&
+               d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
 
         /* 4) PET Main (MainSub 0x0C, preset 0x0B) */
         ew47[0x0200A7E0u - 0x02000000u] = 0x0Cu;
@@ -9515,6 +9518,43 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep33j */
+
+    { /* cprep47b: live-frame shadow verification for Battle (RS frame 1600) and Lan's room (RS frame 1400) */
+        static u8 ew47b[0x40000];
+        struct RomGbaSceneDepth d;
+        u32 disp = 0x0200B150u;
+        memset(ew47b, 0, sizeof(ew47b));
+
+        /* 1) Battle forced RS frame 1600: DISPCNT=7F60; BG0..3CNT = 1C08 1D03 1E02 1F08 */
+        ew47b[0x0200A7E0u - 0x02000000u] = 0x08u;
+        ew47b[(disp + 0u) - 0x02000000u] = 0x60u; ew47b[(disp + 1u) - 0x02000000u] = 0x7Fu;
+        ew47b[(disp + 4u) - 0x02000000u] = 0x08u; ew47b[(disp + 5u) - 0x02000000u] = 0x1Cu;
+        ew47b[(disp + 6u) - 0x02000000u] = 0x03u; ew47b[(disp + 7u) - 0x02000000u] = 0x1Du;
+        ew47b[(disp + 8u) - 0x02000000u] = 0x02u; ew47b[(disp + 9u) - 0x02000000u] = 0x1Eu;
+        ew47b[(disp + 10u) - 0x02000000u] = 0x08u; ew47b[(disp + 11u) - 0x02000000u] = 0x1Fu;
+        assert(RomGbaSceneDepthClassify(ew47b, &d) == ROM_SCENE_BATTLE);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD       && d.bgDepth[0] == 0u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP  && d.bgDepth[1] == 4u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 3u);
+        assert(d.bgRole[3] == ROM_DEPTH_ROLE_HUD       && d.bgDepth[3] == 0u);
+        assert(d.objDepth[2] < d.bgDepth[2] && d.objDepth[3] <= d.bgDepth[2]);
+
+        /* 2) Lan's room RS frame 1400: DISPCNT=1740; BG0..3CNT = 3C08 3D83 3E82 3F8D */
+        ew47b[0x0200A7E0u - 0x02000000u] = 0x04u;
+        ew47b[(disp + 0u) - 0x02000000u] = 0x40u; ew47b[(disp + 1u) - 0x02000000u] = 0x17u;
+        ew47b[(disp + 4u) - 0x02000000u] = 0x08u; ew47b[(disp + 5u) - 0x02000000u] = 0x3Cu;
+        ew47b[(disp + 6u) - 0x02000000u] = 0x83u; ew47b[(disp + 7u) - 0x02000000u] = 0x3Du;
+        ew47b[(disp + 8u) - 0x02000000u] = 0x82u; ew47b[(disp + 9u) - 0x02000000u] = 0x3Eu;
+        ew47b[(disp + 10u) - 0x02000000u] = 0x8Du; ew47b[(disp + 11u) - 0x02000000u] = 0x3Fu;
+        assert(RomGbaSceneDepthClassify(ew47b, &d) == ROM_SCENE_OVERWORLD);
+        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD        && d.bgDepth[0] == 0u);
+        assert(d.bgRole[1] == ROM_DEPTH_ROLE_MID_FLOOR  && d.bgDepth[1] == 3u);
+        assert(d.bgRole[2] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[2] == 1u);
+        assert(d.bgRole[3] == ROM_DEPTH_ROLE_OFF        && d.bgDepth[3] == 0u);
+        /* Lan (OAM prio 2/3) sits strictly between foreground BG2 (1) and floor BG1 (3) */
+        assert(d.bgDepth[2] < d.objDepth[2] && d.objDepth[2] < d.bgDepth[1]);
+        assert(d.bgDepth[2] < d.objDepth[3] && d.objDepth[3] < d.bgDepth[1]);
+    } /* cprep47b */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
