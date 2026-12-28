@@ -97,3 +97,24 @@ Gemini's cprep52 (`3ad4011`) rewrote the time-freeze C to EWRAM form (`0x0203BF9
 
 
 **Gate (`mmbn-qa gate` on `claude/n15c`, with part 3 and Gemini's cprep52): PASS, 22 of 22, 27m40s.** Fuzz and PET RS and BM: 541 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,704,043 calls of 541 functions match the asm (183 required reached).
+
+## Part 4: hooked (5), on cprep53/54's callback forms (2026-12-28)
+
+Branch `claude/merge8`: Gemini's cprep53, 54, 55 and 56 merged on main `91b62f5`, the shared `modern_api.h` and `test_modern.c` rebuilt from base `3ad4011` plus each branch's blocks (all 409 + 98 added lines present, brace balance 0). modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK.
+
+| Hook | RS = BM | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `PanelUpdateFlagsCall` | `0x08009ADC` | `battle_panels.c` | trampoline (`mov lr, pc; bx` into `PanelUpdateFlags`) | 12 (estimate) |
+| `PanelSetType` | `0x08009DC4` | `battle_panels.c` | composite (`PanelGetPtrCall`, `PanelUpdateFlagsCall`) | 24 (estimate) |
+| `BattleStepAngerMode` | `0x0800C560` | `battle_mood.c` | composite, cprep53's `RomGbaBattleStepAngerModeCb` (9 callees) | 30 (estimate) |
+| `BattleSideBugDrainStep` | `0x0800C194` | `battle_mood.c` | composite, cprep54's `...BugDrainStepCb` (4 callees) | 30 (estimate) |
+| `BattleActorTimeStopJitterStep` | `0x080117FC` | `battle_mood.c` | composite, cprep54's `...TimeStopJitterStepCb` (2 callees) | 40 (estimate) |
+
+- **Callback-form hooks.** Each callback sets the registers and flags the asm has at its `bl` and runs the callee's own hook. A context field `last` records the last callee: it tells apart call sites of the same callee (`StatusClearAilmentBits` has three in `StepAngerMode`) and finds the exits that end on the function's own flags (`tst`/`beq`, `subs`/`bgt`), which the body then rebuilds.
+- **Flags before leaf calls matter.** The status leaves (`0x08012F82`–`0x08012FB0`) don't touch the flags, so the `movs`/`lsls` flags before each `bl` (C = 0) reach the exit. Without them, 51 of 300 (RS) and 158 of 300 (BM) calls had the wrong C flag.
+- **`bios` is inherited.** `ClearAngerState` is a `bios` row (a BIOS SWI under it), so `StepAngerMode`, which calls it, is too; without the flag, 4 of 300 RS calls differed in a BIOS scratch word below sp.
+- `PanelUpdateFlagsCall` makes its call by hand: the callee's pushed lr is the even `0x08009AE4` that `mov lr, pc` leaves, not `hle_call`'s `bl + 4 | 1`.
+- `PanelSetType` declines an out-of-range cell (`GetPanelPtr` returns 0 and the asm would read address 0).
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 5 have 0 bad, and every mutation is caught. Declined: `PanelSetType` 130 (out-of-range cells, types of 12 or more), RS `BugDrainStep` 179 and RS `TimeStopJitterStep` 192 (in the RS save's state the callees decline: no player found or `UpdateDrawVis` out of range); BM 0.
+- **Still not hooked:** `BattleCheckDarkHoleCleanse` `0x08013318`. Its C (fixed base, cprep53) makes the last step itself, as a single type store. The asm calls `SetPanelType`, which also skips type-0 cells, sets the `+0x12` timer to `0xBE` and calls `PanelUpdateFlags`. Sent to Gemini as cprep61 (a callback form). The earlier note that it calls `0x08009ADC` was wrong: it calls `0x08009ABC` (`PanelGetPtrCall`), and `0x08009ADC` is reached only through `SetPanelType`.
+- Cutscene frame stepper `0x0802CFF2` (cprep55's `RomCutsceneStepFrameEx`): not hooked yet.

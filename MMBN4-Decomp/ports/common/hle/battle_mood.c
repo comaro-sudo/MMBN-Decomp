@@ -693,6 +693,247 @@ HLE_FIXED(hle_add_side_damage, b_add_side_damage, 60, false)
 HLE_FIXED(hle_accum_opp_hits, b_accum_opp_hits, 60, false)
 HLE_BODY(hle_anger_red_flash, b_anger_red_flash, 16, false)  /* probe: 16 without the call */
 
+/* 0x0800C560 BattleStepAngerMode (r5 = actor, r4 = [actor+0x58] pushed): the
+ * cprep53 callback form makes the decisions and the +0x2E stores; each callback
+ * sets r0/r1 as the asm has them at its bl and runs the callee's hook. `last`
+ * tells the three StatusClearAilmentBits sites apart and finds the exits that
+ * end on the function's own flags. */
+enum { AM_NONE, AM_NAVI, AM_EMO, AM_GET, AM_AIL, AM_CLR_AIL, AM_SET, AM_MOOD, AM_CLR_AIL9, AM_CALM, AM_CLR };
+typedef struct { HleNest* n; int last; uint32_t t0; } AngerCtx;
+
+/* movs/lsls (C = 0 here) or tst: N and Z of v, C = 0, V kept */
+static void lsl_nz(HleNest* n, uint32_t v) { n->c.cpsr = set_cv(nz(n->c.cpsr, v), 0, !!(n->c.cpsr & EMU_CPSR_V)); }
+
+static u8 am_navi(void* x, u32 actor, u8 off) {
+    AngerCtx* a = x;
+    (void) actor;
+    if (a->last != AM_NONE) hle_cmp(a->n, a->n->c.r[0], 0);
+    a->n->c.r[1] = off;
+    hle_nz(a->n, off);
+    hle_call(a->n, "NaviByte", a->last == AM_NONE ? 0x0800C566u : 0x0800C570u);
+    a->last = AM_NAVI;
+    return (u8) a->n->c.r[0];
+}
+static u8 am_emotion(void* x, u8 side) {
+    AngerCtx* a = x;
+    hle_cmp(a->n, a->n->c.r[0], 0);
+    a->n->c.r[0] = side;
+    hle_call(a->n, "BattleGetEmotion", 0x0800C57Au);
+    a->last = AM_EMO;
+    return (u8) a->n->c.r[0];
+}
+static u32 am_get(void* x, u32 actor) {
+    AngerCtx* a = x;
+    (void) actor;
+    hle_cmp(a->n, a->n->c.r[0], 5);
+    a->n->c.r[0] = 0;  /* ldrb r0, [r5, #4], 0 on this path; tst */
+    hle_nz(a->n, 0);
+    hle_call(a->n, "StatusGetBits", 0x0800C588u);
+    a->last = AM_GET;
+    return a->n->c.r[0];
+}
+static u32 am_get_ail(void* x, u32 actor) {
+    AngerCtx* a = x;
+    (void) actor;
+    a->n->c.r[1] = 0x200000u;
+    lsl_nz(a->n, a->n->c.r[0] & 0x200000u);
+    hle_call(a->n, "StatusGetAilmentBits", 0x0800C594u);
+    a->last = AM_AIL;
+    return a->n->c.r[0];
+}
+static void am_clr_ail(void* x, u32 actor, u32 mask) {
+    AngerCtx* a = x;
+    (void) actor;
+    uint32_t bl = 0x0800C5DCu;
+    int site = AM_CLR_AIL;
+    if (a->last == AM_AIL) bl = 0x0800C5A2u, a->n->c.r[1] = 0x200u;
+    else if (a->last == AM_GET) bl = 0x0800C5C2u, a->n->c.r[1] = 0x200000u, site = AM_CLR_AIL9;
+    a->n->c.r[0] = mask;
+    if (bl == 0x0800C5A2u) hle_adds(a->n, mask, 0);
+    else lsl_nz(a->n, mask);
+    hle_call(a->n, "StatusClearAilmentBits", bl);
+    a->last = site;
+}
+static void am_set(void* x, u32 actor, u32 mask) {
+    AngerCtx* a = x;
+    (void) actor;
+    a->n->c.r[0] = mask;
+    lsl_nz(a->n, mask);
+    hle_call(a->n, "StatusSetBits", 0x0800C5AAu);
+    a->last = AM_SET;
+}
+static void am_mood(void* x, u8 side, u8 mood) {
+    AngerCtx* a = x;
+    a->n->c.r[0] = side, a->n->c.r[1] = mood;
+    lsl_nz(a->n, mood);
+    hle_call(a->n, "MoodSet", 0x0800C5B8u);
+    a->last = AM_MOOD;
+}
+static void am_calm(void* x, u32 actor) {
+    AngerCtx* a = x;
+    (void) actor;
+    a->n->c.r[0] = 0;  /* the +0x2E it read was 0 (tst), or 1 (subs) */
+    if (a->t0) hle_cmp(a->n, a->t0, 1);
+    else hle_nz(a->n, 0);
+    hle_call(a->n, "ClearAngerState", 0x0800C5D2u);
+    a->last = AM_CALM;
+}
+static void am_clr(void* x, u32 actor, u32 mask) {
+    AngerCtx* a = x;
+    (void) actor;
+    a->n->c.r[0] = mask;
+    lsl_nz(a->n, mask);
+    hle_call(a->n, "StatusClearBits", 0x0800C5E4u);
+    a->last = AM_CLR;
+}
+
+static void b_step_anger(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x5C, 4))) return;
+    uint32_t aux = nr32(n, actor + 0x58u);
+    if (!need(n, ew(aux, 0x30, 2))) return;
+    hle_push(n, 1u << 4, true);
+    n->c.r[4] = aux;
+    static const struct RomGbaBattleStepAngerModeCalls calls = {
+        am_navi, am_emotion, am_get, am_get_ail, am_clr_ail, am_set, am_mood, am_calm, am_clr,
+    };
+    uint32_t t0 = nr16(n, aux + 0x2Eu);
+    AngerCtx a = { n, AM_NONE, t0 };
+    RomGbaBattleStepAngerModeCb(ewram(n->emu), actor, &calls, &a);
+    if (n->fail) return;
+    if (a.last == AM_AIL) {         /* tst r0, r1 (0x200); beq: lsls #9 left C = 0 */
+        n->c.r[1] = 0x200u;
+        n->c.cpsr = set_cv(nz(n->c.cpsr, n->c.r[0] & 0x200u), 0, !!(n->c.cpsr & EMU_CPSR_V));
+    } else if (a.last == AM_CLR_AIL9) {  /* ldrh; subs r0, #1; strh; bgt */
+        n->c.r[0] = t0 - 1u;
+        hle_cmp(n, t0, 1);
+    }
+    hle_pop(n, 1u << 4, true);
+}
+
+/* 0x0800C194 BattleSideBugDrainStep (r0 = side): push {r4-r6, lr}. The cprep54
+ * callback form makes the timer stores ([aux+4]; the early paths store to
+ * side + 4, outside RAM, which the C skips); the callbacks set r4-r6 as the asm
+ * does and run the callees' hooks; the exits that end on the function's own
+ * flags are rebuilt from `last`. */
+enum { BD_NONE, BD_FLAG, BD_NAVI, BD_FIND, BD_SUB };
+typedef struct { HleNest* n; int last; uint32_t r3; } DrainCtx;
+
+static u8 bd_flag(void* x, u32 side) {
+    DrainCtx* d = x;
+    d->n->c.r[0] = side;
+    hle_call(d->n, "BattleGetSideFlagByte", 0x0800C198u);
+    d->n->c.r[1] = 1;
+    d->last = BD_FLAG;
+    return (u8) d->n->c.r[0];
+}
+static u8 bd_navi(void* x, u32 side, u8 off) {
+    DrainCtx* d = x;
+    hle_adds(d->n, side, 0);
+    d->n->c.r[0] = side, d->n->c.r[1] = off;
+    hle_nz(d->n, off);
+    hle_call(d->n, "NaviByteSide", 0x0800C1A6u);
+    d->n->c.r[6] = d->n->c.r[0];
+    hle_adds(d->n, d->n->c.r[0], 0);
+    d->last = BD_NAVI;
+    return (u8) d->n->c.r[0];
+}
+static u32 bd_find(void* x, u32 side) {
+    DrainCtx* d = x;
+    HleNest* n = d->n;
+    n->c.r[0] = side;
+    hle_adds(n, side, 0);
+    hle_call(n, "BattleFindPlayer", 0x0800C1B0u);
+    uint32_t actor = n->c.r[0];
+    n->c.r[5] = actor;
+    hle_adds(n, actor, 0);
+    d->last = BD_FIND;
+    if (n->fail || !actor) return actor;
+    if (!ew(actor, 0x5C, 4)) { n->fail = true; return actor; }
+    uint32_t aux = nr32(n, actor + 0x58u), hp = nr16(n, actor + 0x24u);
+    n->c.r[4] = aux, n->c.r[0] = hp;
+    hle_cmp(n, hp, 1);
+    if ((int32_t) hp > 1) {
+        if (!ew(aux, 5, 1)) { n->fail = true; return actor; }
+        d->r3 = nr8(n, aux + 4u) + 1u;
+        n->c.r[3] = d->r3;
+        hle_cmp(n, d->r3, n->c.r[6]);
+    }
+    return actor;
+}
+static void bd_sub(void* x, u32 actor, u32 amount) {
+    DrainCtx* d = x;
+    (void) actor;
+    d->n->c.r[0] = amount;
+    hle_nz(d->n, amount);
+    hle_call(d->n, "BattleActorSubHP", 0x0800C1CCu);
+    d->last = BD_SUB;
+}
+
+static void b_bug_drain(HleNest* n) {
+    uint32_t side = n->c.r[0];
+    hle_push(n, 0x70u, true);
+    n->c.r[4] = side;
+    hle_adds(n, side, 0);
+    static const struct RomGbaBattleSideBugDrainStepCalls calls = { bd_flag, bd_navi, bd_find, bd_sub };
+    DrainCtx d = { n, BD_NONE, 0 };
+    RomGbaBattleSideBugDrainStepCb(ewram(n->emu), side, &calls, &d);
+    if (n->fail) return;
+    if (d.last == BD_FLAG || d.last == BD_NAVI || d.last == BD_SUB) {  /* movs r0, #0; strb */
+        if (d.last == BD_FLAG) n->c.cpsr = nz(n->c.cpsr, n->c.r[0] & 1u);
+        n->c.r[0] = 0;
+        hle_nz(n, 0);
+    }
+    hle_pop(n, 0x70u, true);
+}
+
+/* 0x080117FC BattleActorTimeStopJitterStep (r5 = actor): push {lr}. The cprep54
+ * callback form makes the stores; the jitter callback passes r1-r3 as the asm
+ * does and takes back r1 and r3 (r2 = +0x38 must come back unchanged, as the C
+ * stores it). */
+typedef struct { HleNest* n; bool jit; } JitCtx;
+
+static void tj_vis(void* x, u32 actor) {
+    JitCtx* j = x;
+    (void) actor;
+    hle_call(j->n, "BattleActorUpdateDrawVis", 0x080117FEu);
+}
+static void tj_jitter(void* x, u32 mask, s32* io_x, s32* io_z) {
+    JitCtx* j = x;
+    HleNest* n = j->n;
+    uint32_t y = nr32(n, n->c.r[5] + 0x38u);
+    n->c.r[0] = mask, n->c.r[1] = (uint32_t) *io_x, n->c.r[2] = y, n->c.r[3] = (uint32_t) *io_z;
+    hle_call(n, "BattleJitterXZ", 0x0801183Au);
+    if (n->c.r[2] != y) n->fail = true;
+    *io_x = (s32) n->c.r[1], *io_z = (s32) n->c.r[3];
+    j->jit = true;
+}
+
+static void b_time_stop_jitter(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x58, 4))) return;
+    uint32_t coll = nr32(n, actor + 0x54u);
+    if (!need(n, ew(coll, 0x2A, 2))) return;
+    hle_push(n, 0, true);
+    static const struct RomGbaBattleActorTimeStopJitterStepCalls calls = { tj_vis, tj_jitter };
+    JitCtx j = { n, false };
+    RomGbaBattleActorTimeStopJitterStepCb(ewram(n->emu), actor, &calls, &j);
+    if (n->fail) return;
+    if (j.jit) {
+        n->c.r[0] = actor + 0x40u;  /* movs r0, #0x34; adds r0, r0, r5; stm r0!, {r1-r3} */
+        hle_adds(n, 0x34u, actor);
+    } else {
+        n->c.r[0] = nr16(n, actor + 0x32u);
+        n->c.r[1] = nr16(n, coll + 0x28u);
+        hle_nz(n, 0);
+    }
+    hle_pop(n, 0, true);
+}
+
+HLE_BODY(hle_step_anger, b_step_anger, 30, true)  /* estimate */
+HLE_BODY(hle_bug_drain, b_bug_drain, 30, true)  /* estimate */
+HLE_BODY(hle_time_stop_jitter, b_time_stop_jitter, 40, true)  /* estimate */
+
 const HleDef hle_defs_battle_mood[] = {
     { "NaviCustClearMoodVar0", 0x0800F59Cu, 0, 0x6F804650u, hle_clear_mood_var0, { 0x0800F5A4u }, false, false },
     { "BattleCountEnemiesInIdRange", 0x08007CE6u, 0, 0x4656B5F0u, hle_count_enemies, { 0x08007D0Cu }, false, false },
@@ -714,6 +955,9 @@ const HleDef hle_defs_battle_mood[] = {
     { "BattleRegisterDimChipObj", 0x080090D2u, 0, 0xB407B510u, hle_register_dim, { 0x080090FCu }, false, false },
     { "BattleCheckIcePanelSlide", 0x0801335Au, 0, 0x6D6FB580u, hle_ice_panel_slide, { 0x080133ACu }, false, false },
     { "BattleActorUpdateDrawVis", 0x080117B6u, 0, 0xF7F6B500u, hle_update_draw_vis, { 0x080117FAu }, false, false },
+    { "BattleStepAngerMode", 0x0800C560u, 0, 0x6DACB510u, hle_step_anger, { 0x0800C5E8u }, true, false },  /* bios: ClearAngerState */
+    { "BattleSideBugDrainStep", 0x0800C194u, 0, 0x1C04B570u, hle_bug_drain, { 0x0800C1D4u }, false, false },
+    { "BattleActorTimeStopJitterStep", 0x080117FCu, 0, 0xF7FFB500u, hle_time_stop_jitter, { 0x0801184Eu }, false, false },
 };
 const int hle_n_battle_mood = (int) (sizeof hle_defs_battle_mood / sizeof hle_defs_battle_mood[0]);
 
@@ -825,6 +1069,31 @@ void hle_fuzz_battle_mood(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
             if (frand() % 2) emu_write8(emu, navi + 0x23, (uint8_t) (frand() % 3 ? 0 : frand()));
             if (frand() % 2) emu_write8(emu, navi, (uint8_t) frand());
         }
+    } else if (!strcmp(n, "BattleStepAngerMode")) {
+        emu_write8(emu, actor + 4, (uint8_t) (frand() % 4 ? 0 : frand()));
+        uint32_t st = frand(), ail = frand();
+        if (frand() % 2) st ^= 0x200000u;
+        if (frand() % 2) ail ^= 0x200u;
+        emu_write32(emu, coll + 0x64, st);
+        emu_write32(emu, coll + 0x68, ail);
+        emu_write16(emu, aux + 0x2E, (uint16_t) (frand() % 3 ? frand() % 4 : frand()));
+        if (side < 2) {
+            uint32_t navi = 0x0203BEC0u + side * 0x40u;
+            for (uint32_t k = 0x23; k <= 0x24; ++k)
+                if (frand() % 2) emu_write8(emu, navi + k, (uint8_t) (frand() % 4 ? 0 : frand()));
+        }
+    } else if (!strcmp(n, "BattleSideBugDrainStep")) {
+        uint32_t bs = emu_read32(emu, sl + 0x18);
+        c->r[0] = frand() % 8 ? frand() % 2 : frand() % 4;
+        if (ew(bs + 0x14u, 2, 1)) emu_write16(emu, bs + 0x14, (uint16_t) (frand() % 2 ? 0x0101u : frand()));
+        for (uint32_t s = 0; s < 2; ++s)
+            if (frand() % 2) emu_write8(emu, 0x0203BEC0u + s * 0x40u + 0x0F, (uint8_t) (frand() % 3 ? 1 + frand() % 4 : frand() % 2 ? 0 : frand()));
+    } else if (!strcmp(n, "BattleActorTimeStopJitterStep")) {
+        uint32_t bs = emu_read32(emu, sl + 0x18);
+        if (ew(bs + 0xDu, 1, 1) && frand() % 2) emu_write8(emu, bs + 0xD, (uint8_t) (frand() % 4 ? frand() % 2 : frand()));
+        emu_write8(emu, actor + 0x18, (uint8_t) (frand() % 2 ? 0 : frand()));
+        emu_write8(emu, actor + 0x19, (uint8_t) (frand() % 3 ? frand() % 3 : frand()));
+        emu_write16(emu, coll + 0x28, (uint16_t) (frand() % 2 ? 0 : frand()));
     } else if (!strcmp(n, "BattleActorUpdateDrawVis")) {
         uint32_t bs = emu_read32(emu, sl + 0x18);
         if (ew(bs + 0xDu, 1, 1) && frand() % 2) emu_write8(emu, bs + 0xD, (uint8_t) (frand() % 4 ? frand() % 2 : frand()));

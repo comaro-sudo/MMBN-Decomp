@@ -683,11 +683,58 @@ static int hle_sum_hit_slots(Emu* emu, EmuCpu* c, void* user) {
     return 80;
 }
 
+/* 0x08009ADC PanelUpdateFlagsCall(r0 = col, r1 = row): push {lr}; ldr r2,
+ * =PanelUpdateFlags; mov lr, pc; bx r2; pop {pc}. The callee's pushed lr is the
+ * even 0x08009AE4 (mov lr, pc), so the call is made by hand, not with hle_call. */
+static void b_update_flags_call(HleNest* n) {
+    hle_push(n, 0, true);
+    n->c.r[2] = 0x0800A369u;
+    EmuHleFn fn = hle_callee("PanelUpdateFlags");
+    uint32_t pc = n->c.r[15];
+    n->c.r[14] = 0x08009AE4u;
+    int cyc = fn ? fn(n->emu, &n->c, NULL) : -1;
+    n->c.r[15] = pc;
+    if (cyc < 0) { n->fail = true; return; }
+    n->cyc += cyc + 6;
+    hle_pop(n, 0, true);
+}
+
+/* 0x08009DC4 PanelSetType(r0 = col, r1 = row, r2 = type), BN4_SET_PANEL_TYPE:
+ * push {r4-r6, lr}; a cell whose type is not 0 gets type = r2 and +0x12 =
+ * 0xBE (the C makes both stores), then PanelUpdateFlagsCall(col, row). An
+ * out-of-range cell (GetPanelPtr 0) makes the asm read address 0: declined. */
+static void b_panel_set_type(HleNest* n) {
+    uint32_t col = n->c.r[0], row = n->c.r[1], type = n->c.r[2];
+    hle_push(n, 0x70u, true);
+    n->c.r[4] = col, n->c.r[5] = row, n->c.r[6] = type;
+    hle_call(n, "PanelGetPtrCall", 0x08009DCCu);
+    if (n->fail) return;
+    uint32_t cell = n->c.r[0];
+    if (!cell) { n->fail = true; return; }
+    uint32_t cur = emu_read8(n->emu, cell);
+    n->c.r[3] = cur;
+    hle_nz(n, cur);
+    if (cur) {
+        RomPanelSetType(panel_grid(n->emu), (s32) col, (s32) row, (u8) type);
+        n->c.r[1] = 0xBE;
+        hle_adds(n, col, 0);
+        hle_adds(n, row, 0);
+        n->c.r[0] = col, n->c.r[1] = row;
+        hle_call(n, "PanelUpdateFlagsCall", 0x08009DE0u);
+        if (n->fail) return;
+    }
+    hle_pop(n, 0x70u, true);
+}
+HLE_BODY(hle_update_flags_call, b_update_flags_call, 12, false)  /* estimate */
+HLE_BODY(hle_panel_set_type, b_panel_set_type, 24, true)         /* estimate */
+
 const HleDef hle_defs_battle_panels[] = {
     { "BattleLoadFieldLayout", 0x080091BCu, 0, 0x1C07B5B0u, hle_load_field_layout, { 0x080091EAu }, false, true },
     { "PanelSnapshotTypesOwners", 0x08009A38u, 0, 0x2400B520u, hle_panel_snapshot, { 0x08009A52u }, false, false },
     { "PanelGetFlags", 0x08009A86u, 0, 0xF000B500u, hle_panel_get_flags, { 0x08009A92u, 0x08009A96u }, false, false },
     { "PanelGetPtrCall", 0x08009ABCu, 0, 0x4A02B500u, hle_panel_get_ptr_call, { 0x08009AC4u }, false, true },
+    { "PanelUpdateFlagsCall", 0x08009ADCu, 0, 0x4A02B500u, hle_update_flags_call, { 0x08009AE4u }, false, false },
+    { "PanelSetType", 0x08009DC4u, 0, 0x1C04B570u, hle_panel_set_type, { 0x08009DE4u }, false, false },
     { "PanelHighlight", 0x08009DA0u, 0, 0x1C02B500u, hle_panel_highlight, { 0x08009DBCu }, false, false },
     { "AreaArmColStealTimer", 0x08009E22u, 0, 0x49020080u, hle_area_arm_steal_timer, { 0x08009E2Cu }, false, false },
     { "PanelInBounds", 0x08009E98u, 0, 0x28063801u, hle_panel_in_bounds, { 0x08009EA6u, 0x08009EAAu }, false, true },
@@ -748,6 +795,7 @@ void hle_fuzz_battle_panels(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         if (!strcmp(n, "PanelCollectMatching")) c->r[2] = req, c->r[3] = forbid, c->r[7] = C3_SCRATCH + 4 * (frand() % 8);
         if (!strcmp(n, "PanelFindFrontmostInRow")) c->r[0] = frand() % 2, c->r[1] = row, c->r[2] = req, c->r[3] = forbid;
         if (!strcmp(n, "AreaArmColStealTimer")) c->r[0] = 1 + frand() % 6;
+        if (!strcmp(n, "PanelSetType")) c->r[2] = frand() % 8 ? frand() % 12 : frand();
         return;
     }
     if (!strncmp(n, "Battle", 6)) {
