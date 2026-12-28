@@ -2212,3 +2212,27 @@
 080CA21A 080CA226 code   CE           ColdMan_State10IceBreath         ColdMan state 10 ice breath (3x 0x080E0B18)
 080CA2FE 080CA30A code   CE           ColdMan_State11SpawnIceCubes     ColdMan state 11 spawn ice cubes (0x080EA03C)
 080CA360 080CA36C code   CE           ColdMan_State12KickIceCube       ColdMan state 12 kick ice cube (0x080CD7E2)
+# cprep33f: KendoMan & VideoMan (RS 0x080C1B54..0x080C278F, 0x080C2A9C..0x080C3233, BM = RS + 0x0C)
+080C1B78 080C1B84 code   GEMINI       KendoMan_Init                    KendoMan init (sprite 8/0x0D, pal 0/3, coll 1/2/3)
+080C1BCE 080C1BDA code   GEMINI       KendoMan_Update                  KendoMan update: BN4_NAVI_PRESTEP -> BN4_NAVI_RUNNER(0x080C1BE4)
+080C1C1C 080C1C28 code   GEMINI       KendoMan_State3_Flinch           KendoMan flinch: reset coll region 1/2/3 -> generic flinch
+080C1C34 080C1C40 code   GEMINI       KendoMan_State5_Cleanup          KendoMan state 5: unreserve [actor+0x74] -> generic 0x08010FAE
+080C1C56 080C1C62 code   GEMINI       KendoMan_Decision                KendoMan state 6 decision (Counter / Men / Kote / KendoMasters)
+080C1EF0 080C1EFC code   GEMINI       KendoMan_State7_Wait             KendoMan state 7 wait countdown
+080C1F04 080C1F10 code   GEMINI       KendoMan_State8_Teleport         KendoMan state 8 teleport (3 sub-states)
+080C1FF8 080C2004 code   GEMINI       KendoMan_State10_DashSlide       KendoMan state 10 dash slide with afterimages
+080C2100 080C210C code   GEMINI       KendoMan_State9_CounterSlash     KendoMan state 9 counter stance + StepSlash
+080C22DE 080C22EA code   GEMINI       KendoMan_State11_MenStrike       KendoMan state 11 Men-Strike
+080C23AA 080C23B6 code   GEMINI       KendoMan_State12_KoteCharge      KendoMan state 12 Kote dash charge
+080C24B4 080C24C0 code   GEMINI       KendoMan_State13_KendoMasters    KendoMan state 13 KendoMasters clone wave
+080C2AC0 080C2ACC code   GEMINI       VideoMan_Init                    VideoMan init (sprite 8/0x17, pal 0/5, dual reels)
+080C2B34 080C2B40 code   GEMINI       VideoMan_Update                  VideoMan update: runner(0x080C2B54) + reel tick + rewind heal
+080C2B88 080C2B94 code   GEMINI       VideoMan_State3_Flinch           VideoMan flinch: clear FF/RW flags & reset palette
+080C2BAA 080C2BB6 code   GEMINI       VideoMan_Decision                VideoMan state 6 decision (Teleport / VideoLaser / FF / RW / VideoTape)
+080C2D88 080C2D94 code   GEMINI       VideoMan_ReelTick                VideoMan dual video-reel respawn ticker
+080C2DF4 080C2E00 code   GEMINI       VideoMan_RewindHealTick          VideoMan Rewind-mode periodic 1-HP heal ticker
+080C2E2C 080C2E38 code   GEMINI       VideoMan_State7_Wait             VideoMan state 7 wait countdown
+080C2E40 080C2E4C code   GEMINI       VideoMan_State8_Teleport         VideoMan state 8 teleport (wait >> FF)
+080C2F20 080C2F2C code   GEMINI       VideoMan_State9_VideoLaser       VideoMan state 9 VideoLaser (0x080D924C)
+080C305E 080C306A code   GEMINI       VideoMan_State10_11_TapeMode     VideoMan states 10/11 FastForward / Rewind (0x080E83E0)
+080C30F2 080C30FE code   GEMINI       VideoMan_State12_VideoTape       VideoMan state 12 VideoTape (0x080DE5F0)
