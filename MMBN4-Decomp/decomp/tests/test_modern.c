@@ -6889,14 +6889,14 @@ int main(void) {
 
                         /* 0x08010C38: dim-chip counter interrupt */
                         ngEwram[(bs23 + 0x0Fu) - 0x02000000u] = 0x46u;
-                        ngEwram[(0x02035B20u + 1u) - 0x02000000u] = 0x08u; /* AI req 0x800 */
+                        ngEwram[(aux23 + 0x45u) - 0x02000000u] = 0x08u; /* [[actor+0x58]+0x44] req 0x800 */
                         ngEwram[(0x0203BF90u + 0x50u + 1u) - 0x02000000u] = 2u; /* opp dim state 2 */
                         ngEwram[(0x02035CB0u + 2u) - 0x02000000u] = 7u; /* chipId 7 */
                         mmCbs.timeStop.canFireDimChipFn = test_cprep23_dim_check_cb;
                         mmCbs.timeStop.runDimChipRoutineFn = test_cprep23_dim_run_cb;
                         RomGbaBattleMegaManTimeStopStep(ngEwram, sl23, act23, &mmCbs.timeStop, &dimObj23);
                         assert(ngEwram[(0x0203BF90u + 1u) - 0x02000000u] == 1u); /* registered */
-                        assert(ngEwram[(0x02035B20u + 1u) - 0x02000000u] == 0u); /* req cleared */
+                        assert(ngEwram[(aux23 + 0x45u) - 0x02000000u] == 0u); /* req cleared */
 
                         /* 0x08013A48: BattleMegaManApplyHit UnderShirt (status 0x40000) keeps HP at 1 */
                         ngEwram[(act23 + 0x24u) - 0x02000000u] = 20u;
@@ -6908,7 +6908,7 @@ int main(void) {
                         mmCbs.checkDarkSoulAutoFn = test_cprep23_ret_one_cb;
                         assert(RomGbaBattleMegaManApplyHit(ngEwram, sl23, act23, 0x08000000u, &mmCbs, &tfx, &dimObj23) == 0u);
                         assert(ngEwram[(act23 + 0x24u) - 0x02000000u] == 1u);
-                        assert((ngEwram[(0x02035B20u + 1u) - 0x02000000u] & 0x10u) == 0x10u);
+                        assert((ngEwram[(aux23 + 0x45u) - 0x02000000u] & 0x10u) == 0x10u);
 
                         /* 0x080135A8: BN4_NAVI_PRESTEP (Holy panel break + counter stun + guard hit FX) */
                         ngEwram[(bs23 + 0x32u) - 0x02000000u] = 1u; /* active bit 0 */
@@ -9515,6 +9515,70 @@ int main(void) {
             fclose(rf);
         }
     } /* cprep33j */
+
+    { /* cprep49: [[actor+0x58]+0x44] vs AI record 0x02035B20 disagreement tests */
+        static u8 ew49[0x40000];
+        u32 sl49  = 0x02030000u;
+        u32 bs49  = 0x02030100u;
+        u32 act49 = 0x02030200u;
+        u32 col49 = 0x02030300u;
+        u32 aux49 = 0x02030400u;
+        struct RomGbaMegaManApplyHitCbs cbs49;
+        u32 dimObj49 = 0x02031234u;
+        u8 tfx49 = 0u;
+
+        memset(ew49, 0, sizeof(ew49));
+        memset(&cbs49, 0, sizeof(cbs49));
+        /* Wire sl->battleState ([sl+0x18]), actor->coll, actor->aux */
+        ew49[(sl49 + 0x18u) - 0x02000000u] = (u8)(bs49 & 0xFFu);
+        ew49[(sl49 + 0x19u) - 0x02000000u] = (u8)((bs49 >> 8) & 0xFFu);
+        ew49[(sl49 + 0x1Au) - 0x02000000u] = (u8)((bs49 >> 16) & 0xFFu);
+        ew49[(sl49 + 0x1Bu) - 0x02000000u] = (u8)((bs49 >> 24) & 0xFFu);
+        ew49[(act49 + 0x54u) - 0x02000000u] = (u8)(col49 & 0xFFu);
+        ew49[(act49 + 0x55u) - 0x02000000u] = (u8)((col49 >> 8) & 0xFFu);
+        ew49[(act49 + 0x56u) - 0x02000000u] = (u8)((col49 >> 16) & 0xFFu);
+        ew49[(act49 + 0x57u) - 0x02000000u] = (u8)((col49 >> 24) & 0xFFu);
+        ew49[(act49 + 0x58u) - 0x02000000u] = (u8)(aux49 & 0xFFu);
+        ew49[(act49 + 0x59u) - 0x02000000u] = (u8)((aux49 >> 8) & 0xFFu);
+        ew49[(act49 + 0x5Au) - 0x02000000u] = (u8)((aux49 >> 16) & 0xFFu);
+        ew49[(act49 + 0x5Bu) - 0x02000000u] = (u8)((aux49 >> 24) & 0xFFu);
+
+        /* 1) RomGbaBattleCheckSoulUniteReq: AI record has 0x1000 set, [aux+0x44] has 0 -> must return 0 & not write 0x0F */
+        ew49[(0x02035B20u + 1u) - 0x02000000u] = 0x10u;
+        ew49[(aux49 + 0x45u) - 0x02000000u] = 0x00u;
+        ew49[(aux49 + 0x10u) - 0x02000000u] = 0x00u;
+        assert(RomGbaBattleCheckSoulUniteReq(ew49, act49) == 0u);
+        assert(ew49[(aux49 + 0x10u) - 0x02000000u] == 0x00u);
+
+        /* Flip: AI record has 0, [aux+0x44] has 0x1000 -> must return 1 & write 0x0F to [aux+0x10] */
+        ew49[(0x02035B20u + 1u) - 0x02000000u] = 0x00u;
+        ew49[(aux49 + 0x45u) - 0x02000000u] = 0x10u;
+        assert(RomGbaBattleCheckSoulUniteReq(ew49, act49) == 1u);
+        assert(ew49[(aux49 + 0x10u) - 0x02000000u] == 0x0Fu);
+
+        /* 2) RomGbaBattleMegaManTimeStopStep: AI record has 0x800, [aux+0x44] has 0 -> must NOT clear AI record */
+        ew49[(bs49 + 0x0Fu) - 0x02000000u] = 0x46u;
+        ew49[(0x02035B20u + 1u) - 0x02000000u] = 0x08u;
+        ew49[(aux49 + 0x45u) - 0x02000000u] = 0x00u;
+        RomGbaBattleMegaManTimeStopStep(ew49, sl49, act49, &cbs49.timeStop, &dimObj49);
+        assert(ew49[(0x02035B20u + 1u) - 0x02000000u] == 0x08u);
+
+        /* Flip: [aux+0x44] has 0x800 -> must clear [aux+0x44] bit 0x800, leave AI record untouched */
+        ew49[(aux49 + 0x45u) - 0x02000000u] = 0x08u;
+        RomGbaBattleMegaManTimeStopStep(ew49, sl49, act49, &cbs49.timeStop, &dimObj49);
+        assert(ew49[(aux49 + 0x45u) - 0x02000000u] == 0x00u);
+        assert(ew49[(0x02035B20u + 1u) - 0x02000000u] == 0x08u);
+
+        /* 3) RomGbaBattleMegaManApplyHit: DarkSoul auto-save sets [aux+0x44] |= 0x1000, NOT AI record */
+        ew49[(0x02035B20u + 1u) - 0x02000000u] = 0x00u;
+        ew49[(aux49 + 0x45u) - 0x02000000u] = 0x00u;
+        ew49[(act49 + 0x24u) - 0x02000000u] = 1u;
+        ew49[(col49 + 0x28u) - 0x02000000u] = 10u;
+        cbs49.checkDarkSoulAutoFn = test_cprep23_ret_one_cb;
+        assert(RomGbaBattleMegaManApplyHit(ew49, sl49, act49, 0x08000000u, &cbs49, &tfx49, &dimObj49) == 0u);
+        assert((ew49[(aux49 + 0x45u) - 0x02000000u] & 0x10u) == 0x10u);
+        assert((ew49[(0x02035B20u + 1u) - 0x02000000u] & 0x10u) == 0x00u);
+    } /* cprep49 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
