@@ -9195,6 +9195,99 @@ int main(void) {
         }
     } /* cprep33h */
 
+    { /* cprep48: EWRAM forms of map-script ops 04/06/1E/1F/20/21 */
+        static u8 ew48[0x40000];
+        struct RomEventFlags oldFlags;
+        struct RomMapScriptMemView mv;
+        u32 base = 0x02008100u; /* non-0x02000000 base */
+        u32 listAddr = 0x02009000u;
+        u8 op1E[4] = { 0x1Eu, 3u, 0x10u, 0x00u };
+        u8 op1F[4] = { 0x1Fu, 3u, 0x10u, 0x00u };
+        u8 op04[8] = { 0x04u, 3u, 0x10u, 0x00u, 0x44u, 0x33u, 0x22u, 0x08u };
+        u8 op06[8] = { 0x06u, 3u, 0x10u, 0x00u, 0x88u, 0x77u, 0x66u, 0x08u };
+        u8 op20[5], op21[5];
+        u32 pcOld, pcNew, rOld, rNew;
+
+        memset(ew48, 0, sizeof(ew48));
+        memset(&oldFlags, 0, sizeof(oldFlags));
+        memset(&mv, 0, sizeof(mv));
+        mv.ewram = ew48;
+        mv.eventFlags = &oldFlags;
+
+        /* 1) Parity with old forms on in-bounds range (count=3, first=0x10) */
+        pcOld = 0x08001000u; pcNew = 0x08001000u;
+        rOld = RomMsOp1E_SetFlagRange(op1E, &oldFlags, &pcOld);
+        rNew = RomGbaMsOp1E_SetFlagRange(op1E, ew48, base, &pcNew);
+        assert(rOld == rNew && pcOld == pcNew && pcNew == 0x08001004u);
+        assert(RomEventFlagTest(&oldFlags, 0x10u) == RomGbaEventFlagTest(ew48, base, 0x10u));
+        assert(RomEventFlagTest(&oldFlags, 0x12u) == RomGbaEventFlagTest(ew48, base, 0x12u));
+
+        pcOld = 0x08001000u; pcNew = 0x08001000u;
+        rOld = RomMsOp04_JumpIfFlagRangeAllSet(op04, &oldFlags, &pcOld);
+        rNew = RomGbaMsOp04_JumpIfFlagRangeAllSet(op04, ew48, base, &pcNew);
+        assert(rOld == rNew && pcOld == pcNew && pcNew == 0x08223344u);
+
+        pcOld = 0x08001000u; pcNew = 0x08001000u;
+        rOld = RomMsOp06_JumpIfFlagRangeNotAllSet(op06, &oldFlags, &pcOld);
+        rNew = RomGbaMsOp06_JumpIfFlagRangeNotAllSet(op06, ew48, base, &pcNew);
+        assert(rOld == rNew && pcOld == pcNew && pcNew == 0x08001008u);
+
+        pcOld = 0x08001000u; pcNew = 0x08001000u;
+        rOld = RomMsOp1F_ClearFlagRange(op1F, &oldFlags, &pcOld);
+        rNew = RomGbaMsOp1F_ClearFlagRange(op1F, ew48, base, &pcNew);
+        assert(rOld == rNew && pcOld == pcNew);
+        assert(RomGbaEventFlagTest(ew48, base, 0x11u) == 0u);
+
+        pcOld = 0x08001000u; pcNew = 0x08001000u;
+        rOld = RomMsOp06_JumpIfFlagRangeNotAllSet(op06, &oldFlags, &pcOld);
+        rNew = RomGbaMsOp06_JumpIfFlagRangeNotAllSet(op06, ew48, base, &pcNew);
+        assert(rOld == rNew && pcOld == pcNew && pcNew == 0x08667788u);
+
+        /* 2) List ops 20/21 parity + negative terminator + id >= 0x1F00 */
+        op20[0] = 0x20u; op21[0] = 0x21u;
+        op20[1] = op21[1] = (u8)(listAddr & 0xFFu);
+        op20[2] = op21[2] = (u8)((listAddr >> 8) & 0xFFu);
+        op20[3] = op21[3] = (u8)((listAddr >> 16) & 0xFFu);
+        op20[4] = op21[4] = (u8)((listAddr >> 24) & 0xFFu);
+        /* List: { 0x0025, 0x1F05, -1 } */
+        ew48[(listAddr + 0u) - 0x02000000u] = 0x25u; ew48[(listAddr + 1u) - 0x02000000u] = 0x00u;
+        ew48[(listAddr + 2u) - 0x02000000u] = 0x05u; ew48[(listAddr + 3u) - 0x02000000u] = 0x1Fu;
+        ew48[(listAddr + 4u) - 0x02000000u] = 0xFFu; ew48[(listAddr + 5u) - 0x02000000u] = 0xFFu;
+        pcNew = 0x08002000u;
+        assert(RomGbaMsOp20_SetFlagList(op20, ew48, base, &mv, &pcNew) == 1u && pcNew == 0x08002005u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x0025u) == 1u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F05u) == 1u);
+        pcNew = 0x08002000u;
+        assert(RomGbaMsOp21_ClearFlagList(op21, ew48, base, &mv, &pcNew) == 1u && pcNew == 0x08002005u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x0025u) == 0u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F05u) == 0u);
+
+        /* 3) EWRAM-only edge cases: count == 0 (1 pass) & flag >= 0x1F00 */
+        op1E[1] = 0u; op1E[2] = 0x20u; op1E[3] = 0x1Fu; /* count=0, first=0x1F20 */
+        op04[1] = 0u; op04[2] = 0x20u; op04[3] = 0x1Fu;
+        op1F[1] = 0u; op1F[2] = 0x20u; op1F[3] = 0x1Fu;
+        pcNew = 0x08003000u;
+        assert(RomGbaMsOp1E_SetFlagRange(op1E, ew48, base, &pcNew) == 1u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F20u) == 1u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F21u) == 0u);
+        /* With count==0 and flag SET: do-while gets setCount=1 != orig(0) -> returns 0 (no jump) */
+        pcNew = 0x08003000u;
+        assert(RomGbaMsOp04_JumpIfFlagRangeAllSet(op04, ew48, base, &pcNew) == 1u && pcNew == 0x08003008u);
+        pcNew = 0x08003000u;
+        assert(RomGbaMsOp1F_ClearFlagRange(op1F, ew48, base, &pcNew) == 1u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F20u) == 0u);
+        /* With count==0 and flag CLEAR: do-while gets setCount=0 == orig(0) -> returns 1 (jumps) */
+        pcNew = 0x08003000u;
+        assert(RomGbaMsOp04_JumpIfFlagRangeAllSet(op04, ew48, base, &pcNew) == 1u && pcNew == 0x08223344u);
+
+        /* Negative count direct check on underlying range helper (1 pass) */
+        RomGbaEventFlagSetRange(ew48, base, 0x1F30u, -5);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F30u) == 1u);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F31u) == 0u);
+        RomGbaEventFlagClearRange(ew48, base, 0x1F30u, -5);
+        assert(RomGbaEventFlagTest(ew48, base, 0x1F30u) == 0u);
+    } /* cprep48 */
+
     printf("modern-test: ALL PASSED\n");
     return 0;
 }

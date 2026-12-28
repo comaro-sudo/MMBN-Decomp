@@ -1506,3 +1506,137 @@ u32 RomMapScriptRunSecondary(struct RomMapScriptVmRam *vm,
     }
     return RomMapScriptRunAt(vm, mem, addr, maxSteps, outUnhandledOp);
 }
+
+/* =========================================================================
+ * cprep48: EWRAM-direct forms of map-script ops 04/06/1E/1F/20/21
+ *   - Handles count == 0 (do-while 1 pass), ids >= 0x1F00, and arbitrary
+ *     flagsBaseAddr in EWRAM. Old RomMsOp* forms above are kept unchanged.
+ * ========================================================================= */
+
+/* RS 0x0802A942, BM 0x0802A946: op 0x04 JumpIfFlagRangeAllSet (EWRAM) */
+u32 RomGbaMsOp04_JumpIfFlagRangeAllSet(const u8 *code,
+                                       const u8 *ewram,
+                                       u32 flagsBaseAddr,
+                                       u32 *ioPc)
+{
+    u8 count = RomMapScriptReadU8(code, 1u);
+    u16 first = RomMapScriptReadU16(code, 2u);
+    if (RomGbaEventFlagTestRangeAll(ewram, flagsBaseAddr, (u32)first, (s32)count) != 0u) {
+        *ioPc = RomMapScriptReadU32(code, 4u);
+    } else {
+        *ioPc += 8u;
+    }
+    return 1u;
+}
+
+/* RS 0x0802A99E, BM 0x0802A9A2: op 0x06 JumpIfFlagRangeNotAllSet (EWRAM) */
+u32 RomGbaMsOp06_JumpIfFlagRangeNotAllSet(const u8 *code,
+                                          const u8 *ewram,
+                                          u32 flagsBaseAddr,
+                                          u32 *ioPc)
+{
+    u8 count = RomMapScriptReadU8(code, 1u);
+    u16 first = RomMapScriptReadU16(code, 2u);
+    if (RomGbaEventFlagTestRangeAll(ewram, flagsBaseAddr, (u32)first, (s32)count) == 0u) {
+        *ioPc = RomMapScriptReadU32(code, 4u);
+    } else {
+        *ioPc += 8u;
+    }
+    return 1u;
+}
+
+/* RS 0x0802ACF8, BM 0x0802ACFC: op 0x1E SetFlagRange (EWRAM) */
+u32 RomGbaMsOp1E_SetFlagRange(const u8 *code,
+                              u8 *ewram,
+                              u32 flagsBaseAddr,
+                              u32 *ioPc)
+{
+    u8 count = RomMapScriptReadU8(code, 1u);
+    u16 first = RomMapScriptReadU16(code, 2u);
+    RomGbaEventFlagSetRange(ewram, flagsBaseAddr, (u32)first, (s32)count);
+    *ioPc += 4u;
+    return 1u;
+}
+
+/* RS 0x0802AD16, BM 0x0802AD1A: op 0x1F ClearFlagRange (EWRAM) */
+u32 RomGbaMsOp1F_ClearFlagRange(const u8 *code,
+                                u8 *ewram,
+                                u32 flagsBaseAddr,
+                                u32 *ioPc)
+{
+    u8 count = RomMapScriptReadU8(code, 1u);
+    u16 first = RomMapScriptReadU16(code, 2u);
+    RomGbaEventFlagClearRange(ewram, flagsBaseAddr, (u32)first, (s32)count);
+    *ioPc += 4u;
+    return 1u;
+}
+
+static u32 ms_read_list_s16(const struct RomMapScriptMemView *mem,
+                            const u8 *ewram,
+                            u32 addr,
+                            s16 *outVal)
+{
+    if (mem && mem->busRead16) {
+        *outVal = (s16)mem->busRead16(addr & ~1u, mem->busCtx);
+        return 1u;
+    }
+    if (mem) {
+        const u8 *p = MsResolveRead(mem, addr & ~1u);
+        if (!p) {
+            return 0u;
+        }
+        *outVal = (s16)((u16)p[0] | ((u16)p[1] << 8));
+        return 1u;
+    }
+    if (ewram && ew_ok(addr & ~1u, 2u, 2u)) {
+        *outVal = (s16)ew_r16(ewram, addr & ~1u);
+        return 1u;
+    }
+    return 0u;
+}
+
+/* RS 0x0802AD34, BM 0x0802AD38: op 0x20 SetFlagList (EWRAM) */
+u32 RomGbaMsOp20_SetFlagList(const u8 *code,
+                             u8 *ewram,
+                             u32 flagsBaseAddr,
+                             const struct RomMapScriptMemView *mem,
+                             u32 *ioPc)
+{
+    u32 listAddr = RomMapScriptReadU32(code, 1u);
+    u32 i;
+    for (i = 0u; i < 0x4000u; i++) {
+        s16 flag = -1;
+        if (!ms_read_list_s16(mem, ewram, listAddr + (i << 1), &flag)) {
+            break;
+        }
+        if (flag < 0) {
+            break;
+        }
+        RomGbaEventFlagSet(ewram, flagsBaseAddr, (u32)(u16)flag);
+    }
+    *ioPc += 5u;
+    return 1u;
+}
+
+/* RS 0x0802AD54, BM 0x0802AD58: op 0x21 ClearFlagList (EWRAM) */
+u32 RomGbaMsOp21_ClearFlagList(const u8 *code,
+                               u8 *ewram,
+                               u32 flagsBaseAddr,
+                               const struct RomMapScriptMemView *mem,
+                               u32 *ioPc)
+{
+    u32 listAddr = RomMapScriptReadU32(code, 1u);
+    u32 i;
+    for (i = 0u; i < 0x4000u; i++) {
+        s16 flag = -1;
+        if (!ms_read_list_s16(mem, ewram, listAddr + (i << 1), &flag)) {
+            break;
+        }
+        if (flag < 0) {
+            break;
+        }
+        RomGbaEventFlagClear(ewram, flagsBaseAddr, (u32)(u16)flag);
+    }
+    *ioPc += 5u;
+    return 1u;
+}
