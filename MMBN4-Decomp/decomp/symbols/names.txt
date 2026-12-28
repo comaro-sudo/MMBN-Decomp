@@ -2282,3 +2282,22 @@
 080C5428 080C5434 code   GEMINI       Bass_DashStart                   Bass dash/teleport setup & 6-afterimage spawner
 080C5656 080C5662 code   GEMINI       Bass_State12_DarkArmBlade        Bass state 12 DarkArmBlade 1-to-3-hit teleport slash combo
 080C58EE 080C58FA code   GEMINI       Bass_SyncFlips                   Bass sprite flip sync across actor, cloak (+0x7C), and aura (+0x50)
+
+# cprep33j
+080C6278 080C6284 code   GEMINI       BN4_NAVSHADO                     NavShado (0xDC..0xDD, T1=0x3A) main type routine
+080C629C 080C62A8 code   GEMINI       NavShado_Init                    NavShado init (sprite 8/0x11, pal 2, status 1<<23)
+080C62EE 080C62FA code   GEMINI       NavShado_Update                  NavShado update (prestep, runner 0x080C6304, coll present)
+080C6330 080C633C code   GEMINI       NavShado_Decision                NavShado state 6 AI decision dispatcher
+080C6470 080C647C code   GEMINI       NavShado_FindStepPanel           NavShado StepSword target panel finder (player col+1)
+080C64AC 080C64B8 code   GEMINI       NavShado_State7_Wait             NavShado state 7 wait countdown
+080C64C0 080C64CC code   GEMINI       NavShado_State8_Teleport         NavShado state 8 teleport sequence
+080C6592 080C659E code   GEMINI       NavShado_State9_Buster           NavShado state 9 buster shot attack (0x080CE80E)
+080C666A 080C6676 code   GEMINI       NavShado_State10_StepSword       NavShado state 10 StepSword teleport slash (0x080CD7E2)
+080C6850 080C685C code   GEMINI       BN4_NAVBLACK                     NavBlack (0xDE..0xDF, T1=0x3B) main type routine
+080C6874 080C6880 code   GEMINI       NavBlack_Init                    NavBlack init (sprite 8/0x14, pal 2, status 1<<23, update)
+080C68CA 080C68D6 code   GEMINI       NavBlack_Update                  NavBlack update (prestep, runner 0x080C68E0, coll present)
+080C690C 080C6918 code   GEMINI       NavBlack_Decision                NavBlack state 6 AI decision dispatcher
+080C6A40 080C6A4C code   GEMINI       NavBlack_State7_Wait             NavBlack state 7 wait countdown
+080C6A54 080C6A60 code   GEMINI       NavBlack_State8_Teleport         NavBlack state 8 teleport sequence
+080C6B5C 080C6B68 code   GEMINI       NavBlack_State9_WideSword        NavBlack state 9 WideSword teleport slash (0x080CD7E2)
+080C6D1E 080C6D2A code   GEMINI       NavBlack_State10_Bomb            NavBlack state 10 Bomb toss attack (0x080D3A3C)

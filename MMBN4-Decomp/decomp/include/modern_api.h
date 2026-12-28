@@ -5527,6 +5527,74 @@ void RomGbaColdManState11SpawnIceCubes(u8 *ewram, u32 actorAddr, const u8 *rom, 
 void RomGbaColdManState12KickIceCube(u8 *ewram, u32 actorAddr, const struct RomGbaNaviBoss4Cbs *cbs);
 /* end cprep33e */
 
+/* cprep33j */
+/* NavShado (RS 0x080C6278..0x080C684F) and NavBlack (RS 0x080C6850..0x080C6ED3), BM = RS + 0x0C. */
+struct RomGbaNaviDarkCbs {
+    void *ctx;
+    void (*dispatch)(u32 targetAddr, u32 actorAddr, void *ctx);
+    void (*post_step)(u32 actorAddr, void *ctx);                        /* sub_080143FC */
+    void (*sprite_load)(u32 actorAddr, u8 r0, u8 cat, u8 id, void *ctx);/* BN4_SPRITE_LOAD */
+    void (*sprite_pause_anim)(u32 actorAddr, void *ctx);                /* SpriteObj_PauseAnim */
+    void (*sprite_set_anim_alt)(u32 actorAddr, u8 anim, void *ctx);     /* SpriteObj_SetAnimIndex_Alt */
+    void (*sprite_iwram_call)(u32 actorAddr, void *ctx);                /* IwramSpriteCall_632C_Obj */
+    void (*sprite_set_palette)(u32 actorAddr, u8 pal, void *ctx);       /* BN4_SPRITE_PALETTE_SET */
+    void (*init_facing_and_flip)(u32 actorAddr, void *ctx);             /* sub_0800ACA6 + SpriteObj_SetFlip */
+    u32  (*init_collision)(u32 actorAddr, void *ctx);                   /* sub_08012496 */
+    void (*object_delete)(u32 actorAddr, void *ctx);                    /* Object_Delete */
+    void (*setup_collision_box)(u32 actorAddr, u8 r1, u8 r2, u8 r3, void *ctx); /* sub_080129AC */
+    void (*set_status_bits)(u32 actorAddr, u32 mask, void *ctx);        /* BattleSetStatusBits */
+    void (*clear_status_bits)(u32 actorAddr, u32 mask, void *ctx);      /* BattleClearStatusBits */
+    u32  (*get_status_bits)(u32 actorAddr, void *ctx);                  /* sub_08012F96 */
+    void (*navi_prestep)(u32 actorAddr, void *ctx);                     /* BN4_NAVI_PRESTEP */
+    void (*navi_runner)(u32 actorAddr, u32 stateTableAddr, void *ctx);  /* BN4_NAVI_RUNNER */
+    void (*collision_present)(u32 actorAddr, void *ctx);                /* sub_08012D62 */
+    u32  (*rng)(void *ctx);                                             /* GetPositiveSignedRNG */
+    u32  (*can_move)(u32 actorAddr, void *ctx);                         /* BN4_CAN_MOVE */
+    void (*reserve_panel)(u32 actorAddr, u8 col, u8 row, void *ctx);    /* BN4_RESERVE_PANEL */
+    void (*unreserve_and_snap)(u32 actorAddr, u8 col, u8 row, u8 doUnreserve, void *ctx); /* 080143CA + 0800AB64 + 08012D9A */
+    u32  (*pick_panel_normal)(u32 actorAddr, void *ctx);                /* sub_080B552A */
+    u32  (*pick_panel_blind)(u32 actorAddr, void *ctx);                 /* sub_080B56A4 */
+    u32  (*pick_widesword_panel)(u32 actorAddr, void *ctx);             /* sub_080BB8FC */
+    u32  (*pick_random_enemy_panel)(u32 actorAddr, void *ctx);          /* Melody_PickRandomEnemyPanel */
+    u32  (*get_player_panel)(u32 actorAddr, void *ctx);                 /* sub_0800A192 */
+    u32  (*check_panel_mask)(u32 actorAddr, u8 col, u8 row, u32 r2, u32 r3, void *ctx); /* sub_080B5770 */
+    void (*use_held_chip)(u32 actorAddr, void *ctx);                    /* sub_080B54B4 */
+    void (*set_counter_window)(u32 actorAddr, u8 frames, void *ctx);    /* sub_0800AFBC */
+    void (*spawn_charge_fx)(u32 actorAddr, u8 kind, u32 outSlotAddr, void *ctx); /* sub_080CD6E0 */
+    s32  (*get_facing_sign)(u32 actorAddr, void *ctx);                  /* sub_0800AB88 */
+    void (*spawn_buster_shot)(u32 actorAddr, u32 x, u32 y, u32 z, u32 speed, u32 dmgWord, void *ctx); /* sub_080CE80E */
+    void (*spawn_sword_hitbox)(u32 actorAddr, u8 col, u8 row, u32 r4, u32 dmgWord, u32 r7, u32 z, void *ctx); /* sub_080CD7E2 */
+    void (*spawn_panel_fx)(u32 actorAddr, u8 col, u8 row, u32 z, u32 fxId, void *ctx); /* 0800AB3E + BN4_SPAWN_EFFECT */
+    void (*spawn_world_fx)(u32 actorAddr, u32 x, u32 y, u32 z, u32 fxId, void *ctx);   /* BN4_SPAWN_EFFECT */
+    void (*spawn_bomb)(u32 actorAddr, u32 x, u32 y, u32 z, u32 targetWord, u32 dmgWord, void *ctx); /* sub_080D3A3C */
+    void (*play_sfx)(u32 sfxId, void *ctx);                             /* PlaySoundEffect */
+}; /* RomGbaNaviDarkCbs */
+
+u32  RomGbaNavShadoTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                               const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoInit(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                          const struct RomGbaNaviDarkCbs *cbs);
+u32  RomGbaNavShadoFindStepPanel(const u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoDecision(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaNavShadoState8Teleport(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoState9Buster(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavShadoState10StepSword(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+u32  RomGbaNavBlackTypeRoutine(const u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                               const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackInit(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                        const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackUpdate(u8 *ewram, u32 actorAddr, u8 isBlueMoon,
+                          const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackDecision(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackState7Wait(u8 *ewram, u32 actorAddr);
+void RomGbaNavBlackState8Teleport(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackState9WideSword(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+void RomGbaNavBlackState10Bomb(u8 *ewram, u32 actorAddr, const struct RomGbaNaviDarkCbs *cbs);
+/* end cprep33j */
+
 #ifdef __cplusplus
 }
 #endif
