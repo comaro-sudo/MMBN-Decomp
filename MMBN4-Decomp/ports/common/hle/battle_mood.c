@@ -12,7 +12,17 @@
  * Every hook declines (the asm runs) when a byte it touches is outside EWRAM,
  * where the C does nothing. Cycles: --hle probe medians for the two the corpus
  * reaches (GetSideFlagByte, AngerRedFlashStep), estimates from the instruction
- * counts for the rest. Results: docs/tests/hle-n15.md. */
+ * counts for the rest. Results: docs/tests/hle-n15.md.
+ *
+ * Part 2 (2026-12-28): leaves GetClock 0x08007BE4, BattlePickCloserPanelXY
+ * 0x0800EEA2; composites BattleJitterXZ 0x08014620, BattleDarkSoulBlueFlashStep
+ * 0x0800BB18, BattleRecordHitPanelPos 0x0800EE4C, BattleCheckDarkSoulAutoFlag
+ * 0x0800EBC8, BattleActorUpdateDrawVis 0x080117B6. The C runs where its stores repeat the asm's: after the body, or
+ * at the first store while it still reads the state the asm read. Not hooked:
+ * TimeFreezeSlotGet 0x080090FE (the C struct is 12 bytes, the asm's stride 0x50)
+ * and its callers 0x08009086 and 0x080090D2; BattleCheckIcePanelSlide 0x0801335A
+ * (the C's panel base is 0x0203AD90, GetPanelPtr's 0x0203AC70); the bug drain, anger step and
+ * time-stop jitter, whose counter stores would run twice. */
 #include "hle_util.h"
 
 #include "modern_api.h"
@@ -178,6 +188,292 @@ static void b_anger_red_flash(HleNest* n) {
     hle_pop(n, 0, true);
 }
 
+/* ---- N15 part 2 (2026-12-28): leaves ---- */
+
+/* 0x08007BE4: mov r0, sl; ldr r0, [r0, #0x18]; ldr r0, [r0, #0x40]; mov pc, lr */
+static int hle_get_clock(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t sl = c->r[10];
+    if (!ew(sl + 0x18u, 4, 4)) return -1;
+    uint32_t bs = emu_read32(emu, sl + 0x18u);
+    if (!ew(bs + 0x40u, 4, 4)) return -1;
+    u32 v = RomBattleGetClock((const u32*) (void*) ram_ptr(emu, bs + 0x40u, 4));
+    c->r[0] = MUTATE(user) ? v ^ 1u : v;
+    c->r[15] = c->r[14];
+    return 10;
+}
+
+/* 0x0800EEA2 (r0 = ref, r1 = A, r2 = B; bytes x, y): sub sp, #0x20 holds
+ * |dxA| |dyA| A.x A.y |dxB| |dyB| B.x B.y; A wins on a smaller |dy|, then on a
+ * smaller |dx|. r0, r1 = the winner, r2 = sp - 0x20 + (0 or 0x10), r3 = |dyB|,
+ * flags of the last cmp run, then N and Z of movs r2, #0x10 when B wins. */
+static int hle_pick_closer(Emu* emu, EmuCpu* c, void* user) {
+    uint32_t ref = c->r[0], pa = c->r[1], pb = c->r[2], sp = c->r[13];
+    if (!ew(ref, 2, 1) || !ew(pa, 2, 1) || !ew(pb, 2, 1)) return -1;
+    uint32_t rx = emu_read8(emu, ref), ry = emu_read8(emu, ref + 1);
+    uint32_t ax = emu_read8(emu, pa), ay = emu_read8(emu, pa + 1);
+    uint32_t bx = emu_read8(emu, pb), by = emu_read8(emu, pb + 1);
+    int32_t dxa = (int32_t) ax - (int32_t) rx, dya = (int32_t) ay - (int32_t) ry;
+    int32_t dxb = (int32_t) bx - (int32_t) rx, dyb = (int32_t) by - (int32_t) ry;
+    if (dxa < 0) dxa = -dxa;
+    if (dya < 0) dya = -dya;
+    if (dxb < 0) dxb = -dxb;
+    if (dyb < 0) dyb = -dyb;
+    const uint32_t w[8] = { (uint32_t) dxa, (uint32_t) dya, ax, ay, (uint32_t) dxb, (uint32_t) dyb, bx, by };
+    push_words(emu, sp, w, 8);
+    uint32_t cpsr = flags_cmp(c->cpsr, (uint32_t) dya, (uint32_t) dyb), off;
+    if (dya < dyb) off = 0;
+    else if (dya > dyb) off = 0x10;
+    else {
+        cpsr = flags_cmp(cpsr, (uint32_t) dxa, (uint32_t) dxb);
+        off = dxa < dxb ? 0 : 0x10;
+    }
+    if (off) cpsr = nz(cpsr, 0x10);  /* movs r2, #0x10 */
+    u8 ox = 0, oy = 0;
+    RomGbaBattlePickCloserPanelXY((u8) rx, (u8) ry, (u8) ax, (u8) ay, (u8) bx, (u8) by, &ox, &oy);
+    c->r[0] = MUTATE(user) ? ox ^ 1u : ox;
+    c->r[1] = oy;
+    c->r[2] = sp - 0x20u + off;
+    c->r[3] = (uint32_t) dyb;
+    c->cpsr = cpsr;
+    c->r[15] = c->r[14];
+    return 50;
+}
+
+/* ---- N15 part 2: composites ---- */
+
+/* 0x08014620 (r0 = mask, r1 = x, r3 = z, Q16.16): one GetRNG draw;
+ * x += ((rng & mask) - mask/2) << 16, z += (((rng >> 16) & mask) - mask/2) << 16.
+ * r0 = mask >> 1, flags of the last adds. The values come from the C, run on
+ * the RNG state GetRNG stepped. */
+static void b_jitter_xz(HleNest* n) {
+    hle_push(n, (1u << 4) | (1u << 6) | (1u << 7), true);
+    hle_push(n, 0xFu, false);
+    uint32_t mask = n->c.r[0], x = n->c.r[1], z = n->c.r[3];
+    u32 st = emu_read32(n->emu, RNG_ADDR);
+    hle_call(n, "GetRNG", 0x08014624u);
+    if (n->fail) return;
+    uint32_t rng = n->c.r[0];
+    s32 cx = (s32) x, cz = (s32) z;
+    RomBattleJitterXZ(mask, &cx, &cz, &st);
+    if (!need(n, st == rng)) return;
+    hle_pop(n, 0xFu, false);
+    uint32_t half = mask >> 1;
+    uint32_t dz = (((rng >> 16) & mask) - half) << 16;
+    n->c.r[4] = ((rng & mask) - half) << 16;
+    n->c.r[6] = half;
+    n->c.r[7] = dz;
+    n->c.r[0] = half;
+    n->c.r[1] = (uint32_t) cx;
+    n->c.r[3] = (uint32_t) cz;
+    hle_adds(n, z, dz);
+    hle_pop(n, (1u << 4) | (1u << 6) | (1u << 7), true);
+}
+
+/* 0x0800BB18 (r5 = actor): when 0 < s16 [[actor+0x58]+0x2C] <= 90 (the ble
+ * after a tst reads the V flag it finds), SpriteObj_SetFlashColor(wave[clock
+ * & 15] << 10). The C makes the store first, the call makes it again. */
+static void b_dark_blue_flash(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x5C, 4))) return;
+    uint32_t aux = nr32(n, actor + 0x58u);
+    if (!need(n, ew(aux + 0x2Cu, 2, 2))) return;
+    hle_push(n, 0, true);
+    uint32_t t = (uint32_t) (int32_t) (int16_t) nr16(n, aux + 0x2Cu);
+    n->c.r[3] = aux;
+    n->c.r[0] = t;
+    hle_nz(n, t);
+    if (!cond_le(n->c.cpsr)) {
+        hle_cmp(n, t, 0x5Au);
+        if ((int32_t) t <= 0x5A) {
+            hle_call(n, "GetClock", 0x0800BB28u);
+            if (n->fail) return;
+            uint32_t idx = n->c.r[0] & 0xFu;
+            uint32_t col = (uint32_t) emu_read8(n->emu, 0x0800BB40u + idx) << 10;
+            n->c.r[1] = 0x0800BB40u;
+            n->c.r[0] = col;
+            n->c.cpsr = set_cv(nz(n->c.cpsr, col), 0, !!(n->c.cpsr & EMU_CPSR_V));
+            RomGbaBattleDarkSoulBlueFlashStep(ewram(n->emu), n->c.r[10], actor);
+            hle_call(n, "SpriteObj_SetFlashColor", 0x0800BB36u);
+            if (n->fail) return;
+        }
+    }
+    hle_pop(n, 0, true);
+}
+
+#define HIT_SLOTS 0x02037A90u  /* 0xC per side */
+#define HIT_REFS  0x02037C60u  /* 0x10 per side */
+
+/* 0x0800EE4C (r5 = actor): for the other side, slot byte [refs] = 0 sets the
+ * 12-byte slot record to -1; otherwise record pair slot-1 becomes the actor's
+ * panel (+0x12) when it is 0xFF, else PickCloserPanelXY(ref + 2, pair, actor
+ * panel). The C runs after on the stored state (it writes the same bytes). */
+static void b_record_hit_panel(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x17, 1))) return;
+    hle_push(n, (1u << 4) | (1u << 6) | (1u << 7), true);
+    uint32_t opp = nr8(n, actor + 0x16u) ^ 1u;
+    uint32_t r6 = HIT_SLOTS + opp * 0xCu, r7 = HIT_REFS + opp * 0x10u;
+    if (!need(n, ew(r6, 0xC, 4) && ew(r7, 4, 1))) return;
+    n->c.r[6] = r6;
+    n->c.r[7] = r7;
+    n->c.r[1] = 0x10;
+    hle_adds(n, opp * 0x10u, HIT_REFS);
+    uint32_t slot = nr8(n, r7);
+    n->c.r[0] = slot;
+    hle_nz(n, slot);
+    if (!slot) {
+        n->c.r[0] = 0xFFFFFFFFu;
+        hle_nz(n, 0xFFFFFFFFu);
+        for (uint32_t k = 0; k < 0xC; k += 4) emu_write32(n->emu, r6 + k, 0xFFFFFFFFu);
+    } else {
+        uint32_t two = (slot - 1u) * 2u, r4 = r6 + two;
+        if (!need(n, ew(r4, 2, 1))) return;
+        n->c.r[4] = r4;
+        hle_adds(n, r6, two);
+        uint32_t b = nr8(n, r4);
+        n->c.r[2] = b;
+        hle_cmp(n, b, 0xFFu);
+        if (b == 0xFFu) {
+            n->c.r[0] = nr8(n, actor + 0x12u);
+            n->c.r[1] = nr8(n, actor + 0x13u);
+        } else {
+            n->c.r[0] = r7 + 2u;
+            n->c.r[1] = r4;
+            n->c.r[2] = actor + 0x12u;
+            hle_adds(n, 0x12u, actor);
+            hle_call(n, "BattlePickCloserPanelXY", 0x0800EE86u);
+            if (n->fail) return;
+        }
+        emu_write8(n->emu, r4, (uint8_t) n->c.r[0]);
+        emu_write8(n->emu, r4 + 1u, (uint8_t) n->c.r[1]);
+    }
+    RomGbaBattleRecordHitPanelPos(ewram(n->emu), actor);
+    hle_pop(n, (1u << 4) | (1u << 6) | (1u << 7), true);
+}
+
+/* 0x0800EBC8 (r5 = actor): arms the DarkSoul flag (side flag 1 and [aux+0x1B])
+ * when [aux+0x1B] = 0, the emotion is 5 (Evil), Navi bytes 0x26 and 0x23 are 0
+ * and no enemy id 0xE0..0xE3 is up. r0 = 1 when armed. The C runs at the first
+ * store, or at the end when nothing is stored, each time on the state it reads. */
+static void b_dark_auto_flag(HleNest* n) {
+    uint32_t actor = n->c.r[5];
+    if (!need(n, ew(actor, 0x5C, 4))) return;
+    uint32_t aux = nr32(n, actor + 0x58u);
+    if (!need(n, ew(aux + 0x1Bu, 1, 1))) return;
+    hle_push(n, (1u << 6) | (1u << 7), true);
+    n->c.r[7] = 0;
+    n->c.r[6] = aux;
+    uint32_t f = nr8(n, aux + 0x1Bu);
+    n->c.r[1] = f;
+    hle_nz(n, f);
+    bool arm = false;
+    if (!f) {
+        n->c.r[0] = nr8(n, actor + 0x16u);
+        hle_call(n, "BattleGetEmotion", 0x0800EBD6u);
+        if (n->fail) return;
+        hle_cmp(n, n->c.r[0], 5);
+        if (n->c.r[0] == 5) {
+            n->c.r[1] = 0x26;
+            hle_nz(n, 0x26);
+            hle_call(n, "NaviByte", 0x0800EBE0u);
+            if (n->fail) return;
+            hle_cmp(n, n->c.r[0], 0);
+            if (!n->c.r[0]) {
+                n->c.r[1] = 0x23;
+                hle_nz(n, 0x23);
+                hle_call(n, "NaviByte", 0x0800EBEAu);
+                if (n->fail) return;
+                hle_cmp(n, n->c.r[0], 0);
+                if (!n->c.r[0]) {
+                    n->c.r[1] = 0xE0;
+                    n->c.r[2] = 0xE3;
+                    hle_nz(n, 0xE3);
+                    hle_call(n, "BattleCountEnemiesInIdRange", 0x0800EBF6u);
+                    if (n->fail) return;
+                    hle_nz(n, n->c.r[0]);
+                    arm = !n->c.r[0];
+                }
+            }
+        }
+    }
+    if (arm) {
+        RomGbaBattleCheckDarkSoulAutoFlag(ewram(n->emu), n->c.r[10], actor);
+        n->c.r[0] = nr8(n, actor + 0x16u);
+        n->c.r[1] = 1;
+        n->c.r[2] = 1;
+        hle_nz(n, 1);
+        hle_call(n, "BattleSetSideFlag", 0x0800EC04u);
+        if (n->fail) return;
+        n->c.r[1] = nr32(n, actor + 0x58u);
+        n->c.r[0] = 1;
+        n->c.r[7] = 1;
+    } else {
+        RomGbaBattleCheckDarkSoulAutoFlag(ewram(n->emu), n->c.r[10], actor);
+    }
+    n->c.r[0] = n->c.r[7];
+    hle_adds(n, n->c.r[7], 0);
+    hle_pop(n, (1u << 6) | (1u << 7), true);
+}
+
+/* 0x080117B6 (r5 = actor): [actor] |= 2 when time is not stopped; then, when
+ * the battle state's byte 0x0D differs from the actor's side, [actor] &= ~2
+ * if the other side's player has status bit 0x2000. The C runs after (its
+ * stores repeat the same bits). */
+static void b_update_draw_vis(HleNest* n) {
+    uint32_t actor = n->c.r[5], sl = n->c.r[10];
+    if (!need(n, ew(actor, 0x17, 1) && ew(sl + 0x18u, 4, 4))) return;
+    hle_push(n, 0, true);
+    hle_call(n, "BattleIsTimeStop", 0x080117B8u);
+    if (n->fail) return;
+    if (n->c.cpsr & EMU_CPSR_Z) {
+        uint32_t b = nr8(n, actor) | 2u;
+        n->c.r[0] = b;
+        n->c.r[1] = 2;
+        hle_nz(n, b);
+        emu_write8(n->emu, actor, (uint8_t) b);
+    }
+    uint32_t bs = nr32(n, sl + 0x18u);
+    if (!need(n, ew(bs + 0xDu, 1, 1))) return;
+    uint32_t side = nr8(n, actor + 0x16u), d = nr8(n, bs + 0xDu) ^ side;
+    n->c.r[0] = d;
+    n->c.r[1] = side;
+    hle_nz(n, d);
+    if (d) {
+        n->c.r[0] = side ^ 1u;
+        n->c.r[1] = 1;
+        hle_nz(n, side ^ 1u);
+        hle_call(n, "BattleFindPlayer", 0x080117D8u);
+        if (n->fail) return;
+        uint32_t opp = n->c.r[0];
+        hle_nz(n, opp);
+        if (opp) {
+            hle_push(n, 1u << 5, false);
+            n->c.r[5] = opp;
+            hle_adds(n, opp, 0);
+            hle_call(n, "StatusGetBits", 0x080117E4u);
+            if (n->fail) return;
+            n->c.r[1] = 0x2000u;
+            hle_nz(n, n->c.r[0] & 0x2000u);
+            hle_pop(n, 1u << 5, false);
+            if (n->c.r[0] & 0x2000u) {
+                uint32_t b = nr8(n, actor) & ~2u;
+                n->c.r[0] = b;
+                n->c.r[1] = 2;
+                hle_nz(n, b);
+                emu_write8(n->emu, actor, (uint8_t) b);
+            }
+        }
+    }
+    RomGbaBattleActorUpdateDrawVis(ewram(n->emu), sl, actor);
+    hle_pop(n, 0, true);
+}
+
+HLE_BODY(hle_jitter_xz, b_jitter_xz, 30, false)
+HLE_BODY(hle_dark_blue_flash, b_dark_blue_flash, 18, true)  /* probe: 18 without the calls */
+HLE_BODY(hle_record_hit_panel, b_record_hit_panel, 40, false)
+HLE_BODY(hle_dark_auto_flag, b_dark_auto_flag, 24, true)
+HLE_BODY(hle_update_draw_vis, b_update_draw_vis, 30, true)
+
 HLE_FIXED(hle_add_side_damage, b_add_side_damage, 60, false)
 HLE_FIXED(hle_accum_opp_hits, b_accum_opp_hits, 60, false)
 HLE_BODY(hle_anger_red_flash, b_anger_red_flash, 16, false)  /* probe: 16 without the call */
@@ -190,6 +486,13 @@ const HleDef hle_defs_battle_mood[] = {
     { "BattleAddSideDamageTaken", 0x0800C75Cu, 0, 0x1C04B510u, hle_add_side_damage, { 0x0800C774u }, false, false },
     { "BattleAccumOppHits3A", 0x08013288u, 0, 0x7DA8B510u, hle_accum_opp_hits, { 0x080132A0u }, false, false },
     { "BattleAngerRedFlashStep", 0x0800C6A6u, 0, 0x6DA8B500u, hle_anger_red_flash, { 0x0800C6B6u }, false, true },
+    { "GetClock", 0x08007BE4u, 0, 0x69804650u, hle_get_clock, { 0x08007BEAu }, false, false },
+    { "BattlePickCloserPanelXY", 0x0800EEA2u, 0, 0x780BB088u, hle_pick_closer, { 0x0800EF06u }, false, false },
+    { "BattleJitterXZ", 0x08014620u, 0, 0xB40FB5D0u, hle_jitter_xz, { 0x08014644u }, false, false },
+    { "BattleDarkSoulBlueFlashStep", 0x0800BB18u, 0, 0x6DABB500u, hle_dark_blue_flash, { 0x0800BB3Au }, false, false },
+    { "BattleRecordHitPanelPos", 0x0800EE4Cu, 0, 0x7DA8B5D0u, hle_record_hit_panel, { 0x0800EE94u, 0x0800EEA0u }, false, false },
+    { "BattleCheckDarkSoulAutoFlag", 0x0800EBC8u, 0, 0x2700B5C0u, hle_dark_auto_flag, { 0x0800EC12u }, false, false },
+    { "BattleActorUpdateDrawVis", 0x080117B6u, 0, 0xF7F6B500u, hle_update_draw_vis, { 0x080117FAu }, false, false },
 };
 const int hle_n_battle_mood = (int) (sizeof hle_defs_battle_mood / sizeof hle_defs_battle_mood[0]);
 
@@ -235,5 +538,43 @@ void hle_fuzz_battle_mood(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write16(emu, aux + 0x2E, (uint16_t) (frand() % 2 ? 0 : frand()));
     } else if (!strcmp(n, "NaviCustClearMoodVar0")) {
         if (ew(sl + 0x78u, 4, 4) && frand() % 4 == 0) emu_write32(emu, sl + 0x78, N15_SCRATCH + 0x2F0 + frand() % 8);
+    } else if (!strcmp(n, "GetClock")) {
+        uint32_t bs = emu_read32(emu, sl + 0x18);
+        if (ew(bs + 0x40u, 4, 4) && frand() % 2) emu_write32(emu, bs + 0x40, frand());
+    } else if (!strcmp(n, "BattlePickCloserPanelXY")) {
+        for (uint32_t k = 0; k < 6; ++k) emu_write8(emu, N15_SCRATCH + 0x2C0 + k, (uint8_t) (frand() % 8 ? frand() % 8 : frand()));
+        c->r[0] = N15_SCRATCH + 0x2C0;
+        c->r[1] = N15_SCRATCH + 0x2C2;
+        c->r[2] = N15_SCRATCH + 0x2C4;
+    } else if (!strcmp(n, "BattleJitterXZ")) {
+        static const uint32_t masks[] = { 1, 3, 7, 0xF, 0x1F };
+        c->r[0] = frand() % 4 ? masks[frand() % 5] : frand();
+        c->r[1] = frand();
+        c->r[2] = frand();
+        c->r[3] = frand();
+    } else if (!strcmp(n, "BattleDarkSoulBlueFlashStep")) {
+        emu_write16(emu, aux + 0x2C, (uint16_t) (frand() % 4 ? frand() % 0x70 - 8 : frand()));
+        emu_write8(emu, actor + 2, (uint8_t) (frand() % 4 ? 0x60 + frand() % 0x10 : frand()));
+        if (frand() % 2) c->cpsr ^= EMU_CPSR_V;
+    } else if (!strcmp(n, "BattleRecordHitPanelPos")) {
+        for (uint32_t k = 0; k < 0x18; ++k) emu_write8(emu, HIT_SLOTS + k, (uint8_t) (frand() % 3 ? frand() % 8 : 0xFF));
+        for (uint32_t s = 0; s < 2; ++s) {
+            emu_write8(emu, HIT_REFS + 0x10 * s, (uint8_t) (frand() % 4 ? frand() % 7 : frand()));
+            emu_write8(emu, HIT_REFS + 0x10 * s + 2, (uint8_t) (frand() % 8));
+            emu_write8(emu, HIT_REFS + 0x10 * s + 3, (uint8_t) (frand() % 8));
+        }
+        emu_write8(emu, actor + 0x12, (uint8_t) (frand() % 8));
+        emu_write8(emu, actor + 0x13, (uint8_t) (frand() % 8));
+    } else if (!strcmp(n, "BattleCheckDarkSoulAutoFlag")) {
+        emu_write8(emu, aux + 0x1B, (uint8_t) (frand() % 3 ? 0 : frand()));
+        if (side < 2) {
+            uint32_t navi = 0x0203BEC0u + side * 0x40u;
+            if (frand() % 2) emu_write8(emu, navi + 0x26, (uint8_t) (frand() % 3 ? 0 : frand()));
+            if (frand() % 2) emu_write8(emu, navi + 0x23, (uint8_t) (frand() % 3 ? 0 : frand()));
+            if (frand() % 2) emu_write8(emu, navi, (uint8_t) frand());
+        }
+    } else if (!strcmp(n, "BattleActorUpdateDrawVis")) {
+        uint32_t bs = emu_read32(emu, sl + 0x18);
+        if (ew(bs + 0xDu, 1, 1) && frand() % 2) emu_write8(emu, bs + 0xD, (uint8_t) (frand() % 4 ? frand() % 2 : frand()));
     }
 }

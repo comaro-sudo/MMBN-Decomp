@@ -1,8 +1,8 @@
-# HLE batch N15, part 1: cprep21-22 battle leaves (2026-12-28)
+# HLE batch N15: cprep21-22 battle leaves and composites (2026-12-28)
 
 The first slice of N15 ([tasks sheet](../tasks-claude-agent-2026-12-27b.md), "N15"): the cprep21-22 battle functions (`core_karma_rom.c`, `core_status_effects_rom.c`) that take no callback, plus the small composites whose callees are hooked already. New area file `ports/common/hle/battle_mood.c`. All addresses are the same in RS and BM.
 
-## Hooked (7)
+## Part 1: hooked (7)
 
 | Hook | RS = BM | Kind | Reached in the corpus | Cycles |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ The first slice of N15 ([tasks sheet](../tasks-claude-agent-2026-12-27b.md), "N1
 
 ## Not hooked
 
-- **`BattleCheckSoulUniteReq` `0x0800B8B0`: a C bug, sent to Gemini.** The asm calls `AiGetRequestBits2` (`0x0800BFD0`: `ldr r3, [r5, #0x58]; ldr r0, [r3, #0x44]`) and tests `& 0x1000` on that. `RomGbaBattleCheckSoulUniteReq` tests the word at `0x02035B20 + side × 0xC0` instead. The fuzz showed it: 94-96 bad calls out of 300, with the C writing `0x0F` to `[actor+0x58]+0x10` where the asm did not.
+- **`BattleCheckSoulUniteReq` `0x0800B8B0`: a C bug, sent to Gemini.** The asm calls `AiGetRequestBits2` (`0x0800BFD0`: `ldr r3, [r5, #0x58]; ldr r0, [r3, #0x44]`) and tests `& 0x1000` on that. `RomGbaBattleCheckSoulUniteReq` tests the word at `0x02035B20 + side Ã— 0xC0` instead. The fuzz showed it: 94-96 bad calls out of 300, with the C writing `0x0F` to `[actor+0x58]+0x10` where the asm did not.
 - **Already hooked by earlier batches** (under other names): `0x08007A12`, `0x08007A8C`, `0x0800C67E`, `0x0800C5EA`, `0x080131E4`.
 - **Part 2, callees all hooked:** `BattleSideBugDrainStep` `0x0800C194`, `BattleStepAngerMode` `0x0800C560`, `BattleCheckIcePanelSlide` `0x0801335A`, `BattleActorUpdateDrawVis` `0x080117B6`, `BattleCheckDarkSoulAutoFlag` `0x0800EBC8`.
 - **Part 2, need an unhooked callee first:** `0x08013318` (`0x08009DC4`), `0x08009086` and `0x080090D2` (`0x080090FE`), `0x0800BB18` (`0x08007BE4`), `0x0800EE4C` (`0x0800EEA2`), `0x080117FC` (`0x08014620`).
@@ -35,3 +35,41 @@ Per hook, RS and BM: 300 fuzz calls and a 20-call mutation run.
 
 - The first fuzz run caught two wrong `bl` addresses, which give a wrong return address in `lr`: `0x0800C6B0` should be `0x0800C6B2`, and `0x0800B8BC` should be `0x0800B8BE`. Both are fixed.
 - The full gate ran on the whole branch (relax2, the stereo prototype, this batch, and Gemini's 48/31f/33i/33j); see [hle-relax.md](hle-relax.md), "Relax 2".
+
+## Part 2: hooked (7)
+
+Same area file. All RS = BM (bytes compared over each function).
+
+| Hook | RS = BM | Kind | Reached in the corpus | Cycles |
+|---|---|---|---|---|
+| `GetClock` | `0x08007BE4` | leaf | no | 10 (estimate) |
+| `BattlePickCloserPanelXY` | `0x0800EEA2` | leaf (8 dead-stack words) | no | 50 (estimate) |
+| `BattleJitterXZ` | `0x08014620` | composite (`GetRNG`) | no | 30 (estimate) |
+| `BattleDarkSoulBlueFlashStep` | `0x0800BB18` | composite (`GetClock`, `SpriteObj_SetFlashColor`) | yes: 116 (RS forced), 84 (BM battle) | 18 (probe, early exit) |
+| `BattleRecordHitPanelPos` | `0x0800EE4C` | composite (`BattlePickCloserPanelXY`) | no | 40 (estimate) |
+| `BattleCheckDarkSoulAutoFlag` | `0x0800EBC8` | composite (emotion, `NaviByte` ×2, `BattleCountEnemiesInIdRange`, `BattleSetSideFlag`) | no | 24 (estimate) |
+| `BattleActorUpdateDrawVis` | `0x080117B6` | composite (`BattleIsTimeStop`, `BattleFindPlayer`, `StatusGetBits`) | no | 30 (estimate) |
+
+- **Where the C runs.** A composite's callees run through their hooks, so a C that repeats the callee's stores must not repeat a store that is not idempotent. The C runs where its stores give the same bytes again:
+  - after the body (`RecordHitPanelPos`, `UpdateDrawVis`);
+  - at the first store, while it still reads the state the asm read (`DarkSoulBlueFlashStep` before `SetFlashColor`, `DarkSoulAutoFlag` before `SetSideFlag`; on its no-store path it runs at the end).
+- `JitterXZ` runs the C on the RNG state from before the call and declines if the C's step does not give `GetRNG`'s value.
+- `ble` after a `tst` (in `0x0800BB18`) reads whatever V flag it finds; the hook does the same, and the fuzz flips V.
+- `cprep28`'s `core_battle_fx_rom.c` is now linked into the PC build (it holds `RomBattleJitterXZ`).
+
+### Part 2 results
+
+| Hook | Fuzz (RS, BM) | Mutation |
+|---|---|---|
+| all 7 | 300 calls, 0 bad | caught |
+| `BattleActorUpdateDrawVis` | RS: 197 of 300 declined (a callee declines at the RS walk frame); BM: 0 | caught |
+
+- The first run caught one flag slip: on the B path of `0x0800EEA2`, `movs r2, #0x10` sets N and Z again. It shows only on a full tie (equal \|dy\| and \|dx\|): 3 calls in 300, and 7 through `RecordHitPanelPos`. Fixed.
+
+### Part 2: not hooked
+
+- **Two C bugs, sent to Gemini as cprep52** (`decomp/notes/handoff-claude-to-gemini-2026-12-28-cprep52.md`):
+  - `RomTimeFreezeSlotGet` `0x080090FE`: `struct RomTimeFreezeSlot` is 12 bytes (24 on a 64-bit host), but the asm's slot stride is `0x50`, so side 1 gets the wrong slot. Its callers `0x08009086` and `0x080090D2` wait with it.
+  - `RomGbaBattleCheckIcePanelSlide` `0x0801335A`: the C reads the panel at `0x0203AD90 + (row × 8 + col) × 0x20`; `GetPanelPtr` (`0x0800A3D8`) uses base `0x0203AC70`, 9 cells lower. The fuzz showed 5 bad calls in 300 (an extra slide bit in `[coll+0x0D]`).
+- **Counter stores that would run twice:** `BattleSideBugDrainStep` `0x0800C194`, `BattleStepAngerMode` `0x0800C560`, `BattleActorTimeStopJitterStep` `0x080117FC`. Their C makes the whole step (counters, HP, RNG), so it can't follow the callee hooks; they need a C split into the steps between calls, or a transcription check instead of a C call.
+- **`0x08009ADC` and its callers** (`0x08009DC4` `SetPanelType`, `0x08013318`): `mov lr, pc; bx` gives an even `lr`, which the nested-call helper does not model yet.
