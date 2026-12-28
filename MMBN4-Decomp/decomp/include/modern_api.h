@@ -5098,6 +5098,39 @@ void RomGbaSparkManState11FlashBolt(u8 *ewram, u32 actorAddr, u32 timeStop,
                                     const struct RomGbaNaviBoss3Cbs *cbs);
 /* end cprep33d */
 
+/* cprep47 */
+enum RomGbaSceneId {
+    ROM_SCENE_UNKNOWN = 0,
+    ROM_SCENE_OVERWORLD = 1,
+    ROM_SCENE_BATTLE = 2,
+    ROM_SCENE_PET_MAIN = 3,
+    ROM_SCENE_JACK_IN = 4,
+    ROM_SCENE_CONTINUE = 5,
+    ROM_SCENE_BOOT = 6,
+    ROM_SCENE_TITLE = 7,
+    ROM_SCENE_PET_SUBMENU = 8,
+    ROM_SCENE_BRACKET = 9
+};
+
+enum RomGbaDepthRole {
+    ROM_DEPTH_ROLE_OFF = 0,
+    ROM_DEPTH_ROLE_HUD = 1,
+    ROM_DEPTH_ROLE_FG_OVERLAY = 2,
+    ROM_DEPTH_ROLE_MID_FLOOR = 3,
+    ROM_DEPTH_ROLE_BACKDROP = 4
+};
+
+struct RomGbaSceneDepth {
+    u8 sceneId;     /* enum RomGbaSceneId */
+    u8 flags;       /* bit 0: stereo enabled */
+    u8 bgRole[4];   /* enum RomGbaDepthRole per BG0..BG3 */
+    u8 bgDepth[4];  /* 0 = screen plane, 1..4 = further back */
+    u8 objDepth[4]; /* relative depth per OAM priority 0..3 */
+}; /* RomGbaSceneDepth */
+
+u8 RomGbaSceneDepthClassify(const u8 *ewram, struct RomGbaSceneDepth *out);
+/* end cprep47 */
+
 #ifdef __cplusplus
 }
 #endif
