@@ -544,7 +544,7 @@ void RomGbaRollExecArrow(u8 *ewram, u32 actorAddr,
     } else if (sub == 4u) {
         if (ew_r8(ewram, r7 + 1u) == 0u) {
             s32 dir = (cbs && cbs->facing_dir) ? cbs->facing_dir(cbs->ctx, actorAddr) : 1;
-            u32 x = ew_r32(ewram, actorAddr + 0x34u) + (u32)((dir * 8) << 16);
+            u32 x = ew_r32(ewram, actorAddr + 0x34u) + ((u32)(dir * 8) << 16);
             u32 y = (u32)((s32)(u32)ew_r16(ewram, actorAddr + 0x3Au) - 1) << 16;
             ew_w16(ewram, r7 + 0x10u, 6u);
             ew_w8(ewram, actorAddr + 0x10u, 7u);
