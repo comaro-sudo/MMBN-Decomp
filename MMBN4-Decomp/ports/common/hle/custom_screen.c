@@ -184,9 +184,10 @@ static int hle_recompute(Emu* e, EmuCpu* c, void* user) {
     uint8_t* st = ram_ptr(e, r5, 0x102);
     if (!st || sp - 0x80u < 0x03000000u) return -1;
     uint32_t pick = st[0x12];
-    /* 5 picks: the asm reads two locals it never wrote (stale stack), the C does not */
-    if (pick >= 5u) return -1;
-    for (uint32_t i = 0; i < pick; ++i)
+    /* 5 picks (cprep7 D5): state 4, and each slot reads the locals [sp+4] and
+     * [sp+0xC] that the asm never wrote; the Ex form takes them from the dead stack */
+    if (pick > 5u) return -1;
+    for (uint32_t i = 0; i < pick && pick < 5u; ++i)
         if (!fab8_ok(e, r5, 0x48u + i)) return -1;
     for (uint32_t i = 0; i < 10; ++i)
         if (!ef4c_ok(e, r5, 0x20u + 2 * i)) return -1;
@@ -194,7 +195,7 @@ static int hle_recompute(Emu* e, EmuCpu* c, void* user) {
     /* the C's inputs, from the state before any write */
     u16 picked[5] = { 0 }, hand[10];
     u8 soul[5] = { 0 }, flags[10];
-    for (uint32_t i = 0; i < pick; ++i) {
+    for (uint32_t i = 0; i < pick && pick < 5u; ++i) {
         picked[i] = RomCustomReadHandOrSpecialChip(st, (u8) (0x48u + i), half_ptr(e, DECK, 0x100),
                                                    half_ptr(e, DARK_POOL, 0x100), half_ptr(e, HAND_STATE, 0x100), NULL);
         struct RomChipRecord44 rec;
@@ -206,16 +207,19 @@ static int hle_recompute(Emu* e, EmuCpu* c, void* user) {
                                         half_ptr(e, DARK_POOL, 0x100), half_ptr(e, HAND_STATE, 0x100), NULL);
         flags[i] = st[0x21u + 2 * i];
     }
-    RomCustomRecomputeSelectable(picked, soul, pick, hand, flags);
+    if (pick == 5u)
+        RomCustomRecomputeSelectableEx(picked, soul, 5u, hand, flags, rd32(e, sp - 28u), rd32(e, sp - 20u));
+    else
+        RomCustomRecomputeSelectable(picked, soul, pick, hand, flags);
 
     /* the asm's registers and frame: push {r4, r6, r7, lr}; sub sp, #0x10 */
     push_regs(e, c, 1u << 4 | 1u << 6 | 1u << 7, true);
     uint32_t f = sp - 32, mask = rd32(e, 0x0801FD7Cu);
     EmuCpu in = *c;
     in.r[13] = f;
-    emu_write32(e, f + 8, 2);
+    emu_write32(e, f + 8, pick == 5u ? 4u : 2u);
     in.r[3] = pick;
-    if (pick) {
+    if (pick && pick != 5u) {
         emu_write32(e, f + 8, 0);
         emu_write32(e, f + 0xC, 0);
         in.r[2] = 0x47u + pick;
@@ -2401,7 +2405,10 @@ void hle_fuzz_custom_screen(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         c->r[7] = frand() % 4 ? 0x200 : frand() % 2 ? 0x100 : frand() & 0xFFFF;  /* other masks: cprep7 D3 */
         if (frand() % 4 == 0) emu_write8(emu, HAND_STATE + 0x11, 0);  /* a hand of 0 */
     } else if (!strcmp(n, "CustomRecomputeSelectable")) {
-        emu_write8(emu, st + 0x12, (uint8_t) (frand() % 5));
+        emu_write8(emu, st + 0x12, (uint8_t) (frand() % 6));
+        /* the two stale locals 5 picks read: [sp+0xC] (0 or not) and [sp+4] (a code) */
+        emu_write32(emu, c->r[13] - 20u, frand() % 2 ? 0 : frand() % 3 ? 1 : frand());
+        emu_write32(emu, c->r[13] - 28u, frand() % 4 ? 0x18 + frand() % 4 : frand());
     } else if (!strcmp(n, "CustomUpdateHandTilePalettes")) {
         for (uint32_t k = 0; k < 0xC0; k += 4) emu_write32(emu, PAL_MAP + k, frand());
     } else if (!strcmp(n, "CustomChipNameBank")) {
