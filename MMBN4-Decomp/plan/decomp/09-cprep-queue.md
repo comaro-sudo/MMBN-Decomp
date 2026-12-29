@@ -146,6 +146,22 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **72** | **Small cutscene-op callees** | `0x08043190`–`0x080431B4`, `0x0802BDE8`, `0x0802BDFA`, `0x08025FCA`, `0x0804E558`, `0x08053908`, `0x080A6D7C`, `0x0802519C` | cutscene op hooks, then the frame stepper. Handoff 2026-12-28 |
 | **73** | **Sprite-object API**, plus kind-0/2 delete callback forms | `0x080027B8`–`0x0800307C`, `0x08025CA4`, `0x08025CD6`, `0x0800390E`, `0x0800427A` | high-traffic sprite hooks. Handoff 2026-12-28 |
 | **74** | **Collision work area and battle-object leaves** | `0x08012496`, `0x080129AC`, `0x080129FC`, `0x08012A98`, `0x08013058`, `0x08012F44`, `0x08009E8C`, `0x0800C208`, `0x080A9038` and 13 more | battle hooks. Handoff 2026-12-28 |
+| **75** | **Map-script and cutscene wait / condition ops**, EWRAM callback forms | `0x0802AA24`–`0x0802AD8E`, `0x0802C478`–`0x0802C582`, `0x0800266C`, `0x080038C0` | op hooks, then the frame stepper. Handoff 2026-12-29 |
+| **76** | **Map-script effect ops** | `0x0802AE2A`–`0x0802AEC6`, `0x0802CD02`–`0x0802CD8C`, `0x0802CEB0`–`0x0802CFDE` | op hooks. Handoff 2026-12-29 |
+| **77** | **Cutscene dialogue, scene, story and tournament ops** | `0x0802C6DE`–`0x0802C752`, `0x0802CC14`–`0x0802CF9A`, `0x08005792`, `0x0800EB98` | op hooks. Handoff 2026-12-29 |
+| **78** | **Cutscene actor ops and kind-5 sub-handlers** | `0x0802C6A2`–`0x0802CBEC`, `0x080A6EDC`, `0x080A6DDA` | op hooks. Handoff 2026-12-29 |
+| **79** | **Action, sprite-step and side helpers** (struct C → EWRAM) | `0x0800C9AC`, `0x080143FC`, `0x0800C9FC`, `0x0800CA28` and 15 more | the most-called battle hooks. Handoff 2026-12-29 |
+| **80** | **Panel, collectors and obstacle registry** (EWRAM) | `0x0800F734`, `0x0800A0D8`, `0x08009AEC`, `0x0800B230` and 14 more | panel hooks. Handoff 2026-12-29 |
+| **81** | **Battle pre-step composites and collision callees** | `0x080137BC`, `0x0801393E`, `0x0801457E`, `0x0801309E` and 13 more | `BN4_PRESTEP`, type routines. Handoff 2026-12-29 |
+| **82** | **Wallet, inventory, library, save checks** (EWRAM) | `0x0802D478`–`0x0802D698`, `0x080373A8`–`0x080374F0`, `0x080064xx` and more | shop, reward and menu hooks. Handoff 2026-12-29 |
+| **83** | **Tick, camera-reader and record leaves** (EWRAM) | `0x0800265A`, `0x0800389E`, `0x0802C0F0`–`0x0802C124` and more | per-frame hooks. Handoff 2026-12-29 |
+| **84** | **Chip-attack, spawn and HUD helpers** (no C) | `0x080E2D26`, `0x0800D406`, `0x08015ABC`, `0x080164B4` and 11 more | chip and spawn hooks. Handoff 2026-12-29 |
+| **85** | **`code_02` map engine** (no C) | `0x08021A02`–`0x0802DF2C` (16) | map hooks. Handoff 2026-12-29 |
+| **86** | **`0x0802F714` and screen helpers** | `0x0802F714`, `0x08031710`–`0x08035848` | high-traffic menu hooks. Handoff 2026-12-29 |
+| **87** | **`code_03` screen functions, part 1** | `0x08037BC4`–`0x0803B3E0` | screen hooks. Handoff 2026-12-29 |
+| **88** | **`code_03` screen functions, part 2** | `0x0803D344`–`0x0804131C` | screen hooks. Handoff 2026-12-29 |
+| **89** | **`code_03` functions, part 3** | `0x08045068`–`0x0804E678` | screen and text-window hooks. Handoff 2026-12-29 |
+| **90** | **Object and effect helpers** (no C) | `0x0809DE74`–`0x0810CD98` (15) | object hooks. Handoff 2026-12-29 |
 
 ## Totals and order
 
