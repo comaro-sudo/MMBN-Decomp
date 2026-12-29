@@ -6421,6 +6421,139 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep111 */
+struct RomGbaNcRunStateResetCalls {
+    void (*resetCursor)(void *ctx);           /* 0x080480B4 */
+    void (*showMsg)(void *ctx, u32 msgId);    /* 0x08048034 */
+}; /* RomGbaNcRunStateResetCalls */
+
+struct RomGbaNcRunStateTextCalls {
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);             /* 0x0802509C */
+    void (*drawCursor)(void *ctx, u32 x, u32 y, u32 dir);           /* 0x08048044 */
+    u32  (*stepReveal)(void *ctx);                                  /* 0x08048072 */
+    u32  (*testTextFlag)(void *ctx, u32 bit);                       /* 0x08053918 */
+    void (*resetCursor)(void *ctx);                                 /* 0x080480B4 (unused in Text2/Text15/Text26) */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+}; /* RomGbaNcRunStateTextCalls */
+
+struct RomGbaNcRunStateTextBitCalls {
+    u32 (*testTextFlag)(void *ctx, u32 bit);                        /* 0x08053918 */
+}; /* RomGbaNcRunStateTextBitCalls */
+
+struct RomGbaNcRunStateMsgCalls {
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+}; /* RomGbaNcRunStateMsgCalls */
+
+struct RomGbaNcRunStateMenuACalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+}; /* RomGbaNcRunStateMenuACalls */
+
+struct RomGbaNcRunStateCheckCmdLineCalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    u32  (*checkCommandLine)(void *ctx, u32 progId, u32 col, u32 row); /* 0x08047788 */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+}; /* RomGbaNcRunStateCheckCmdLineCalls */
+
+struct RomGbaNcRunStateMenuBCalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+    void (*resetCursor)(void *ctx);                                 /* 0x080480B4 */
+    u32  (*checkGridCell)(void *ctx, u32 col, u32 row);             /* 0x08046F68 */
+}; /* RomGbaNcRunStateMenuBCalls */
+
+struct RomGbaNcRunStatePlaceCheckACalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    u32  (*checkCollision)(void *ctx, u32 progId, u32 rot, u32 col, u32 row); /* 0x080471AC */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+    u32  (*checkCommandLine)(void *ctx, u32 progId, u32 col, u32 row); /* 0x08047788 */
+}; /* RomGbaNcRunStatePlaceCheckACalls */
+
+struct RomGbaNcRunStateAdjacencyCheckCalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    u32  (*checkCollision)(void *ctx, u32 progId, u32 rot, u32 col, u32 row); /* 0x080471AC */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+    u32  (*checkCommandLine)(void *ctx, u32 progId, u32 col, u32 row); /* 0x08047788 */
+    u32  (*checkOverlap)(void *ctx, u32 progId, u32 rot, s32 col, s32 row, u32 *outPlacedIdx); /* 0x08047216 */
+    u32  (*getPlacedProgram)(void *ctx, u32 idx);                   /* 0x08046DAC -> r7 EWRAM addr */
+}; /* RomGbaNcRunStateAdjacencyCheckCalls */
+
+struct RomGbaNcRunStateMenuDCalls {
+    void (*setInputMask)(void *ctx, u32 mask);                      /* 0x080480F8 */
+    u32  (*checkInput)(void *ctx, u32 mode, u32 key);               /* 0x08048130 */
+    u32  (*checkGridCell)(void *ctx, u32 col, u32 row);             /* 0x08046F68 */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+}; /* RomGbaNcRunStateMenuDCalls */
+
+struct RomGbaNcRunStateDelay60Calls {
+    void (*resetCursor)(void *ctx);                                 /* 0x080480B4 */
+    void (*showMsg)(void *ctx, u32 msgId);                          /* 0x08048034 */
+    void (*finishTutorial)(void *ctx);                              /* 0x08047854 */
+}; /* RomGbaNcRunStateDelay60Calls */
+
+struct RomGbaNcRunStateWaitFieldDoneCalls {
+    void (*completeRun)(void *ctx, u32 val);                        /* 0x08048114 */
+}; /* RomGbaNcRunStateWaitFieldDoneCalls */
+
+void RomGbaNcRunStateDelay20(u8 *ewram, u32 r5);
+void RomGbaNcRunStateResetCb(u8 *ewram, u32 r5,
+                             const struct RomGbaNcRunStateResetCalls *calls, void *ctx);
+void RomGbaNcRunStateText0Cb(u8 *ewram, u32 r5,
+                             const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateText1Cb(u8 *ewram, u32 r5,
+                             const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateText2Cb(u8 *ewram, u32 r5,
+                             const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateWaitTextClearCb(u8 *ewram, u32 r5,
+                                     const struct RomGbaNcRunStateTextBitCalls *calls,
+                                     void *ctx);
+void RomGbaNcRunStateMenuACb(u8 *ewram, u32 r5, u32 r7,
+                             const struct RomGbaNcRunStateMenuACalls *calls, void *ctx);
+void RomGbaNcRunStateBackIfTextDoneCb(u8 *ewram, u32 r5,
+                                      const struct RomGbaNcRunStateTextBitCalls *calls,
+                                      void *ctx);
+void RomGbaNcRunStateCheckCommandLineCb(u8 *ewram, u32 r5, u32 r7,
+                                        const struct RomGbaNcRunStateCheckCmdLineCalls *calls,
+                                        void *ctx);
+void RomGbaNcRunStateDelay20MsgCb(u8 *ewram, u32 r5, u32 msgId,
+                                  const struct RomGbaNcRunStateMsgCalls *calls, void *ctx);
+void RomGbaNcRunStateNextIfTextDoneCb(u8 *ewram, u32 r5,
+                                      const struct RomGbaNcRunStateTextBitCalls *calls,
+                                      void *ctx);
+void RomGbaNcRunStateMenuBCb(u8 *ewram, u32 r5, u32 r7,
+                             const struct RomGbaNcRunStateMenuBCalls *calls, void *ctx);
+void RomGbaNcRunStateText15Cb(u8 *ewram, u32 r5,
+                              const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStatePlaceCheckACb(u8 *ewram, u32 r5, u32 r7,
+                                   const struct RomGbaNcRunStatePlaceCheckACalls *calls,
+                                   void *ctx);
+void RomGbaNcRunStateMenuCCb(u8 *ewram, u32 r5, u32 r7,
+                             const struct RomGbaNcRunStateMenuBCalls *calls, void *ctx);
+void RomGbaNcRunStateTextAtCellCb(u8 *ewram, u32 r5,
+                                  const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateText1ECb(u8 *ewram, u32 r5,
+                              const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateAdjacencyCheckCb(u8 *ewram, u32 r5, u32 r7,
+                                      const struct RomGbaNcRunStateAdjacencyCheckCalls *calls,
+                                      void *ctx);
+void RomGbaNcRunStateMenuDCb(u8 *ewram, u32 r5, u32 r7,
+                             const struct RomGbaNcRunStateMenuDCalls *calls, void *ctx);
+void RomGbaNcRunStateWaitField(u8 *ewram, u32 r5, u32 r7);
+void RomGbaNcRunStateDelay60Cb(u8 *ewram, u32 r5,
+                               const struct RomGbaNcRunStateDelay60Calls *calls, void *ctx);
+void RomGbaNcRunStateText26Cb(u8 *ewram, u32 r5,
+                              const struct RomGbaNcRunStateTextCalls *calls, void *ctx);
+void RomGbaNcRunStateWaitFieldDoneCb(u8 *ewram, u32 r5, u32 r7,
+                                     const struct RomGbaNcRunStateWaitFieldDoneCalls *calls,
+                                     void *ctx);
+void RomGbaNcRunStateIdle(u8 *ewram, u32 r5);
+/* end cprep111 */
+
 #ifdef __cplusplus
 }
 #endif

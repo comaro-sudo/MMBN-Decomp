@@ -4745,6 +4745,89 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep111 test helpers */
+struct TestCprep111Ctx {
+    u32 log[32];
+    u32 arg[32];
+    u32 n;
+    u32 flag26;
+    u32 revealRet;
+    u32 textBitRet;
+    u32 inputRet;
+    u32 cmdLineRet;
+    u32 gridCellRet;
+    u32 collRet;
+    u32 overlapHitMask;
+    u32 placedAddr;
+};
+static void tc111_push(struct TestCprep111Ctx *c, u32 op, u32 a) {
+    if (c->n < 32u) { c->log[c->n] = op; c->arg[c->n] = a; c->n++; }
+}
+static void tc111_reset_cur(void *ctx) { tc111_push((struct TestCprep111Ctx *)ctx, 1u, 0u); }
+static void tc111_show_msg(void *ctx, u32 m) { tc111_push((struct TestCprep111Ctx *)ctx, 2u, m); }
+static u32  tc111_test_flag(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 3u, (hi << 8) | lo);
+    return c->flag26;
+}
+static void tc111_draw_cur(void *ctx, u32 x, u32 y, u32 d) {
+    tc111_push((struct TestCprep111Ctx *)ctx, 4u, (x << 16) | (y << 8) | d);
+}
+static u32  tc111_step_rev(void *ctx) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 5u, 0u);
+    return c->revealRet;
+}
+static u32  tc111_test_txt(void *ctx, u32 bit) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 6u, bit);
+    return c->textBitRet;
+}
+static void tc111_set_mask(void *ctx, u32 m) { tc111_push((struct TestCprep111Ctx *)ctx, 7u, m); }
+static u32  tc111_chk_in(void *ctx, u32 mode, u32 key) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 8u, (mode << 8) | key);
+    return c->inputRet;
+}
+static u32  tc111_chk_cmd(void *ctx, u32 progId, u32 col, u32 row) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 9u, (progId << 16) | (col << 8) | row);
+    return c->cmdLineRet;
+}
+static u32  tc111_chk_grid(void *ctx, u32 col, u32 row) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 10u, (col << 8) | row);
+    return c->gridCellRet;
+}
+static u32  tc111_chk_coll(void *ctx, u32 progId, u32 rot, u32 col, u32 row) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    (void)rot; (void)col; (void)row;
+    tc111_push(c, 11u, progId);
+    return c->collRet;
+}
+static u32  tc111_chk_ovl(void *ctx, u32 progId, u32 rot, s32 col, s32 row, u32 *outIdx) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    u32 idx = 0u;
+    (void)progId; (void)rot;
+    if (col == 1 && row == 2) idx = 1u;
+    else if (col == 3 && row == 2) idx = 2u;
+    else if (col == 2 && row == 1) idx = 3u;
+    else if (col == 2 && row == 3) idx = 4u;
+    tc111_push(c, 12u, idx);
+    if (idx != 0u && ((c->overlapHitMask >> (idx - 1u)) & 1u) != 0u) {
+        *outIdx = idx;
+        return 1u;
+    }
+    return 0u;
+}
+static u32  tc111_get_placed(void *ctx, u32 idx) {
+    struct TestCprep111Ctx *c = (struct TestCprep111Ctx *)ctx;
+    tc111_push(c, 13u, idx);
+    return c->placedAddr + idx * 8u;
+}
+static void tc111_finish_tut(void *ctx) { tc111_push((struct TestCprep111Ctx *)ctx, 14u, 0u); }
+static void tc111_comp_run(void *ctx, u32 v) { tc111_push((struct TestCprep111Ctx *)ctx, 15u, v); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11378,147 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep111: NaviCust run-screen state handlers (table 0x080478C8) */
+        static u8 ew111[0x40000];
+        const u32 r5 = 0x02002000u;
+        const u32 r7 = 0x02002100u;
+        const u32 placed = 0x02002200u;
+        struct TestCprep111Ctx c111;
+        struct RomGbaNcRunStateResetCalls rstC = { tc111_reset_cur, tc111_show_msg };
+        struct RomGbaNcRunStateTextCalls txtC = { tc111_test_flag, tc111_draw_cur, tc111_step_rev, tc111_test_txt, tc111_reset_cur, tc111_show_msg };
+        struct RomGbaNcRunStateTextBitCalls bitC = { tc111_test_txt };
+        struct RomGbaNcRunStateMsgCalls msgC = { tc111_show_msg };
+        struct RomGbaNcRunStateMenuACalls mAC = { tc111_set_mask, tc111_chk_in, tc111_show_msg };
+        struct RomGbaNcRunStateCheckCmdLineCalls cmdC = { tc111_set_mask, tc111_chk_in, tc111_chk_cmd, tc111_show_msg };
+        struct RomGbaNcRunStateMenuBCalls mBC = { tc111_set_mask, tc111_chk_in, tc111_show_msg, tc111_reset_cur, tc111_chk_grid };
+        struct RomGbaNcRunStatePlaceCheckACalls plC = { tc111_set_mask, tc111_chk_in, tc111_chk_coll, tc111_show_msg, tc111_chk_cmd };
+        struct RomGbaNcRunStateAdjacencyCheckCalls adjC = { tc111_set_mask, tc111_chk_in, tc111_chk_coll, tc111_show_msg, tc111_chk_cmd, tc111_chk_ovl, tc111_get_placed };
+        struct RomGbaNcRunStateMenuDCalls mDC = { tc111_set_mask, tc111_chk_in, tc111_chk_grid, tc111_show_msg };
+        struct RomGbaNcRunStateDelay60Calls d60C = { tc111_reset_cur, tc111_show_msg, tc111_finish_tut };
+        struct RomGbaNcRunStateWaitFieldDoneCalls wfC = { tc111_comp_run };
+
+        memset(ew111, 0, sizeof(ew111));
+        /* Delay20 (0x0804795C) */
+        ew111[0x200E] = 18u;
+        RomGbaNcRunStateDelay20(ew111, r5);
+        assert(ew111[0x200E] == 19u && ew111[0x2000] == 0u);
+        RomGbaNcRunStateDelay20(ew111, r5);
+        assert(ew111[0x200E] == 20u && ew111[0x2000] == 4u);
+
+        /* ResetCb (0x08047970) */
+        memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateResetCb(ew111, r5, &rstC, &c111);
+        assert(c111.n == 2u && c111.log[0] == 1u && c111.log[1] == 2u && c111.arg[1] == 0u && ew111[0x2000] == 8u);
+
+        /* Text0Cb (0x08047984) & Text1Cb (0x080479B8): does not gate on stepReveal */
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 0u; c111.textBitRet = 1u;
+        RomGbaNcRunStateText0Cb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 6u && c111.log[0] == 3u && c111.log[1] == 4u && c111.arg[1] == 0x484000u &&
+               c111.log[2] == 5u && c111.log[3] == 6u && c111.arg[3] == 8u &&
+               c111.log[4] == 1u && c111.log[5] == 2u && c111.arg[5] == 1u && ew111[0x2000] == 12u);
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.textBitRet = 1u;
+        RomGbaNcRunStateText1Cb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 6u && c111.arg[1] == 0x7A3001u && c111.arg[5] == 2u && ew111[0x2000] == 16u);
+
+        /* Text2Cb (0x080479EC) & Text15Cb (0x08047BD4): gates on stepReveal != 0 and bit 0x80 == 0 */
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 1u; c111.textBitRet = 0u;
+        RomGbaNcRunStateText2Cb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 5u && c111.arg[1] == 0x486100u && c111.arg[3] == 0x80u && c111.log[4] == 2u && c111.arg[4] == 3u);
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 1u; c111.textBitRet = 0u;
+        RomGbaNcRunStateText15Cb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 5u && c111.arg[1] == 0x584E00u && c111.arg[4] == 0x15u);
+
+        /* WaitTextClearCb (0x08047A20), BackIfTextDoneCb (7 rows), NextIfTextDoneCb (6 rows) */
+        ew111[0x2004] = 9u; ew111[0x2000] = 20u;
+        memset(&c111, 0, sizeof(c111)); c111.textBitRet = 0u;
+        RomGbaNcRunStateWaitTextClearCb(ew111, r5, &bitC, &c111);
+        assert(c111.n == 1u && ew111[0x2004] == 0u && ew111[0x2000] == 24u);
+        RomGbaNcRunStateBackIfTextDoneCb(ew111, r5, &bitC, &c111);
+        assert(ew111[0x2000] == 20u);
+        RomGbaNcRunStateNextIfTextDoneCb(ew111, r5, &bitC, &c111);
+        assert(ew111[0x2000] == 24u);
+
+        /* MenuACb (0x08047A38) */
+        ew111[0x2101] = 4u; ew111[0x2130] = 3u; ew111[0x2000] = 0u;
+        memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u;
+        RomGbaNcRunStateMenuACb(ew111, r5, r7, &mAC, &c111);
+        assert(c111.n == 3u && c111.log[2] == 2u && c111.arg[2] == 0xBu && ew111[0x2000] == 4u);
+        ew111[0x2130] = 0u; memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u;
+        RomGbaNcRunStateMenuACb(ew111, r5, r7, &mAC, &c111);
+        assert(c111.n == 3u && c111.log[2] == 7u && c111.arg[2] == 1u && ew111[0x2000] == 12u);
+
+        /* CheckCommandLineCb (0x08047AA4) */
+        ew111[0x2132] = 2u; ew111[0x2124] = 3u; ew111[0x2000] = 0u; ew111[0x200E] = 7u;
+        memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u; c111.cmdLineRet = 1u;
+        RomGbaNcRunStateCheckCommandLineCb(ew111, r5, r7, &cmdC, &c111);
+        assert(c111.n == 4u && c111.log[2] == 9u && c111.log[3] == 7u && c111.arg[3] == 1u &&
+               ew111[0x2005] == 2u && ew111[0x2006] == 3u && ew111[0x200E] == 0u && ew111[0x2000] == 8u);
+
+        /* Delay20MsgCb (0x08047B0C/0x0F, 0x08047C98/0x19, 0x08047EE8/0x23) */
+        ew111[0x200E] = 19u; ew111[0x2000] = 0u; memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateDelay20MsgCb(ew111, r5, 0x0Fu, &msgC, &c111);
+        assert(c111.n == 1u && c111.arg[0] == 0x0Fu && ew111[0x2000] == 4u);
+        ew111[0x200E] = 19u; memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateDelay20MsgCb(ew111, r5, 0x19u, &msgC, &c111);
+        assert(c111.arg[0] == 0x19u && ew111[0x2000] == 8u);
+        ew111[0x200E] = 19u; memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateDelay20MsgCb(ew111, r5, 0x23u, &msgC, &c111);
+        assert(c111.arg[0] == 0x23u && ew111[0x2000] == 12u);
+
+        /* MenuBCb (0x08047B3C) & MenuCCb (0x08047CC8) */
+        ew111[0x2101] = 0xCu; ew111[0x2000] = 0u;
+        memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u; c111.gridCellRet = 1u;
+        RomGbaNcRunStateMenuBCb(ew111, r5, r7, &mBC, &c111);
+        assert(c111.n == 5u && c111.log[2] == 10u && c111.log[3] == 2u && c111.arg[3] == 0x12u &&
+               c111.log[4] == 7u && c111.arg[4] == 0u && ew111[0x2000] == 4u);
+        memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u; c111.gridCellRet = 1u;
+        RomGbaNcRunStateMenuCCb(ew111, r5, r7, &mBC, &c111);
+        assert(c111.n == 5u && c111.arg[3] == 0x1Bu && ew111[0x2000] == 8u);
+
+        /* PlaceCheckACb (0x08047C1C) */
+        ew111[0x2000] = 0u; memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u; c111.collRet = 0u; c111.cmdLineRet = 1u;
+        RomGbaNcRunStatePlaceCheckACb(ew111, r5, r7, &plC, &c111);
+        assert(c111.n == 5u && c111.log[2] == 11u && c111.log[3] == 9u && c111.log[4] == 2u && c111.arg[4] == 0x16u && ew111[0x2000] == 4u);
+
+        /* TextAtCellCb (0x08047D4C) & Text1ECb (0x08047D90) */
+        ew111[0x2005] = 2u; ew111[0x2006] = 3u; ew111[0x2000] = 0u;
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 1u; c111.textBitRet = 0u;
+        RomGbaNcRunStateTextAtCellCb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 6u && c111.arg[1] == ((0x34u << 16) | (0x66u << 8) | 1u) && c111.arg[5] == 0x1Du && ew111[0x2000] == 4u);
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 1u; c111.textBitRet = 0u;
+        RomGbaNcRunStateText1ECb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 6u && c111.arg[1] == 0x586200u && c111.arg[5] == 0x1Eu && ew111[0x2000] == 8u);
+
+        /* AdjacencyCheckCb (0x08047DDC): 4 neighbours, match on 2nd neighbour (col+1) */
+        ew111[0x2132] = 2u; ew111[0x2124] = 2u; ew111[0x2000] = 0u;
+        ew111[0x2208] = 0x34u; /* placed idx 1 -> +8 */
+        memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u; c111.overlapHitMask = 0x2u; c111.placedAddr = placed;
+        RomGbaNcRunStateAdjacencyCheckCb(ew111, r5, r7, &adjC, &c111);
+        assert(c111.n == 8u && c111.log[4] == 12u && c111.log[5] == 12u && c111.log[6] == 13u && c111.arg[6] == 1u &&
+               c111.log[7] == 2u && c111.arg[7] == 0x21u && ew111[0x2000] == 4u);
+
+        /* MenuDCb (0x08047F18) */
+        ew111[0x2101] = 4u; ew111[0x2000] = 0u; memset(&c111, 0, sizeof(c111)); c111.inputRet = 1u;
+        RomGbaNcRunStateMenuDCb(ew111, r5, r7, &mDC, &c111);
+        assert(c111.n == 3u && c111.log[2] == 7u && c111.arg[2] == 1u && ew111[0x2000] == 8u);
+
+        /* WaitField (0x08047F80), Delay60Cb (0x08047F9C), Text26Cb (0x08047FC0), WaitFieldDoneCb (0x08048008), Idle (0x08048028) */
+        ew111[0x2101] = 0x1Cu; ew111[0x2102] = 0x28u; ew111[0x200E] = 5u; ew111[0x2000] = 0u;
+        RomGbaNcRunStateWaitField(ew111, r5, r7);
+        assert(ew111[0x200E] == 0u && ew111[0x2000] == 4u);
+        ew111[0x200E] = 59u; memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateDelay60Cb(ew111, r5, &d60C, &c111);
+        assert(c111.n == 3u && c111.log[0] == 1u && c111.log[1] == 2u && c111.arg[1] == 0x25u && c111.log[2] == 14u && ew111[0x2000] == 8u);
+        memset(&c111, 0, sizeof(c111)); c111.flag26 = 1u; c111.revealRet = 1u; c111.textBitRet = 1u;
+        RomGbaNcRunStateText26Cb(ew111, r5, &txtC, &c111);
+        assert(c111.n == 5u && c111.arg[1] == 0x4C2800u && c111.arg[3] == 8u && c111.arg[4] == 0x26u && ew111[0x2000] == 12u);
+        memset(&c111, 0, sizeof(c111));
+        RomGbaNcRunStateWaitFieldDoneCb(ew111, r5, r7, &wfC, &c111);
+        assert(c111.n == 1u && c111.log[0] == 15u && c111.arg[0] == 1u && ew111[0x2000] == 16u);
+        RomGbaNcRunStateIdle(ew111, r5);
+        assert(ew111[0x2000] == 16u);
+    } /* cprep111 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
