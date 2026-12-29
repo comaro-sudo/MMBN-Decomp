@@ -137,6 +137,15 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **63** | **Cutscene and map-script callee leaves**, and the preset-folder loader chain | `0x080A6E28`–`0x080A6FF4`, `0x080276F2`, `0x0802BCCC`, `0x0802D508`, `0x080430AC`, `0x080192BC` | cutscene op hooks, then the frame stepper. Handoff 2026-12-28 |
 | **64** | **Save-stats rebuild `0x08035130`** and its callees, callback forms | `0x08035130`, `0x08036CC0`, `0x08041E50`–`0x08041E6A`, `0x08042A58`, `0x08042A94`, `0x08041974` | scene requests (all three teardowns), ops 61–63. Handoff 2026-12-28 |
 | **65** | **Mod Card effect handlers** and a dispatcher per table | `dat_08041E8C`, `dat_08042B18` | the indirect calls under 64. Handoff 2026-12-28 |
+| **66** | **Scene-teardown leaves and `BN4_START_BATTLE`** in callback form | `0x08048AE4`, `0x0802D094`, `0x0802D76C`, `0x08000284`, `0x08001E94`, `0x08002028`, `0x08002554`, `0x0800264E`, `0x08001CB4`, `0x08005490` | scene teardowns, `warp`, start-battle. Handoff 2026-12-28 |
+| **67** | **Music and screen-effect / overlay composites** | `0x08000568`, `0x080005B0`, `0x080005DA`, `0x080005F2`, `0x08002614`, `0x08002630`, `0x08003808`, `0x08003834` | cutscene and map-script music/effect ops. Handoff 2026-12-28 |
+| **68** | **TileAnim start, stop, update and the six handlers** | `0x08002048`, `0x08002098`, `0x080020C0`, `0x08002168`–`0x080024E4`, `0x08002524` | `TileAnim_Start` / `StartList`. Handoff 2026-12-28 |
+| **69** | **NaviCust bug compile and its passes** | `0x08047344`–`0x08047644`, `0x08047006`, `0x08046F68`, `0x080476EC`, `0x08042F60` | the save-stats rebuild `0x08035130`. Handoff 2026-12-28 |
+| **70** | **Tournament callees in callback form** | `0x08044058`, `0x080442EC`, `0x080448C0`, `0x08043FE4`, `0x08044640`, `0x08044744`, `0x080057C8` | the tournament flow. Handoff 2026-12-28 |
+| **71** | **Chip and item gates, folder unpack, inventory add/get** | `0x080063C8`, `0x08006380`, `0x08006394`, `0x080063E8`, `0x08019130`, `0x08019214`, `0x0801922C`, `0x0802D42C`, `0x0802D4A8`, `0x0802D570` | inventory and chip-pack ops. Handoff 2026-12-28 |
+| **72** | **Small cutscene-op callees** | `0x08043190`–`0x080431B4`, `0x0802BDE8`, `0x0802BDFA`, `0x08025FCA`, `0x0804E558`, `0x08053908`, `0x080A6D7C`, `0x0802519C` | cutscene op hooks, then the frame stepper. Handoff 2026-12-28 |
+| **73** | **Sprite-object API**, plus kind-0/2 delete callback forms | `0x080027B8`–`0x0800307C`, `0x08025CA4`, `0x08025CD6`, `0x0800390E`, `0x0800427A` | high-traffic sprite hooks. Handoff 2026-12-28 |
+| **74** | **Collision work area and battle-object leaves** | `0x08012496`, `0x080129AC`, `0x080129FC`, `0x08012A98`, `0x08013058`, `0x08012F44`, `0x08009E8C`, `0x0800C208`, `0x080A9038` and 13 more | battle hooks. Handoff 2026-12-28 |
 
 ## Totals and order
 
