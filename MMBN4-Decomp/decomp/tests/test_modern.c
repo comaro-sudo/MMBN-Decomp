@@ -4745,6 +4745,54 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep80Ctx {
+    u32 log[64];
+    u32 argA[64];
+    u32 argB[64];
+    u32 n;
+    u32 rngVal;
+    u32 collectCount;
+    u8  collectBuf[24];
+    s32 facingSign;
+    u32 panelBase;
+    u32 floorRet;
+};
+static void tc80_log(struct TestCprep80Ctx *c, u32 op, u32 a, u32 b) {
+    if (c->n < 64u) { c->log[c->n] = op; c->argA[c->n] = a; c->argB[c->n] = b; c->n++; }
+}
+static u32 tc80_collect(void *ctx, u32 r2, u32 r3, u32 r5, u8 *out, u32 cap) {
+    struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx;
+    u32 i; (void)r5;
+    tc80_log(c, 1u, r2, r3);
+    for (i = 0u; i < c->collectCount && i < cap; i++) out[i] = c->collectBuf[i];
+    return c->collectCount;
+}
+static u32 tc80_rng(void *ctx) { struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx; tc80_log(c, 2u, 0u, 0u); return c->rngVal; }
+static s32 tc80_divRem(void *ctx, s32 num, s32 den) { struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx; tc80_log(c, 3u, (u32)num, (u32)den); return den ? (num % den) : 0; }
+static s32 tc80_facing(void *ctx, u32 r5) { struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx; tc80_log(c, 4u, r5, 0u); return c->facingSign; }
+static u32 tc80_match(void *ctx, u32 col, u32 row, u32 r2, u32 r3) {
+    struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx;
+    (void)r2; (void)r3; tc80_log(c, 5u, col, row);
+    return (col >= 1u && col <= 6u && row >= 1u && row <= 3u && ((col + row) & 1u) == 0u) ? 1u : 0u;
+}
+static u32 tc80_pflags(void *ctx, u32 col, u32 row) {
+    struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx;
+    tc80_log(c, 6u, col, row);
+    return (col <= 3u) ? 0x10u : 0x30u;
+}
+static s32 tc80_sideSign(void *ctx, u32 side) { struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx; tc80_log(c, 7u, side, 0u); return side == 0u ? 1 : -1; }
+static u32 tc80_pget(void *ctx, u32 col, u32 row) {
+    struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx;
+    tc80_log(c, 8u, col, row);
+    if (col < 1u || col > 6u || row < 1u || row > 3u) return 0u;
+    return c->panelBase + ((row - 1u) * 6u + (col - 1u)) * 0x20u;
+}
+static void tc80_sfx(void *ctx, u32 sfx) { tc80_log((struct TestCprep80Ctx *)ctx, 9u, sfx, 0u); }
+static void tc80_refresh(void *ctx, u32 col, u32 row) { tc80_log((struct TestCprep80Ctx *)ctx, 10u, col, row); }
+static u32  tc80_isFloor(void *ctx, u32 col, u32 row) { struct TestCprep80Ctx *c = (struct TestCprep80Ctx *)ctx; tc80_log(c, 11u, col, row); return c->floorRet; }
+static void tc80_pat(void *ctx, u32 col, u32 row, u32 pat, u32 side) { tc80_log((struct TestCprep80Ctx *)ctx, 12u, (row << 4) | col, (side << 8) | pat); }
+static void tc80_apply(void *ctx, u32 col, u32 row) { tc80_log((struct TestCprep80Ctx *)ctx, 13u, col, row); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11343,157 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep80: panel mutators, collectors, pickers and obstacle registry */
+        static u8 ew80[0x40000];
+        static u8 rom80[0x13000];
+        struct TestCprep80Ctx c80;
+        u32 sl = 0x02000100u;
+        u32 r5 = 0x02001000u;
+        u32 pBase = 0x02002000u;
+        u8 out[24];
+        u32 oc, orow;
+        memset(ew80, 0, sizeof(ew80));
+        memset(rom80, 0, sizeof(rom80));
+
+        /* 1. RomGbaBattlePickRandomPanelCb (0x0800F734) */
+        {
+            struct RomGbaBattlePickRandomPanelCalls pcalls = { tc80_collect, tc80_rng, tc80_divRem };
+            rom80[0x00F770] = 0x10u; rom80[0x00F774] = 0xA0u;
+            ew80[0x1012] = 2u; ew80[0x1013] = 3u; ew80[0x1016] = 0u;
+            memset(&c80, 0, sizeof(c80));
+            c80.collectCount = 2u; c80.collectBuf[0] = 0x12u; c80.collectBuf[1] = 0x35u; c80.rngVal = 7u;
+            assert(RomGbaBattlePickRandomPanelCb(ew80, rom80, sizeof(rom80), r5, &oc, &orow, &pcalls, &c80) == 5u);
+            assert(oc == 5u && orow == 3u && c80.n == 3u && c80.log[0] == 1u && c80.log[1] == 2u && c80.log[2] == 3u);
+            /* empty list -> actor's own panel */
+            memset(&c80, 0, sizeof(c80)); c80.collectCount = 0u;
+            assert(RomGbaBattlePickRandomPanelCb(ew80, rom80, sizeof(rom80), r5, &oc, &orow, &pcalls, &c80) == 2u);
+            assert(oc == 2u && orow == 3u && c80.n == 1u);
+        }
+
+        /* 2. RomGbaBattlePickRandomRelPatternCb (0x0800F83C) */
+        {
+            struct RomGbaBattlePickRandomRelPatternCalls rcalls = { tc80_facing, tc80_match, tc80_rng, tc80_divRem };
+            rom80[0x10000] = 1u; rom80[0x10001] = 0u; /* (2+1, 1+0) = (3,1) match */
+            rom80[0x10002] = 0x7Fu;
+            memset(&c80, 0, sizeof(c80)); c80.facingSign = 1; c80.rngVal = 0u;
+            assert(RomGbaBattlePickRandomRelPatternCb(ew80, rom80, sizeof(rom80), 2u, 1u, 0u, 0u, 0x08010000u, r5, &oc, &orow, &rcalls, &c80) == 3u);
+            assert(oc == 3u && orow == 1u && c80.n == 4u && c80.log[0] == 4u && c80.log[1] == 5u && c80.log[2] == 2u && c80.log[3] == 3u);
+        }
+
+        /* 3. RomGbaPanelCollectMatchingExceptCb (0x08009FC4) */
+        {
+            struct RomGbaPanelCollectMatchingExceptCalls ccalls = { tc80_pflags };
+            ew80[0x1012] = 2u; ew80[0x1013] = 2u;
+            memset(&c80, 0, sizeof(c80));
+            assert(RomGbaPanelCollectMatchingExceptCb(ew80, 0x10u, 0x20u, r5, out, 24u, &ccalls, &c80) == 8u);
+            assert(c80.n == 18u);
+        }
+
+        /* 4-6. RomGbaPanelCollectExceptRowCb, CollectColCb, CollectRowCb */
+        {
+            struct RomGbaPanelMatchCalls mcalls = { tc80_match };
+            memset(&c80, 0, sizeof(c80));
+            assert(RomGbaPanelCollectExceptRowCb(2u, 0u, 0u, out, 24u, &mcalls, &c80) == 6u && c80.n == 12u);
+            memset(&c80, 0, sizeof(c80));
+            assert(RomGbaPanelCollectColCb(2u, 0u, 0u, out, 24u, &mcalls, &c80) == 1u && out[0] == 0x22u && c80.n == 3u);
+            memset(&c80, 0, sizeof(c80));
+            assert(RomGbaPanelCollectRowCb(1u, 0u, 0u, out, 24u, &mcalls, &c80) == 3u && c80.n == 6u);
+        }
+
+        /* 7. RomGbaPanelCollectFrontlineOwnedCb (0x0800A244) */
+        {
+            struct RomGbaPanelCollectFrontlineOwnedCalls fcalls = { tc80_sideSign, tc80_pget, tc80_match };
+            u32 r, c;
+            for (r = 1u; r <= 3u; r++) {
+                for (c = 1u; c <= 6u; c++) {
+                    u32 off = 0x2000u + ((r - 1u) * 6u + (c - 1u)) * 0x20u;
+                    ew80[off + 1u] = (c <= 3u) ? 0u : 1u;
+                }
+            }
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            assert(RomGbaPanelCollectFrontlineOwnedCb(ew80, 0u, 0u, 0u, out, 24u, &fcalls, &c80) == 2u);
+            assert(out[0] == 0x13u && out[1] == 0x33u && c80.log[0] == 7u);
+        }
+
+        /* 8-10. RomGbaPanelCrackCb, BreakFreeCb, BreakOrCrackCb */
+        {
+            struct RomGbaPanelMutCalls mut = { tc80_pget, tc80_sfx };
+            u32 off = 0x2000u; /* (1,1) */
+            ew80[off + 4] = 0x10u; ew80[off + 5] = 0u; ew80[off + 6] = 0u; ew80[off + 7] = 0u;
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            assert(RomGbaPanelCrackCb(ew80, 1u, 1u, &mut, &c80) == 1u && ew80[off] == 3u && c80.n == 2u && c80.log[1] == 9u && c80.argA[1] == 0x95u);
+            /* second crack breaks it */
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            assert(RomGbaPanelCrackCb(ew80, 1u, 1u, &mut, &c80) == 1u && ew80[off] == 1u && c80.n == 2u);
+
+            ew80[off + 4] = 0x10u; ew80[off + 5] = 0u; ew80[off + 6] = 0u; ew80[off + 7] = 0u;
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            assert(RomGbaPanelBreakFreeCb(ew80, 1u, 1u, &mut, &c80) == 1u && ew80[off] == 1u && c80.n == 2u);
+
+            ew80[off + 4] = 0x90u; ew80[off + 5] = 0u; ew80[off + 6] = 0u; ew80[off + 7] = 0u; /* bit 7 occupied -> crack */
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            assert(RomGbaPanelBreakOrCrackCb(ew80, 1u, 1u, &mut, &c80) == 1u && ew80[off] == 3u && c80.n == 2u);
+        }
+
+        /* 11. RomGbaPanelSetOwnerCb (0x08009E00) */
+        {
+            struct RomGbaPanelSetOwnerCalls ocalls = { tc80_pget, tc80_refresh };
+            ew80[0x2000] = 2u; ew80[0x2010] = 0x55u;
+            memset(&c80, 0, sizeof(c80)); c80.panelBase = pBase;
+            RomGbaPanelSetOwnerCb(ew80, 1u, 1u, 1u, &ocalls, &c80);
+            assert(ew80[0x2001] == 1u && ew80[0x2010] == 0u && c80.n == 2u && c80.log[0] == 8u && c80.log[1] == 10u);
+        }
+
+        /* 12-13. RomGbaPanelBlinkSet & ClearBit40 */
+        ew80[0x37B36 + 1 + 8] = 0x40u;
+        RomGbaPanelBlinkSet(ew80, 1u, 1u, 5u, 3u);
+        assert(ew80[0x37B36 + 9] == 0xC5u && ew80[0x37B36 + 9 + 0x28] == 0x83u);
+        RomGbaPanelBlinkClearBit40(ew80, 1u, 1u);
+        assert(ew80[0x37B36 + 9] == 0x85u);
+
+        /* 14. RomGbaActorOnFloorCb (0x08009ECC) */
+        {
+            struct RomGbaActorOnFloorCalls fcalls = { tc80_isFloor };
+            ew80[0x1012] = 2u; ew80[0x1013] = 3u;
+            memset(&c80, 0, sizeof(c80)); c80.floorRet = 0x10u;
+            assert(RomGbaActorOnFloorCb(ew80, r5, &fcalls, &c80) == 0x10u && c80.n == 1u && c80.argA[0] == 2u && c80.argB[0] == 3u);
+        }
+
+        /* 15-16. RomGbaActorApplyPanelPatternCb (0x08009EE4) & RomGbaPanelPatternCb (0x08009EF6) */
+        {
+            struct RomGbaActorApplyPanelPatternCalls acalls = { tc80_pat };
+            struct RomGbaPanelPatternCalls pcalls = { tc80_apply };
+            ew80[0x1054] = 0x00u; ew80[0x1055] = 0x30u; ew80[0x1056] = 0x00u; ew80[0x1057] = 0x02u;
+            ew80[0x3001] = 2u; ew80[0x3008] = 3u; ew80[0x3009] = 1u; ew80[0x1016] = 1u;
+            memset(&c80, 0, sizeof(c80));
+            RomGbaActorApplyPanelPatternCb(ew80, r5, &acalls, &c80);
+            assert(c80.n == 1u && c80.log[0] == 12u && c80.argA[0] == 0x13u && c80.argB[0] == 0x102u);
+
+            /* dat_080125B0[2] -> 0x08012800 */
+            rom80[0x125B0 + 8] = 0x00u; rom80[0x125B0 + 9] = 0x28u; rom80[0x125B0 + 10] = 0x01u; rom80[0x125B0 + 11] = 0x08u;
+            rom80[0x12800] = 1u; rom80[0x12801] = 0u; rom80[0x12802] = 0x7Fu;
+            memset(&c80, 0, sizeof(c80));
+            RomGbaPanelPatternCb(rom80, sizeof(rom80), 3u, 1u, 2u, 1u, &pcalls, &c80);
+            assert(c80.n == 1u && c80.log[0] == 13u && c80.argA[0] == 2u && c80.argB[0] == 1u);
+        }
+
+        /* 17-18. RomGbaObstacleRegistryAdd & Remove */
+        {
+            u32 bState = 0x02004000u;
+            u32 o1 = 0x02005000u, o2 = 0x02005100u, o3 = 0x02005200u;
+            ew80[0x0118] = 0x00u; ew80[0x0119] = 0x40u; ew80[0x011A] = 0x00u; ew80[0x011B] = 0x02u;
+            ew80[0x5024] = 0x64u;
+            RomGbaObstacleRegistryAdd(ew80, sl, o1, 0u, 0u);
+            RomGbaObstacleRegistryAdd(ew80, sl, o2, 0u, 0u);
+            RomGbaObstacleRegistryAdd(ew80, sl, o3, 0u, 0u); /* evicts o1 -> HP=0 */
+            assert(ew80[0x5024] == 0u && ew80[0x5025] == 0u);
+            assert(ew80[0x4068] == 0x00u && ew80[0x4069] == 0x51u); /* o2 shifted to slot 0 */
+            RomGbaObstacleRegistryRemove(ew80, sl, o2);
+            assert(ew80[0x4068] == 0u && ew80[0x4069] == 0u && ew80[0x406A] == 0u && ew80[0x406B] == 0u);
+            (void)bState;
+        }
+    } /* cprep80 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

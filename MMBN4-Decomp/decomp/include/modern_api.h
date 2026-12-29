@@ -6421,6 +6421,101 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep80 */
+struct RomGbaBattlePickRandomPanelCalls {
+    u32 (*collectMatchingExcept)(void *ctx, u32 reqMask, u32 forbidMask,
+                                 u32 actorAddr, u8 *outBuf, u32 outCap); /* 0x08009FC4 */
+    u32 (*rngNext)(void *ctx);                                           /* 0x08001B16 */
+    s32 (*biosDivRem)(void *ctx, s32 num, s32 denom);                    /* svc #6 */
+}; /* RomGbaBattlePickRandomPanelCalls */
+
+struct RomGbaBattlePickRandomRelPatternCalls {
+    s32 (*actorFacingSign)(void *ctx, u32 actorAddr);                    /* 0x0800AB88 */
+    u32 (*panelMatch)(void *ctx, u32 col, u32 row,
+                      u32 reqMask, u32 forbidMask);                      /* 0x08009EAC */
+    u32 (*rngNext)(void *ctx);                                           /* 0x08001B16 */
+    s32 (*biosDivRem)(void *ctx, s32 num, s32 denom);                    /* svc #6 */
+}; /* RomGbaBattlePickRandomRelPatternCalls */
+
+struct RomGbaPanelCollectMatchingExceptCalls {
+    u32 (*panelFlagsGet)(void *ctx, u32 col, u32 row);                   /* 0x08009A86 */
+}; /* RomGbaPanelCollectMatchingExceptCalls */
+
+struct RomGbaPanelMatchCalls {
+    u32 (*panelMatch)(void *ctx, u32 col, u32 row,
+                      u32 reqMask, u32 forbidMask);                      /* 0x08009EAC */
+}; /* RomGbaPanelMatchCalls */
+
+struct RomGbaPanelCollectFrontlineOwnedCalls {
+    s32 (*sideToFacingSign)(void *ctx, u32 side);                        /* 0x0800AB8A */
+    u32 (*panelGet)(void *ctx, u32 col, u32 row);                        /* 0x08009ABC */
+    u32 (*panelMatch)(void *ctx, u32 col, u32 row,
+                      u32 reqMask, u32 forbidMask);                      /* 0x08009EAC */
+}; /* RomGbaPanelCollectFrontlineOwnedCalls */
+
+struct RomGbaPanelMutCalls {
+    u32  (*panelGet)(void *ctx, u32 col, u32 row);                       /* 0x08009ABC */
+    void (*playSfx)(void *ctx, u32 sfxId);                               /* 0x08000560 */
+}; /* RomGbaPanelMutCalls */
+
+struct RomGbaPanelSetOwnerCalls {
+    u32  (*panelGet)(void *ctx, u32 col, u32 row);                       /* 0x08009ABC */
+    void (*panelRefreshFlags)(void *ctx, u32 col, u32 row);              /* 0x08009ADC */
+}; /* RomGbaPanelSetOwnerCalls */
+
+struct RomGbaActorOnFloorCalls {
+    u32 (*panelIsFloor)(void *ctx, u32 col, u32 row);                    /* 0x08009ED8 */
+}; /* RomGbaActorOnFloorCalls */
+
+struct RomGbaActorApplyPanelPatternCalls {
+    void (*panelPattern)(void *ctx, u32 col, u32 row,
+                         u32 patIdx, u32 side);                          /* 0x08009EF6 */
+}; /* RomGbaActorApplyPanelPatternCalls */
+
+struct RomGbaPanelPatternCalls {
+    void (*panelApply08009DA0)(void *ctx, u32 col, u32 row);             /* 0x08009DA0 */
+}; /* RomGbaPanelPatternCalls */
+
+u32  RomGbaBattlePickRandomPanelCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                   u32 *outCol, u32 *outRow,
+                                   const struct RomGbaBattlePickRandomPanelCalls *calls, void *ctx);
+u32  RomGbaBattlePickRandomRelPatternCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                        u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                                        u32 *outCol, u32 *outRow,
+                                        const struct RomGbaBattlePickRandomRelPatternCalls *calls, void *ctx);
+u32  RomGbaPanelCollectMatchingExceptCb(const u8 *ewram, u32 r2, u32 r3, u32 r5,
+                                        u8 *outBuf, u32 outCap,
+                                        const struct RomGbaPanelCollectMatchingExceptCalls *calls, void *ctx);
+u32  RomGbaPanelCollectExceptRowCb(u32 skipRow, u32 r2, u32 r3, u8 *outBuf, u32 outCap,
+                                   const struct RomGbaPanelMatchCalls *calls, void *ctx);
+u32  RomGbaPanelCollectColCb(u32 col, u32 r2, u32 r3, u8 *outBuf, u32 outCap,
+                             const struct RomGbaPanelMatchCalls *calls, void *ctx);
+u32  RomGbaPanelCollectRowCb(u32 row, u32 r2, u32 r3, u8 *outBuf, u32 outCap,
+                             const struct RomGbaPanelMatchCalls *calls, void *ctx);
+u32  RomGbaPanelCollectFrontlineOwnedCb(const u8 *ewram, u32 side, u32 r2, u32 r3,
+                                        u8 *outBuf, u32 outCap,
+                                        const struct RomGbaPanelCollectFrontlineOwnedCalls *calls, void *ctx);
+u32  RomGbaPanelCrackCb(u8 *ewram, u32 col, u32 row,
+                        const struct RomGbaPanelMutCalls *calls, void *ctx);
+u32  RomGbaPanelBreakFreeCb(u8 *ewram, u32 col, u32 row,
+                            const struct RomGbaPanelMutCalls *calls, void *ctx);
+u32  RomGbaPanelBreakOrCrackCb(u8 *ewram, u32 col, u32 row,
+                               const struct RomGbaPanelMutCalls *calls, void *ctx);
+void RomGbaPanelSetOwnerCb(u8 *ewram, u32 col, u32 row, u32 owner,
+                           const struct RomGbaPanelSetOwnerCalls *calls, void *ctx);
+void RomGbaPanelBlinkSet(u8 *ewram, u32 col, u32 row, u32 r2, u32 r3);
+void RomGbaPanelBlinkClearBit40(u8 *ewram, u32 col, u32 row);
+u32  RomGbaActorOnFloorCb(const u8 *ewram, u32 r5,
+                          const struct RomGbaActorOnFloorCalls *calls, void *ctx);
+void RomGbaActorApplyPanelPatternCb(const u8 *ewram, u32 r5,
+                                    const struct RomGbaActorApplyPanelPatternCalls *calls, void *ctx);
+void RomGbaPanelPatternCb(const u8 *rom, u32 romSize,
+                          u32 baseCol, u32 baseRow, u32 patIdx, u32 side,
+                          const struct RomGbaPanelPatternCalls *calls, void *ctx);
+void RomGbaObstacleRegistryAdd(u8 *ewram, u32 slAddr, u32 r0, u32 r1, u32 r2);
+void RomGbaObstacleRegistryRemove(u8 *ewram, u32 slAddr, u32 r5);
+/* end cprep80 */
+
 #ifdef __cplusplus
 }
 #endif
