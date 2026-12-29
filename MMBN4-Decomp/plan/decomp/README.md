@@ -13,6 +13,7 @@ Plans the decompilation of Mega Man Battle Network 4 (US Red Sun first, Blue Moo
 | [07-batch-survey.md](07-batch-survey.md) | Scope lists for the next hook batches: addresses, first words, returns, C functions, corpus reach, batches, fuzz scratch |
 | [08-coverage-remainder.md](08-coverage-remainder.md) | What is left of the code region after 95.3%: `incrom` bytes per file, the audio tail that stays `incrom`, and the size of a possible batch 12 |
 | [09-cprep-queue.md](09-cprep-queue.md) | The cprep queue: Gemini's ROM-traced C rounds cprep21-47 for Stage C priorities 1-7 (battle core, Duo and enemy AI, field camera, link cable, rendering setup), with scopes, start addresses, the hook batch each feeds, and the re-plan points |
+| [10-coverage-100.md](10-coverage-100.md) | Plan to take the code region from 99.1% to 100% without committing ROM bytes: decode the last `incrom` ranges (m4a audio, tilemaps, text) from the player's ROM at build time, plus the owner decisions it needs |
 
 ## The plan in five lines
 
