@@ -6421,6 +6421,180 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep109 */
+struct RomGbaTextCmdEndCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    u32  (*testFlag)(void *ctx, u32 mask);                            /* 0x0804E678 */
+    u32  (*msgClose)(void *ctx, u32 r4, u32 r5, u32 *ioR4);           /* 0x0804EB3C */
+    void (*clearWindowFlag)(void *ctx, u32 mask);                     /* 0x08053908 */
+}; /* RomGbaTextCmdEndCalls */
+
+struct RomGbaTextCmdKeyWaitCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+}; /* RomGbaTextCmdKeyWaitCalls */
+
+struct RomGbaTextGroupDispatchCalls {
+    u32 (*indirectFn)(void *ctx, u32 target, u32 r4, u32 r5, u32 *ioR4);
+}; /* RomGbaTextGroupDispatchCalls */
+
+struct RomGbaTextCmdE8Calls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+}; /* RomGbaTextCmdE8Calls */
+
+struct RomGbaTextCmdFlagOpCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 flagId, u32 r4, u32 r5, u32 *ioR4);
+}; /* RomGbaTextCmdFlagOpCalls */
+
+struct RomGbaTextCmdOptionCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+}; /* RomGbaTextCmdOptionCalls */
+
+struct RomGbaTextSkipOptionCalls {
+    u32  (*testFlag)(void *ctx, u32 mask);                            /* 0x0804E678 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    u32  (*testWindowFlag)(void *ctx, u32 mask);                      /* 0x08053918 */
+    void (*indirectFn)(void *ctx, u32 target, u32 r3, u32 r4, u32 r5);
+}; /* RomGbaTextSkipOptionCalls */
+
+struct RomGbaTextCmdSelectCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    u32  (*testFlag)(void *ctx, u32 mask);                            /* 0x0804E678 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*clearWindowFlag)(void *ctx, u32 mask);                     /* 0x08053908 */
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+    void (*clearTextTiles)(void *ctx);                                /* 0x0805393C */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdSelectCalls */
+
+struct RomGbaTextCmdWaitCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+    u32  (*testEventFlag)(void *ctx, u32 flagId);                     /* 0x080250A0 */
+}; /* RomGbaTextCmdWaitCalls */
+
+struct RomGbaTextCmdJumpRandomCalls {
+    u32 (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);         /* 0x0804E610 -> r4 */
+    u32 (*getRng)(void *ctx);                                         /* 0x08001B00 */
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);                /* 0x0802509C */
+    u32 (*divRem)(void *ctx, u32 num, u32 den);                       /* svc #6 remainder */
+}; /* RomGbaTextCmdJumpRandomCalls */
+
+struct RomGbaTextCmdTextSpeedCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+}; /* RomGbaTextCmdTextSpeedCalls */
+
+struct RomGbaTextCmdClearMsgCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*clearTextTiles)(void *ctx);                                /* 0x0805393C */
+}; /* RomGbaTextCmdClearMsgCalls */
+
+struct RomGbaTextCmdControlLockCalls {
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+    void (*clearWindowFlag)(void *ctx, u32 mask);                     /* 0x08053908 */
+}; /* RomGbaTextCmdControlLockCalls */
+
+struct RomGbaTextCmdItemGiveCalls {
+    u32  (*itemGiveChipExt)(void *ctx, u32 sub, u32 r4, u32 r5, u32 *ioR4); /* 0x0804F88C */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*inventoryAddItem)(void *ctx, u32 itemId, u32 qty);         /* 0x0802D42C */
+    void (*inventoryTakeItem)(void *ctx, u32 itemId, u32 qty);        /* 0x0802D488 */
+    void (*inventorySetItem)(void *ctx, u32 itemId, u32 qty);         /* 0x0802D478 */
+}; /* RomGbaTextCmdItemGiveCalls */
+
+struct RomGbaTextSkipItemGiveCalls {
+    u32 (*skipHi10)(void *ctx, u32 sub, u32 r4, u32 r5);              /* 0x0804F91C */
+    u32 (*skipHi20)(void *ctx, u32 sub, u32 r4, u32 r5);              /* 0x08050808 */
+    u32 (*skipHi30)(void *ctx, u32 sub, u32 r4, u32 r5);              /* 0x080508FC */
+    u32 (*skipHi40)(void *ctx, u32 sub, u32 r4, u32 r5);              /* 0x080509B4 */
+    u32 (*skipHi50)(void *ctx, u32 sub, u32 r4, u32 r5);              /* 0x08050AA8 */
+}; /* RomGbaTextSkipItemGiveCalls */
+
+struct RomGbaTextCmdMugshotAnimCalls {
+    u32  (*testFlag)(void *ctx, u32 mask);                            /* 0x0804E678 */
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    u32  (*check2DA1C)(void *ctx, u32 arg);                           /* 0x0802DA1C */
+    void (*mugshotSetup)(void *ctx, u32 r4, u32 r5);                  /* 0x0804E7D0 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+}; /* RomGbaTextCmdMugshotAnimCalls */
+
+struct RomGbaTextCmdColorCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size);  /* 0x080009A8 */
+}; /* RomGbaTextCmdColorCalls */
+
+u32 RomGbaTextCmdEndCb(u8 *ewram, u32 r4, u32 r5,
+                       const struct RomGbaTextCmdEndCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipEnd(u8 *ewram, u32 r4, u32 r5);
+u32 RomGbaTextCmdKeyWaitCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                           const struct RomGbaTextCmdKeyWaitCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkip1(u32 r4);
+u32 RomGbaTextSkip2(u32 r4);
+u32 RomGbaTextSkip3(u32 r4);
+u32 RomGbaTextSkip4(u32 r4);
+u32 RomGbaTextGroupDispatchCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 tableAddr, u32 r4, u32 r5,
+                              const struct RomGbaTextGroupDispatchCalls *calls, void *ctx,
+                              u32 *outR4);
+u32 RomGbaTextCmdE8Cb(u8 *ewram, const u8 *rom, u32 romSize,
+                      u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5,
+                      const struct RomGbaTextCmdE8Calls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipNewline(u8 *ewram, u32 r4, u32 r5);
+u32 RomGbaTextCmdFlagOpCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                          u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5,
+                          const struct RomGbaTextCmdFlagOpCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipByLengthTableA(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32 RomGbaTextSkipByLengthTableB(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32 RomGbaTextSkipByLengthTableC(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32 RomGbaTextSkipByLengthTableD(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32 RomGbaTextSkipByWordTable(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32 RomGbaTextCmdOptionCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                          const struct RomGbaTextCmdOptionCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipOptionCb(u8 *ewram, const u8 *rom, u32 romSize,
+                           u32 keyTableAddr, u32 fnTableAddr, u8 isBlueMoon,
+                           u32 r3, u32 r4, u32 r5,
+                           const struct RomGbaTextSkipOptionCalls *calls, void *ctx);
+u32 RomGbaTextCmdSpace(u8 *ewram, const u8 *rom, u32 romSize,
+                       u32 lenTableAddr, u8 isBlueMoon, u32 r4, u32 r5, u32 *outR4);
+u32 RomGbaTextSkipSpace(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5);
+u32 RomGbaTextCmdSelectCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                          const struct RomGbaTextCmdSelectCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipByByte1(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4);
+u32 RomGbaTextCmdWaitCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 r4, u32 r5,
+                        const struct RomGbaTextCmdWaitCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextCmdJumpRandomCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 slAddr, u32 r4, u32 r5,
+                              const struct RomGbaTextCmdJumpRandomCalls *calls, void *ctx,
+                              u32 *outR4);
+u32 RomGbaTextCmdTextSpeedCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                             const struct RomGbaTextCmdTextSpeedCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextCmdClearMsgCb(u8 *ewram, u32 r4, u32 r5,
+                            const struct RomGbaTextCmdClearMsgCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextCmdControlLockCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4,
+                               const struct RomGbaTextCmdControlLockCalls *calls, void *ctx,
+                               u32 *outR4);
+u32 RomGbaTextCmdItemGiveCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                            const struct RomGbaTextCmdItemGiveCalls *calls, void *ctx, u32 *outR4);
+u32 RomGbaTextSkipItemGiveCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5,
+                             const struct RomGbaTextSkipItemGiveCalls *calls, void *ctx);
+u32 RomGbaTextCmdMugshotAnimCb(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 table1Addr, u32 table2Addr, u8 isBlueMoon,
+                               u32 r4, u32 r5,
+                               const struct RomGbaTextCmdMugshotAnimCalls *calls, void *ctx,
+                               u32 *outR4);
+u32 RomGbaTextCmdColorCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                         u8 isBlueMoon, u32 r4, u32 r5,
+                         const struct RomGbaTextCmdColorCalls *calls, void *ctx, u32 *outR4);
+/* end cprep109 */
+
 #ifdef __cplusplus
 }
 #endif

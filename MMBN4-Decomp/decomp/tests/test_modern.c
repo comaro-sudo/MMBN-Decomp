@@ -4745,6 +4745,148 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep109 test helpers */
+struct TestCprep109Ctx {
+    u32 log[24];
+    u32 arg[24];
+    u32 n;
+    u32 flags;
+    u32 winFlags;
+    u32 evtFlag;
+    u32 rngVal;
+    u32 msgCloseRet;
+    u32 lastSrc;
+    u32 lastDst;
+};
+static void tc109_set_flag(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 1u; t->arg[t->n] = m; t->n++;
+    t->flags |= m;
+}
+static void tc109_clr_flag(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 2u; t->arg[t->n] = m; t->n++;
+    t->flags &= ~m;
+}
+static u32 tc109_tst_flag(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 3u; t->arg[t->n] = m; t->n++;
+    return (t->flags & m) ? 1u : 0u;
+}
+static u32 tc109_msg_close(void *ctx, u32 r4, u32 r5, u32 *ioR4) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 4u; t->arg[t->n] = r4; t->n++;
+    if (ioR4) *ioR4 = r4;
+    return t->msgCloseRet;
+}
+static void tc109_set_win(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 5u; t->arg[t->n] = m; t->n++;
+    t->winFlags |= m;
+}
+static void tc109_clr_win(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 6u; t->arg[t->n] = m; t->n++;
+    t->winFlags &= ~m;
+}
+static u32 tc109_tst_win(void *ctx, u32 m) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 7u; t->arg[t->n] = m; t->n++;
+    return (t->winFlags & m) ? 1u : 0u;
+}
+static u32 tc109_group_ind(void *ctx, u32 target, u32 r4, u32 r5, u32 *ioR4) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 8u; t->arg[t->n] = target; t->n++;
+    if (ioR4) *ioR4 = r4 + 2u;
+    return 1u;
+}
+static void tc109_flag_ind(void *ctx, u32 target, u32 flagId, u32 r4, u32 r5, u32 *ioR4) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 9u; t->arg[t->n] = target ^ flagId; t->n++;
+    if (ioR4) *ioR4 = r4 + 4u;
+}
+static void tc109_play_sfx(void *ctx, u32 sfx) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 10u; t->arg[t->n] = sfx; t->n++;
+}
+static void tc109_opt_ind(void *ctx, u32 target, u32 r3, u32 r4, u32 r5) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r3; (void)r4; (void)r5;
+    t->log[t->n] = 11u; t->arg[t->n] = target; t->n++;
+}
+static void tc109_clr_tiles(void *ctx) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 12u; t->arg[t->n] = 0u; t->n++;
+}
+static u32 tc109_jump_lbl(void *ctx, u32 lbl, u32 r4, u32 r5) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 13u; t->arg[t->n] = lbl; t->n++;
+    return r4 + 0x100u + lbl;
+}
+static u32 tc109_tst_evt(void *ctx, u32 flagId) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 14u; t->arg[t->n] = flagId; t->n++;
+    return t->evtFlag;
+}
+static u32 tc109_get_rng(void *ctx) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 15u; t->arg[t->n] = t->rngVal; t->n++;
+    return t->rngVal;
+}
+static u32 tc109_tst_evthl(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 16u; t->arg[t->n] = (hi << 8) | lo; t->n++;
+    return t->evtFlag;
+}
+static u32 tc109_div_rem(void *ctx, u32 num, u32 den) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 17u; t->arg[t->n] = den; t->n++;
+    return den ? (num % den) : 0u;
+}
+static u32 tc109_item_ext(void *ctx, u32 sub, u32 r4, u32 r5, u32 *ioR4) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 18u; t->arg[t->n] = sub; t->n++;
+    if (ioR4) *ioR4 = r4 + 6u;
+    return 1u;
+}
+static void tc109_inv_add(void *ctx, u32 id, u32 qty) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 19u; t->arg[t->n] = (id << 8) | qty; t->n++;
+}
+static void tc109_inv_take(void *ctx, u32 id, u32 qty) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 20u; t->arg[t->n] = (id << 8) | qty; t->n++;
+}
+static void tc109_inv_set(void *ctx, u32 id, u32 qty) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 21u; t->arg[t->n] = (id << 8) | qty; t->n++;
+}
+static u32 tc109_skip_hi(void *ctx, u32 sub, u32 r4, u32 r5) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 22u; t->arg[t->n] = sub; t->n++;
+    return r4 + 6u;
+}
+static u32 tc109_chk_2da1c(void *ctx, u32 arg) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 23u; t->arg[t->n] = arg; t->n++;
+    return 0u;
+}
+static void tc109_mug_setup(void *ctx, u32 r4, u32 r5) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 24u; t->arg[t->n] = r4; t->n++;
+}
+static void tc109_copy8w(void *ctx, u32 src, u32 dst, u32 sz) {
+    struct TestCprep109Ctx *t = (struct TestCprep109Ctx *)ctx;
+    t->log[t->n] = 25u; t->arg[t->n] = sz; t->lastSrc = src; t->lastDst = dst; t->n++;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11437,175 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep109: text-window commands part 1 (flow + skip forms) */
+        static u8 ew109[0x40000];
+        u8 fakeRom[128];
+        struct TestCprep109Ctx c109;
+        const u32 sl = 0x02001000u, r5 = 0x02002000u, frame = 0x02001200u, sub10 = 0x02001300u;
+        u32 outR4 = 0u;
+
+        memset(ew109, 0, sizeof(ew109));
+        memset(fakeRom, 0, sizeof(fakeRom));
+        ew109[0x1010u] = (u8)(sub10 & 0xFFu); ew109[0x1011u] = (u8)(sub10 >> 8);
+        ew109[0x1012u] = (u8)(sub10 >> 16);   ew109[0x1013u] = (u8)(sub10 >> 24);
+        ew109[0x1024u] = (u8)(frame & 0xFFu); ew109[0x1025u] = (u8)(frame >> 8);
+        ew109[0x1026u] = (u8)(frame >> 16);   ew109[0x1027u] = (u8)(frame >> 24);
+
+        /* End + SkipEnd */
+        {
+            struct RomGbaTextCmdEndCalls ec = { tc109_set_flag, tc109_tst_flag, tc109_msg_close, tc109_clr_win };
+            ew109[0x2005u] = 1u;
+            ew109[0x2044u] = 0x50u; ew109[0x2047u] = 0x08u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdEndCb(ew109, 0x08000010u, r5, &ec, &c109, &outR4) == 1u && outR4 == 0x08000050u && ew109[0x2005u] == 0u);
+            c109.msgCloseRet = 1u;
+            assert(RomGbaTextCmdEndCb(ew109, 0x08000010u, r5, &ec, &c109, &outR4) == 0u && c109.n == 4u && c109.log[3] == 6u);
+            ew109[0x2006u] = 1u; ew109[0x2048u] = 0x60u; ew109[0x204Bu] = 0x08u;
+            assert(RomGbaTextSkipEnd(ew109, 0x08000010u, r5) == 0x08000060u);
+            assert(RomGbaTextSkipEnd(ew109, 0x08000010u, r5) == 0x08000011u);
+        }
+
+        /* KeyWait */
+        {
+            struct RomGbaTextCmdKeyWaitCalls kc = { tc109_set_flag, tc109_clr_flag };
+            memset(&c109, 0, sizeof(c109));
+            ew109[0x2004u] = 0u;
+            assert(RomGbaTextCmdKeyWaitCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &kc, &c109, &outR4) == 0u);
+            assert(ew109[0x2004u] == 1u && ew109[0x200Cu] == 5u && c109.n == 2u);
+            ew109[0x2004u] = 2u; ew109[0x2026u] = 1u; /* A pressed */
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdKeyWaitCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &kc, &c109, &outR4) == 0u);
+            assert(outR4 == 0x08000002u && ew109[0x2004u] == 0u && c109.n == 3u && c109.log[2] == 2u);
+        }
+
+        /* Constant skips + GroupDispatch + E8 + SkipNewline + FlagOp + Length tables */
+        {
+            struct RomGbaTextGroupDispatchCalls gc = { tc109_group_ind };
+            struct RomGbaTextCmdE8Calls e8c = { tc109_set_flag };
+            struct RomGbaTextCmdFlagOpCalls fc = { tc109_flag_ind };
+            assert(RomGbaTextSkip1(0x10u) == 0x11u && RomGbaTextSkip2(0x10u) == 0x12u
+                   && RomGbaTextSkip3(0x10u) == 0x13u && RomGbaTextSkip4(0x10u) == 0x14u);
+            fakeRom[1] = 1u; /* sub = 1 */
+            fakeRom[0x14u] = 0x77u; fakeRom[0x17u] = 0x08u; /* table[1] = 0x08000077 */
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextGroupDispatchCb(ew109, fakeRom, sizeof(fakeRom), 0x08000010u, 0x08000000u, r5, &gc, &c109, &outR4) == 1u);
+            assert(c109.n == 1u && c109.arg[0] == 0x08000077u && outR4 == 0x08000002u);
+
+            ew109[0x200Fu] = 0u;
+            fakeRom[0x20u] = 0x40u; fakeRom[0x23u] = 0x06u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdE8Cb(ew109, fakeRom, sizeof(fakeRom), 0x08000020u, 0u, 0x08000000u, r5, &e8c, &c109, &outR4) == 0u);
+            assert(ew109[0x200Fu] == 1u && ew109[0x207Cu] == 0x40u && ew109[0x207Fu] == 0x06u && outR4 == 0x08000001u);
+            assert(RomGbaTextSkipNewline(ew109, 0x08000000u, r5) == 0x08000001u && ew109[0x200Fu] == 2u);
+
+            fakeRom[2] = 0x34u; fakeRom[3] = 0x12u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdFlagOpCb(ew109, fakeRom, sizeof(fakeRom), 0x08000010u, 0u, 0x08000000u, r5, &fc, &c109, &outR4) == 1u);
+            assert(c109.n == 1u && c109.arg[0] == (0x08000077u ^ 0x1234u) && outR4 == 0x08000004u);
+
+            fakeRom[0x31u] = 5u;
+            assert(RomGbaTextSkipByLengthTableA(ew109, fakeRom, sizeof(fakeRom), 0x08000030u, 0u, 0x08000000u) == 0x08000005u);
+            assert(RomGbaTextSkipByLengthTableB(ew109, fakeRom, sizeof(fakeRom), 0x08000030u, 0u, 0x08000000u) == 0x08000005u);
+            assert(RomGbaTextSkipByLengthTableC(ew109, fakeRom, sizeof(fakeRom), 0x08000030u, 0u, 0x08000000u) == 0x08000005u);
+            assert(RomGbaTextSkipByLengthTableD(ew109, fakeRom, sizeof(fakeRom), 0x08000030u, 0u, 0x08000000u) == 0x08000005u);
+            fakeRom[0x44u] = 6u;
+            assert(RomGbaTextSkipByWordTable(ew109, fakeRom, sizeof(fakeRom), 0x08000040u, 0u, 0x08000000u) == 0x08000006u);
+            assert(RomGbaTextSkipByByte1(ew109, fakeRom, sizeof(fakeRom), 0x08000000u) == 0x08000001u);
+        }
+
+        /* Option + SkipOption + Space + SkipSpace */
+        {
+            struct RomGbaTextCmdOptionCalls oc = { tc109_set_flag };
+            struct RomGbaTextSkipOptionCalls soc = { tc109_tst_flag, tc109_play_sfx, tc109_tst_win, tc109_opt_ind };
+            fakeRom[1] = 1u; fakeRom[2] = 0x02u; fakeRom[3] = 0x30u; /* top nibble = 3 */
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdOptionCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &oc, &c109, &outR4) == 1u);
+            assert(ew109[0x2013u] == 0xFFu && ew109[0x2080u] == 1u && outR4 == 0x08000004u);
+
+            ew109[0x2012u] = 0u; ew109[0x2013u] = 0u; ew109[0x2024u] = 0x40u; ew109[0x206Cu] = 0x55u;
+            fakeRom[0x50u] = 0x40u; /* key mask 0 = 0x0040 */
+            fakeRom[0x64u] = 0x99u; fakeRom[0x67u] = 0x08u;
+            memset(&c109, 0, sizeof(c109)); c109.flags = 0x110u; c109.winFlags = 0x80u;
+            assert(RomGbaTextSkipOptionCb(ew109, fakeRom, sizeof(fakeRom), 0x08000050u, 0x08000060u, 0u, 0u, 0x08000000u, r5, &soc, &c109) == 0x08000004u);
+            assert(ew109[0x2013u] == 3u && ew109[0x2012u] == 1u && c109.log[1] == 10u && c109.arg[1] == 0x55u);
+
+            fakeRom[1] = 0u; fakeRom[2] = 2u; fakeRom[0x70u] = 3u;
+            ew109[0x207Cu] = 0u; ew109[0x2070u] = 0u;
+            assert(RomGbaTextCmdSpace(ew109, fakeRom, sizeof(fakeRom), 0x08000070u, 0u, 0x08000000u, r5, &outR4) == 1u);
+            assert(ew109[0x207Cu] == 56u && outR4 == 0x08000003u);
+            assert(RomGbaTextSkipSpace(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5) == 0x08000003u && ew109[0x2070u] == 14u);
+        }
+
+        /* Select + Wait + JumpRandom */
+        {
+            struct RomGbaTextCmdSelectCalls sc = {
+                tc109_set_flag, tc109_tst_flag, tc109_play_sfx, tc109_clr_flag,
+                tc109_clr_win, tc109_set_win, tc109_clr_tiles, tc109_jump_lbl
+            };
+            struct RomGbaTextCmdWaitCalls wc = { tc109_set_flag, tc109_clr_flag, tc109_set_win, tc109_tst_evt };
+            struct RomGbaTextCmdJumpRandomCalls jc = { tc109_jump_lbl, tc109_get_rng, tc109_tst_evthl, tc109_div_rem };
+
+            fakeRom[1] = 5u; fakeRom[2] = 0x10u; fakeRom[3] = 0x0Au;
+            ew109[0x2004u] = 1u; ew109[0x2013u] = 0u; ew109[0x2012u] = 2u; ew109[0x2026u] = 1u; ew109[0x206Eu] = 0x66u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdSelectCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &sc, &c109, &outR4) == 0u);
+            assert(outR4 == 0x0800010Au && ew109[0x2004u] == 0u);
+
+            fakeRom[1] = 3u; fakeRom[2] = 2u; fakeRom[3] = 0x42u;
+            ew109[0x130Au] = 0x42u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdWaitCb(ew109, fakeRom, sizeof(fakeRom), sl, 0x08000000u, r5, &wc, &c109, &outR4) == 1u && outR4 == 0x08000004u);
+
+            fakeRom[1] = 1u; fakeRom[2] = 1u; fakeRom[3] = 2u; fakeRom[4] = 0x05u; fakeRom[5] = 0x07u;
+            memset(&c109, 0, sizeof(c109)); c109.rngVal = 2u; /* 2 % 3 = 2 -> picks index 3 (label 0x07) */
+            assert(RomGbaTextCmdJumpRandomCb(ew109, fakeRom, sizeof(fakeRom), sl, 0x08000000u, r5, &jc, &c109, &outR4) == 1u);
+            assert(c109.log[c109.n - 1u] == 13u && c109.arg[c109.n - 1u] == 0x07u);
+        }
+
+        /* TextSpeed + ClearMsg + ControlLock + ItemGive + SkipItemGive + MugshotAnim + Color */
+        {
+            struct RomGbaTextCmdTextSpeedCalls tsc = { tc109_set_flag };
+            struct RomGbaTextCmdClearMsgCalls cmc = { tc109_set_flag, tc109_clr_flag, tc109_clr_tiles };
+            struct RomGbaTextCmdControlLockCalls clc = { tc109_set_win, tc109_clr_win };
+            struct RomGbaTextCmdItemGiveCalls igc = { tc109_item_ext, tc109_play_sfx, tc109_inv_add, tc109_inv_take, tc109_inv_set };
+            struct RomGbaTextSkipItemGiveCalls sigc = { tc109_skip_hi, tc109_skip_hi, tc109_skip_hi, tc109_skip_hi, tc109_skip_hi };
+            struct RomGbaTextCmdMugshotAnimCalls mac = { tc109_tst_flag, tc109_set_flag, tc109_chk_2da1c, tc109_mug_setup, tc109_clr_flag };
+            struct RomGbaTextCmdColorCalls colc = { tc109_copy8w };
+
+            fakeRom[2] = 3u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdTextSpeedCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &tsc, &c109, &outR4) == 1u);
+            assert(ew109[0x2008u] == 3u && outR4 == 0x08000003u && c109.n == 1u);
+
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdClearMsgCb(ew109, 0x08000000u, r5, &cmc, &c109, &outR4) == 1u);
+            assert(outR4 == 0x08000001u && c109.n == 3u && c109.log[2] == 12u);
+
+            fakeRom[1] = 1u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdControlLockCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, &clc, &c109, &outR4) == 1u);
+            assert(outR4 == 0x08000002u && c109.log[0] == 6u && c109.arg[0] == 0x40u);
+
+            fakeRom[1] = 0x12u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdItemGiveCb(ew109, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &igc, &c109, &outR4) == 1u);
+            assert(outR4 == 0x08000006u && c109.log[0] == 18u);
+            assert(RomGbaTextSkipItemGiveCb(ew109, fakeRom, sizeof(fakeRom), 0x08000070u, 0u, 0x08000000u, r5, &sigc, &c109) == 0x08000006u);
+
+            fakeRom[1] = 0u; fakeRom[2] = 0x05u;
+            fakeRom[0x50u] = 0x05u; fakeRom[0x51u] = 0x09u; fakeRom[0x52u] = 0xFFu;
+            fakeRom[0x60u] = 0x05u; fakeRom[0x61u] = 0x0Au; fakeRom[0x62u] = 0xFFu;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdMugshotAnimCb(ew109, fakeRom, sizeof(fakeRom), 0x08000050u, 0x08000060u, 0u, 0x08000000u, r5, &mac, &c109, &outR4) == 1u);
+            assert(ew109[0x2007u] == 9u && ew109[0x200Au] == 10u && ew109[0x2014u] == 0u && ew109[0x2040u] == 0xC6u && outR4 == 0x08000003u);
+
+            fakeRom[1] = 0u; fakeRom[2] = 2u;
+            memset(&c109, 0, sizeof(c109));
+            assert(RomGbaTextCmdColorCb(ew109, fakeRom, sizeof(fakeRom), 1u, 0x08000000u, r5, &colc, &c109, &outR4) == 1u);
+            assert(c109.lastSrc == 0x0869F2A4u + 0x40u && c109.lastDst == 0x03002800u && outR4 == 0x08000003u);
+        }
+    } /* cprep109 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
