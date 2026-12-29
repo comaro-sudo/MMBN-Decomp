@@ -568,6 +568,73 @@ static void b_npc_spawn_list(HleNest* n) {
     hle_pop(n, 0x70u, true);
 }
 
+/* 0x0802A438 (BM +4) NpcClearList: push {r4-r7, lr}; NpcSpawnList(the empty list
+ * that follows it, 0x0802A448); pop. C: RomGbaNpcClearListCb (cprep62). */
+typedef struct { HleNest* n; uint32_t fn, d; } NpcMapCtx;
+static void npc_map_spawn(void* x, u32 list) {
+    NpcMapCtx* m = x;
+    HleNest* n = m->n;
+    if (n->fail) return;
+    n->c.r[0] = list;
+    call_at(n, "NpcSpawnList", m->fn + (m->fn - m->d == 0x0802A438u ? 0x4u : 0x28u), 0x08026748u + m->d);
+}
+static void b_npc_clear_list(HleNest* n) {
+    uint32_t fn = n->c.r[15] & ~1u, d = fn - 0x0802A438u;
+    hle_push(n, 0xF0u, true);
+    NpcMapCtx m = { n, fn, d };
+    RomGbaNpcClearListCb(emu_read32(n->emu, fn + 0xCu), npc_map_spawn, &m);
+    hle_pop(n, 0xF0u, true);
+}
+
+/* 0x0802A3D2 (BM +4) MapSpawnNPCs: if event flag 0x1181 is clear, NpcSpawnList(
+ * table[group][map]) from [sl+0x40]+4/+5 (BN4_RW_MAP_NPCS below group 0x80,
+ * BN4_CW_MAP_NPCS above); then clears the flag. Before the spawn: r3 = gs, r2 = the
+ * group's map table, r1 = map * 4, flags of the lsls. C: RomGbaMapSpawnNpcsCb
+ * (cprep58), which reads only EWRAM and ROM: a game state outside EWRAM, a map
+ * table outside ROM or an unaligned word (ldr rotates) is declined (txn). */
+static u32 npc_map_test(void* x, u32 hi, u32 lo) {
+    NpcMapCtx* m = x;
+    HleNest* n = m->n;
+    n->c.r[0] = hi, n->c.r[1] = lo;
+    hle_nz(n, lo);
+    call_at(n, "TestEventFlagHL", m->fn + 6u, 0x0802509Cu + m->d);
+    return n->fail || !(n->c.cpsr & EMU_CPSR_Z);
+}
+static void npc_map_list(void* x, u32 list) {
+    NpcMapCtx* m = x;
+    HleNest* n = m->n;
+    uint32_t gs = emu_read32(n->emu, n->c.r[10] + 0x40u);
+    uint32_t group = emu_read8(n->emu, gs + 4u), map = emu_read8(n->emu, gs + 5u);
+    uint32_t tbl = emu_read32(n->emu, m->fn + (group < 0x80u ? 0x36u : 0x3Au));
+    uint32_t gp = emu_read32(n->emu, tbl + 4u * (group & 0x7Fu));
+    if ((gp & 3u) || gp < 0x08000000u || gp + 4u * map + 4u > 0x08000000u + HLE_ROM_SIZE) { n->fail = true; return; }
+    n->c.r[3] = gs, n->c.r[2] = gp, n->c.r[1] = map << 2;
+    n->c.cpsr = nz(set_cv(n->c.cpsr, 0, !!(n->c.cpsr & EMU_CPSR_V)), map << 2);
+    n->cyc += 28;  /* the loads, cmp, branches and shifts; estimate */
+    npc_map_spawn(x, list);
+}
+static void npc_map_clear(void* x, u32 hi, u32 lo) {
+    NpcMapCtx* m = x;
+    HleNest* n = m->n;
+    if (n->fail) return;
+    n->c.r[0] = hi, n->c.r[1] = lo;
+    hle_nz(n, lo);
+    call_at(n, "ClearEventFlagHL", m->fn + 0x30u, 0x08025064u + m->d);
+}
+static void b_map_spawn_npcs(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    uint32_t fn = n->c.r[15] & ~1u, d = fn - 0x0802A3D2u, sl = n->c.r[10];
+    if (!ew || (sl & 3u) || sl < 0x02000000u || sl + 0x4Cu > 0x02040000u) { n->fail = true; return; }
+    uint32_t gs = emu_read32(n->emu, sl + 0x40u);
+    if (gs < 0x02000000u || gs + 6u > 0x02040000u) { n->fail = true; return; }
+    hle_push(n, 0xF0u, true);
+    NpcMapCtx m = { n, fn, d };
+    const struct RomGbaMapSpawnNpcsCalls calls = { npc_map_test, npc_map_list, npc_map_clear };
+    RomGbaMapSpawnNpcsCb(ew, hle_rom(n->emu), HLE_ROM_SIZE, sl, emu_read32(n->emu, fn + 0x36u),
+                         emu_read32(n->emu, fn + 0x3Au), &calls, &m);
+    hle_pop(n, 0xF0u, true);
+}
+
 /* a hooked function by its address (RS == BM here) */
 static EmuHleFn hle_at(uint32_t addr) {
     for (int a = 0; a < hle_n_areas; ++a)
@@ -648,6 +715,8 @@ HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
 HLE_BODY(hle_kind2_spawn, b_kind2_spawn, 60, true)     /* estimates */
 HLE_BODY(hle_npc_spawn_entry, b_npc_spawn_entry, 20, true)
 HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 20, true)  /* the same list: 20 (--hle probe) */
+HLE_BODY(hle_npc_clear_list, b_npc_clear_list, 16, true)  /* estimates */
+HLE_BODY(hle_map_spawn_npcs, b_map_spawn_npcs, 20, true)
 
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
@@ -671,6 +740,8 @@ const HleDef hle_defs_objects[] = {
     { "ObjectKind2_Spawn", 0x08004224u, 0, 0x485AB51Fu, hle_kind2_spawn, { 0x08004274u, 0x08004278u }, false, false },
     { "NpcSpawnEntry", 0x08026774u, 4, 0xB407B500u, hle_npc_spawn_entry, { 0x08026788u }, false, false },
     { "NpcSpawnList", 0x08026748u, 4, 0x4654B570u, hle_npc_spawn_list, { 0x08026772u }, false, false },
+    { "NpcClearList", 0x0802A438u, 4, 0x4802B5F0u, hle_npc_clear_list, { 0x0802A440u }, false, false },
+    { "MapSpawnNPCs", 0x0802A3D2u, 4, 0x2011B5F0u, hle_map_spawn_npcs, { 0x0802A406u }, false, false },
     { "OamAffinePoolFree", 0x08025CC6u, 4, 0x68194B36u, hle_affine_free, { 0x08025CD4u }, false, false },
     { "SpriteObj_FreeAffine", 0x08002DBEu, 0, 0x78ABB520u, hle_free_affine, { 0x08002DEAu }, false, false },
     { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
@@ -769,6 +840,24 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write32(emu, AFFINE_POOL, frand());
         emu_write32(emu, KIND5_MASK, frand());
         c->r[5] = obj;
+        return;
+    }
+    if (!strcmp(n, "MapSpawnNPCs") || !strcmp(n, "NpcClearList")) {
+        uint32_t k = frand() % 5;
+        emu_write32(emu, KIND2_MASK, k == 0 ? 0xFFFF0000u | frand() : k == 1 ? 0 : frand());
+        uint32_t gs = emu_read32(emu, c->r[10] + 0x40u), flags = emu_read32(emu, c->r[10] + 0x48u);
+        if (gs >= 0x02000000u && gs + 0x38u <= 0x02040000u) {
+            if (frand() % 2) emu_write32(emu, gs + 0x34u, frand());  /* not the list already set */
+            if (!strcmp(n, "MapSpawnNPCs") && frand() % 2) {
+                /* map 0 of a group: RW 0-5 or a CW group that has a table (9 of 0x80-0x94
+                 * are null: the asm would read a list from the BIOS); else the game's own pair */
+                static const uint8_t cw[] = { 0x80, 0x81, 0x82, 0x88, 0x8C, 0x8D, 0x8E, 0x90, 0x91, 0x92, 0x93, 0x94 };
+                emu_write8(emu, gs + 4u, (uint8_t) (frand() % 2 ? frand() % 6 : cw[frand() % sizeof cw]));
+                emu_write8(emu, gs + 5u, 0);
+            }
+        }
+        uint8_t* fb = ram_ptr(emu, flags + 0x230u, 1);  /* event flag 0x1181 */
+        if (fb) *fb = (uint8_t) (frand() % 3 ? *fb & ~0x40u : *fb | 0x40u);
         return;
     }
     if (!strcmp(n, "ObjectKind2_Spawn") || !strncmp(n, "NpcSpawn", 8)) {
