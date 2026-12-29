@@ -1,6 +1,7 @@
 /* HLE hooks: cutscene VM lifecycle 0x0802BD10..0x0802BDA2, opcodes 0x00..0x1B
  * that have C (0x0802C3C8..0x0802C5EC) and the wait bit helpers 0x0802D064..0x0802D084
- * (C-4 batch 2d). C: decomp/src/modern/core_cutscene_vm_rom.c. One area of the hook
+ * (C-4 batch 2d); opcodes 1E, 1F, 22, 23 and 55 (N15 part 10, C in
+ * core_map_script_vm_rom.c). C: decomp/src/modern/core_cutscene_vm_rom.c. One area of the hook
  * table, joined in registry.c; the shared helpers and the HleDef row format are in
  * hle_util.h.
  *
@@ -37,6 +38,9 @@
 #define HLE_CYCLES_CS_KILL        55
 #define HLE_CYCLES_CS_SKIP_SET    90
 #define HLE_CYCLES_CS_JUMP        170
+#define HLE_CYCLES_CS_TK_JUMP     130  /* ops 1E, 1F, 22, 23 */
+#define HLE_CYCLES_CS_SWAP_SAVE   90   /* op 55, code[1] == 0 */
+#define HLE_CYCLES_CS_SWAP_LOAD   60
 
 #define CS_VM_SIZE    0x84u
 #define CS_FLAG_BYTES 0x3E0u
@@ -498,6 +502,78 @@ static int hle_cs_op1b(Emu* emu, EmuCpu* c, void* user) {
     return cs_next(&s, next, 0, HLE_CYCLES_CS_JUMP);
 }
 
+/* The byte at [[sl + slot] + off]: sl aligned RAM, both reads in RAM and clear of
+ * the dead stack (the reader's frame is pushed before the asm loads them). */
+static bool cs_tk_ptr(Emu* emu, const EmuCpu* c, uint32_t slot, uint32_t* out) {
+    uint32_t sl = c->r[10];
+    if ((sl & 3) || !ram_ptr(emu, sl + slot, 4) || cs_overlap(sl + slot, 4, c->r[13] - CS_DEAD, CS_DEAD))
+        return false;
+    *out = emu_read32(emu, sl + slot);
+    return true;
+}
+static bool cs_tk_byte(Emu* emu, const EmuCpu* c, uint32_t slot, uint32_t off, uint32_t* v) {
+    uint32_t p;
+    if (!cs_tk_ptr(emu, c, slot, &p) || !ram_ptr(emu, p + off, 1) || cs_overlap(p + off, 1, c->r[13] - CS_DEAD, CS_DEAD))
+        return false;
+    *v = emu_read8(emu, p + off);
+    return true;
+}
+
+/* 0x0802C612 op 1E, 0x0802C636 op 1F, 0x0802C65A op 22, 0x0802C67E op 23: jump to
+ * the u32 at code[2] if [[sl + slot] + off] ==/!= code[1], else pc += 6. The C
+ * (cprep63, RomMsOp0A/0B/10/11) runs with pc = 0: 6 is "not taken". */
+static int cs_jump_tk(Emu* emu, EmuCpu* c, void* user, uint32_t slot, uint32_t off,
+                      u32 (*op)(const u8*, u8, u32*)) {
+    Cs s;
+    uint32_t v;
+    if (!cs_begin(&s, emu, c, user) || !cs_tk_byte(emu, c, slot, off, &v)) return -1;
+    if (RomMapScriptReadU32(s.code, 2) == 6) return -1;
+    u32 next = 0;
+    op(s.code, (u8) v, &next);
+    cs_push(&s);
+    cs_read(&s, 4, 1, 1);
+    c->r[0] = v;
+    if (next == 6) return cs_next(&s, s.pc, 6, HLE_CYCLES_CS_TK_JUMP);
+    cs_read(&s, 20, 2, 4);
+    return cs_next(&s, next, 0, HLE_CYCLES_CS_TK_JUMP);
+}
+static int hle_cs_op1e(Emu* e, EmuCpu* c, void* u) { return cs_jump_tk(e, c, u, 0x40, 0x10, RomMsOp0A_JumpIfGs10Eq); }
+static int hle_cs_op1f(Emu* e, EmuCpu* c, void* u) { return cs_jump_tk(e, c, u, 0x40, 0x10, RomMsOp0B_JumpIfGs10Ne); }
+static int hle_cs_op22(Emu* e, EmuCpu* c, void* u) { return cs_jump_tk(e, c, u, 0x40, 0x0A, RomMsOp10_JumpIfGs0AEq); }
+static int hle_cs_op23(Emu* e, EmuCpu* c, void* u) { return cs_jump_tk(e, c, u, 0x44, 0x0A, RomMsOp11_JumpIfProgress0ANe); }
+
+/* 0x0802CE6E op 55: code[1] == 0 saves gs[6..7] in progress[0xE..0xF] and loads
+ * gs[6..7] from the opponent table at 2 * progress[0xA]; else restores them. It
+ * leaves r2 = gs, r3 = progress and, for mode 0, r1 = the table entry. Declined:
+ * either span outside RAM or on the dead stack, or the two overlapping. */
+static int hle_cs_op55(Emu* emu, EmuCpu* c, void* user) {
+    Cs s;
+    uint32_t gs, pr;
+    if (!cs_begin(&s, emu, c, user) || !cs_tk_ptr(emu, c, 0x40, &gs) || !cs_tk_ptr(emu, c, 0x44, &pr)) return -1;
+    uint32_t dead = c->r[13] - CS_DEAD;
+    u8* g = ram_ptr(emu, gs, 8);
+    u8* p = ram_ptr(emu, pr, 0x10);
+    if (!g || !p || cs_overlap(gs + 6, 2, dead, CS_DEAD) || cs_overlap(pr + 0x0A, 6, dead, CS_DEAD) ||
+        cs_overlap(gs + 6, 2, pr + 0x0A, 6))
+        return -1;
+    u8 bm = cs_is_bm(emu);
+    uint32_t mode = s.code[1], tbl = (bm ? 0x0802C2E1u : 0x0802C2DDu) + 2u * p[0x0A];
+    struct RomMapScriptMemView mem = { 0 };
+    mem.rom = hle_rom(emu);
+    mem.romSize = HLE_ROM_SIZE;
+    mem.gameState = g;
+    mem.progress = p;
+    mem.isBlueMoon = bm;
+    u32 next = 0;
+    cs_push(&s);
+    cs_read(&s, 10, 1, 1);
+    RomMsOp33_SwapOpponentProgress(s.code, &mem, &next);
+    c->r[2] = gs, c->r[3] = pr;
+    if (mode == 0) c->r[1] = tbl;
+    if (MUTATE(user)) g[6] ^= 1;
+    return cs_next(&s, s.pc, next, mode == 0 ? HLE_CYCLES_CS_SWAP_SAVE : HLE_CYCLES_CS_SWAP_LOAD);
+}
+
 const HleDef hle_defs_cutscene[] = {
     { "CsStart", 0x0802BD10u, 4, 0x4655B520u, hle_cs_start, { 0x0802BD38u }, true, false },
     { "CsEndAndClearProgress", 0x0802BD54u, 4, 0x69094651u, hle_cs_end_clear, { 0x0802BD72u }, false, true },
@@ -518,6 +594,11 @@ const HleDef hle_defs_cutscene[] = {
     { "CsOp12_KillThread", 0x0802C5C4u, 4, 0x4804B500u, hle_cs_op12, { 0x0802C5D4u }, false, false },
     { "CsOp13_SetSkipTarget", 0x0802C5DCu, 4, 0x2601B500u, hle_cs_op13, { 0x0802C5EAu }, false, false },
     { "CsOp1B_JumpIfRegEq", 0x0802C5ECu, 4, 0x2601B500u, hle_cs_op1b, { 0x0802C60Au, 0x0802C610u }, false, false },
+    { "CsOp1E_JumpIfGs10Eq", 0x0802C612u, 4, 0x2601B500u, hle_cs_op1e, { 0x0802C62Eu, 0x0802C634u }, false, false },
+    { "CsOp1F_JumpIfGs10Ne", 0x0802C636u, 4, 0x2601B500u, hle_cs_op1f, { 0x0802C652u, 0x0802C658u }, false, false },
+    { "CsOp22_JumpIfGs0AEq", 0x0802C65Au, 4, 0x2601B500u, hle_cs_op22, { 0x0802C676u, 0x0802C67Cu }, false, false },
+    { "CsOp23_JumpIfProgress0ANe", 0x0802C67Eu, 4, 0x2601B500u, hle_cs_op23, { 0x0802C69Au, 0x0802C6A0u }, false, false },
+    { "CsOp55_SwapOpponentProgress", 0x0802CE6Eu, 4, 0x4653B500u, hle_cs_op55, { 0x0802CEA8u }, false, false },
     { "CsSetWaitBit", 0x0802D064u, 4, 0x2101B402u, hle_cs_set_bit, { 0x0802D072u }, false, false },
     { "CsClearWaitBit", 0x0802D074u, 4, 0x2101B402u, hle_cs_clear_bit, { 0x0802D082u }, false, false },
     { "CsTestWaitBit", 0x0802D084u, 4, 0x2101B402u, hle_cs_test_bit, { 0x0802D090u }, false, false },
@@ -530,7 +611,8 @@ const int hle_n_cutscene = (int) (sizeof hle_defs_cutscene / sizeof hle_defs_cut
 #define F_SCRIPT   0x02023C00u  /* 0x40 */
 #define F_VM       0x02023C80u  /* 0x84 */
 #define F_PROGRESS 0x02023D40u  /* 0x40 */
-#define F_TK       0x02023E00u  /* +0x10, +0x44, +0x48 */
+#define F_TK       0x02023E00u  /* +0x10, +0x40, +0x44, +0x48 */
+#define F_GS       0x02023F00u  /* 0x20: the game state ops 1E/1F/22/55 read */
 
 static void cs_put(Emu* emu, uint32_t a, uint32_t v, int n) {
     for (int i = 0; i < n; ++i) emu_write8(emu, a + (uint32_t) i, (uint8_t) (v >> (8 * i)));
@@ -549,7 +631,18 @@ void hle_fuzz_cutscene(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     uint32_t pc = F_SCRIPT + frand() % 8;
     c->r[7] = pc;
     bool match = frand() % 2;
-    if (!strncmp(n, "CsEnd", 5) || !strcmp(n, "CsFinishIfEnded") || !strcmp(n, "CsIsActive")) {
+    if (strstr(n, "_JumpIfGs") || strstr(n, "_JumpIfProgress") || strstr(n, "Op55")) {
+        /* ops 1E/1F/22/23/55 read [sl+0x40] (gs) and [sl+0x44] (progress) */
+        for (uint32_t i = 0; i < 0x20; i += 4) emu_write32(emu, F_GS + i, frand());
+        emu_write32(emu, F_TK + 0x40, F_GS);
+        if (strstr(n, "Op55")) {
+            cs_put(emu, pc + 1, match ? 0 : frand() % 4 ? 1 : frand(), 1);
+        } else if (match) {
+            bool prog = strstr(n, "Progress") != NULL;
+            uint32_t a = prog ? F_PROGRESS + 0x0A : F_GS + (strstr(n, "Gs10") ? 0x10 : 0x0A);
+            cs_put(emu, pc + 1, emu_read8(emu, a), 1);
+        }
+    } else if (!strncmp(n, "CsEnd", 5) || !strcmp(n, "CsFinishIfEnded") || !strcmp(n, "CsIsActive")) {
         if (match) emu_write32(emu, F_VM + 0x1C, frand() % 2);  /* ended or idle */
     } else if (strstr(n, "WaitBit")) {
         c->r[0] = frand() % 4 ? frand() % 34 : frand() % 2 ? frand() % 0x100 : frand();
