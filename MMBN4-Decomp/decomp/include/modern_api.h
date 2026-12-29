@@ -6421,6 +6421,37 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep72 */
+struct RomGbaCsSetFlag1165Calls {
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo); /* 0x08025048 */
+    void (*csSetState2)(void *ctx);                      /* 0x080431B4 */
+}; /* RomGbaCsSetFlag1165Calls */
+
+void RomGbaCsSetFlag1165Cb(u8 *ewram, u32 slAddr,
+                           const struct RomGbaCsSetFlag1165Calls *calls,
+                           void *ctx);
+void RomGbaCsClearFlag1165Cb(void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo),
+                             void *ctx);
+u32  RomGbaCsSetState2(u8 *ewram, u32 slAddr);
+void RomGbaCsCamStartCb(u8 *ewram, u32 scriptPtr,
+                        void (*camSetSource)(void *ctx, u32 mode, u32 ptr),
+                        void *ctx);
+void RomGbaCsCamStopCb(const u8 *ewram, u32 slAddr,
+                       void (*camSetSource)(void *ctx, u32 mode, u32 ptr),
+                       void *ctx);
+void RomGbaCamSetSource(u8 *ewram, u32 slAddr, u32 mode, u32 ptr);
+void RomGbaDialogueCloseCb(u8 *ewram, u32 slAddr,
+                           void (*dialogueClearFlags)(void *ctx, u32 mask),
+                           void *ctx);
+void RomGbaDialogueClearFlags53908(u8 *ewram, u32 mask);
+void RomGbaCsNpcSetFacingFlagCb(u8 *ewram, u32 facing,
+                                void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo),
+                                void *ctx);
+u32  RomGbaSetEventFlagLogged1200Cb(u8 *ewram, u32 flag,
+                                    void (*setEventFlag)(void *ctx, u32 flagId),
+                                    void *ctx);
+/* end cprep72 */
+
 #ifdef __cplusplus
 }
 #endif

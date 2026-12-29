@@ -4745,6 +4745,19 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep72Ctx {
+    u32 op[16];
+    u32 a[16];
+    u32 b[16];
+    u32 n;
+};
+static void tc72_setpair(void *ctx, u32 hi, u32 lo) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 1u; c->a[c->n] = hi; c->b[c->n] = lo; c->n++; }
+static void tc72_st2(void *ctx) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 2u; c->n++; }
+static void tc72_clrhl(void *ctx, u32 hi, u32 lo) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 3u; c->a[c->n] = hi; c->b[c->n] = lo; c->n++; }
+static void tc72_camsrc(void *ctx, u32 m, u32 p) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 4u; c->a[c->n] = m; c->b[c->n] = p; c->n++; }
+static void tc72_dlgclr(void *ctx, u32 m) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 5u; c->a[c->n] = m; c->n++; }
+static void tc72_setfl(void *ctx, u32 fl) { struct TestCprep72Ctx *c = (struct TestCprep72Ctx *)ctx; c->op[c->n] = 6u; c->a[c->n] = fl; c->n++; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11308,59 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep72: core_cutscene_wrap_rom.c */
+        static u8 ew72[0x40000];
+        struct TestCprep72Ctx c72;
+        struct RomGbaCsSetFlag1165Calls sfCalls;
+        const u32 sl = 0x02001000u;
+
+        memset(ew72, 0, sizeof(ew72));
+        ew72[0x100C] = 0x00u; ew72[0x100D] = 0x26u; ew72[0x100F] = 0x02u; /* cam = 0x02002600 */
+        ew72[0x102C] = 0x00u; ew72[0x102D] = 0x28u; ew72[0x102F] = 0x02u; /* dlg = 0x02002800 */
+        ew72[0x1040] = 0x00u; ew72[0x1041] = 0x20u; ew72[0x1043] = 0x02u; /* gs  = 0x02002000 */
+        ew72[0x2028] = 0x00u; ew72[0x2029] = 0x24u; ew72[0x202B] = 0x02u; /* pl  = 0x02002400 */
+
+        sfCalls.setEventFlagPair = tc72_setpair; sfCalls.csSetState2 = tc72_st2;
+        memset(&c72, 0, sizeof(c72));
+        RomGbaCsSetFlag1165Cb(ew72, sl, &sfCalls, &c72);
+        assert(c72.n == 2u && c72.op[0] == 1u && c72.a[0] == 0x11u && c72.b[0] == 0x65u);
+        assert(ew72[0x201C] == 0xFFu && c72.op[1] == 2u);
+
+        RomGbaCsClearFlag1165Cb(tc72_clrhl, &c72);
+        assert(c72.n == 3u && c72.op[2] == 3u && c72.a[2] == 0x11u && c72.b[2] == 0x65u);
+
+        assert(RomGbaCsSetState2(ew72, sl) == 2u && ew72[0x2002] == 2u);
+
+        memset(&c72, 0, sizeof(c72));
+        RomGbaCsCamStartCb(ew72, 0x08112233u, tc72_camsrc, &c72);
+        assert(ew72[0xA4E0] == 0x33u && ew72[0xA4E4] == 0u);
+        assert(c72.n == 1u && c72.a[0] == 0u && c72.b[0] == 0x0200A4E0u);
+
+        RomGbaCsCamStopCb(ew72, sl, tc72_camsrc, &c72);
+        assert(c72.n == 2u && c72.a[1] == 1u && c72.b[1] == 0x02002424u);
+
+        RomGbaCamSetSource(ew72, sl, 2u, 0x02003344u);
+        assert(ew72[0x2603] == 2u && ew72[0x2610] == 0x44u && ew72[0x2611] == 0x33u);
+
+        ew72[0x2800] = 0x55u;
+        memset(&c72, 0, sizeof(c72));
+        RomGbaDialogueCloseCb(ew72, sl, tc72_dlgclr, &c72);
+        assert(ew72[0x2800] == 0u && c72.n == 1u && c72.a[0] == 0xC8u);
+
+        ew72[0xA600] = 0xFFu;
+        RomGbaDialogueClearFlags53908(ew72, 0xC8u);
+        assert(ew72[0xA600] == 0x37u);
+
+        memset(&c72, 0, sizeof(c72));
+        RomGbaCsNpcSetFacingFlagCb(ew72, 3u, tc72_setpair, &c72);
+        assert(ew72[0xB1F2] == 3u && c72.n == 1u && c72.a[0] == 0x11u && c72.b[0] == 0x7Au);
+
+        memset(&c72, 0, sizeof(c72));
+        assert(RomGbaSetEventFlagLogged1200Cb(ew72, 0x1245u, tc72_setfl, &c72) == 1u);
+        assert(c72.n == 2u && c72.a[0] == 0x1245u && c72.a[1] == 0x1445u);
+        assert(ew72[0x17A0 + 0x40] == 0x05u && ew72[0x1504] == 1u);
+    } /* cprep72 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
