@@ -6421,6 +6421,54 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep67 */
+struct RomGbaPlayMusicCalls {
+    void (*mplayAllStop)(void *ctx, u32 songId); /* 0x080005B0 */
+    void (*songNumStart)(void *ctx, u32 songId); /* 0x0800059E */
+}; /* RomGbaPlayMusicCalls */
+
+struct RomGbaSoundEnqueueCalls {
+    void (*soundQueueEnqueue)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3FnPtr); /* 0x0800073C */
+}; /* RomGbaSoundEnqueueCalls */
+
+struct RomGbaScreenFxCalls {
+    void (*zeroFillByWord)(void *ctx, u32 dst, u32 size);         /* 0x08000938 */
+    void (*indirectFn)(void *ctx, u32 targetFn, u32 stateAddr);   /* mov lr, pc; bx r0 */
+}; /* RomGbaScreenFxCalls */
+
+void RomGbaPlayMusicCb(u8 *ewram, u32 slAddr, u32 songId,
+                       const struct RomGbaPlayMusicCalls *calls,
+                       void *ctx);
+void RomGbaMPlayAllStopCb(u32 slAddr, u32 r0In, u32 r2In, u32 m4aStopFnPtr,
+                          const struct RomGbaSoundEnqueueCalls *calls,
+                          void *ctx);
+void RomGbaMPlayFadeOutCb(const u8 *rom, u32 romSize, u32 slAddr,
+                          u32 playerTableAddr, u32 playerIdx, u32 speed,
+                          u32 m4aFadeOutFnPtr,
+                          const struct RomGbaSoundEnqueueCalls *calls,
+                          void *ctx);
+void RomGbaPlayMusicFadedCb(u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                            u32 playerTableAddr,
+                            u32 songId, u32 fadeSpeed, u32 playerIdx,
+                            const u32 m4aFnPtrs[5],
+                            const struct RomGbaSoundEnqueueCalls *calls,
+                            void *ctx);
+void RomGbaScreenFxStartCb(u8 *ewram, u32 updateFn, u32 stopFn, u32 param,
+                           const struct RomGbaScreenFxCalls *calls,
+                           void *ctx);
+void RomGbaScreenFxStopCb(u8 *ewram,
+                          const struct RomGbaScreenFxCalls *calls,
+                          void *ctx);
+void RomGbaOverlayTaskStartCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 overlayTableAddr, u32 taskId,
+                              const struct RomGbaScreenFxCalls *calls,
+                              void *ctx);
+void RomGbaOverlayTaskStopCb(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 overlayTableAddr,
+                             const struct RomGbaScreenFxCalls *calls,
+                             void *ctx);
+/* end cprep67 */
+
 #ifdef __cplusplus
 }
 #endif

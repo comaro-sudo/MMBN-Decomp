@@ -4745,6 +4745,20 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep67Ctx {
+    u32 op[16];
+    u32 r0[16];
+    u32 r1[16];
+    u32 r2[16];
+    u32 r3[16];
+    u32 n;
+};
+static void tc67_stop(void *ctx, u32 id) { struct TestCprep67Ctx *c = (struct TestCprep67Ctx *)ctx; c->op[c->n] = 1u; c->r0[c->n] = id; c->n++; }
+static void tc67_start(void *ctx, u32 id) { struct TestCprep67Ctx *c = (struct TestCprep67Ctx *)ctx; c->op[c->n] = 2u; c->r0[c->n] = id; c->n++; }
+static void tc67_enq(void *ctx, u32 a0, u32 a1, u32 a2, u32 a3) { struct TestCprep67Ctx *c = (struct TestCprep67Ctx *)ctx; c->op[c->n] = 3u; c->r0[c->n] = a0; c->r1[c->n] = a1; c->r2[c->n] = a2; c->r3[c->n] = a3; c->n++; }
+static void tc67_zfw(void *ctx, u32 dst, u32 sz) { struct TestCprep67Ctx *c = (struct TestCprep67Ctx *)ctx; c->op[c->n] = 4u; c->r0[c->n] = dst; c->r1[c->n] = sz; c->n++; }
+static void tc67_ind(void *ctx, u32 fn, u32 st) { struct TestCprep67Ctx *c = (struct TestCprep67Ctx *)ctx; c->op[c->n] = 5u; c->r0[c->n] = fn; c->r1[c->n] = st; c->n++; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11309,73 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep67: core_sound_fx_calls_rom.c */
+        static u8 ew67[0x40000];
+        struct TestCprep67Ctx c67;
+        struct RomGbaPlayMusicCalls pmCalls;
+        struct RomGbaSoundEnqueueCalls sqCalls;
+        struct RomGbaScreenFxCalls fxCalls;
+        u8 fakeRom[128];
+        const u32 fadedFns[5] = { 0x08112849u, 0x08112A39u, 0x081137F1u, 0x08112915u, 0x08112A11u };
+
+        memset(ew67, 0, sizeof(ew67));
+        ew67[0x1040] = 0x00u; ew67[0x1041] = 0x20u; ew67[0x1043] = 0x02u; /* gs = 0x02002000 */
+        pmCalls.mplayAllStop = tc67_stop; pmCalls.songNumStart = tc67_start;
+        sqCalls.soundQueueEnqueue = tc67_enq;
+        fxCalls.zeroFillByWord = tc67_zfw; fxCalls.indirectFn = tc67_ind;
+
+        /* PlayMusic: same id (no call), 0xFF (stop), new id (start) */
+        ew67[0x2019] = 5u;
+        memset(&c67, 0, sizeof(c67));
+        RomGbaPlayMusicCb(ew67, 0x02001000u, 5u, &pmCalls, &c67);
+        assert(c67.n == 0u);
+        RomGbaPlayMusicCb(ew67, 0x02001000u, 0xFFu, &pmCalls, &c67);
+        assert(c67.n == 1u && c67.op[0] == 1u && ew67[0x2019] == 0xFFu);
+        RomGbaPlayMusicCb(ew67, 0x02001000u, 12u, &pmCalls, &c67);
+        assert(c67.n == 2u && c67.op[1] == 2u && c67.r0[1] == 12u && ew67[0x2019] == 12u);
+
+        /* MPlayAllStop, MPlayFadeOut, PlayMusicFaded (5 enqueues in order) */
+        memset(fakeRom, 0, sizeof(fakeRom));
+        fakeRom[4] = 0x20u; fakeRom[5] = 0x1Bu; fakeRom[7] = 0x02u; /* player[1] = 0x02001B20 */
+        memset(&c67, 0, sizeof(c67));
+        RomGbaMPlayAllStopCb(0x02001000u, 0xFFu, 7u, 0x0811297Du, &sqCalls, &c67);
+        assert(c67.n == 1u && c67.r1[0] == 0x02001000u && c67.r3[0] == 0x0811297Du);
+        RomGbaMPlayFadeOutCb(fakeRom, sizeof(fakeRom), 0x02001000u, 0x08000000u, 1u, 4u, 0x081127A5u, &sqCalls, &c67);
+        assert(c67.n == 2u && c67.r0[1] == 0x02001B20u && c67.r1[1] == 4u && c67.r2[1] == 0x02001000u && c67.r3[1] == 0x081127A5u);
+
+        memset(&c67, 0, sizeof(c67));
+        RomGbaPlayMusicFadedCb(ew67, 0x02001000u, fakeRom, sizeof(fakeRom), 0x08000000u, 0x10u, 8u, 1u, fadedFns, &sqCalls, &c67);
+        assert(ew67[0x2019] == 0x10u && c67.n == 5u);
+        assert(c67.r0[0] == 0x10u && c67.r3[0] == fadedFns[0]);
+        assert(c67.r0[1] == 0x02001B20u && c67.r3[1] == fadedFns[1]);
+        assert(c67.r0[2] == 0x02001B20u && c67.r1[2] == 0xFFu && c67.r2[2] == 0u && c67.r3[2] == fadedFns[2]);
+        assert(c67.r0[3] == 0x10u && c67.r3[3] == fadedFns[3]);
+        assert(c67.r0[4] == 0x02001B20u && c67.r1[4] == 8u && c67.r3[4] == fadedFns[4]);
+
+        /* ScreenEffect_Start & Stop (with and without hook) */
+        memset(&c67, 0, sizeof(c67));
+        RomGbaScreenFxStartCb(ew67, 0x08001111u, 0x08002222u, 0x33u, &fxCalls, &c67);
+        assert(c67.n == 1u && c67.op[0] == 4u && c67.r0[0] == 0x0200AAC0u && c67.r1[0] == 0x50u && ew67[0xAAC0] == 1u);
+        RomGbaScreenFxStopCb(ew67, &fxCalls, &c67);
+        assert(c67.n == 3u && c67.op[1] == 5u && c67.r0[1] == 0x08002222u && c67.op[2] == 4u);
+        ew67[0xAAC0] = 0u;
+        RomGbaScreenFxStopCb(ew67, &fxCalls, &c67);
+        assert(c67.n == 4u && c67.op[3] == 4u); /* inactive -> no indirect call */
+
+        /* OverlayTask_Start & Stop (with and without hook) */
+        fakeRom[0x34] = 0x55u; fakeRom[0x37] = 0x08u; /* row 1 +4 stopFn = 0x08000055 */
+        fakeRom[0x38] = 0x66u; fakeRom[0x3B] = 0x08u; /* row 1 +8 updateFn = 0x08000066 */
+        fakeRom[0x3C] = 0x01u;                        /* row 1 +C persist = 1 */
+        memset(&c67, 0, sizeof(c67));
+        RomGbaOverlayTaskStartCb(ew67, fakeRom, sizeof(fakeRom), 0x08000020u, 1u, &fxCalls, &c67);
+        assert(c67.n == 1u && ew67[0x04D0] == 1u && ew67[0x04D1] == 1u && ew67[0x04D2] == 1u && ew67[0x04D3] == 1u);
+        RomGbaOverlayTaskStopCb(ew67, fakeRom, sizeof(fakeRom), 0x08000020u, &fxCalls, &c67);
+        assert(c67.n == 3u && c67.op[1] == 5u && c67.r0[1] == 0x08000055u && c67.op[2] == 4u);
+        ew67[0x04D1] = 0u; /* row 0 stopFn == 0 */
+        RomGbaOverlayTaskStopCb(ew67, fakeRom, sizeof(fakeRom), 0x08000020u, &fxCalls, &c67);
+        assert(c67.n == 4u && c67.op[3] == 4u);
+    } /* cprep67 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
