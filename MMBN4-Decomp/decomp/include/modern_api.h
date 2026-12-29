@@ -6421,6 +6421,122 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep102 */
+struct RomGbaHasKeyItem1CCalls {
+    u32 (*checkKeyItem)(void *ctx, u32 itemId); /* 0x0802D4A8 */
+}; /* RomGbaHasKeyItem1CCalls */
+
+struct RomGbaShowDialogueCalls {
+    void (*openCustomDialogue)(void *ctx, u32 scriptAddr, u32 msgIdx); /* 0x0804E3B4 */
+}; /* RomGbaShowDialogueCalls */
+
+struct RomGbaRandomInRangeCalls {
+    u32 (*getPositiveRng)(void *ctx); /* 0x08001B16 */
+}; /* RomGbaRandomInRangeCalls */
+
+struct RomGbaLoadSpriteByTableA3D08Calls {
+    void (*loadSprite)(void *ctx, u32 r0, u32 r1, u32 entryAddr, u32 r3); /* 0x08025A20 */
+}; /* RomGbaLoadSpriteByTableA3D08Calls */
+
+struct RomGbaRoamScriptRunCalls {
+    u32 (*indirectFn)(void *ctx, u32 target, u32 *inOutR4, u32 r5); /* indirect via RS 0x080A402C / BM 0x080A4038 */
+}; /* RomGbaRoamScriptRunCalls */
+
+struct RomGbaNpcPickRandomTimerCalls {
+    u32 (*getRng)(void *ctx); /* 0x08001B00 */
+}; /* RomGbaNpcPickRandomTimerCalls */
+
+struct RomGbaNpcStoreLookupCalls {
+    u32 (*lookup080B1DC2)(void *ctx); /* 0x080B1DC2 */
+}; /* RomGbaNpcStoreLookupCalls */
+
+struct RomGbaSpawnEffectFromRecordCalls {
+    u32 (*spawnObjectKind5)(void *ctx, u32 id, u32 x, u32 y, u32 z, u32 param); /* 0x08004460 -> r5 */
+}; /* RomGbaSpawnEffectFromRecordCalls */
+
+struct RomGbaNpcSetColourWordCalls {
+    void (*setColourWord)(void *ctx, u32 word); /* 0x080A6F1A */
+}; /* RomGbaNpcSetColourWordCalls */
+
+struct RomGbaPlayerFieldInputCalls {
+    u32 (*sub08005B7C)(void *ctx);                         /* 0x08005B7C */
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);     /* 0x0802509C */
+    u32 (*sub0802BDA2)(void *ctx);                         /* 0x0802BDA2 */
+    u32 (*probePanel)(void *ctx, u32 x, u32 y, u32 z);     /* 0x080276F2 */
+}; /* RomGbaPlayerFieldInputCalls */
+
+struct RomGbaPlayerJackInAllowedCalls {
+    u32 (*sub0802DA1C)(void *ctx, u32 arg0); /* 0x0802DA1C */
+    u32 (*sub08005B7C)(void *ctx);           /* 0x08005B7C */
+    u32 (*sub0802BDA2)(void *ctx);           /* 0x0802BDA2 */
+}; /* RomGbaPlayerJackInAllowedCalls */
+
+struct RomGbaFieldMenuFlagsBlockedCalls {
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+}; /* RomGbaFieldMenuFlagsBlockedCalls */
+
+struct RomGbaFieldFlag1178Calls {
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+}; /* RomGbaFieldFlag1178Calls */
+
+struct RomGbaSpriteDrawAtOffsetCalls {
+    void (*cylinderColPush)(void *ctx, u32 x, u32 y, u32 z, u32 w3, u32 w4, u32 w5, u32 outAddr); /* 0x0800366C */
+}; /* RomGbaSpriteDrawAtOffsetCalls */
+
+struct RomGbaFieldEventStateStepCalls {
+    u32  (*sub0802DA1C)(void *ctx, u32 arg0);        /* 0x0802DA1C */
+    u32  (*sub0802BDA2)(void *ctx);                  /* 0x0802BDA2 */
+    void (*indirectFn)(void *ctx, u32 target, u32 r5); /* indirect via RS 0x080A6B60 / BM 0x080A6B6C */
+}; /* RomGbaFieldEventStateStepCalls */
+
+struct RomGbaFieldSetLockByteCalls {
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo); /* 0x08025048 */
+}; /* RomGbaFieldSetLockByteCalls */
+
+struct RomGbaFieldResetUnlessFlag116ACalls {
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+}; /* RomGbaFieldResetUnlessFlag116ACalls */
+
+u32  RomGbaToolkitFieldTest4C(const u8 *ewram, u32 slAddr);
+u32  RomGbaHasKeyItem1CCb(const struct RomGbaHasKeyItem1CCalls *calls, void *ctx);
+void RomGbaShowDialogue7EDB3CCb(u32 r0, u8 isBlueMoon, const struct RomGbaShowDialogueCalls *calls, void *ctx);
+void RomGbaShowDialogueBufferCb(u32 r0, const struct RomGbaShowDialogueCalls *calls, void *ctx);
+u32  RomGbaRandomInRangeCb(u32 mask, u32 base, const struct RomGbaRandomInRangeCalls *calls, void *ctx);
+void RomGbaLoadSpriteByTableA3D08Cb(const u8 *rom, u32 romSize, u32 r0, u32 r1, u32 r2, u8 isBlueMoon,
+                                    const struct RomGbaLoadSpriteByTableA3D08Calls *calls, void *ctx);
+u32  RomGbaRoamScriptSelect(u8 *ewram, u32 r0);
+u32  RomGbaRoamScriptRunCb(u8 *ewram, const u8 *rom, u32 romSize, u8 isBlueMoon,
+                           const struct RomGbaRoamScriptRunCalls *calls, void *ctx);
+void RomGbaRoamScriptIds(const u8 *ewram, u32 *outR0, u32 *outR1);
+void RomGbaNpcPickRandomTimerCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5, u32 r7, u8 isBlueMoon,
+                                const struct RomGbaNpcPickRandomTimerCalls *calls, void *ctx);
+void RomGbaNpcStoreLookupCb(u8 *ewram, u32 r5, const struct RomGbaNpcStoreLookupCalls *calls, void *ctx);
+void RomGbaSpawnEffectFromRecordCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5, u32 r7,
+                                   const struct RomGbaSpawnEffectFromRecordCalls *calls, void *ctx);
+void RomGbaNpcSetColourWordCb(const u8 *ewram, u32 r5, const struct RomGbaNpcSetColourWordCalls *calls, void *ctx);
+void RomGbaPlayerFieldInputCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 r5, u8 isBlueMoon,
+                              const struct RomGbaPlayerFieldInputCalls *calls, void *ctx);
+u32  RomGbaPlayerKeyBit10(const u8 *ewram, u32 r5);
+u32  RomGbaPlayerKeyBit20(const u8 *ewram, u32 r5);
+u32  RomGbaPlayerJackInAllowedCb(const u8 *ewram, u32 slAddr, u32 r5,
+                                 const struct RomGbaPlayerJackInAllowedCalls *calls, void *ctx);
+u32  RomGbaPlayerKeyBit200(const u8 *ewram, u32 r5);
+u32  RomGbaFieldMenuFlagsBlockedCb(const struct RomGbaFieldMenuFlagsBlockedCalls *calls, void *ctx);
+u32  RomGbaFieldFlag1178Cb(const struct RomGbaFieldFlag1178Calls *calls, void *ctx);
+void RomGbaSpriteDrawAtOffsetCb(u8 *ewram, const u8 *rom, u32 romSize, u32 offsetsAddr, u32 outAddr, u32 r5,
+                                const struct RomGbaSpriteDrawAtOffsetCalls *calls, void *ctx);
+void RomGbaFieldEventStateStepCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5, u8 isBlueMoon,
+                                 const struct RomGbaFieldEventStateStepCalls *calls, void *ctx);
+u32  RomGbaFieldStateIs14(const u8 *ewram, u32 r5);
+void RomGbaFieldSetLockByteCb(u8 *ewram, u32 slAddr, u32 r0,
+                              const struct RomGbaFieldSetLockByteCalls *calls, void *ctx);
+void RomGbaFieldClearByte17(u8 *ewram, u32 slAddr);
+void RomGbaFieldSetByte0C(u8 *ewram, u32 slAddr);
+void RomGbaFieldSetBit1(u8 *ewram, u32 slAddr);
+void RomGbaFieldResetUnlessFlag116ACb(u8 *ewram, const struct RomGbaFieldResetUnlessFlag116ACalls *calls, void *ctx);
+u32  RomGbaFieldScriptPointer(const u8 *ewram);
+/* end cprep102 */
+
 #ifdef __cplusplus
 }
 #endif
