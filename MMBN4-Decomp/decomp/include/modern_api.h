@@ -6421,6 +6421,183 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep91 */
+struct RomGbaLoadDefaultFontCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 len); /* 0x080009A8 */
+}; /* RomGbaLoadDefaultFontCalls */
+
+struct RomGbaObjectPoolClearKindCalls {
+    void (*zeroFill)(void *ctx, u32 dst, u32 len); /* 0x080009E4 */
+}; /* RomGbaObjectPoolClearKindCalls */
+
+struct RomGbaGameStateResetCalls {
+    void (*sub_080A6CDA)(void *ctx);
+    void (*sub_0802DA28)(void *ctx);
+    void (*clearKind2SpriteTileCache)(void *ctx); /* 0x0800437A */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x08025064 */
+    void (*sub_0802F6F0)(void *ctx);
+    void (*sub_0800388E)(void *ctx);
+}; /* RomGbaGameStateResetCalls */
+
+struct RomGbaNewGameInitCalls {
+    void (*clearTournaments)(void *ctx);      /* 0x080438C4 */
+    void (*sub_0804489C)(void *ctx);
+    void (*sub_08044600)(void *ctx);
+    void (*clearAllEventFlags)(void *ctx);    /* 0x08024FFC */
+    void (*clearFlagLog15C0)(void *ctx);      /* 0x080251D6 */
+    void (*sub_080251F4)(void *ctx);
+    void (*shopStockInit)(void *ctx);         /* 0x0804BB60 */
+    void (*inventoryInit)(void *ctx);         /* 0x0802D410 */
+    void (*sub_080A6EE6)(void *ctx);
+    void (*sub_080A6F18)(void *ctx);
+    void (*sub_080A6F20)(void *ctx);
+    void (*sub_080A6F3A)(void *ctx);
+    void (*sub_08047310)(void *ctx);
+    void (*sub_08042FC4)(void *ctx);
+    void (*sub_08047330)(void *ctx);
+    void (*sub_0808F410)(void *ctx);
+    void (*sub_0809F588)(void *ctx);
+    void (*sub_080A5270)(void *ctx);
+    void (*sub_080037FC)(void *ctx);
+    void (*sub_08050DB8)(void *ctx);
+    void (*mysteryDataInitState)(void *ctx);  /* 0x080ADD8C */
+    void (*mysteryDataAdvanceAll)(void *ctx); /* 0x080ADE5C */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo); /* 0x08025048 */
+    void (*setEventFlagRangeHL)(void *ctx, u32 hi, u32 lo, u32 count); /* 0x080250B6 */
+    void (*sub_0802D734)(void *ctx, u32 arg);
+    void (*modCardSlotsInit)(void *ctx);      /* 0x08034FAC */
+    void (*sub_08034FC0)(void *ctx);
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x08025064 */
+    void (*mysteryDataRollAllGreen)(void *ctx); /* 0x080ADDA0 */
+    void (*sub_08043F34)(void *ctx);
+    void (*sub_08006208)(void *ctx);
+    void (*sub_08019708)(void *ctx);
+    void (*chipPackInit)(void *ctx);          /* 0x080192A8 */
+    void (*loadPresetFolder)(void *ctx, u32 tableAddr, u32 folderIdx); /* 0x080190E0 */
+    void (*sub_08043098)(void *ctx);
+    void (*sub_080431FC)(void *ctx);
+    void (*sub_08043218)(void *ctx);
+    void (*sub_0800D668)(void *ctx);
+    void (*sub_08007FE8)(void *ctx);
+    void (*sub_0803C57E)(void *ctx);
+    void (*sub_0800E8DA)(void *ctx);
+    void (*sub_0800EC4C)(void *ctx);
+    void (*sub_0800EBB6)(void *ctx);
+    void (*sub_080477DC)(void *ctx);
+    void (*sub_080A0510)(void *ctx);
+}; /* RomGbaNewGameInitCalls */
+
+struct RomGbaBattleWorkAreaInitCalls {
+    u32  (*sub_080406A4)(void *ctx);
+    void (*sub_08035130)(void *ctx);
+    void (*zeroFillWords)(void *ctx, u32 dst, u32 len); /* 0x08000938 */
+    void (*byteFill)(void *ctx, u32 dst, u32 len, u32 val); /* 0x080009BC */
+    void (*zeroFill090C)(void *ctx, u32 dst, u32 len);  /* 0x0800090C */
+    void (*zeroFill0958)(void *ctx, u32 dst, u32 len);  /* 0x08000958 */
+    void (*sub_080078CC)(void *ctx);
+    void (*sub_08006A40)(void *ctx);
+    void (*sub_080853F8)(void *ctx);
+    void (*sub_08006AA0)(void *ctx);
+    void (*sub_08017AC4)(void *ctx);
+    void (*sub_0800B7CE)(void *ctx);
+    void (*sub_0800D690)(void *ctx, u32 side);
+    void (*sub_08009108)(void *ctx);
+    void (*sub_08007AA4)(void *ctx);
+    void (*sub_08007D68)(void *ctx);
+    void (*sub_08007E20)(void *ctx);
+    void (*sub_0801910C)(void *ctx);
+    void (*sub_0800805A)(void *ctx);
+    void (*sub_0800C67E)(void *ctx);
+    void (*sub_08002814)(void *ctx);
+    void (*sub_0800EF08)(void *ctx);
+    void (*sub_08022FA8)(void *ctx);
+    void (*sub_08007C6A)(void *ctx);
+    void (*sub_080078E2)(void *ctx);
+    void (*sub_08022D3E)(void *ctx);
+}; /* RomGbaBattleWorkAreaInitCalls */
+
+struct RomGbaBattleResultCodeCalls {
+    u32 (*checkBattleInactive)(void *ctx); /* 0x08007948 */
+}; /* RomGbaBattleResultCodeCalls */
+
+struct RomGbaBattleEnterState14Calls {
+    void (*sub_0800B5C4)(void *ctx);
+    u32  (*sub_0800F5BC)(void *ctx, u32 side);
+    void (*sub_0800F5B0)(void *ctx, u32 side, u32 val);
+    void (*sub_0800F6C4)(void *ctx, u32 side);
+}; /* RomGbaBattleEnterState14Calls */
+
+struct RomGbaBattleSpawnBannerEffectCalls {
+    void (*panelToCoords)(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY); /* 0x0800AB3E */
+    void (*spawnEffect)(void *ctx, u32 x, u32 y, u32 z, u32 param4);          /* 0x080E18EE */
+    void (*playSfx)(void *ctx, u32 sfxId);                                    /* 0x08000560 */
+}; /* RomGbaBattleSpawnBannerEffectCalls */
+
+struct RomGbaBattleSideValueLookupCalls {
+    u32 (*getSideVar)(void *ctx, u32 side, u32 off); /* 0x0800D772 */
+}; /* RomGbaBattleSideValueLookupCalls */
+
+struct RomGbaPanelCountByTypeCalls {
+    u32 (*getPanelAddr)(void *ctx, u32 col, u32 row); /* 0x08009ABC */
+}; /* RomGbaPanelCountByTypeCalls */
+
+struct RomGbaActorScalePairCalls {
+    u32 (*getActorFacingDir)(void *ctx, u32 actorAddr); /* 0x0800AB88 */
+}; /* RomGbaActorScalePairCalls */
+
+struct RomGbaActorTryMoveTableCalls {
+    u32 (*isValidPanel)(void *ctx, u32 col, u32 row);                  /* 0x08009E98 */
+    u32 (*getActorStatusFlags)(void *ctx, u32 actorAddr);              /* 0x08012F96 */
+    u32 (*panelTestMasks)(void *ctx, u32 col, u32 row, u32 m0, u32 m1);/* 0x08009EAC */
+}; /* RomGbaActorTryMoveTableCalls */
+
+struct RomGbaActorTryMoveOwnSideCalls {
+    u32 (*isValidPanel)(void *ctx, u32 col, u32 row);                  /* 0x08009E98 */
+    u32 (*getActorStatusFlags)(void *ctx, u32 actorAddr);              /* 0x08012F96 */
+    u32 (*panelIsOwnSide)(void *ctx, u32 col, u32 row);                /* 0x08009ED8 */
+    u32 (*panelTestMasks)(void *ctx, u32 col, u32 row, u32 m0, u32 m1);/* 0x08009EAC */
+}; /* RomGbaActorTryMoveOwnSideCalls */
+
+u32  RomGbaSpriteFrameBuildOam(u8 *ewram, const u8 *rom, u32 romSize, u32 sizeTableAddr,
+                               u32 frameTblAddr, u32 animFlags, u32 oamDstAddr,
+                               s32 x, s32 y, u32 pal, u32 tileBase, s32 tileBudget,
+                               u32 *outR1, u32 *outR2);
+void RomGbaLoadDefaultFontAndPaletteCb(u32 fontRomAddr, u32 palRomAddr,
+                                       const struct RomGbaLoadDefaultFontCalls *calls, void *ctx);
+u32  RomGbaTileAnimGetScratchBuffer(const u8 *rom, u32 romSize, u32 tableAddr, u32 index);
+void RomGbaObjectPoolClearKindCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 allocMaskPtrTableAddr, u32 poolInitDescsAddr, u32 kind,
+                                 const struct RomGbaObjectPoolClearKindCalls *calls, void *ctx);
+void RomGbaObjectKind2ClearSpriteTileCache(u8 *ewram);
+void RomGbaGameStateResetForNewMapCb(u8 *ewram, u32 slAddr,
+                                     const struct RomGbaGameStateResetCalls *calls, void *ctx);
+void RomGbaNewGameInitCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr,
+                         u32 startPosAddr, u32 presetFoldersAddr,
+                         const struct RomGbaNewGameInitCalls *calls, void *ctx);
+void RomGbaBattleWorkAreaInitCb(u8 *ewram, u32 slAddr,
+                                const struct RomGbaBattleWorkAreaInitCalls *calls, void *ctx);
+u32  RomGbaBattleResultCodeCb(const u8 *ewram, u32 slAddr,
+                              const struct RomGbaBattleResultCodeCalls *calls, void *ctx);
+void RomGbaBattleFlags11Clear(u8 *ewram, u32 slAddr, u32 mask);
+void RomGbaBattleEnterState14Cb(u8 *ewram, u32 slAddr,
+                                const struct RomGbaBattleEnterState14Calls *calls, void *ctx);
+void RomGbaBattleSpawnBannerEffectCb(const u8 *ewram, u32 slAddr, u32 col, u32 row,
+                                     const struct RomGbaBattleSpawnBannerEffectCalls *calls, void *ctx);
+u32  RomGbaBattleSideValueLookupCb(const u8 *rom, u32 romSize, u32 tableAddr, u32 side,
+                                   const struct RomGbaBattleSideValueLookupCalls *calls, void *ctx);
+u32  RomGbaPanelCountByTypeInColumnCb(const u8 *ewram, u32 col, u32 type,
+                                      const struct RomGbaPanelCountByTypeCalls *calls, void *ctx);
+u32  RomGbaActorScalePairByFlagBitCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                                     u32 actorAddr, const struct RomGbaActorScalePairCalls *calls,
+                                     void *ctx, u32 *outR1, u32 *outR2);
+u32  RomGbaActorTryMoveByTableCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                                 u32 col, u32 row, u32 actorAddr,
+                                 const struct RomGbaActorTryMoveTableCalls *calls, void *ctx);
+u32  RomGbaActorTryMoveByTableOwnSideCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                                        u32 col, u32 row, u32 actorAddr,
+                                        const struct RomGbaActorTryMoveOwnSideCalls *calls, void *ctx);
+/* end cprep91 */
+
 #ifdef __cplusplus
 }
 #endif

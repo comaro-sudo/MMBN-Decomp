@@ -4745,6 +4745,49 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep91 test helpers */
+struct TestCprep91Ctx {
+    u32 log[64];
+    u32 arg0[64];
+    u32 arg1[64];
+    u32 arg2[64];
+    u32 n;
+    u32 retVal;
+    u32 retVal2;
+    u32 retVal3;
+};
+static void tc91_rec(struct TestCprep91Ctx *c, u32 id, u32 a0, u32 a1, u32 a2) {
+    if (c->n < 64u) { c->log[c->n] = id; c->arg0[c->n] = a0; c->arg1[c->n] = a1; c->arg2[c->n] = a2; }
+    c->n++;
+}
+static void tc91_copy8(void *ctx, u32 s, u32 d, u32 l) { tc91_rec((struct TestCprep91Ctx *)ctx, 1u, s, d, l); }
+static void tc91_zfn(void *ctx, u32 d, u32 l) { tc91_rec((struct TestCprep91Ctx *)ctx, 2u, d, l, 0u); }
+static void tc91_bfn(void *ctx, u32 d, u32 l, u32 v) { tc91_rec((struct TestCprep91Ctx *)ctx, 3u, d, l, v); }
+static void tc91_v1(void *ctx) { tc91_rec((struct TestCprep91Ctx *)ctx, 10u, 0u, 0u, 0u); }
+static void tc91_v2(void *ctx) { tc91_rec((struct TestCprep91Ctx *)ctx, 11u, 0u, 0u, 0u); }
+static void tc91_v3(void *ctx) { tc91_rec((struct TestCprep91Ctx *)ctx, 12u, 0u, 0u, 0u); }
+static void tc91_v4(void *ctx) { tc91_rec((struct TestCprep91Ctx *)ctx, 13u, 0u, 0u, 0u); }
+static void tc91_v5(void *ctx) { tc91_rec((struct TestCprep91Ctx *)ctx, 14u, 0u, 0u, 0u); }
+static void tc91_clr_fl(void *ctx, u32 hi, u32 lo) { tc91_rec((struct TestCprep91Ctx *)ctx, 20u, hi, lo, 0u); }
+static void tc91_set_fl(void *ctx, u32 hi, u32 lo) { tc91_rec((struct TestCprep91Ctx *)ctx, 21u, hi, lo, 0u); }
+static void tc91_set_rg(void *ctx, u32 hi, u32 lo, u32 cnt) { tc91_rec((struct TestCprep91Ctx *)ctx, 22u, hi, lo, cnt); }
+static void tc91_u1(void *ctx, u32 a) { tc91_rec((struct TestCprep91Ctx *)ctx, 23u, a, 0u, 0u); }
+static void tc91_u2(void *ctx, u32 a, u32 b) { tc91_rec((struct TestCprep91Ctx *)ctx, 24u, a, b, 0u); }
+static u32  tc91_r0(void *ctx) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 30u, 0u, 0u, 0u); return c->retVal; }
+static u32  tc91_r1(void *ctx, u32 a) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 31u, a, 0u, 0u); return c->retVal; }
+static void tc91_p2c(void *ctx, u32 col, u32 row, u32 *ox, u32 *oy) {
+    struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx;
+    tc91_rec(c, 40u, col, row, 0u); *ox = col * 40u; *oy = row * 24u;
+}
+static void tc91_spfx(void *ctx, u32 x, u32 y, u32 z, u32 p4) { tc91_rec((struct TestCprep91Ctx *)ctx, 41u, x, y, (z >> 16) | p4); }
+static void tc91_sfx(void *ctx, u32 id) { tc91_rec((struct TestCprep91Ctx *)ctx, 42u, id, 0u, 0u); }
+static u32  tc91_svar(void *ctx, u32 side, u32 off) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 50u, side, off, 0u); return c->retVal; }
+static u32  tc91_paddr(void *ctx, u32 col, u32 row) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 51u, col, row, 0u); return 0x02030000u + (row - 1u) * 0x10u; }
+static u32  tc91_valid(void *ctx, u32 col, u32 row) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 60u, col, row, 0u); return c->retVal; }
+static u32  tc91_stfl(void *ctx, u32 act) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 61u, act, 0u, 0u); return c->retVal2; }
+static u32  tc91_own(void *ctx, u32 col, u32 row) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 62u, col, row, 0u); return c->retVal3; }
+static u32  tc91_pmask(void *ctx, u32 col, u32 row, u32 m0, u32 m1) { struct TestCprep91Ctx *c = (struct TestCprep91Ctx *)ctx; tc91_rec(c, 63u, m0, m1, (col << 8) | row); return 1u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11338,194 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep91: core_engine_low_rom.c */
+        static u8 ew91[0x40000];
+        u8 rom91[512];
+        struct TestCprep91Ctx c91;
+        u32 sl = 0x02009000u, gs = 0x02008000u, pr = 0x02008200u, bt = 0x02008400u;
+        u32 r0, r1, r2;
+        memset(ew91, 0, sizeof(ew91));
+        memset(rom91, 0, sizeof(rom91));
+        /* Toolkit pointers */
+        ew91[sl - 0x02000000u + 0x18u] = (u8)bt; ew91[sl - 0x02000000u + 0x19u] = (u8)(bt >> 8);
+        ew91[sl - 0x02000000u + 0x1Au] = (u8)(bt >> 16); ew91[sl - 0x02000000u + 0x1Bu] = (u8)(bt >> 24);
+        ew91[sl - 0x02000000u + 0x40u] = (u8)gs; ew91[sl - 0x02000000u + 0x41u] = (u8)(gs >> 8);
+        ew91[sl - 0x02000000u + 0x42u] = (u8)(gs >> 16); ew91[sl - 0x02000000u + 0x43u] = (u8)(gs >> 24);
+        ew91[sl - 0x02000000u + 0x44u] = (u8)pr; ew91[sl - 0x02000000u + 0x45u] = (u8)(pr >> 8);
+        ew91[sl - 0x02000000u + 0x46u] = (u8)(pr >> 16); ew91[sl - 0x02000000u + 0x47u] = (u8)(pr >> 24);
+
+        /* 1. RomGbaSpriteFrameBuildOam (0x080019D0) */
+        rom91[0x00] = 0x10u; /* frameTbl[0] = +0x10 */
+        rom91[0x10] = 0x30u; /* hdr+0 -> ptr0 = base+0x30 */
+        rom91[0x14] = 0x34u; /* hdr+4 -> ptr1 = base+0x34 */
+        rom91[0x18] = 0x20u; /* hdr+8 -> t2 = 0x20 */
+        rom91[0x1C] = 0x40u; /* hdr+C -> p3 = base+0x40 */
+        rom91[0x20] = 0x04u; /* t3 = 4 -> subIdx at 0x24 */
+        rom91[0x24] = 0x00u; /* subIdx = 0 */
+        rom91[0x40] = 0x04u; /* p3[0] = 4 -> pieces at 0x44 */
+        rom91[0x44] = 0x02u; rom91[0x45] = 0x04u; rom91[0x46] = 0x06u; rom91[0x47] = 0x00u; rom91[0x48] = 0x00u;
+        rom91[0x49] = 0xFFu;
+        rom91[0x80] = 8u; rom91[0x81] = 8u; /* sizeTable[0] = (8,8) */
+        r0 = RomGbaSpriteFrameBuildOam(ew91, rom91, sizeof(rom91), 0x08000080u, 0x08000000u,
+                                       0x000u, 0x02010000u, 10, 20, 2u, 0x10u, 16, &r1, &r2);
+        assert(r0 == 0x08000030u && r1 == 0x08000034u && r2 == 1u);
+        assert((ew91[0x10004] | (ew91[0x10005] << 8)) == 0x2012u);
+
+        /* 2. RomGbaLoadDefaultFontAndPaletteCb (0x08001DBC) */
+        {
+            struct RomGbaLoadDefaultFontCalls lc = { tc91_copy8 };
+            memset(&c91, 0, sizeof(c91));
+            RomGbaLoadDefaultFontAndPaletteCb(0x0869475Cu, 0x087562A8u, &lc, &c91);
+            assert(c91.n == 2u && c91.arg0[0] == 0x0869475Cu && c91.arg1[0] == 0x0600D800u &&
+                   c91.arg2[0] == 0x800u && c91.arg0[1] == 0x087562A8u && c91.arg2[1] == 0x20u);
+        }
+
+        /* 3. RomGbaTileAnimGetScratchBuffer (0x08002038) */
+        rom91[0x90] = 0x11u; rom91[0x91] = 0x22u; rom91[0x92] = 0x33u; rom91[0x93] = 0x02u;
+        assert(RomGbaTileAnimGetScratchBuffer(rom91, sizeof(rom91), 0x08000090u, 0u) == 0x02332211u);
+
+        /* 4. RomGbaObjectPoolClearKindCb (0x0800340C) */
+        {
+            struct RomGbaObjectPoolClearKindCalls pc = { tc91_zfn };
+            u32 maskAddr = 0x02011000u, poolAddr = 0x02011100u;
+            memset(&c91, 0, sizeof(c91));
+            ew91[maskAddr - 0x02000000u] = 0xAAu;
+            rom91[0xA0] = (u8)maskAddr; rom91[0xA1] = (u8)(maskAddr >> 8);
+            rom91[0xA2] = (u8)(maskAddr >> 16); rom91[0xA3] = (u8)(maskAddr >> 24);
+            rom91[0xB0] = (u8)poolAddr; rom91[0xB1] = (u8)(poolAddr >> 8);
+            rom91[0xB2] = (u8)(poolAddr >> 16); rom91[0xB3] = (u8)(poolAddr >> 24);
+            rom91[0xB4] = (u8)poolAddr; rom91[0xB5] = (u8)(poolAddr >> 8);
+            rom91[0xB6] = (u8)(poolAddr >> 16); rom91[0xB7] = (u8)(poolAddr >> 24);
+            rom91[0xB8] = 0x20u; rom91[0xB9] = 0x00u;
+            rom91[0xBA] = 0x70u; rom91[0xBB] = 0x10u; rom91[0xBC] = 0x02u;
+            RomGbaObjectPoolClearKindCb(ew91, rom91, sizeof(rom91), 0x080000A0u, 0x080000B0u, 0u, &pc, &c91);
+            assert(c91.n == 1u && ew91[maskAddr - 0x02000000u] == 0u);
+            assert(ew91[poolAddr - 0x02000000u + 2u] == 0x70u && ew91[poolAddr - 0x02000000u + 3u] == 0u);
+            assert(ew91[poolAddr - 0x02000000u + 0x12u] == 0x70u && ew91[poolAddr - 0x02000000u + 0x13u] == 1u);
+        }
+
+        /* 5. RomGbaObjectKind2ClearSpriteTileCache (0x0800437A) */
+        ew91[0x6140u + 0xC4u] = 0x55u; ew91[0x6140u + 15u * 0xD8u + 0xC4u] = 0x66u;
+        RomGbaObjectKind2ClearSpriteTileCache(ew91);
+        assert(ew91[0x6140u + 0xC4u] == 0u && ew91[0x6140u + 15u * 0xD8u + 0xC4u] == 0u);
+
+        /* 6. RomGbaGameStateResetForNewMapCb (0x08004928) */
+        {
+            struct RomGbaGameStateResetCalls rc = { tc91_v1, tc91_v2, tc91_v3, tc91_clr_fl, tc91_v4, tc91_v5 };
+            memset(&c91, 0, sizeof(c91));
+            RomGbaGameStateResetForNewMapCb(ew91, sl, &rc, &c91);
+            assert(c91.n == 8u && ew91[gs - 0x02000000u + 0x12u] == 8u && ew91[gs - 0x02000000u + 0x19u] == 0xFFu);
+            assert(c91.log[0] == 10u && c91.log[2] == 12u && c91.log[3] == 20u && c91.arg1[5] == 0x87u && c91.log[7] == 14u);
+        }
+
+        /* 7. RomGbaNewGameInitCb (0x080049A8) */
+        {
+            struct RomGbaNewGameInitCalls nc = {
+                tc91_v1, tc91_v1, tc91_v1, tc91_v1, tc91_v1, tc91_v1, tc91_v1, tc91_v1,
+                tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_v2,
+                tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3,
+                tc91_set_fl, tc91_set_rg, tc91_u1, tc91_v4, tc91_v4, tc91_clr_fl,
+                tc91_v4, tc91_v4, tc91_v4, tc91_v5, tc91_v5, tc91_u2,
+                tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5, tc91_v5
+            };
+            memset(&c91, 0, sizeof(c91));
+            rom91[0xC0] = 0x00u; rom91[0xC1] = 0x00u; rom91[0xC2] = 0x04u; rom91[0xC3] = 0x00u;
+            RomGbaNewGameInitCb(ew91, rom91, sizeof(rom91), sl, 0x080000C0u, 0x08017CC8u, &nc, &c91);
+            assert(c91.n == 54u && ew91[gs - 0x02000000u + 0x20u] == 0x64u && ew91[gs - 0x02000000u + 0x3Au] == 0x04u);
+        }
+
+        /* 8. RomGbaBattleWorkAreaInitCb (0x08006664) */
+        {
+            struct RomGbaBattleWorkAreaInitCalls bc = {
+                tc91_r0, tc91_v1, tc91_zfn, tc91_bfn, tc91_zfn, tc91_zfn,
+                tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_v2, tc91_u1,
+                tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3,
+                tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3, tc91_v3
+            };
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 0u;
+            RomGbaBattleWorkAreaInitCb(ew91, sl, &bc, &c91);
+            assert(c91.n == 27u && ew91[bt - 0x02000000u + 0x1Bu] == 1u && ew91[0x37814u] == 0x18u);
+        }
+
+        /* 9. RomGbaBattleResultCodeCb (0x080079D6) & 10. RomGbaBattleFlags11Clear (0x08007ED6) */
+        {
+            struct RomGbaBattleResultCodeCalls rcc = { tc91_r0 };
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 0u;
+            ew91[bt - 0x02000000u + 4u] = 0u; ew91[bt - 0x02000000u + 0xDu] = 0u;
+            assert(RomGbaBattleResultCodeCb(ew91, sl, &rcc, &c91) == 2u && c91.n == 1u);
+            ew91[bt - 0x02000000u + 4u] = 1u; ew91[bt - 0x02000000u + 5u] = 1u; ew91[bt - 0x02000000u + 0xBu] = 1u;
+            assert(RomGbaBattleResultCodeCb(ew91, sl, &rcc, &c91) == 7u);
+            ew91[bt - 0x02000000u + 0x11u] = 0x5Au;
+            RomGbaBattleFlags11Clear(ew91, sl, 0x0Au);
+            assert(ew91[bt - 0x02000000u + 0x11u] == 0x50u);
+        }
+
+        /* 11. RomGbaBattleEnterState14Cb (0x08007FB4) */
+        {
+            struct RomGbaBattleEnterState14Calls ec = { tc91_v1, tc91_r1, tc91_u2, tc91_u1 };
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 9u;
+            ew91[bt - 0x02000000u + 0xDu] = 1u;
+            RomGbaBattleEnterState14Cb(ew91, sl, &ec, &c91);
+            assert(c91.n == 4u && ew91[gs - 0x02000000u + 0x10u] == 4u && ew91[bt - 0x02000000u + 1u] == 0x14u);
+            assert(c91.arg0[2] == 1u && c91.arg1[2] == 9u);
+        }
+
+        /* 12. RomGbaBattleSpawnBannerEffectCb (0x0800815C) */
+        {
+            struct RomGbaBattleSpawnBannerEffectCalls sc = { tc91_p2c, tc91_spfx, tc91_sfx };
+            memset(&c91, 0, sizeof(c91));
+            ew91[bt - 0x02000000u + 0xDu] = 1u;
+            RomGbaBattleSpawnBannerEffectCb(ew91, sl, 2u, 3u, &sc, &c91);
+            assert(c91.n == 3u && c91.arg0[1] == 80u && c91.arg1[1] == 72u && c91.arg0[2] == 0x10Du);
+        }
+
+        /* 13. RomGbaBattleSideValueLookupCb (0x08008510) */
+        {
+            struct RomGbaBattleSideValueLookupCalls vc = { tc91_svar };
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 2u;
+            rom91[0xD0] = 0x38u; rom91[0xD1] = 0x3Cu; rom91[0xD2] = 0x40u;
+            assert(RomGbaBattleSideValueLookupCb(rom91, sizeof(rom91), 0x080000D0u, 1u, &vc, &c91) == 0x40u);
+            assert(c91.n == 1u && c91.arg0[0] == 1u && c91.arg1[0] == 0x23u);
+        }
+
+        /* 14. RomGbaPanelCountByTypeInColumnCb (0x0800A2C0) */
+        {
+            struct RomGbaPanelCountByTypeCalls pc = { tc91_paddr };
+            memset(&c91, 0, sizeof(c91));
+            ew91[0x30001u] = 2u; ew91[0x30011u] = 5u; ew91[0x30021u] = 2u;
+            assert(RomGbaPanelCountByTypeInColumnCb(ew91, 3u, 2u, &pc, &c91) == 2u && c91.n == 3u);
+        }
+
+        /* 15. RomGbaActorScalePairByFlagBitCb (0x0800ACAA) */
+        {
+            struct RomGbaActorScalePairCalls spc = { tc91_r1 };
+            u32 act = 0x02012000u, p54 = 0x02012100u;
+            memset(&c91, 0, sizeof(c91)); c91.retVal = (u32)-1;
+            ew91[act - 0x02000000u + 0x54u] = (u8)p54; ew91[act - 0x02000000u + 0x55u] = (u8)(p54 >> 8);
+            ew91[act - 0x02000000u + 0x56u] = (u8)(p54 >> 16); ew91[act - 0x02000000u + 0x57u] = (u8)(p54 >> 24);
+            ew91[p54 - 0x02000000u + 0x0Du] = 0x08u; /* bit 1 after >>2 -> k=1 */
+            rom91[0xE3] = 0xFFu; rom91[0xE4] = 0x02u; rom91[0xE5] = 0x06u; /* (-1, 2, 6) */
+            r0 = RomGbaActorScalePairByFlagBitCb(ew91, rom91, sizeof(rom91), 0x080000E0u, act, &spc, &c91, &r1, &r2);
+            assert(r0 == 1u && r1 == 2u && r2 == 6u && c91.n == 1u);
+        }
+
+        /* 16. RomGbaActorTryMoveByTableCb (0x0800ACF4) & 17. RomGbaActorTryMoveByTableOwnSideCb (0x0800ADA8) */
+        {
+            struct RomGbaActorTryMoveTableCalls tc1 = { tc91_valid, tc91_stfl, tc91_pmask };
+            struct RomGbaActorTryMoveOwnSideCalls tc2 = { tc91_valid, tc91_stfl, tc91_own, tc91_pmask };
+            u32 act = 0x02012200u;
+            ew91[act - 0x02000000u + 0x12u] = 2u; ew91[act - 0x02000000u + 0x13u] = 1u; ew91[act - 0x02000000u + 0x16u] = 0u;
+            rom91[0xF0] = 0x10u; rom91[0xF4] = 0xA0u; /* row 0 */
+            rom91[0x100] = 0x30u; rom91[0x104] = 0x80u; /* row 2 (+0x10) */
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 1u; c91.retVal2 = 0x10u;
+            assert(RomGbaActorTryMoveByTableCb(ew91, rom91, sizeof(rom91), 0x080000F0u, 3u, 2u, act, &tc1, &c91) == 1u);
+            assert(c91.n == 3u && c91.arg0[2] == 0x30u && c91.arg1[2] == 0x80u);
+            memset(&c91, 0, sizeof(c91)); c91.retVal = 1u; c91.retVal2 = 0u; c91.retVal3 = 1u;
+            assert(RomGbaActorTryMoveByTableOwnSideCb(ew91, rom91, sizeof(rom91), 0x080000F0u, 3u, 2u, act, &tc2, &c91) == 1u);
+            assert(c91.n == 4u && c91.log[2] == 62u && c91.arg0[3] == 0x10u);
+        }
+    } /* cprep91 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
