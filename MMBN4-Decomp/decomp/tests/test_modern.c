@@ -4745,6 +4745,63 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep78 test helpers */
+struct TestCprep78Ctx {
+    const u8 *code;
+    u32 waitMask;
+    u32 facing;
+    u32 px, py, pz;
+    u32 spawnRet;
+    u32 logOp[32];
+    u32 logA[32];
+    u32 logB[32];
+    u32 logC[32];
+    u32 logD[32];
+    u32 n;
+};
+static u32 tc78_ru8(void *ctx, u32 pc, u32 off) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; (void)pc;
+    if (c->n < 32u) { c->logOp[c->n] = 1u; c->logA[c->n] = off; c->n++; }
+    return c->code ? (u32)c->code[off] : 0u;
+}
+static s32 tc78_rs8(void *ctx, u32 pc, u32 off) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; (void)pc;
+    if (c->n < 32u) { c->logOp[c->n] = 2u; c->logA[c->n] = off; c->n++; }
+    return c->code ? (s32)(s8)c->code[off] : 0;
+}
+static u32 tc78_ru16(void *ctx, u32 pc, u32 off) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; (void)pc;
+    if (c->n < 32u) { c->logOp[c->n] = 3u; c->logA[c->n] = off; c->n++; }
+    return c->code ? ((u32)c->code[off] | ((u32)c->code[off + 1u] << 8)) : 0u;
+}
+static s32 tc78_rs16(void *ctx, u32 pc, u32 off) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; (void)pc;
+    if (c->n < 32u) { c->logOp[c->n] = 4u; c->logA[c->n] = off; c->n++; }
+    return c->code ? (s32)(s16)((u32)c->code[off] | ((u32)c->code[off + 1u] << 8)) : 0;
+}
+static u32 tc78_ru32(void *ctx, u32 pc, u32 off) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; (void)pc;
+    if (c->n < 32u) { c->logOp[c->n] = 5u; c->logA[c->n] = off; c->n++; }
+    return c->code ? ((u32)c->code[off] | ((u32)c->code[off + 1u] << 8) |
+                      ((u32)c->code[off + 2u] << 16) | ((u32)c->code[off + 3u] << 24)) : 0u;
+}
+static u32  tc78_tst(void *ctx, u32 bit) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 10u; c->logA[c->n] = bit; c->n++; } return (c->waitMask >> bit) & 1u; }
+static void tc78_set(void *ctx, u32 bit) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 11u; c->logA[c->n] = bit; c->n++; } c->waitMask |= (1u << bit); }
+static void tc78_clr(void *ctx, u32 bit) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 12u; c->logA[c->n] = bit; c->n++; } c->waitMask &= ~(1u << bit); }
+static u32  tc78_facing(void *ctx) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) c->logOp[c->n++] = 13u; return c->facing; }
+static void tc78_v0(void *ctx) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) c->logOp[c->n++] = 14u; }
+static void tc78_v1(void *ctx, u32 a) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 20u; c->logA[c->n] = a; c->n++; } }
+static void tc78_v2(void *ctx, u32 a, u32 b) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 21u; c->logA[c->n] = a; c->logB[c->n] = b; c->n++; } }
+static u32  tc78_u2(void *ctx, u32 a, u32 b) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 22u; c->logA[c->n] = a; c->logB[c->n] = b; c->n++; } return 1u; }
+static void tc78_v3(void *ctx, u32 a, u32 b, u32 d) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 23u; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d; c->n++; } }
+static void tc78_v4(void *ctx, u32 a, u32 b, u32 d, u32 e) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) { c->logOp[c->n] = 24u; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d; c->logD[c->n] = e; c->n++; } }
+static void tc78_getpos(void *ctx, u32 *ox, u32 *oy, u32 *oz) { struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx; if (c->n < 32u) c->logOp[c->n++] = 25u; *ox = c->px; *oy = c->py; *oz = c->pz; }
+static u32  tc78_spawn5(void *ctx, u32 a0, u32 x, u32 y, u32 z, u32 a4) {
+    struct TestCprep78Ctx *c = (struct TestCprep78Ctx *)ctx;
+    if (c->n < 32u) { c->logOp[c->n] = 30u; c->logA[c->n] = a0; c->logB[c->n] = x; c->logC[c->n] = y; c->logD[c->n] = z ^ a4; c->n++; }
+    return c->spawnRet;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11352,147 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep78: cutscene actor ops, kind-5 sub-handlers & 2 leaves */
+        static u8 ew78[0x40000];
+        static u8 rom78[0x30000];
+        struct TestCprep78Ctx c78;
+        u32 pc;
+        u32 sl = 0x02001000u;
+        u32 vm = 0x02003000u;
+
+        memset(ew78, 0, sizeof(ew78));
+        memset(rom78, 0, sizeof(rom78));
+        ew78[0x1040] = 0x00u; ew78[0x1041] = 0x20u; ew78[0x1043] = 0x02u;
+        ew78[0x2028] = 0x00u; ew78[0x2029] = 0x22u; ew78[0x202B] = 0x02u;
+        ew78[0x2210] = 3u; ew78[0x2224] = 0x10u; ew78[0x2228] = 0x20u; ew78[0x222C] = 0x30u;
+        ew78[0x3044] = 0x00u; ew78[0x3045] = 0x40u; ew78[0x3047] = 0x02u;
+        rom78[0x2C794] = 0x11u; rom78[0x2C795] = 0x22u; rom78[0x2C796] = 0x33u; rom78[0x2C797] = 0x08u;
+        rom78[0x2C800] = 0x44u; rom78[0x2C801] = 0x55u; rom78[0x2C802] = 0x66u; rom78[0x2C803] = 0x08u;
+        rom78[0x2C890] = 0x77u; rom78[0x2C891] = 0x88u; rom78[0x2C892] = 0x99u; rom78[0x2C893] = 0x08u;
+        rom78[0x2C910] = 0x10u; rom78[0x2C911] = 0xF0u;
+        rom78[0x2CA94] = 0xA9u; rom78[0x2CA95] = 0xCAu; rom78[0x2CA96] = 0x02u; rom78[0x2CA97] = 0x08u;
+
+        {
+            const u8 c34[4] = { 0x34u, 0u, 5u, 0xABu };
+            const u8 c35[3] = { 0x35u, 9u, 0xCDu };
+            struct RomGbaCsOp34Calls cb34 = { tc78_ru8 };
+            struct RomGbaCsOp35Calls cb35 = { tc78_ru8 };
+            memset(&c78, 0, sizeof(c78)); c78.code = c34; pc = 0x08090000u;
+            assert(RomGbaCsOp34_WriteNpcPtrByteCb(ew78, vm, c34, &pc, &cb34, &c78) == 1u && pc == 0x08090004u && ew78[0x4005] == 0xABu);
+            memset(&c78, 0, sizeof(c78)); c78.code = c35; pc = 0x08090000u;
+            assert(RomGbaCsOp35_WriteVmByteCb(ew78, vm, c35, &pc, &cb35, &c78) == 1u && pc == 0x08090003u && ew78[0x3009] == 0xCDu);
+        }
+
+        {
+            const u8 c3B[2] = { 0x3Bu, 0u };
+            const u8 c3C[4] = { 0x3Cu, 0u, 0xFFu, 0x22u };
+            struct RomGbaCsOp3BCalls cb3B = { tc78_ru8, tc78_v1 };
+            struct RomGbaCsOp3CCalls cb3C = { tc78_ru8, tc78_v2 };
+            memset(&c78, 0, sizeof(c78)); c78.code = c3B; pc = 0x08090100u;
+            assert(RomGbaCsOp3B_NpcActionTable15Cb(c3B, &pc, rom78, sizeof(rom78), 0u, &cb3B, &c78) == 1u && pc == 0x08090102u && c78.logA[1] == 0x08332211u);
+            memset(&c78, 0, sizeof(c78)); c78.code = c3C; pc = 0x08090100u;
+            assert(RomGbaCsOp3C_NpcParamTable4Cb(ew78, vm, c3C, &pc, rom78, sizeof(rom78), 0u, &cb3C, &c78) == 1u && pc == 0x08090104u && c78.logA[3] == 0x08665544u && c78.logB[3] == 0x22u);
+        }
+
+        {
+            const u8 c3D[10] = { 0x3Du, 0u, 0xFFu, 2u, 1,0, 2,0, 3,0 };
+            struct RomGbaCsOp3DCalls cb3D = { tc78_ru8, tc78_rs16, tc78_tst, tc78_set, tc78_clr, tc78_v4 };
+            memset(&c78, 0, sizeof(c78)); c78.code = c3D; pc = 0x08090200u;
+            assert(RomGbaCsOp3D_MoveOrSetPosCb(ew78, vm, c3D, &pc, rom78, sizeof(rom78), 0u, &cb3D, &c78) == 0u && pc == 0x08090200u);
+            assert((c78.waitMask & (1u << 8)) != 0u && ew78[0x3010] == 1u);
+            assert(RomGbaCsOp3D_MoveOrSetPosCb(ew78, vm, c3D, &pc, rom78, sizeof(rom78), 0u, &cb3D, &c78) == 1u && pc == 0x0809020Au);
+            assert((c78.waitMask & (1u << 8)) == 0u && ew78[0x3010] == 0u);
+        }
+
+        {
+            const u8 c3E[5] = { 0x3Eu, 0xFFu, 2u, 1u, 0u };
+            struct RomGbaCsOp3ECalls cb3E = { tc78_ru8, tc78_ru16, tc78_facing, tc78_tst, tc78_set, tc78_clr, tc78_v3 };
+            memset(&c78, 0, sizeof(c78)); c78.code = c3E; ew78[0x3012] = 0u; pc = 0x08090300u;
+            assert(RomGbaCsOp3E_MoveAlongFacingCb(ew78, vm, c3E, &pc, rom78, sizeof(rom78), 0u, &cb3E, &c78) == 0u && c78.n == 0u);
+            ew78[0x3012] = 1u;
+            assert(RomGbaCsOp3E_MoveAlongFacingCb(ew78, vm, c3E, &pc, rom78, sizeof(rom78), 0u, &cb3E, &c78) == 0u && (c78.waitMask & (1u << 8)) != 0u);
+            assert(RomGbaCsOp3E_MoveAlongFacingCb(ew78, vm, c3E, &pc, rom78, sizeof(rom78), 0u, &cb3E, &c78) == 1u && pc == 0x08090305u && (c78.waitMask & (1u << 8)) == 0u);
+        }
+
+        {
+            const u8 c3F[3] = { 0x3Fu, 0xFFu, 6u };
+            const u8 c40[5] = { 0x40u, 1,2,3,8 };
+            const u8 c41_0[5] = { 0x41u, 0u, 1, 2, 3 };
+            const u8 c41_1[2] = { 0x41u, 1u };
+            const u8 c41_2[6] = { 0x41u, 2u, 2u, 1u, 0xFFu, 0u };
+            const u8 c42_0[4] = { 0x42u, 0u, 0x10u, 0u };
+            const u8 c42_1[2] = { 0x42u, 1u };
+            const u8 cFac[4]  = { 0u, 1u, 0xFFu, 2u };
+            const u8 cCpy[3]  = { 0u, 1u, 7u };
+            struct RomGbaCsOp3FCalls cb3F = { tc78_ru8, tc78_v1 };
+            struct RomGbaCsOp40Calls cb40 = { tc78_ru32, tc78_v1 };
+            struct RomGbaCsOp41Calls cb41 = { tc78_ru8, tc78_rs8, tc78_v3, tc78_v0, tc78_tst, tc78_set, tc78_clr, tc78_v3 };
+            struct RomGbaCsOp42Calls cb42 = { tc78_ru8, tc78_ru16, tc78_v1, tc78_v0 };
+            struct RomGbaCsOpFacingCalls cbF = { tc78_ru8, tc78_facing, tc78_v1 };
+            struct RomGbaCsOpCopyNpcCalls cbC = { tc78_ru8, tc78_v3, tc78_v1, tc78_v1 };
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c3F; pc = 0x08090400u;
+            assert(RomGbaCsOp3F_SetMoveStepsSpeedCb(ew78, vm, c3F, &pc, &cb3F, &c78) == 1u && pc == 0x08090403u && c78.logA[2] == 6u);
+            memset(&c78, 0, sizeof(c78)); c78.code = c40; pc = 0x08090400u;
+            assert(RomGbaCsOp40_SetMoveStepsPtrCb(c40, &pc, &cb40, &c78) == 1u && pc == 0x08090405u && c78.logA[1] == 0x08030201u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c41_0; pc = 0x08090400u;
+            assert(RomGbaCsOp41_PlayerScaleAffineCb(ew78, vm, c41_0, &pc, &cb41, &c78) == 1u && pc == 0x08090405u);
+            memset(&c78, 0, sizeof(c78)); c78.code = c41_1; pc = 0x08090400u;
+            assert(RomGbaCsOp41_PlayerScaleAffineCb(ew78, vm, c41_1, &pc, &cb41, &c78) == 1u && pc == 0x08090402u);
+            memset(&c78, 0, sizeof(c78)); c78.code = c41_2; pc = 0x08090400u;
+            assert(RomGbaCsOp41_PlayerScaleAffineCb(ew78, vm, c41_2, &pc, &cb41, &c78) == 0u && (c78.waitMask & (1u << 9)) != 0u);
+            assert(RomGbaCsOp41_PlayerScaleAffineCb(ew78, vm, c41_2, &pc, &cb41, &c78) == 1u && pc == 0x08090406u && (c78.waitMask & (1u << 9)) == 0u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c42_0; pc = 0x08090400u;
+            assert(RomGbaCsOp42_PlayerFlashTimerCb(c42_0, &pc, &cb42, &c78) == 1u && pc == 0x08090404u && c78.logA[2] == 0x10u);
+            memset(&c78, 0, sizeof(c78)); c78.code = c42_1; pc = 0x08090400u;
+            assert(RomGbaCsOp42_PlayerFlashTimerCb(c42_1, &pc, &cb42, &c78) == 1u && pc == 0x08090402u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = cFac; c78.facing = 5u; pc = 0x08090400u;
+            assert(RomGbaCsOp_SetPlayerFacingCb(ew78, vm, cFac, &pc, &cbF, &c78) == 1u && pc == 0x08090404u && c78.logA[4] == 7u);
+
+            ew78[0x6140u + 0xD8u + 0x24u] = 0x11u; ew78[0x6140u + 0xD8u + 0x14u] = 4u;
+            memset(&c78, 0, sizeof(c78)); c78.code = cCpy; pc = 0x08090400u;
+            assert(RomGbaCsOp_CopyNpcPosToPlayerCb(ew78, cCpy, &pc, &cbC, &c78) == 1u && pc == 0x08090403u && c78.logA[1] == 0x11u && c78.logA[2] == 4u && c78.logA[4] == 7u);
+        }
+
+        {
+            const u8 cDisp[2] = { 0u, 0x02u };
+            const u8 c43[13]  = { 0u, 0u, 5u, 1,0, 2,0, 3,0, 4,0,0,0 };
+            const u8 c45[14]  = { 0u, 0u, 1u, 5u, 1,0, 2,0, 3,0, 4,0,0,0 };
+            struct RomGbaCsOpObj5DispCalls cbD = { tc78_ru8, tc78_u2 };
+            struct RomGbaCsOp43Calls cb43 = { tc78_ru8, tc78_ru16, tc78_ru32, tc78_spawn5 };
+            struct RomGbaCsOp44Calls cb44 = { tc78_ru8, tc78_ru16, tc78_ru32, tc78_getpos, tc78_spawn5 };
+            struct RomGbaCsOp46Calls cb46 = { tc78_v1 };
+
+            memset(&c78, 0, sizeof(c78)); c78.code = cDisp; pc = 0x08090500u;
+            assert(RomGbaCsOp_ObjKind5DispatchCb(cDisp, &pc, rom78, sizeof(rom78), 0u, &cbD, &c78) == 1u && c78.logA[1] == 0x0802CAA9u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c43; c78.spawnRet = 0x02004100u; pc = 0x08090500u;
+            assert(RomGbaCsOp43_SpawnObjKind5Cb(ew78, vm, 1u, c43, &pc, &cb43, &c78) == 1u && pc == 0x0809050Du && ew78[0x3049] == 0x41u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c43; c78.px = 0x10000u; c78.spawnRet = 0x02004200u; pc = 0x08090500u;
+            assert(RomGbaCsOp44_SpawnObjKind5RelCb(ew78, vm, 2u, c43, &pc, &cb44, &c78) == 1u && pc == 0x0809050Du && c78.logB[6] == 0x20000u);
+
+            memset(&c78, 0, sizeof(c78)); c78.code = c45; c78.spawnRet = 0x02004300u; pc = 0x08090500u;
+            assert(RomGbaCsOp45_SpawnObjKind5AtSlotCb(ew78, vm, 3u, c45, &pc, &cb43, &c78) == 1u && pc == 0x0809050Eu && ew78[0x3051] == 0x43u);
+
+            ew78[0x4148] = 0xFFu;
+            memset(&c78, 0, sizeof(c78)); pc = 0x08090500u;
+            assert(RomGbaCsOp46_DeleteObjKind5Cb(ew78, vm, 1u, &pc, &cb46, &c78) == 1u && pc == 0x08090502u && ew78[0x4148] == 0u && c78.logA[0] == 0x02004100u);
+
+            memset(&c78, 0, sizeof(c78)); pc = 0x08090500u;
+            assert(RomGbaCsOp47_DeleteObjKind5AllCb(ew78, vm, &pc, &cb46, &c78) == 1u && pc == 0x08090502u && c78.n == 4u);
+        }
+
+        {
+            u32 px = 0u, py = 0u, pz = 0u;
+            assert(RomGbaPlayerGetFacing(ew78, sl) == 3u);
+            assert(RomGbaPlayerGetPos(ew78, sl, &px, &py, &pz) == 0x10u && px == 0x10u && py == 0x20u && pz == 0x30u);
+        }
+    } /* cprep78 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

@@ -6421,6 +6421,154 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep78 */
+struct RomGbaCsOp34Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+}; /* RomGbaCsOp34Calls */
+
+struct RomGbaCsOp35Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+}; /* RomGbaCsOp35Calls */
+
+struct RomGbaCsOp3BCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*indirectFn)(void *ctx, u32 target);                     /* bx r0 */
+}; /* RomGbaCsOp3BCalls */
+
+struct RomGbaCsOp3CCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*indirectFn)(void *ctx, u32 target, u32 arg0);           /* bx r3 */
+}; /* RomGbaCsOp3CCalls */
+
+struct RomGbaCsOp3DCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                                /* 0x0802AF80 */
+    s32  (*readS16)(void *ctx, u32 pc, u32 off);                               /* 0x0802AFA2 */
+    u32  (*testWaitBit)(void *ctx, u32 bit);                                   /* 0x0802D084 */
+    void (*setWaitBit)(void *ctx, u32 bit);                                    /* 0x0802D064 */
+    void (*clearWaitBit)(void *ctx, u32 bit);                                  /* 0x0802D074 */
+    void (*indirectFn)(void *ctx, u32 target, u32 x, u32 y, u32 z);            /* bx r3 */
+}; /* RomGbaCsOp3DCalls */
+
+struct RomGbaCsOp3ECalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                                /* 0x0802AF80 */
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);                               /* 0x0802AF94 */
+    u32  (*getPlayerFacing)(void *ctx);                                        /* 0x080A6EDC */
+    u32  (*testWaitBit)(void *ctx, u32 bit);                                   /* 0x0802D084 */
+    void (*setWaitBit)(void *ctx, u32 bit);                                    /* 0x0802D064 */
+    void (*clearWaitBit)(void *ctx, u32 bit);                                  /* 0x0802D074 */
+    void (*movePlayer)(void *ctx, u32 dx, u32 dy, u32 dz);                     /* 0x080A6E0A */
+}; /* RomGbaCsOp3ECalls */
+
+struct RomGbaCsOp3FCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*setMoveStepsSpeed)(void *ctx, u32 speed);               /* 0x080A6E28 */
+}; /* RomGbaCsOp3FCalls */
+
+struct RomGbaCsOp40Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    void (*setMoveStepsPtr)(void *ctx, u32 ptr);                   /* 0x080A6FF4 */
+}; /* RomGbaCsOp40Calls */
+
+struct RomGbaCsOp41Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    s32  (*readS8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF88 */
+    void (*setScale)(void *ctx, u32 a0, u32 a1, u32 a2);           /* 0x080A6EEC */
+    void (*resetScale)(void *ctx);                                 /* 0x080A6EE6 */
+    u32  (*testWaitBit)(void *ctx, u32 bit);                       /* 0x0802D084 */
+    void (*setWaitBit)(void *ctx, u32 bit);                        /* 0x0802D064 */
+    void (*clearWaitBit)(void *ctx, u32 bit);                      /* 0x0802D074 */
+    void (*addScale)(void *ctx, u32 a0, u32 a1, u32 a2);           /* 0x080A6F00 */
+}; /* RomGbaCsOp41Calls */
+
+struct RomGbaCsOp42Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);                   /* 0x0802AF94 */
+    void (*setFlash)(void *ctx, u32 timer);                        /* 0x080A6F1A */
+    void (*clearFlash)(void *ctx);                                 /* 0x080A6F18 */
+}; /* RomGbaCsOp42Calls */
+
+struct RomGbaCsOpFacingCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*getPlayerFacing)(void *ctx);                            /* 0x080A6EDC */
+    void (*setPlayerFacing)(void *ctx, u32 facing);                /* 0x080A6D7C */
+}; /* RomGbaCsOpFacingCalls */
+
+struct RomGbaCsOpCopyNpcCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*setPlayerPos)(void *ctx, u32 x, u32 y, u32 z);          /* 0x080A6DD0 */
+    void (*setPlayerFacing)(void *ctx, u32 facing);                /* 0x080A6D7C */
+    void (*sub080A6ED2)(void *ctx, u32 arg0);                      /* 0x080A6ED2 */
+}; /* RomGbaCsOpCopyNpcCalls */
+
+struct RomGbaCsOpObj5DispCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*indirectFn)(void *ctx, u32 target, u32 param);          /* bx r3 */
+}; /* RomGbaCsOpObj5DispCalls */
+
+struct RomGbaCsOp43Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                                        /* 0x0802AF80 */
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);                                       /* 0x0802AF94 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                                       /* 0x0802AFB4 */
+    u32  (*spawnObjKind5)(void *ctx, u32 a0, u32 x, u32 y, u32 z, u32 a4);             /* 0x08004460 */
+}; /* RomGbaCsOp43Calls */
+
+struct RomGbaCsOp44Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                                        /* 0x0802AF80 */
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);                                       /* 0x0802AF94 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                                       /* 0x0802AFB4 */
+    void (*getPlayerPos)(void *ctx, u32 *outX, u32 *outY, u32 *outZ);                  /* 0x080A6DDA */
+    u32  (*spawnObjKind5)(void *ctx, u32 a0, u32 x, u32 y, u32 z, u32 a4);             /* 0x08004460 */
+}; /* RomGbaCsOp44Calls */
+
+struct RomGbaCsOp46Calls {
+    void (*deleteObjKind5)(void *ctx, u32 objAddr);                /* 0x0800449A */
+}; /* RomGbaCsOp46Calls */
+
+u32 RomGbaCsOp34_WriteNpcPtrByteCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                   const struct RomGbaCsOp34Calls *calls, void *ctx);
+u32 RomGbaCsOp35_WriteVmByteCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                               const struct RomGbaCsOp35Calls *calls, void *ctx);
+u32 RomGbaCsOp3B_NpcActionTable15Cb(const u8 *code, u32 *ioPc,
+                                    const u8 *rom, u32 romSize, u8 isBlueMoon,
+                                    const struct RomGbaCsOp3BCalls *calls, void *ctx);
+u32 RomGbaCsOp3C_NpcParamTable4Cb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                  const u8 *rom, u32 romSize, u8 isBlueMoon,
+                                  const struct RomGbaCsOp3CCalls *calls, void *ctx);
+u32 RomGbaCsOp3D_MoveOrSetPosCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                const u8 *rom, u32 romSize, u8 isBlueMoon,
+                                const struct RomGbaCsOp3DCalls *calls, void *ctx);
+u32 RomGbaCsOp3E_MoveAlongFacingCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                   const u8 *rom, u32 romSize, u8 isBlueMoon,
+                                   const struct RomGbaCsOp3ECalls *calls, void *ctx);
+u32 RomGbaCsOp3F_SetMoveStepsSpeedCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                     const struct RomGbaCsOp3FCalls *calls, void *ctx);
+u32 RomGbaCsOp40_SetMoveStepsPtrCb(const u8 *code, u32 *ioPc,
+                                   const struct RomGbaCsOp40Calls *calls, void *ctx);
+u32 RomGbaCsOp41_PlayerScaleAffineCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                     const struct RomGbaCsOp41Calls *calls, void *ctx);
+u32 RomGbaCsOp42_PlayerFlashTimerCb(const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOp42Calls *calls, void *ctx);
+u32 RomGbaCsOp_SetPlayerFacingCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOpFacingCalls *calls, void *ctx);
+u32 RomGbaCsOp_CopyNpcPosToPlayerCb(const u8 *ewram, const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOpCopyNpcCalls *calls, void *ctx);
+u32 RomGbaCsOp_ObjKind5DispatchCb(const u8 *code, u32 *ioPc,
+                                  const u8 *rom, u32 romSize, u8 isBlueMoon,
+                                  const struct RomGbaCsOpObj5DispCalls *calls, void *ctx);
+u32 RomGbaCsOp43_SpawnObjKind5Cb(u8 *ewram, u32 vmAddr, u32 r4Param, const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOp43Calls *calls, void *ctx);
+u32 RomGbaCsOp44_SpawnObjKind5RelCb(u8 *ewram, u32 vmAddr, u32 r4Param, const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOp44Calls *calls, void *ctx);
+u32 RomGbaCsOp45_SpawnObjKind5AtSlotCb(u8 *ewram, u32 vmAddr, u32 r4Param, const u8 *code, u32 *ioPc,
+                                       const struct RomGbaCsOp43Calls *calls, void *ctx);
+u32 RomGbaCsOp46_DeleteObjKind5Cb(u8 *ewram, u32 vmAddr, u32 r4Param, u32 *ioPc,
+                                  const struct RomGbaCsOp46Calls *calls, void *ctx);
+u32 RomGbaCsOp47_DeleteObjKind5AllCb(u8 *ewram, u32 vmAddr, u32 *ioPc,
+                                     const struct RomGbaCsOp46Calls *calls, void *ctx);
+u32 RomGbaPlayerGetFacing(const u8 *ewram, u32 slAddr);
+u32 RomGbaPlayerGetPos(const u8 *ewram, u32 slAddr, u32 *outX, u32 *outY, u32 *outZ);
+/* end cprep78 */
+
 #ifdef __cplusplus
 }
 #endif
