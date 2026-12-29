@@ -6213,6 +6213,70 @@ void RomGbaStartTournament(u8 *ewram, u32 slAddr, u32 tourneyId, u32 isBlueMoon,
                            const struct RomGbaTourneyCallbacks *cbs, void *ctx);
 /* end cprep60 */
 
+/* cprep63 */
+struct RomGbaMapColQueryCalls {
+    u16 (*cellIndex)(void *ctx, u32 colStateAddr, u32 posAddr);                  /* 0x080273E0 */
+    u32 (*binSearch)(void *ctx, u32 colStateAddr, u16 cellIdx);                  /* 0x08026806 */
+    u32 (*indirectShapeFn)(void *ctx, u32 target, u32 posAddr, u32 shapeAddr);   /* dat_08027788[type] */
+    u32 (*testEventFlag)(void *ctx, u32 flag);                                   /* 0x080250A0 */
+}; /* RomGbaMapColQueryCalls */
+
+struct RomGbaChipPackAddCalls {
+    void (*writeChipKey)(void *ctx, u32 chipId, u32 code);                       /* 0x080063B4 */
+    void (*setEventFlag)(void *ctx, u32 flag);                                   /* 0x0802504C */
+    u32  (*getPackSlotAddr)(void *ctx, u32 chipId, u32 code);                    /* 0x080192BC */
+    u32  (*addClamped)(void *ctx, u32 slotAddr, u32 qty);                        /* 0x080191AA */
+}; /* RomGbaChipPackAddCalls */
+
+struct RomGbaLoadPresetFolderCalls {
+    void (*decPack)(void *ctx, u8 presetArg);                                    /* 0x08043128 */
+    void (*loadSlot)(void *ctx, u8 presetArg);                                   /* 0x08043154 */
+    void (*copySlot)(void *ctx, u32 srcSlot, u32 dstSlot);                       /* 0x08043170 */
+}; /* RomGbaLoadPresetFolderCalls */
+
+void RomGbaMoveStepsSetSpeed(u8 *ewram, u16 speed);
+u32  RomGbaSub080A6E38(void);
+void RomGbaPlayerSetFacingByte(u8 *ewram, u32 slAddr, u8 facing);
+void RomGbaPlayerAffineSet(u8 *ewram, u8 sx, u8 sy, u8 rot);
+void RomGbaPlayerAffineReset(u8 *ewram);
+void RomGbaPlayerAffineAdd(u8 *ewram, s8 dx, s8 dy, s8 dr);
+void RomGbaPlayerFlashSet(u8 *ewram, u16 timer);
+void RomGbaPlayerFlashClear(u8 *ewram);
+u32  RomGbaPlayerGetAnimFrameStatusCb(const u8 *ewram, u32 slAddr,
+                                      u32 (*getAnimFrameStatusFn)(void *ctx, u32 playerObj),
+                                      void *ctx);
+void RomGbaMoveStepsSetPtr(u8 *ewram, u32 ptr);
+u32  RomGbaCam2DA1CTestMask(const u8 *ewram, u32 mask);
+u8   RomGbaMapMusicLookup(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 mapMusicTableAddr);
+void RomGbaMapMusicPlayCb(const u8 *ewram, u32 slAddr,
+                          void (*playMusicFn)(void *ctx, u32 songId), void *ctx);
+u16  RomGbaMapColCellIndex(u8 *ewram, u32 colStateAddr, u32 posAddr);
+u32  RomGbaMapColBinSearch(const u8 *ewram, const u8 *rom, u32 romSize, u32 colStateAddr, u16 cellIdx);
+u32  RomGbaMapColQueryCb(u8 *ewram, const u8 *rom, u32 romSize, u32 posAddr,
+                         const u32 *shapeTable, u32 shapeTableLen,
+                         const struct RomGbaMapColQueryCalls *calls, void *ctx,
+                         u32 *outR1, u32 *outR2);
+void RomGbaMapHelper297ACCb(u8 *ewram, u32 val, void (*playSfxFn)(void *ctx, u32 sfxId), void *ctx);
+void RomGbaHealFullHp(u8 *ewram, u32 slAddr);
+void RomGbaApplyHpMemItemCb(u8 *ewram, u32 slAddr, u32 shift, u32 qty, u32 itemId,
+                            u32 (*testEventFlagHLFn)(void *ctx, u32 hi, u32 lo), void *ctx);
+
+u32  RomGbaChipPackSlotAddClamped(u8 *ewram, u32 slotAddr, u32 qty);
+u32  RomGbaChipPackSlotAddrCb(const u8 *ewram, u32 slAddr, u32 chipId, u32 code,
+                              const u8 *(*getChipCodesFn)(void *ctx, u32 chipId), void *ctx);
+u32  RomGbaChipPackAddWithFlagCb(u32 chipId, u32 code, u32 qty,
+                                 const struct RomGbaChipPackAddCalls *calls, void *ctx);
+void RomGbaPresetFolderDecPackCb(u8 *ewram, u32 slAddr, u8 presetArg,
+                                 u32 (*getPackSlotAddrFn)(void *ctx, u32 chipId, u32 code), void *ctx);
+void RomGbaPresetFolderLoadSlotCb(u32 presetFoldersAddr, u8 presetArg,
+                                  void (*loadFolderFn)(void *ctx, u32 srcAddr, u32 dstFolderSlot), void *ctx);
+void RomGbaPresetFolderCopySlotCb(const u8 *ewram, u32 slAddr, u32 srcSlot, u32 dstSlot,
+                                  void (*copyWordsFn)(void *ctx, u32 srcAddr, u32 dstAddr, u32 size), void *ctx);
+void RomGbaLoadPresetFolderCb(u8 *ewram, u32 slAddr, u8 presetArg,
+                              const struct RomGbaLoadPresetFolderCalls *calls, void *ctx);
+void RomGbaSub080431CC(u8 *ewram, u32 r0, u32 r1);
+/* end cprep63 */
+
 #ifdef __cplusplus
 }
 #endif
