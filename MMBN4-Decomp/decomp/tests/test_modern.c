@@ -4745,6 +4745,85 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep103 test helpers */
+struct TestCprep103Ctx {
+    u32 n;
+    u32 log[32];
+    u32 a0[32];
+    u32 a1[32];
+    u32 a2[32];
+    u32 retVal;
+    u32 retVal2;
+    u32 retX;
+    u32 retY;
+    u32 retVis;
+};
+static void tc103_push(struct TestCprep103Ctx *c, u32 tag, u32 x0, u32 x1, u32 x2) {
+    if (c->n < 32u) { c->log[c->n] = tag; c->a0[c->n] = x0; c->a1[c->n] = x1; c->a2[c->n] = x2; }
+    c->n++;
+}
+static void tc103_v1_1(void *ctx, u32 a) { tc103_push((struct TestCprep103Ctx *)ctx, 1u, a, 0u, 0u); }
+static void tc103_v1_2(void *ctx, u32 a) { tc103_push((struct TestCprep103Ctx *)ctx, 2u, a, 0u, 0u); }
+static void tc103_v1_3(void *ctx, u32 a) { tc103_push((struct TestCprep103Ctx *)ctx, 3u, a, 0u, 0u); }
+static void tc103_v2_4(void *ctx, u32 a, u32 b) { tc103_push((struct TestCprep103Ctx *)ctx, 4u, a, b, 0u); }
+static void tc103_v2_5(void *ctx, u32 a, u32 b) { tc103_push((struct TestCprep103Ctx *)ctx, 5u, a, b, 0u); }
+static void tc103_v2_6(void *ctx, u32 a, u32 b) { tc103_push((struct TestCprep103Ctx *)ctx, 6u, a, b, 0u); }
+static void tc103_v3_7(void *ctx, u32 a, u32 b, u32 c) { tc103_push((struct TestCprep103Ctx *)ctx, 7u, a, b, c); }
+static void tc103_v4_8(void *ctx, u32 a, u32 b, u32 c, u32 d) { (void)d; tc103_push((struct TestCprep103Ctx *)ctx, 8u, a, b, c); }
+static void tc103_v5_9(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e) { (void)c; (void)d; tc103_push((struct TestCprep103Ctx *)ctx, 9u, a, b, e); }
+static void tc103_v7_10(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g) {
+    (void)a; (void)b; (void)e; (void)f;
+    tc103_push((struct TestCprep103Ctx *)ctx, 10u, c, d, g);
+}
+static void tc103_w2s(void *ctx, u32 pos, u32 *ox, u32 *oy, u32 *ov) {
+    struct TestCprep103Ctx *c = (struct TestCprep103Ctx *)ctx;
+    tc103_push(c, 11u, pos, 0u, 0u);
+    *ox = c->retX; *oy = c->retY; *ov = c->retVis;
+}
+static void tc103_p2p(void *ctx, u32 col, u32 row, u32 *ox, u32 *oy) {
+    struct TestCprep103Ctx *c = (struct TestCprep103Ctx *)ctx;
+    tc103_push(c, 12u, col, row, 0u);
+    *ox = c->retX; *oy = c->retY;
+}
+static u32 tc103_u3_13(void *ctx, u32 a, u32 b, u32 c) {
+    struct TestCprep103Ctx *ctxp = (struct TestCprep103Ctx *)ctx;
+    tc103_push(ctxp, 13u, a, b, c);
+    return ctxp->retVal;
+}
+static u32 tc103_u4_14(void *ctx, u32 a, u32 b, u32 c, u32 d) {
+    struct TestCprep103Ctx *ctxp = (struct TestCprep103Ctx *)ctx;
+    (void)b;
+    tc103_push(ctxp, 14u, a, c, d);
+    return ctxp->retVal;
+}
+static u32 tc103_u4_15(void *ctx, u32 a, u32 b, u32 c, u32 d) {
+    struct TestCprep103Ctx *ctxp = (struct TestCprep103Ctx *)ctx;
+    (void)c; (void)d;
+    tc103_push(ctxp, 15u, a, b, 0u);
+    return ctxp->retVal2;
+}
+static u32 tc103_u1_16(void *ctx, u32 a) {
+    struct TestCprep103Ctx *ctxp = (struct TestCprep103Ctx *)ctx;
+    tc103_push(ctxp, 16u, a, 0u, 0u);
+    return ctxp->retVal;
+}
+static u32 tc103_collect(void *ctx, u32 actor, u32 *buf, u32 cap) {
+    struct TestCprep103Ctx *c = (struct TestCprep103Ctx *)ctx;
+    tc103_push(c, 17u, actor, cap, 0u);
+    if (cap >= 2u) { buf[0] = 0x02005000u; buf[1] = 0x02005100u; }
+    return 2u;
+}
+static void tc103_pick(void *ctx, u32 actor, u32 *oc, u32 *orow) {
+    struct TestCprep103Ctx *c = (struct TestCprep103Ctx *)ctx;
+    tc103_push(c, 18u, actor, 0u, 0u);
+    *oc = c->retX; *orow = c->retY;
+}
+static void tc103_v5_19(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e) {
+    (void)c;
+    tc103_push((struct TestCprep103Ctx *)ctx, 19u, a, b, e);
+    (void)d;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11374,221 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep103: virus and object helpers part 1 (code_07, 23 funcs / 25 rows) */
+        static u8 ew103[0x40000];
+        static u8 rom103[0x100];
+        struct TestCprep103Ctx c103;
+        const u32 act = 0x02002000u, ai = 0x02002200u, ext = 0x02002400u;
+
+        memset(ew103, 0, sizeof(ew103));
+        memset(rom103, 0, sizeof(rom103));
+
+        /* 1. RomGbaObjWaveCrossStep (0x080B1B26) */
+        ew103[0x203Cu + 2u] = 5u; /* z = 0x00050000 */
+        ew103[0x2048u + 2u] = 1u; /* vel = 0x00010000 */
+        ew103[0x2020u] = 4u;
+        assert(RomGbaObjWaveCrossStep(ew103, act) == 1u);
+        assert(ew103[0x2048u + 1u] == 8u); /* 0x00010800 */
+        assert(RomGbaObjWaveCrossStep(ew103, act) == 0u);
+
+        /* 2. RomGbaObjPhaseStep (0x080B283C) */
+        ew103[0x2036u] = 0x10u;
+        RomGbaObjPhaseStep(ew103, act);
+        assert(ew103[0x2036u] == 0x1Du);
+
+        /* 3. RomGbaBossShieldHitCb (0x080B284A) */
+        {
+            struct RomGbaBossShieldHitCalls cb = { tc103_v1_1, tc103_v2_4 };
+            ew103[0x204Cu] = 0x00u; ew103[0x204Du] = 0x24u; ew103[0x204Fu] = 0x02u;
+            ew103[0x2006u] = 2u; ew103[0x2406u] = 8u; ew103[0x2407u] = 1u; ew103[0x2409u] = 0u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaBossShieldHitCb(ew103, 1u, act, &cb, &c103);
+            assert(ew103[0x2406u] == 4u && c103.n == 2u && c103.log[0] == 1u && c103.a0[0] == 0x1AAu && c103.log[1] == 4u && c103.a1[1] == 2u);
+            memset(&c103, 0, sizeof(c103));
+            RomGbaBossShieldHitCb(ew103, 2u, act, &cb, &c103);
+            assert(c103.n == 3u && c103.a0[0] == 0x1ABu && c103.a0[1] == 0x166u && c103.a1[2] == 6u);
+        }
+
+        /* 4. RomGbaBossShieldSparkCb (0x080B2890) */
+        {
+            struct RomGbaBossShieldSparkCalls cb = { tc103_v5_9 };
+            rom103[8u] = 0x0Au; rom103[10u] = 0x08u; rom103[12u] = 0x1Au; rom103[14u] = 0x02u;
+            ew103[0x2034u + 2u] = 1u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaBossShieldSparkCb(ew103, rom103, sizeof(rom103), 1u, act, 0x08000000u, &cb, &c103);
+            assert(c103.n == 1u && c103.a0[0] == 0x2Au && c103.a1[0] == 0x000B0000u && c103.a2[0] == 2u);
+        }
+
+        /* 5. RomGbaBossShieldExpireCb (0x080B2AD6) */
+        {
+            struct RomGbaBossShieldExpireCalls cb = { tc103_v1_1 };
+            ew103[0x2405u] = 1u; ew103[0x2022u] = 0u; ew103[0x2023u] = 0u;
+            memset(&c103, 0, sizeof(c103));
+            assert(RomGbaBossShieldExpireCb(ew103, act, &cb, &c103) == 1u);
+            assert(ew103[0x200Au] == 0x14u && ew103[0x2407u] == 3u && c103.n == 1u && c103.a0[0] == 3u);
+            ew103[0x2405u] = 0u;
+            assert(RomGbaBossShieldExpireCb(ew103, act, &cb, &c103) == 0u);
+        }
+
+        /* 6. RomGbaPanelBitsEmitCb (0x080B2DE2) */
+        {
+            struct RomGbaPanelBitsEmitCalls cb = { tc103_v4_8 };
+            ew103[0x2202u] = 0x0Eu; ew103[0x2203u] = 0x25u; /* sum = 0x33 -> carry = 0x30 (3 calls), rem = 3 */
+            memset(&c103, 0, sizeof(c103));
+            RomGbaPanelBitsEmitCb(ew103, 7u, act, ai, &cb, &c103);
+            assert(ew103[0x2202u] == 3u && c103.n == 3u);
+        }
+
+        /* 7. RomGbaParticleListRunCb (0x080B2E32) */
+        {
+            struct RomGbaParticleListRunCalls cb = { tc103_v2_4 };
+            ew103[0x0F980u] = 1u; ew103[0x0F982u] = 4u;
+            ew103[0x0F9C0u] = 1u; ew103[0x0F9C2u] = 0u;
+            rom103[0x20u] = 0x6Cu; rom103[0x21u] = 0x2Eu; rom103[0x22u] = 0x0Bu; rom103[0x23u] = 0x08u;
+            rom103[0x24u] = 0x06u; rom103[0x25u] = 0x2Fu; rom103[0x26u] = 0x0Bu; rom103[0x27u] = 0x08u;
+            memset(&c103, 0, sizeof(c103));
+            assert(RomGbaParticleListRunCb(ew103, rom103, sizeof(rom103), 0x08000020u, &cb, &c103) == 2u);
+            assert(c103.n == 2u && c103.a0[0] == 0x080B2F06u && c103.a1[0] == 0x0200F980u && c103.a0[1] == 0x080B2E6Cu);
+        }
+
+        /* 8. RomGbaObjShadowSpriteDrawCb (0x080B3016) */
+        {
+            struct RomGbaObjShadowSpriteDrawCalls cb = { tc103_w2s, tc103_v4_8 };
+            ew103[0x201Cu] = 3u;
+            memset(&c103, 0, sizeof(c103)); c103.retX = 20u; c103.retY = 40u; c103.retVis = 1u;
+            RomGbaObjShadowSpriteDrawCb(ew103, act, &cb, &c103);
+            assert(c103.n == 2u && c103.log[0] == 11u && c103.log[1] == 8u && c103.a1[1] == 0xA206u);
+        }
+
+        /* 9 & 10. RomGbaNaviActionBeginCb (0x080B550E / 0x080B6AB4) */
+        {
+            struct RomGbaNaviActionBeginCalls cb = { tc103_v2_4 };
+            ew103[0x2200u] = 9u; ew103[0x2202u] = 7u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaNaviActionBeginCb(ew103, 3u, 2u, act, ai, &cb, &c103);
+            assert(ew103[0x2204u] == 3u && ew103[0x2205u] == 2u && ew103[0x2009u] == 8u && ew103[0x2200u] == 0u && ew103[0x2202u] == 0u);
+            assert(c103.n == 1u && c103.a0[0] == act && c103.a1[0] == ai);
+        }
+
+        /* 11. RomGbaPanelListQueryCb (0x080B6B46) */
+        {
+            struct RomGbaPanelListQueryCalls cb = { tc103_u4_14 };
+            memset(&c103, 0, sizeof(c103)); c103.retVal = 4u;
+            assert(RomGbaPanelListQueryCb(2u, 0x02003000u, &cb, &c103) == 4u);
+            assert(c103.n == 1u && c103.a0[0] == 2u && c103.a1[0] == 0x0F880080u && c103.a2[0] == 0x02003000u);
+        }
+
+        /* 12. RomGbaObjSlideStepCb (0x080B6C90) */
+        {
+            struct RomGbaObjSlideStepCalls cb = { tc103_p2p, tc103_u3_13, tc103_v1_1, tc103_v1_2 };
+            ew103[0x2044u] = 0x10u; ew103[0x2038u] = 0x20u; ew103[0x2005u] = 9u; ew103[0x2007u] = 5u;
+            memset(&c103, 0, sizeof(c103)); c103.retY = 0x50u; c103.retVal = 1u;
+            RomGbaObjSlideStepCb(ew103, act, &cb, &c103);
+            assert(c103.n == 3u && c103.log[0] == 12u && c103.log[1] == 13u && c103.log[2] == 1u && ew103[0x2007u] == 9u);
+        }
+
+        /* 13. RomGbaObjJumpLandSmashCb (0x080B6DB4) */
+        {
+            struct RomGbaObjJumpLandSmashCalls cb = { tc103_v4_8, tc103_v2_4, tc103_v1_1, tc103_v1_2 };
+            ew103[0x2020u] = 1u; ew103[0x2021u] = 0u; ew103[0x2014u] = 4u; ew103[0x2015u] = 2u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaObjJumpLandSmashCb(ew103, act, &cb, &c103);
+            assert(ew103[0x2012u] == 4u && ew103[0x2013u] == 2u && ew103[0x2020u] == 3u && ew103[0x200Au] == 8u);
+            assert(c103.n == 4u && c103.log[0] == 8u && c103.log[1] == 4u && c103.log[2] == 1u && c103.log[3] == 2u);
+        }
+
+        /* 14. RomGbaPanelMatchOwnColumnCb (0x080B7952) */
+        {
+            struct RomGbaPanelMatchOwnColumnCalls cb = { tc103_u4_14, tc103_u4_15 };
+            ew103[0x2012u] = 5u; ew103[0x2013u] = 2u;
+            memset(&c103, 0, sizeof(c103)); c103.retVal = 0u; c103.retVal2 = 1u;
+            assert(RomGbaPanelMatchOwnColumnCb(ew103, 5u, act, 0x02003000u, &cb, &c103) == 1u);
+            assert(ew103[0x3000u] == 0x25u && c103.n == 2u && c103.log[0] == 14u && c103.log[1] == 15u);
+        }
+
+        /* 15. RomGbaObjSpawnImpactCb (0x080B7B96) */
+        {
+            struct RomGbaObjSpawnImpactCalls cb = { tc103_v4_8 };
+            memset(ew103 + 0x2034u, 0, 12u);
+            ew103[0x2034u] = 0x50u; ew103[0x2038u] = 0x20u; ew103[0x203Cu] = 0x10u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaObjSpawnImpactCb(ew103, 0x10u, 0x05u, act, &cb, &c103);
+            assert(c103.n == 1u && c103.a0[0] == 0x40u && c103.a1[0] == 0x20u && c103.a2[0] == 0x15u);
+        }
+
+        /* 16 & 22. RomGbaHeldChipUseSpawnCb (0x080B9704 / 0x080BE634) */
+        {
+            struct RomGbaHeldChipUseSpawnCalls cb = { tc103_v1_1, tc103_u1_16, tc103_v3_7 };
+            ew103[0x2016u] = 1u;
+            memset(&c103, 0, sizeof(c103)); c103.retVal = 0x77u;
+            RomGbaHeldChipUseSpawnCb(ew103, act, &cb, &c103);
+            assert(ew103[0x202Au] == 0xFFu && ew103[0x202Bu] == 0xFFu);
+            assert(c103.n == 3u && c103.log[0] == 1u && c103.log[1] == 16u && c103.log[2] == 7u && c103.a2[2] == 0x77u);
+        }
+
+        /* 17. RomGbaNaviPhaseBeginBA (0x080BAA78) & 18. RomGbaNaviPhaseBeginBC (0x080BCD00) */
+        ew103[0x2007u] = 0u; ew103[0x2209u] = 5u;
+        RomGbaNaviPhaseBeginBA(ew103, act, ai);
+        assert(ew103[0x2209u] == 0u && ew103[0x2009u] == 9u && ew103[0x2022u] == 0x78u && ew103[0x2020u] == 0x13u && ew103[0x2007u] == 1u);
+        RomGbaNaviPhaseBeginBC(ew103, act);
+        assert(ew103[0x2010u] == 3u && ew103[0x2048u + 2u] == 1u && ew103[0x2020u] == 0x1Eu && ew103[0x2009u] == 7u);
+
+        /* 19. RomGbaObjClearHitListCb (0x080BD938) */
+        {
+            struct RomGbaObjClearHitListCalls cb = { tc103_collect, tc103_v1_1 };
+            ew103[0x2060u] = 1u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaObjClearHitListCb(ew103, act, &cb, &c103);
+            assert(ew103[0x2060u] == 0u && c103.n == 3u && c103.log[0] == 17u && c103.a0[1] == 0x02005000u && c103.a0[2] == 0x02005100u);
+        }
+
+        /* 20. RomGbaObjSpawnRowWaveCb (0x080BD966) */
+        {
+            struct RomGbaObjSpawnRowWaveCalls cb = { tc103_v7_10 };
+            ew103[0x2016u] = 1u; ew103[0x2017u] = 3u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaObjSpawnRowWaveCb(ew103, 5u, act, &cb, &c103);
+            assert(c103.n == 1u && c103.a0[0] == 3u && c103.a1[0] == 0x2D00FF84u && c103.a2[0] == 0x500u);
+        }
+
+        /* 21. RomGbaNaviActionBeginBDCb (0x080BDC10) */
+        {
+            struct RomGbaNaviActionBeginCalls cb = { tc103_v2_4 };
+            memset(&c103, 0, sizeof(c103));
+            RomGbaNaviActionBeginBDCb(ew103, 4u, 1u, act, ai, &cb, &c103);
+            assert(ew103[0x2204u] == 4u && ew103[0x2205u] == 1u && ew103[0x2009u] == 8u && c103.n == 1u);
+        }
+
+        /* 23. RomGbaObjStopMotionCb (0x080BF0D0) */
+        {
+            struct RomGbaObjStopMotionCalls cb = { tc103_v1_1 };
+            ew103[0x2064u] = 0xAAu; ew103[0x2068u] = 0xBBu;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaObjStopMotionCb(ew103, act, &cb, &c103);
+            assert(ew103[0x2064u] == 0u && ew103[0x2068u] == 0u && c103.n == 1u && c103.a0[0] == act);
+        }
+
+        /* 24. RomGbaNaviRestorePanelAndFlagsCb (0x080BF804) */
+        {
+            struct RomGbaNaviRestorePanelAndFlagsCalls cb = { tc103_v2_4, tc103_v2_5, tc103_v2_6, tc103_v1_3 };
+            ew103[0x2014u] = 2u; ew103[0x2015u] = 1u;
+            memset(&c103, 0, sizeof(c103));
+            RomGbaNaviRestorePanelAndFlagsCb(ew103, act, &cb, &c103);
+            assert(c103.n == 4u && c103.log[0] == 4u && c103.log[1] == 5u && c103.a1[1] == 0x40u &&
+                   c103.log[2] == 6u && c103.a1[2] == (1u << 19) && c103.log[3] == 3u);
+        }
+
+        /* 25. RomGbaNaviListTargetsCb (0x080BFDD4) */
+        {
+            struct RomGbaNaviListTargetsCalls cb = { tc103_pick, tc103_v5_19 };
+            ew103[0x2012u] = 3u; ew103[0x2013u] = 2u;
+            memset(&c103, 0, sizeof(c103)); c103.retX = 0u; c103.retY = 0u;
+            RomGbaNaviListTargetsCb(ew103, act, &cb, &c103);
+            assert(c103.n == 2u && c103.log[0] == 18u && c103.log[1] == 19u && c103.a0[1] == 3u && c103.a1[1] == 2u && c103.a2[1] == act + 0x78u);
+        }
+        (void)ext;
+    } /* cprep103 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

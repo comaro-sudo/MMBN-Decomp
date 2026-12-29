@@ -6421,6 +6421,142 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep103 */
+struct RomGbaBossShieldHitCalls {
+    void (*playSfx)(void *ctx, u32 sfxId);                   /* 0x08000560 */
+    void (*spawnSpark)(void *ctx, u32 actorAddr, u32 kind);  /* 0x080B2890 */
+}; /* RomGbaBossShieldHitCalls */
+
+struct RomGbaBossShieldSparkCalls {
+    void (*spawnKind5)(void *ctx, u32 typeId, u32 x, u32 y, u32 z, u32 param4); /* 0x08004460 */
+}; /* RomGbaBossShieldSparkCalls */
+
+struct RomGbaBossShieldExpireCalls {
+    void (*spawnMenuSprite)(void *ctx, u32 param); /* 0x080B2B16 */
+}; /* RomGbaBossShieldExpireCalls */
+
+struct RomGbaPanelBitsEmitCalls {
+    void (*emitParticle)(void *ctx, u32 x, u32 y, u32 z, u32 kind); /* 0x080B2E0E */
+}; /* RomGbaPanelBitsEmitCalls */
+
+struct RomGbaParticleListRunCalls {
+    void (*indirectHandler)(void *ctx, u32 target, u32 entryAddr); /* table 0x080B2E60 */
+}; /* RomGbaParticleListRunCalls */
+
+struct RomGbaObjShadowSpriteDrawCalls {
+    void (*worldToScreenIso)(void *ctx, u32 posAddr, u32 *outX, u32 *outY, u32 *outVis); /* 0x080035E0 */
+    void (*oamQueue)(void *ctx, u32 attr01, u32 attr2, u32 r2, u32 r3);                  /* 0x08025C84 */
+}; /* RomGbaObjShadowSpriteDrawCalls */
+
+struct RomGbaNaviActionBeginCalls {
+    void (*actionFn)(void *ctx, u32 actorAddr, u32 aiAddr); /* 0x080B5794 / 0x080B6D46 / 0x080BDDC8 */
+}; /* RomGbaNaviActionBeginCalls */
+
+struct RomGbaPanelListQueryCalls {
+    u32 (*listPanelsRow)(void *ctx, u32 row, u32 maskA, u32 maskB, u32 bufAddr); /* 0x0800A10E */
+}; /* RomGbaPanelListQueryCalls */
+
+struct RomGbaObjSlideStepCalls {
+    void (*panelToPos)(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY); /* 0x0800AB3E */
+    u32  (*checkCross)(void *ctx, u32 newY, u32 oldY, u32 panelY);         /* 0x0800AE30 */
+    void (*snapToPanel)(void *ctx, u32 actorAddr);                         /* 0x0800AB64 */
+    void (*endSlide)(void *ctx, u32 actorAddr);                            /* 0x0800AB74 */
+}; /* RomGbaObjSlideStepCalls */
+
+struct RomGbaObjJumpLandSmashCalls {
+    void (*spawnEffect)(void *ctx, u32 x, u32 y, u32 z, u32 kind); /* 0x080E18EE */
+    void (*unreservePanel)(void *ctx, u32 col, u32 row);           /* 0x080143CA */
+    void (*snapToPanel)(void *ctx, u32 actorAddr);                 /* 0x0800AB64 */
+    void (*refreshCollision)(void *ctx, u32 actorAddr);            /* 0x08012D9A */
+}; /* RomGbaObjJumpLandSmashCalls */
+
+struct RomGbaPanelMatchOwnColumnCalls {
+    u32 (*listPanelsCol)(void *ctx, u32 col, u32 maskA, u32 maskB, u32 bufAddr);  /* 0x0800A0D8 */
+    u32 (*checkPanel)(void *ctx, u32 col, u32 row, u32 maskA, u32 maskB);         /* 0x08009EAC */
+}; /* RomGbaPanelMatchOwnColumnCalls */
+
+struct RomGbaObjSpawnImpactCalls {
+    void (*spawnEffect)(void *ctx, u32 x, u32 y, u32 z, u32 kind); /* 0x080E18EE */
+}; /* RomGbaObjSpawnImpactCalls */
+
+struct RomGbaHeldChipUseSpawnCalls {
+    void (*preUse)(void *ctx, u32 actorAddr);                              /* 0x080B54D0 */
+    u32  (*spawnAttack)(void *ctx, u32 actorAddr);                         /* 0x080E514E / 0x080E49DC */
+    void (*notifySide)(void *ctx, u32 side, u32 r1, u32 spawnRet);         /* 0x080090B8 */
+}; /* RomGbaHeldChipUseSpawnCalls */
+
+struct RomGbaObjClearHitListCalls {
+    u32  (*collectList)(void *ctx, u32 actorAddr, u32 *outBuf, u32 cap); /* 0x080BD8EC */
+    void (*clearEntry)(void *ctx, u32 entryAddr);                        /* 0x0800B026 */
+}; /* RomGbaObjClearHitListCalls */
+
+struct RomGbaObjSpawnRowWaveCalls {
+    void (*spawnWave)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r4,
+                      u32 actorAddr, u32 r6, u32 r7); /* 0x080CD7E2 */
+}; /* RomGbaObjSpawnRowWaveCalls */
+
+struct RomGbaObjStopMotionCalls {
+    void (*snapToPanel)(void *ctx, u32 actorAddr); /* 0x0800AB64 */
+}; /* RomGbaObjStopMotionCalls */
+
+struct RomGbaNaviRestorePanelAndFlagsCalls {
+    void (*unreservePanel)(void *ctx, u32 col, u32 row);        /* 0x080143CA */
+    void (*clearStatusBits)(void *ctx, u32 actorAddr, u32 mask); /* 0x08012F8C */
+    void (*setStatusBits)(void *ctx, u32 actorAddr, u32 mask);   /* 0x08012F82 */
+    void (*finishRestore)(void *ctx, u32 actorAddr);             /* 0x080BF7E4 */
+}; /* RomGbaNaviRestorePanelAndFlagsCalls */
+
+struct RomGbaNaviListTargetsCalls {
+    void (*pickTarget)(void *ctx, u32 actorAddr, u32 *outCol, u32 *outRow);              /* 0x080B56A4 */
+    void (*listTargets)(void *ctx, u32 col, u32 row, u32 r2, u32 actorAddr, u32 bufAddr); /* 0x080BFF3E */
+}; /* RomGbaNaviListTargetsCalls */
+
+u32  RomGbaObjWaveCrossStep(u8 *ewram, u32 actorAddr);
+void RomGbaObjPhaseStep(u8 *ewram, u32 actorAddr);
+void RomGbaBossShieldHitCb(u8 *ewram, u32 partId, u32 actorAddr,
+                           const struct RomGbaBossShieldHitCalls *calls, void *ctx);
+void RomGbaBossShieldSparkCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 kind, u32 actorAddr, u32 tableAddr,
+                             const struct RomGbaBossShieldSparkCalls *calls, void *ctx);
+u32  RomGbaBossShieldExpireCb(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaBossShieldExpireCalls *calls, void *ctx);
+void RomGbaPanelBitsEmitCb(u8 *ewram, u32 r0, u32 actorAddr, u32 stateAddr,
+                           const struct RomGbaPanelBitsEmitCalls *calls, void *ctx);
+u32  RomGbaParticleListRunCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 handlerTableAddr,
+                             const struct RomGbaParticleListRunCalls *calls, void *ctx);
+void RomGbaObjShadowSpriteDrawCb(const u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaObjShadowSpriteDrawCalls *calls, void *ctx);
+void RomGbaNaviActionBeginCb(u8 *ewram, u32 r0, u32 r1, u32 actorAddr, u32 aiAddr,
+                             const struct RomGbaNaviActionBeginCalls *calls, void *ctx);
+u32  RomGbaPanelListQueryCb(u32 row, u32 bufAddr,
+                            const struct RomGbaPanelListQueryCalls *calls, void *ctx);
+void RomGbaObjSlideStepCb(u8 *ewram, u32 actorAddr,
+                          const struct RomGbaObjSlideStepCalls *calls, void *ctx);
+void RomGbaObjJumpLandSmashCb(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaObjJumpLandSmashCalls *calls, void *ctx);
+u32  RomGbaPanelMatchOwnColumnCb(u8 *ewram, u32 col, u32 actorAddr, u32 bufAddr,
+                                 const struct RomGbaPanelMatchOwnColumnCalls *calls, void *ctx);
+void RomGbaObjSpawnImpactCb(const u8 *ewram, u32 dx, u32 dz, u32 actorAddr,
+                            const struct RomGbaObjSpawnImpactCalls *calls, void *ctx);
+void RomGbaHeldChipUseSpawnCb(u8 *ewram, u32 actorAddr,
+                              const struct RomGbaHeldChipUseSpawnCalls *calls, void *ctx);
+void RomGbaNaviPhaseBeginBA(u8 *ewram, u32 actorAddr, u32 aiAddr);
+void RomGbaNaviPhaseBeginBC(u8 *ewram, u32 actorAddr);
+void RomGbaObjClearHitListCb(u8 *ewram, u32 actorAddr,
+                             const struct RomGbaObjClearHitListCalls *calls, void *ctx);
+void RomGbaObjSpawnRowWaveCb(const u8 *ewram, u32 r0, u32 actorAddr,
+                             const struct RomGbaObjSpawnRowWaveCalls *calls, void *ctx);
+void RomGbaNaviActionBeginBDCb(u8 *ewram, u32 r0, u32 r1, u32 actorAddr, u32 aiAddr,
+                               const struct RomGbaNaviActionBeginCalls *calls, void *ctx);
+void RomGbaObjStopMotionCb(u8 *ewram, u32 actorAddr,
+                           const struct RomGbaObjStopMotionCalls *calls, void *ctx);
+void RomGbaNaviRestorePanelAndFlagsCb(const u8 *ewram, u32 actorAddr,
+                                      const struct RomGbaNaviRestorePanelAndFlagsCalls *calls, void *ctx);
+void RomGbaNaviListTargetsCb(const u8 *ewram, u32 actorAddr,
+                             const struct RomGbaNaviListTargetsCalls *calls, void *ctx);
+/* end cprep103 */
+
 #ifdef __cplusplus
 }
 #endif
