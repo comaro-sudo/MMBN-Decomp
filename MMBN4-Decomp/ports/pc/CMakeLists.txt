@@ -70,6 +70,10 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_sram_save_rom.c
     ../../decomp/src/modern/core_status_effects_rom.c
     ../../decomp/src/modern/core_timefreeze_rom.c
+    ../../decomp/src/modern/core_effect_spawn_rom.c
+    ../../decomp/src/modern/core_dialogue_open_rom.c
+    ../../decomp/src/modern/core_turn_transition_rom.c
+    ../../decomp/src/modern/core_form_rom.c
     ../../decomp/src/modern/core_battle_fx_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c
     ../../decomp/src/modern/core_tilemap_iwram_rom.c

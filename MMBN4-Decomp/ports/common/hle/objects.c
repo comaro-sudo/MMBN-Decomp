@@ -254,6 +254,81 @@ static int hle_cache_stub(Emu* emu, EmuCpu* c, void* user) {
     return 14;
 }
 
+/* ---- N15 part 5: cprep57's kind-5 pool and effect spawners ---- */
+#define KIND5_MASK 0x0200B140u
+#define KIND5_POOL 0x0200B820u
+#define KIND5_END 0x0200CF20u
+
+/* 0x08004460 ObjectKind5_Spawn(r0-r4): push {r0-r4, lr}; the first free of the
+ * 32 slots (0xB8 bytes) gets type 9, [1] = r0, +0x34/+0x38/+0x3C = r1-r3,
+ * +4 = r4, +8 = 0 (the C's stores); r5 = the slot, r0 = 0. Full: r5 = 0, r0-r4
+ * as passed. C and V: the scan's last cmp, or lsls #24's C = 0 if slot 0 is free. */
+static void b_kind5_spawn(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    if (!ew) { n->fail = true; return; }
+    const u32 p[5] = { n->c.r[0], n->c.r[1], n->c.r[2], n->c.r[3], n->c.r[4] };
+    uint32_t mask = emu_read32(n->emu, KIND5_MASK), bit = 0x80000000u, slot = KIND5_POOL;
+    bool full = false, moved = false;
+    while (mask & bit) {
+        bit >>= 1;
+        slot += 0xB8u;
+        moved = true;
+        n->c.cpsr = flags_cmp(n->c.cpsr, slot, KIND5_END);
+        if (slot >= KIND5_END) { full = true; break; }
+    }
+    if (!moved) n->c.cpsr = set_cv(n->c.cpsr, 0, !!(n->c.cpsr & EMU_CPSR_V));
+    hle_push(n, 0x1Fu, true);
+    u32 obj = RomGbaObjKind5Spawn(ew, p);
+    if (obj != (full ? 0u : slot)) { n->fail = true; return; }
+    hle_pop(n, 0x1Fu, true);
+    n->c.r[5] = obj;
+    if (!full) n->c.r[0] = 0;
+    n->c.cpsr = nz(n->c.cpsr, 0);
+}
+
+/* the bl to ObjectSpawn_4 from the cprep57 callback forms: r0-r4 = the params */
+typedef struct { HleNest* n; uint32_t bl; } Spawn4Ctx;
+static u32 spawn4_cb(void* x, const u32 p[5]) {
+    Spawn4Ctx* s = x;
+    for (int i = 0; i < 5; ++i) s->n->c.r[i] = p[i];
+    s->n->c.cpsr = nz(s->n->c.cpsr, p[0]);  /* movs r0, #imm */
+    hle_call(s->n, "ObjectSpawn_4", s->bl);
+    return s->n->fail ? 0u : s->n->c.r[5];
+}
+
+/* 0x080E18EE (BM +0xC) BN4_SPAWN_EFFECT: push {r5, lr}; ObjectSpawn_4(0, r1-r4);
+ * r0 = the object (adds), r5 restored */
+static void b_spawn_effect(HleNest* n) {
+    uint32_t fn = n->c.r[15] & ~1u;
+    hle_push(n, 1u << 5, true);
+    Spawn4Ctx s = { n, fn + 4u };
+    u32 obj = RomGbaSpawnEffectCb(n->c.r[1], n->c.r[2], n->c.r[3], n->c.r[4], spawn4_cb, &s);
+    if (n->fail) return;
+    n->c.r[0] = obj;
+    hle_adds(n, obj, 0);
+    hle_pop(n, 1u << 5, true);
+}
+
+/* 0x080E9988 (BM +0xC): push {lr}; push {r5}; ObjectSpawn_4(0x6B, r1-r4);
+ * r0 = the object (adds), r5 restored; a new object gets +0x4C = r5 (the C's store) */
+static void b_spawn_parent6b(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    if (!ew) { n->fail = true; return; }
+    uint32_t fn = n->c.r[15] & ~1u, parent = n->c.r[5];
+    hle_push(n, 0, true);
+    hle_push(n, 1u << 5, false);
+    Spawn4Ctx s = { n, fn + 6u };
+    u32 obj = RomGbaSpawnKind4WithParent6BCb(ew, n->c.r[1], n->c.r[2], n->c.r[3], n->c.r[4], parent, spawn4_cb, &s);
+    if (n->fail) return;
+    n->c.r[0] = obj;
+    hle_adds(n, obj, 0);
+    hle_pop(n, 1u << 5, false);
+    hle_pop(n, 0, true);
+}
+HLE_BODY(hle_kind5_spawn, b_kind5_spawn, 40, false)      /* estimate */
+HLE_BODY(hle_spawn_effect, b_spawn_effect, 12, false)    /* estimate */
+HLE_BODY(hle_spawn_parent6b, b_spawn_parent6b, 16, false) /* estimate */
+
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
     { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, true },
@@ -268,6 +343,9 @@ const HleDef hle_defs_objects[] = {
     { "ObjectSpawn_3_First", 0x08003328u, 0, 0xB085B580u, hle_spawn_3_first, { 0x08003342u }, true, false },
     { "ObjectSpawn_4", 0x08003344u, 0, 0xB085B580u, hle_spawn_4, { 0x0800335Eu }, true, true },
     { "ObjectSpawn_1_Last2", 0x08003360u, 0, 0xB085B580u, hle_spawn_1_last2, { 0x0800337Au }, true, false },
+    { "ObjectKind5_Spawn", 0x08004460u, 0, 0x4854B51Fu, hle_kind5_spawn, { 0x08004494u, 0x08004498u }, false, false },
+    { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
+    { "ObjectSpawn_4_Parent6B", 0x080E9988u, 0xC, 0xB420B500u, hle_spawn_parent6b, { 0x080E999Au }, true, false },
     { "SpriteCache_Init", 0x08002A18u, 0, 0x4D97B520u, hle_cache_init, { 0x08002A48u }, true, true },
     { "SpriteCache_Lookup", 0x08002ACAu, 0, 0x4D6AB520u, hle_cache_lookup, { 0x08002AE0u, 0x08002AEAu }, false, true },
     { "SpriteCache_ClearNextSlot", 0x08002C54u, 0, 0x782BB5FFu, hle_cache_clear_next, { 0x08002C70u }, false, false },
@@ -335,6 +413,11 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
      * kind-3 pool, which ends at 0x0203DB70); the real list, pools and cache */
     if (!strncmp(n, "ObjectList_", 11) || !strncmp(n, "Object_", 7) || !strncmp(n, "ObjectSpawn_", 12)) {
         fuzz_objlist(emu, n, c);
+        return;
+    }
+    if (!strcmp(n, "ObjectKind5_Spawn")) {
+        uint32_t k = frand() % 5;
+        emu_write32(emu, KIND5_MASK, k == 0 ? 0xFFFFFFFFu : k == 1 ? 0 : k == 2 ? 0xFFFFFFFFu << (frand() % 32) : frand());
         return;
     }
     if (!strncmp(n, "SpriteCache_", 12)) {

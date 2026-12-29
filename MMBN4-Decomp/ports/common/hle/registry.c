@@ -25,7 +25,8 @@
     X(soul_rules) \
     X(soul_battle) \
     X(enemy_ai) \
-    X(battle_mood)
+    X(battle_mood) \
+    X(scene_flow)
 
 #define DECLARE(key) \
     extern const HleDef hle_defs_##key[]; \

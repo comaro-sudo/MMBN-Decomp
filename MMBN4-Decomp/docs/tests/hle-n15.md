@@ -120,3 +120,26 @@ Branch `claude/merge8`: Gemini's cprep53, 54, 55 and 56 merged on main `91b62f5`
 - Cutscene frame stepper `0x0802CFF2` (cprep55's `RomCutsceneStepFrameEx`): not hooked yet.
 
 **Gate (`mmbn-qa gate` on `claude/merge8`, with part 4 and Gemini's cprep53–56): PASS, 22 of 22, 26m32s.** Fuzz, corpus and PET RS and BM: 546 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 25 files, 0 fails. Decomp: modern-check OK (162 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,728,868 calls of 546 functions match the asm (183 required reached).
+
+## Part 5: hooked (10), on cprep57–60's C (2026-12-28)
+
+Branch `claude/merge9`: Gemini's cprep57 (`1415c5a`), 58 (`00380d8`), 59 (`987a5a9`) and 60 (`1e4ff97`) merged on main `a365fb1`, the shared files rebuilt from base `91b62f5` plus main's and each branch's blocks (header 328 = 98 + 65 + 72 + 47 + 46 added lines, tests 988 = 409 + 147 + 141 + 164 + 127, brace balance 0). modern-check OK (165 files), modern-test ALL PASSED, RS and BM OK.
+
+| Hook | RS (BM) | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `ObjectKind5_Spawn` | `0x08004460` | `objects.c` | leaf (32-slot scan) | 40 (estimate) |
+| `ObjectSpawn_4_Effect` | `0x080E18EE` (`+0xC`) | `objects.c` | composite, `RomGbaSpawnEffectCb` (`ObjectSpawn_4`); `bios` | 12 (estimate) |
+| `ObjectSpawn_4_Parent6B` | `0x080E9988` (`+0xC`) | `objects.c` | composite, `RomGbaSpawnKind4WithParent6BCb` (`ObjectSpawn_4`); `bios` | 16 (estimate) |
+| `SceneWarpRequest` | `0x08005664` | `scene_flow.c` (new area) | leaf | 14 (estimate) |
+| `SceneWarpIsPending` | `0x08005674` | `scene_flow.c` | leaf | 10 (estimate) |
+| `SceneRequestMode10` | `0x08005760` | `scene_flow.c` | leaf | 14 (estimate) |
+| `SceneSavePlayerPos` | `0x08005774` | `scene_flow.c` | leaf | 40 (estimate) |
+| `StoryBattleRecord` | `0x08007BEC` | `scene_flow.c` | leaf (table from its literal; RS and BM values differ) | 12 (estimate) |
+| `StoryBattleRecordAlt` | `0x08007BF6` | `scene_flow.c` | leaf | 12 (estimate) |
+| `DialogueSetSubFlags` | `0x0804E660` (`+8`) | `scene_flow.c` | leaf | 16 (estimate) |
+
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 10 have 0 bad, none declined, and every mutation is caught. The quick runs already reach `SceneWarpIsPending` (2,448 RS / 2,096 BM calls), `DialogueSetSubFlags` (100 BM) and `ObjectKind5_Spawn` (1 RS).
+- The two effect spawners call `ObjectSpawn_4`, a `bios` row, so they are `bios` rows too. Their `bl` addresses come from the entry pc (BM is `+0xC`).
+- The PC build now also compiles `core_effect_spawn_rom.c`, `core_dialogue_open_rom.c`, `core_turn_transition_rom.c` and `core_form_rom.c` (which `RomFormTurnStart` needs).
+- **Already hooked before cprep57:** the seven spawn wrappers `0x080032B8`–`0x08003360` (on `BN4_SPAWN_COMMON`'s C); cprep57's copies stay unused.
+- **Not hooked yet, callees without hooks:** `ObjectKind5_Delete` (`SpriteObj_FreeAffine` `0x08002DBE`), `TileAnim_StartList` (`TileAnim_Start` `0x08002048`), `Object_SpawnList` and `Object_DeleteKindsByMask` (indirect calls through ROM tables), the scene requests `0x080054EE`–`0x08005710` and `warp` (fade, sound, event-flag and teardown callees), `MapSpawnNPCs`, `0x0802A4C8`, `OpenCustomDialogue` (DMA, copies, VRAM), `0x0805393C`, and the tournament start and its callees (RNG, copies).
