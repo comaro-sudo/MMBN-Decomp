@@ -6421,6 +6421,145 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep98 */
+struct RomGbaMenuYesNoInputCalls {
+    void (*playSoundEffect)(void *ctx, u32 sfxId);                                  /* 0x08000560 */
+    void (*stepList)(void *ctx, u32 keys, u32 count, u32 mode, u32 r8Val);          /* 0x080389CC */
+}; /* RomGbaMenuYesNoInputCalls */
+
+struct RomGbaMenuDrawTextRectCalls {
+    void (*drawTextRect)(void *ctx, u32 archive, u32 msgIdx, u32 ewBuf, u32 vramDst,
+                         u32 width, u32 height, u32 fontAddr, u32 flags);           /* 0x0805397C */
+}; /* RomGbaMenuDrawTextRectCalls */
+
+struct RomGbaRewardPickRandomCalls {
+    u32 (*getPositiveRng)(void *ctx);                                               /* 0x08001B16 */
+    s32 (*biosDivRem)(void *ctx, s32 num, s32 den);                                 /* svc #6 -> r1 */
+}; /* RomGbaRewardPickRandomCalls */
+
+struct RomGbaLinkTradeStartSessionCalls {
+    void (*linkReset)(void *ctx);                                                   /* 0x080482CC */
+    void (*sioInit)(void *ctx, u32 arg0);                                           /* 0x08111818 */
+    void (*linkConfigBuf)(void *ctx, u32 magic, u32 modeMask, u32 arg2);            /* 0x080481A8 */
+    void (*linkStartMode)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3);               /* 0x080481B8 */
+}; /* RomGbaLinkTradeStartSessionCalls */
+
+struct RomGbaLinkTradeStartSessionNoBufCalls {
+    void (*linkReset)(void *ctx);                                                   /* 0x080482CC */
+    void (*sioInit)(void *ctx, u32 arg0);                                           /* 0x08111818 */
+    void (*linkStartMode)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3);               /* 0x080481B8 */
+}; /* RomGbaLinkTradeStartSessionNoBufCalls */
+
+struct RomGbaLinkTradeAbortSessionCalls {
+    void (*linkReset)(void *ctx);                                                   /* 0x080482CC */
+    void (*sioInit)(void *ctx, u32 arg0);                                           /* 0x08111818 */
+    void (*linkStartMode)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3);               /* 0x080481B8 */
+    void (*sendLinkPacket)(void *ctx, u32 r0, u32 r1, u32 r2);                      /* 0x0803D4E4 */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);                            /* 0x08025048 */
+}; /* RomGbaLinkTradeAbortSessionCalls */
+
+struct RomGbaLinkPlayerDataOffsetCalls {
+    u32 (*isPlayerPresent)(void *ctx, u32 slot);                                    /* 0x08048728 */
+    u32 (*getLocalPlayerId)(void *ctx);                                             /* 0x080481F0 */
+}; /* RomGbaLinkPlayerDataOffsetCalls */
+
+struct RomGbaLinkScreenDrawBgCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaLinkScreenDrawBgCalls */
+
+struct RomGbaLinkScreenScrollArrowsCalls {
+    u32 (*drawCursor)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);                /* 0x080384E0 -> r2 */
+    u32 (*drawDownArrow)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);             /* 0x0803C504 -> r2 */
+    u32 (*drawUpArrow)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);               /* 0x0803C4FC -> r2 */
+}; /* RomGbaLinkScreenScrollArrowsCalls */
+
+struct RomGbaTradeListTickCalls {
+    void (*tickHeader)(void *ctx);                                                  /* 0x0803D7D0 */
+    void (*buildListTiles)(void *ctx);                                              /* 0x0803D01C */
+    void (*copyListTiles)(void *ctx);                                               /* 0x0803D0A8 */
+    void (*updatePreview)(void *ctx);                                               /* 0x0803D1BC */
+    void (*runMenuSprites)(void *ctx);                                              /* 0x08053FA8 */
+    void (*drawMenuSprites)(void *ctx);                                             /* 0x08053FE4 */
+}; /* RomGbaTradeListTickCalls */
+
+struct RomGbaTradeListCursorDrawCalls {
+    u32  (*drawCursor)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);               /* 0x080384E0 -> r2 */
+    void (*drawScrollBar)(void *ctx, u32 x, u32 y, u32 count, u32 scroll,
+                          u32 vis, u32 r6, u32 r7);                                 /* 0x080385FC */
+}; /* RomGbaTradeListCursorDrawCalls */
+
+struct RomGbaTradeSelectionMarksCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaTradeSelectionMarksCalls */
+
+struct RomGbaTradeHighlightClearCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h);    /* 0x08001E18 */
+}; /* RomGbaTradeHighlightClearCalls */
+
+struct RomGbaTradeCursorSpriteSetCalls {
+    void (*clearChipPreview)(void *ctx, u32 slot);                                  /* 0x08109958 */
+    void (*setChipPreview)(void *ctx, u32 chipId, u32 code, u32 slot);              /* 0x08109AB8 */
+    u32  (*findMenuObj)(void *ctx, u32 objId);                                      /* 0x080540AA -> r1 */
+}; /* RomGbaTradeCursorSpriteSetCalls */
+
+struct RomGbaTradeBlinkMarkerCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h);    /* 0x08001E18 */
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaTradeBlinkMarkerCalls */
+
+struct RomGbaTradeEntryStateCalls {
+    u32 (*getLinkSlotPtr)(void *ctx, u32 slot);                                     /* 0x0803D344 -> r0 */
+}; /* RomGbaTradeEntryStateCalls */
+
+struct RomGbaSaveSlotValidateCalls {
+    u32  (*getLinkRole)(void *ctx);                                                 /* 0x08048208 -> r0 */
+    void (*copyPrimary)(void *ctx, u32 bufAddr);                                    /* 0x080487F0 (r5) */
+    void (*copySecondary)(void *ctx, u32 bufAddr);                                  /* 0x08048818 (r5) */
+}; /* RomGbaSaveSlotValidateCalls */
+
+u32  RomGbaMenuYesNoInputCb(const u8 *ewram, u32 slAddr, u32 r8Val, u32 r5,
+                            const struct RomGbaMenuYesNoInputCalls *calls, void *ctx);
+void RomGbaMenuDrawTextRectCb(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 fontAddr,
+                              const struct RomGbaMenuDrawTextRectCalls *calls, void *ctx);
+u32  RomGbaRewardPickRandomCb(const u8 *rom, u32 romSize, u32 tableIdx,
+                              u32 moduliTableAddr, u32 idTableAddr, u32 *outR1,
+                              const struct RomGbaRewardPickRandomCalls *calls, void *ctx);
+void RomGbaLinkTradeStartSessionCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 r5, u32 r7, u32 modeTableAddr,
+                                   const struct RomGbaLinkTradeStartSessionCalls *calls,
+                                   void *ctx);
+void RomGbaLinkTradeStartSessionNoBufferCb(u8 *ewram, u32 r5,
+                                           const struct RomGbaLinkTradeStartSessionNoBufCalls *calls,
+                                           void *ctx);
+void RomGbaLinkTradeAbortSessionCb(u8 *ewram, u32 slAddr,
+                                   const struct RomGbaLinkTradeAbortSessionCalls *calls,
+                                   void *ctx);
+void RomGbaLinkPacketBuild(u8 *ewram, u32 payload, u32 outAddr);
+u32  RomGbaLinkPlayerDataOffsetCb(u32 base,
+                                  const struct RomGbaLinkPlayerDataOffsetCalls *calls, void *ctx);
+void RomGbaLinkScreenDrawBgCb(u32 bgTilemapAddr,
+                              const struct RomGbaLinkScreenDrawBgCalls *calls, void *ctx);
+void RomGbaLinkScreenScrollArrowsCb(u8 *ewram, u32 r5,
+                                    const struct RomGbaLinkScreenScrollArrowsCalls *calls,
+                                    void *ctx);
+void RomGbaTradeListTickCb(u8 *ewram, u32 r5,
+                           const struct RomGbaTradeListTickCalls *calls, void *ctx);
+void RomGbaTradeListCursorDrawCb(u8 *ewram, u32 r5,
+                                 const struct RomGbaTradeListCursorDrawCalls *calls, void *ctx);
+void RomGbaTradeSelectionMarksCb(const u8 *ewram, u32 r5, u32 mark1Addr, u32 mark2Addr,
+                                 const struct RomGbaTradeSelectionMarksCalls *calls, void *ctx);
+void RomGbaTradeHighlightClearCb(const struct RomGbaTradeHighlightClearCalls *calls, void *ctx);
+void RomGbaTradeCursorSpriteSetCb(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3,
+                                  const struct RomGbaTradeCursorSpriteSetCalls *calls, void *ctx);
+void RomGbaTradeBlinkMarkerCb(const u8 *ewram, u32 slAddr, u32 r5, u32 markerTilemapAddr,
+                              const struct RomGbaTradeBlinkMarkerCalls *calls, void *ctx);
+u32  RomGbaTradeEntryStateCb(const u8 *ewram, u32 slot,
+                             const struct RomGbaTradeEntryStateCalls *calls, void *ctx);
+u32  RomGbaSaveSlotValidateCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slot, u32 r5,
+                              u32 ptrTableAddr, u32 verTableAddr,
+                              const struct RomGbaSaveSlotValidateCalls *calls, void *ctx);
+/* end cprep98 */
+
 #ifdef __cplusplus
 }
 #endif

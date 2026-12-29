@@ -4745,6 +4745,96 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep98 test helpers */
+struct TestCprep98Ctx {
+    u32 n;
+    u32 logOp[64];
+    u32 logA[64];
+    u32 logB[64];
+    u32 logC[64];
+    u32 rngSeq[4];
+    u32 rngIdx;
+    u32 presentMask;
+    u32 localPlayer;
+    u32 slotPtrRet;
+    u32 linkRoleRet;
+};
+static void tc98_rec(struct TestCprep98Ctx *c, u32 op, u32 a, u32 b, u32 d) {
+    if (c->n < 64u) {
+        c->logOp[c->n] = op; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d;
+    }
+    c->n++;
+}
+static void tc98_sfx(void *ctx, u32 id) { tc98_rec((struct TestCprep98Ctx *)ctx, 1u, id, 0u, 0u); }
+static void tc98_step(void *ctx, u32 k, u32 cnt, u32 m, u32 r8) { tc98_rec((struct TestCprep98Ctx *)ctx, 2u, k, cnt, (m << 8) | r8); }
+static void tc98_draw_txt(void *ctx, u32 arch, u32 msg, u32 ewBuf, u32 vram, u32 w, u32 h, u32 font, u32 fl) {
+    tc98_rec((struct TestCprep98Ctx *)ctx, 3u, arch, (msg << 16) | (w << 8) | h, font ^ fl ^ (ewBuf - vram));
+}
+static u32 tc98_rng(void *ctx) {
+    struct TestCprep98Ctx *c = (struct TestCprep98Ctx *)ctx;
+    u32 v = c->rngSeq[c->rngIdx++];
+    tc98_rec(c, 4u, v, 0u, 0u);
+    return v;
+}
+static s32 tc98_div_rem(void *ctx, s32 num, s32 den) {
+    s32 rem = (den != 0) ? (num % den) : 0;
+    tc98_rec((struct TestCprep98Ctx *)ctx, 5u, (u32)num, (u32)den, (u32)rem);
+    return rem;
+}
+static void tc98_lreset(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 10u, 0u, 0u, 0u); }
+static void tc98_sio(void *ctx, u32 a0) { tc98_rec((struct TestCprep98Ctx *)ctx, 11u, a0, 0u, 0u); }
+static void tc98_lcfg(void *ctx, u32 m, u32 mask, u32 a2) { tc98_rec((struct TestCprep98Ctx *)ctx, 12u, m, mask, a2); }
+static void tc98_lstart(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3) { tc98_rec((struct TestCprep98Ctx *)ctx, 13u, r0, r1, (r2 << 8) | r3); }
+static void tc98_sendpkt(void *ctx, u32 r0, u32 r1, u32 r2) { tc98_rec((struct TestCprep98Ctx *)ctx, 14u, r0, r1, r2); }
+static void tc98_flag(void *ctx, u32 hi, u32 lo) { tc98_rec((struct TestCprep98Ctx *)ctx, 15u, hi, lo, 0u); }
+static u32 tc98_present(void *ctx, u32 slot) {
+    struct TestCprep98Ctx *c = (struct TestCprep98Ctx *)ctx;
+    u32 r = (c->presentMask >> slot) & 1u;
+    tc98_rec(c, 16u, slot, r, 0u);
+    return r;
+}
+static u32 tc98_local_id(void *ctx) {
+    struct TestCprep98Ctx *c = (struct TestCprep98Ctx *)ctx;
+    tc98_rec(c, 17u, c->localPlayer, 0u, 0u);
+    return c->localPlayer;
+}
+static void tc98_bg_copy(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h) {
+    tc98_rec((struct TestCprep98Ctx *)ctx, 20u, (x << 16) | y, src, (bg << 16) | (w << 8) | h);
+}
+static void tc98_bg_fill(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h) {
+    tc98_rec((struct TestCprep98Ctx *)ctx, 21u, (x << 16) | y, tile, (bg << 16) | (w << 8) | h);
+}
+static u32 tc98_cursor(void *ctx, u32 x, u32 y, u32 anim, u32 fl) { tc98_rec((struct TestCprep98Ctx *)ctx, 22u, x, y, anim ^ fl); return anim + 1u; }
+static u32 tc98_down(void *ctx, u32 x, u32 y, u32 anim, u32 fl) { tc98_rec((struct TestCprep98Ctx *)ctx, 23u, x, y, anim ^ fl); return anim + 2u; }
+static u32 tc98_up(void *ctx, u32 x, u32 y, u32 anim, u32 fl) { tc98_rec((struct TestCprep98Ctx *)ctx, 24u, x, y, anim ^ fl); return anim + 3u; }
+static void tc98_sbar(void *ctx, u32 x, u32 y, u32 cnt, u32 scr, u32 vis, u32 r6, u32 r7) {
+    tc98_rec((struct TestCprep98Ctx *)ctx, 25u, (x << 16) | y, (cnt << 16) | scr, (vis << 16) | (r6 << 8) | r7);
+}
+static void tc98_v30(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 30u, 0u, 0u, 0u); }
+static void tc98_v31(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 31u, 0u, 0u, 0u); }
+static void tc98_v32(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 32u, 0u, 0u, 0u); }
+static void tc98_v33(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 33u, 0u, 0u, 0u); }
+static void tc98_v34(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 34u, 0u, 0u, 0u); }
+static void tc98_v35(void *ctx) { tc98_rec((struct TestCprep98Ctx *)ctx, 35u, 0u, 0u, 0u); }
+static void tc98_clr_prev(void *ctx, u32 slot) { tc98_rec((struct TestCprep98Ctx *)ctx, 40u, slot, 0u, 0u); }
+static void tc98_set_prev(void *ctx, u32 cid, u32 code, u32 slot) { tc98_rec((struct TestCprep98Ctx *)ctx, 41u, cid, code, slot); }
+static u32 tc98_find_obj(void *ctx, u32 id) {
+    tc98_rec((struct TestCprep98Ctx *)ctx, 42u, id, 0u, 0u);
+    return 0x02005000u + (id * 0x20u);
+}
+static u32 tc98_slot_ptr(void *ctx, u32 slot) {
+    struct TestCprep98Ctx *c = (struct TestCprep98Ctx *)ctx;
+    tc98_rec(c, 43u, slot, c->slotPtrRet, 0u);
+    return c->slotPtrRet;
+}
+static u32 tc98_link_role(void *ctx) {
+    struct TestCprep98Ctx *c = (struct TestCprep98Ctx *)ctx;
+    tc98_rec(c, 44u, c->linkRoleRet, 0u, 0u);
+    return c->linkRoleRet;
+}
+static void tc98_copy_pri(void *ctx, u32 addr) { tc98_rec((struct TestCprep98Ctx *)ctx, 45u, addr, 0u, 0u); }
+static void tc98_copy_sec(void *ctx, u32 addr) { tc98_rec((struct TestCprep98Ctx *)ctx, 46u, addr, 0u, 0u); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11385,162 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep98: link and trade helpers */
+        static u8 ew98[0x40000];
+        static u8 rom98[0x200];
+        struct TestCprep98Ctx c98;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        struct RomGbaMenuYesNoInputCalls ynCalls = { tc98_sfx, tc98_step };
+        struct RomGbaMenuDrawTextRectCalls txtCalls = { tc98_draw_txt };
+        struct RomGbaRewardPickRandomCalls rewCalls = { tc98_rng, tc98_div_rem };
+        struct RomGbaLinkTradeStartSessionCalls startCalls = { tc98_lreset, tc98_sio, tc98_lcfg, tc98_lstart };
+        struct RomGbaLinkTradeStartSessionNoBufCalls startNbCalls = { tc98_lreset, tc98_sio, tc98_lstart };
+        struct RomGbaLinkTradeAbortSessionCalls abortCalls = { tc98_lreset, tc98_sio, tc98_lstart, tc98_sendpkt, tc98_flag };
+        struct RomGbaLinkPlayerDataOffsetCalls pdoCalls = { tc98_present, tc98_local_id };
+        struct RomGbaLinkScreenDrawBgCalls bgCalls = { tc98_bg_copy };
+        struct RomGbaLinkScreenScrollArrowsCalls arrCalls = { tc98_cursor, tc98_down, tc98_up };
+        struct RomGbaTradeListTickCalls tickCalls = { tc98_v30, tc98_v31, tc98_v32, tc98_v33, tc98_v34, tc98_v35 };
+        struct RomGbaTradeListCursorDrawCalls curCalls = { tc98_cursor, tc98_sbar };
+        struct RomGbaTradeSelectionMarksCalls selCalls = { tc98_bg_copy };
+        struct RomGbaTradeHighlightClearCalls clrCalls = { tc98_bg_fill };
+        struct RomGbaTradeCursorSpriteSetCalls sprCalls = { tc98_clr_prev, tc98_set_prev, tc98_find_obj };
+        struct RomGbaTradeBlinkMarkerCalls blkCalls = { tc98_bg_fill, tc98_bg_copy };
+        struct RomGbaTradeEntryStateCalls entCalls = { tc98_slot_ptr };
+        struct RomGbaSaveSlotValidateCalls valCalls = { tc98_link_role, tc98_copy_pri, tc98_copy_sec };
+        u32 r0v, r1v;
+
+        memset(ew98, 0, sizeof(ew98));
+        memset(rom98, 0, sizeof(rom98));
+        ew98[0x1004] = 0x00u; ew98[0x1005] = 0x30u; ew98[0x1007] = 0x02u; /* inputPtr = 0x02003000 */
+        ew98[0x1024] = 0x00u; ew98[0x1025] = 0x31u; ew98[0x1027] = 0x02u; /* framePtr = 0x02003100 */
+        ew98[0x1034] = 0x00u; ew98[0x1035] = 0x20u; ew98[0x1037] = 0x02u; /* [sl+0x34] = r5 */
+
+        /* 1. RomGbaMenuYesNoInputCb */
+        ew98[0x3002] = 1u; /* A pressed */
+        memset(&c98, 0, sizeof(c98));
+        assert(RomGbaMenuYesNoInputCb(ew98, sl, 0u, r5, &ynCalls, &c98) == 1u);
+        assert(c98.n == 1u && c98.logOp[0] == 1u && c98.logA[0] == 0x7Eu);
+        ew98[0x3002] = 2u; /* B pressed */
+        memset(&c98, 0, sizeof(c98));
+        assert(RomGbaMenuYesNoInputCb(ew98, sl, 0u, r5, &ynCalls, &c98) == 2u);
+        assert(c98.n == 1u && c98.logOp[0] == 1u && c98.logA[0] == 0x7Fu);
+        ew98[0x3002] = 0u; ew98[0x3004] = 0x40u; ew98[0x2012] = 5u;
+        memset(&c98, 0, sizeof(c98));
+        assert(RomGbaMenuYesNoInputCb(ew98, sl, 4u, r5, &ynCalls, &c98) == 0u);
+        assert(c98.n == 1u && c98.logOp[0] == 2u && c98.logB[0] == 5u);
+
+        /* 2. RomGbaMenuDrawTextRectCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaMenuDrawTextRectCb(0xB2u, 0x20u, 0x06007800u, 0x086DEFFCu, 0x02017800u, 0x086C7C50u, &txtCalls, &c98);
+        assert(c98.n == 1u && c98.logOp[0] == 3u && c98.logA[0] == 0x086DEFFCu);
+
+        /* 3. RomGbaRewardPickRandomCb */
+        rom98[0x00] = 0x44u; /* mod[0] = 0x44 */
+        rom98[0x20 + 5u] = 0x0Au; /* idTable[5] = 0x0A */
+        memset(&c98, 0, sizeof(c98));
+        c98.rngSeq[0] = 0x47u; /* 0x47 % 0x44 = 3 */
+        c98.rngSeq[1] = 0x1Du; /* 0x1D % 0x18 = 5 */
+        r1v = 0u;
+        r0v = RomGbaRewardPickRandomCb(rom98, sizeof(rom98), 0u, 0x08000000u, 0x08000020u, &r1v, &rewCalls, &c98);
+        assert(r0v == 3u && r1v == 0x0Au && c98.n == 4u && c98.logOp[0] == 4u && c98.logOp[1] == 5u);
+
+        /* 4. RomGbaLinkTradeStartSessionCb */
+        rom98[0x44] = 0x11u; /* modeTable[1] = 0x11 */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaLinkTradeStartSessionCb(ew98, rom98, sizeof(rom98), r5, 1u, 0x08000040u, &startCalls, &c98);
+        assert(c98.n == 4u && c98.logOp[0] == 10u && c98.logOp[1] == 11u && c98.logOp[2] == 12u && c98.logB[2] == 0x11u && c98.logOp[3] == 13u);
+        assert(ew98[0x2058] == 0xFFu);
+
+        /* 5. RomGbaLinkTradeStartSessionNoBufferCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaLinkTradeStartSessionNoBufferCb(ew98, r5, &startNbCalls, &c98);
+        assert(c98.n == 3u && c98.logOp[0] == 10u && c98.logOp[2] == 13u && c98.logA[2] == 0x10u);
+
+        /* 6. RomGbaLinkTradeAbortSessionCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaLinkTradeAbortSessionCb(ew98, sl, &abortCalls, &c98);
+        assert(c98.n == 5u && c98.logOp[3] == 14u && c98.logC[3] == 0x4000u && c98.logOp[4] == 15u && c98.logB[4] == 0x8Bu);
+        assert(ew98[0xA3DC] == 0x3Cu);
+
+        /* 7. RomGbaLinkPacketBuild */
+        RomGbaLinkPacketBuild(ew98, 0x01020304u, 0x02006000u);
+        assert(ew98[0x6000] == 0x61u && ew98[0x6002] == 0x04u && ew98[0x6003] == 0x03u && ew98[0x6004] == 0x02u && ew98[0x6005] == 0x01u);
+        assert(ew98[0xA414] == 10u && ew98[0xA3F0] == 0xEu && ew98[0xA3F4] == 0xEu);
+
+        /* 8. RomGbaLinkPlayerDataOffsetCb */
+        memset(&c98, 0, sizeof(c98)); c98.presentMask = (1u << 1) | (1u << 3); c98.localPlayer = 0u;
+        assert(RomGbaLinkPlayerDataOffsetCb(0x100u, &pdoCalls, &c98) == 0x104u); /* slot 3 -> idx 2 -> +4 */
+
+        /* 9. RomGbaLinkScreenDrawBgCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaLinkScreenDrawBgCb(0x086D975Cu, &bgCalls, &c98);
+        assert(c98.n == 1u && c98.logOp[0] == 20u && c98.logB[0] == 0x086D975Cu);
+
+        /* 10. RomGbaLinkScreenScrollArrowsCb */
+        ew98[0x2012] = 10u; ew98[0x2014] = 2u; ew98[0x2018] = 1u;
+        ew98[0x200C] = 1u; ew98[0x200D] = 2u; ew98[0x200E] = 3u;
+        memset(&c98, 0, sizeof(c98));
+        RomGbaLinkScreenScrollArrowsCb(ew98, r5, &arrCalls, &c98);
+        assert(c98.n == 3u && c98.logOp[0] == 22u && c98.logOp[1] == 23u && c98.logOp[2] == 24u);
+        assert(ew98[0x200C] == 2u && ew98[0x200D] == 4u && ew98[0x200E] == 6u);
+
+        /* 11. RomGbaTradeListTickCb */
+        ew98[0x200F] = 1u; ew98[0x203E] = 0u;
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeListTickCb(ew98, r5, &tickCalls, &c98);
+        assert(c98.n == 6u && c98.logOp[0] == 30u && c98.logOp[1] == 31u && c98.logOp[5] == 35u && ew98[0x200F] == 0u);
+
+        /* 12. RomGbaTradeListCursorDrawCb */
+        ew98[0x201E] = 3u; ew98[0x201C] = 12u; ew98[0x2022] = 2u;
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeListCursorDrawCb(ew98, r5, &curCalls, &c98);
+        assert(c98.n == 2u && c98.logOp[0] == 22u && c98.logB[0] == 0x50u && c98.logOp[1] == 25u);
+
+        /* 13. RomGbaTradeSelectionMarksCb */
+        ew98[0x2034] = 1u; ew98[0x2035] = 0u; ew98[0x203A] = 3u; ew98[0x2030] = 2u; ew98[0x2031] = 0u;
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeSelectionMarksCb(ew98, r5, 0x0803C5F0u, 0x0803C610u, &selCalls, &c98);
+        assert(c98.n == 2u && c98.logA[0] == 0x0010000Du && c98.logB[0] == 0x0803C610u && c98.logB[1] == 0x0803C5F0u);
+
+        /* 14. RomGbaTradeHighlightClearCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeHighlightClearCb(&clrCalls, &c98);
+        assert(c98.n == 1u && c98.logOp[0] == 21u && c98.logA[0] == 0x000B0006u);
+
+        /* 15. RomGbaTradeCursorSpriteSetCb */
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeCursorSpriteSetCb(ew98, 0u, 0u, 12u, 5u, &sprCalls, &c98);
+        assert(c98.n == 1u && c98.logOp[0] == 40u && c98.logA[0] == 12u);
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeCursorSpriteSetCb(ew98, 0x33u, 2u, 12u, 5u, &sprCalls, &c98);
+        assert(c98.n == 4u && c98.logOp[0] == 41u && c98.logOp[1] == 42u && c98.logOp[3] == 42u);
+        assert(ew98[0x5000 + 5u * 0x20u + 9u] == 4u && ew98[0x5000 + 4u * 0x20u + 9u] == 4u && ew98[0x5000 + 3u * 0x20u + 6u] == 0x33u);
+
+        /* 16. RomGbaTradeBlinkMarkerCb */
+        ew98[0x2034] = 0xFFu; ew98[0x2035] = 0xFFu; ew98[0x3100] = 0x10u;
+        memset(&c98, 0, sizeof(c98));
+        RomGbaTradeBlinkMarkerCb(ew98, sl, r5, 0x086DAC0Cu, &blkCalls, &c98);
+        assert(c98.n == 2u && c98.logOp[0] == 21u && c98.logOp[1] == 20u && c98.logB[1] == 0x086DAC0Cu);
+
+        /* 17. RomGbaTradeEntryStateCb */
+        ew98[0x7006] = 2u; ew98[0x7008] = 3u;
+        memset(&c98, 0, sizeof(c98)); c98.slotPtrRet = 0x02007000u;
+        assert(RomGbaTradeEntryStateCb(ew98, 1u, &entCalls, &c98) == 2u && c98.n == 1u);
+        ew98[0x7008] = 1u;
+        assert(RomGbaTradeEntryStateCb(ew98, 1u, &entCalls, &c98) == 1u);
+
+        /* 18. RomGbaSaveSlotValidateCb */
+        rom98[0x80] = 0x00u; rom98[0x81] = 0x80u; rom98[0x82] = 0x00u; rom98[0x83] = 0x02u; /* ptr0 = 0x02008000 */
+        rom98[0x84] = 0x00u; rom98[0x85] = 0x81u; rom98[0x86] = 0x00u; rom98[0x87] = 0x02u; /* ptr1 = 0x02008100 */
+        rom98[0xA0] = 0x00u; rom98[0xA1] = 0x02u; /* ver[0] = 0x0200 */
+        ew98[0x8000] = 0x45u; ew98[0x8001] = 0x57u; ew98[0x8002] = 0x34u; ew98[0x8003] = 0x42u;
+        ew98[0x8004] = 0x00u; ew98[0x8005] = 0x02u;
+        memset(&c98, 0, sizeof(c98)); c98.linkRoleRet = 1u;
+        assert(RomGbaSaveSlotValidateCb(ew98, rom98, sizeof(rom98), 0u, r5, 0x08000080u, 0x080000A0u, &valCalls, &c98) == 0x02008000u);
+        assert(c98.n == 2u && c98.logOp[0] == 44u && c98.logOp[1] == 45u && c98.logA[1] == 0x02008000u);
+    } /* cprep98 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
