@@ -6213,6 +6213,24 @@ void RomGbaStartTournament(u8 *ewram, u32 slAddr, u32 tourneyId, u32 isBlueMoon,
                            const struct RomGbaTourneyCallbacks *cbs, void *ctx);
 /* end cprep60 */
 
+/* cprep65 */
+struct RomGbaModCardCalls {
+    void (*varSet8)(void *ctx, u32 off, u32 val);                     /* 0x0800D78A */
+    u32  (*varGet8)(void *ctx, u32 off);                              /* 0x0800D792 */
+    void (*addBug)(void *ctx, u32 bugId, u32 amt);                    /* 0x080476E0 */
+    void (*clearBug)(void *ctx, u32 bugId);                           /* 0x080476EC */
+    void (*naviByteSet)(void *ctx, u32 naviSlot, u32 off, u32 val);   /* 0x0800D756 (dat_08042B18 r2!=0) */
+    void (*helper2A18)(void *ctx);                                    /* optional override for 0x08042A18 */
+    void (*helper2A38)(void *ctx);                                    /* optional override for 0x08042A38 */
+}; /* RomGbaModCardCalls */
+
+u32 RomGbaModCardApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
+                       const struct RomGbaModCardCalls *calls, void *ctx);
+u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
+                          u32 naviSlot, u32 isNaviMode,
+                          const struct RomGbaModCardCalls *calls, void *ctx);
+/* end cprep65 */
+
 #ifdef __cplusplus
 }
 #endif
