@@ -4745,6 +4745,28 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep70Ctx {
+    u8 *ew;
+    u32 rngState;
+    u32 calls;
+};
+static u32 tc70_rng(void *ctx) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; c->rngState = c->rngState * 1103515245u + 12345u; return c->rngState >> 16; }
+static s32 tc70_rng_pos(void *ctx) { return (s32)(tc70_rng(ctx) & 0x7FFFu); }
+static u32 tc70_traded(void *ctx, u8 id) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; return RomGbaTourneyIsNaviTraded(c->ew, id, NULL); }
+static u32 tc70_tfl(void *ctx, u32 fl) { (void)ctx; (void)fl; return 0u; }
+static u32 tc70_tflhl(void *ctx, u32 hi, u32 lo) { (void)ctx; (void)hi; (void)lo; return 0u; }
+static void tc70_sfl(void *ctx, u32 fl) { (void)fl; ((struct TestCprep70Ctx *)ctx)->calls++; }
+static void tc70_sflp(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep70Ctx *)ctx)->calls++; }
+static void tc70_hwf(void *ctx, u32 dst, u32 sz, u32 val) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; u32 i; for (i = 0u; i + 1u < sz; i += 2u) { c->ew[dst - 0x02000000u + i] = (u8)(val & 0xFFu); c->ew[dst - 0x02000000u + i + 1u] = (u8)(val >> 8); } }
+static void tc70_app(void *ctx, u8 id, u32 cb, u32 db, u32 *cnt) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; RomGbaTourneyAppendIfAbsent(c->ew, id, cb, db, cnt); }
+static void tc70_cpy(void *ctx, u32 s, u32 d, u32 n) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; memcpy(c->ew + (d - 0x02000000u), c->ew + (s - 0x02000000u), n); }
+static void tc70_zf8(void *ctx, u32 dst, u32 sz) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; memset(c->ew + (dst - 0x02000000u), 0, sz); c->calls++; }
+static void tc70_clr48a8(void *ctx) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; RomGbaFreeTourneyClearCb(c->ew, tc70_zf8, ctx); }
+static void tc70_clr489c(void *ctx) { RomGbaFreeTourneyClear489CCb(tc70_zf8, ctx); }
+static s32 tc70_divrem(void *ctx, s32 a, s32 b) { (void)ctx; return a % b; }
+static void tc70_setslot(void *ctx, u32 id, u32 rk, u32 idx) { struct TestCprep70Ctx *c = (struct TestCprep70Ctx *)ctx; RomGbaFreeTourneySetSlot(c->ew, id, rk, idx); }
+static u32 tc70_pt(void *ctx) { (void)ctx; return 1u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11317,84 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep70: core_tourney_calls_rom.c */
+        static u8 ew70[0x40000];
+        static u8 ew70Ref[0x40000];
+        struct TestCprep70Ctx c70, c70Ref;
+        struct RomGbaTourneyCallbacks refCbs;
+        struct RomGbaTourneyFillCalls fillCalls;
+        struct RomGbaTourneyDrawCalls drawCalls;
+        struct RomGbaFreeTourneySetupCalls freeCalls;
+        struct RomGbaTourneySoulSwapCalls swapCalls;
+        struct RomGbaTourneyPickSoulCalls pickCalls;
+        struct RomGbaTourneyAdvanceCalls advCalls;
+        const u8 entrants[6] = { 0x10u, 0x11u, 0x12u, 0x13u, 0x14u, 0xFFu };
+        const u8 prio[2] = { 0x11u, 0x12u };
+        u8 fakeRom[64];
+        const u32 sl = 0x02001000u;
+
+        memset(ew70, 0, sizeof(ew70));
+        memset(ew70 + 0x73A0, 0xFF, 0x30u);
+        ew70[0x73A0] = 0x00u; ew70[0x73A1] = 0x01u;
+        ew70[0x73A7] = 0x14u; ew70[0x73A8] = 0x15u; ew70[0x73A9] = 0x16u; ew70[0x73AA] = 0x17u;
+        memcpy(ew70Ref, ew70, sizeof(ew70));
+
+        memset(&c70, 0, sizeof(c70)); c70.ew = ew70; c70.rngState = 12345u;
+        memset(&c70Ref, 0, sizeof(c70Ref)); c70Ref.ew = ew70Ref; c70Ref.rngState = 12345u;
+        memset(&refCbs, 0, sizeof(refCbs));
+        refCbs.getTertiaryRng = tc70_rng; refCbs.getPosSignedRng = tc70_rng_pos;
+        refCbs.testEventFlag = tc70_tfl; refCbs.testEventFlagHL = tc70_tflhl; refCbs.setEventFlag = tc70_sfl;
+
+        fillCalls.isNaviTraded = tc70_traded; fillCalls.getTertiaryRng = tc70_rng;
+        fillCalls.halfwordFill = tc70_hwf; fillCalls.testEventFlag = tc70_tfl; fillCalls.setEventFlag = tc70_sfl;
+        RomGbaTourneyFillEntrantsCb(ew70, entrants, prio, &fillCalls, &c70);
+        RomGbaTourneyFillEntrants(ew70Ref, entrants, prio, &refCbs, &c70Ref);
+        assert(memcmp(ew70 + 0x73A0, ew70Ref + 0x73A0, 0x0Cu) == 0);
+
+        drawCalls.halfwordFill = tc70_hwf; drawCalls.testEventFlagHL = tc70_tflhl;
+        drawCalls.getTertiaryRng = tc70_rng; drawCalls.appendIfAbsent = tc70_app; drawCalls.copyBytes = tc70_cpy;
+        RomGbaTourneyDrawBracketCb(ew70, NULL, &drawCalls, &c70);
+        RomGbaTourneyDrawBracket(ew70Ref, NULL, &refCbs, &c70Ref);
+        assert(memcmp(ew70 + 0x1460, ew70Ref + 0x1460, 0x20u) == 0);
+
+        /* FreeTournamentSetup matches RomGbaFreeTourneySetup */
+        memset(ew70 + 0x14F0, 0xFF, 14u);
+        ew70[0x14F0] = 1u; ew70[0x14F1] = 0x05u;
+        memcpy(ew70Ref + 0x14F0, ew70 + 0x14F0, 14u);
+        c70.rngState = 999u; c70Ref.rngState = 999u;
+        freeCalls.clear48A8 = tc70_clr48a8; freeCalls.getPositiveSignedRng = tc70_rng_pos;
+        freeCalls.biosDivRem = tc70_divrem; freeCalls.setSlot = tc70_setslot;
+        RomGbaFreeTourneySetupCb(ew70, &freeCalls, &c70);
+        RomGbaFreeTourneySetup(ew70Ref, &refCbs, &c70Ref);
+        assert(memcmp(ew70 + 0x14C0, ew70Ref + 0x14C0, 0x20u) == 0);
+
+        /* OpenFreeBracket */
+        ew70[0x1040] = 0x00u; ew70[0x1041] = 0x20u; ew70[0x1043] = 0x02u;
+        ew70[0x1044] = 0x00u; ew70[0x1045] = 0x22u; ew70[0x1047] = 0x02u;
+        ew70[0x2028] = 0x00u; ew70[0x2029] = 0x24u; ew70[0x202B] = 0x02u;
+        assert(RomGbaOpenFreeBracketCb(ew70, sl, tc70_clr489c, &c70) == 1u && ew70[0x2000] == 0x2Cu);
+
+        /* SoulPairSwap & PickSoulPair */
+        ew70[0x220D] = 1u;
+        swapCalls.testEventFlagHL = tc70_tflhl; swapCalls.getPositiveSignedRng = tc70_rng_pos; swapCalls.setEventFlagPair = tc70_sflp;
+        assert(RomGbaTourneySoulPairSwapCb(ew70, sl, 2u, &swapCalls, &c70) == 1u);
+        ew70[0xACC5] = 0u; ew70[0x73A0] = 0xFFu;
+        pickCalls.checkSoulPairSwap = NULL; pickCalls.testEventFlagHL = tc70_tflhl; pickCalls.getTertiaryRng = tc70_rng;
+        RomGbaTourneyPickSoulPairCb(ew70, 1u, &pickCalls, &c70);
+        assert(ew70[0x73A0] == 0x03u && ew70[0x73A1] == 0x02u);
+
+        /* AdvanceRound & NextOpponent */
+        memset(ew70 + 0x1460, 0, 0x20u);
+        ew70[0x1460] = 0x1Eu; ew70[0x1461] = 0x40u;
+        ew70[0x1464] = 0x04u; ew70[0x1465] = 0x40u;
+        memset(fakeRom, 0, sizeof(fakeRom)); fakeRom[4] = 0x1Cu;
+        assert(RomGbaTourneyNextOpponentCb(ew70, sl, fakeRom, sizeof(fakeRom), 0x08000000u, tc70_pt, &c70) == 0x1Du);
+        assert(ew70[0x220A] == 0x1Du);
+        advCalls.halfwordFill = tc70_hwf; advCalls.getTertiaryRng = tc70_rng;
+        RomGbaTourneyAdvanceRoundCb(ew70, 0u, &advCalls, &c70);
+        assert(ew70[0x1461] == 0x41u && ew70[0x1465] == 0x80u);
+    } /* cprep70 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

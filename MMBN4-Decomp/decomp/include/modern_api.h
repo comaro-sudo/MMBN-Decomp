@@ -6421,6 +6421,72 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep70 */
+struct RomGbaTourneyFillCalls {
+    u32  (*isNaviTraded)(void *ctx, u8 naviId);                         /* 0x08044618 */
+    u32  (*getTertiaryRng)(void *ctx);                                  /* 0x08001B60 */
+    void (*halfwordFill)(void *ctx, u32 dst, u32 size, u32 val);        /* 0x080009C4 */
+    u32  (*testEventFlag)(void *ctx, u32 flagId);                       /* 0x080250A0 */
+    void (*setEventFlag)(void *ctx, u32 flagId);                        /* 0x0802504C */
+}; /* RomGbaTourneyFillCalls */
+
+struct RomGbaTourneyDrawCalls {
+    void (*halfwordFill)(void *ctx, u32 dst, u32 size, u32 val);                        /* 0x080009C4 */
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);                                 /* 0x0802509C */
+    u32  (*getTertiaryRng)(void *ctx);                                                  /* 0x08001B60 */
+    void (*appendIfAbsent)(void *ctx, u8 id, u32 checkBuf, u32 dstBuf, u32 *ioCnt);     /* 0x080445E4 */
+    void (*copyBytes)(void *ctx, u32 src, u32 dst, u32 len);                            /* 0x08000978 */
+}; /* RomGbaTourneyDrawCalls */
+
+struct RomGbaFreeTourneySetupCalls {
+    void (*clear48A8)(void *ctx);                                 /* 0x080448A8 */
+    s32  (*getPositiveSignedRng)(void *ctx);                      /* 0x08001B16 */
+    s32  (*biosDivRem)(void *ctx, s32 num, s32 den);              /* svc #6 -> r1 rem */
+    void (*setSlot)(void *ctx, u32 id, u32 rank, u32 slotIdx);    /* 0x08044974 */
+}; /* RomGbaFreeTourneySetupCalls */
+
+struct RomGbaTourneySoulSwapCalls {
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);  /* 0x0802509C */
+    s32  (*getPositiveSignedRng)(void *ctx);             /* 0x08001B16 */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo); /* 0x08025048 */
+}; /* RomGbaTourneySoulSwapCalls */
+
+struct RomGbaTourneyPickSoulCalls {
+    u32 (*checkSoulPairSwap)(void *ctx, u32 tourneyId); /* 0x0804480C -> 0/1 */
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo);  /* 0x0802509C */
+    u32 (*getTertiaryRng)(void *ctx);                   /* 0x08001B60 */
+}; /* RomGbaTourneyPickSoulCalls */
+
+struct RomGbaTourneyAdvanceCalls {
+    void (*halfwordFill)(void *ctx, u32 dst, u32 size, u32 val); /* 0x080009C4 */
+    u32  (*getTertiaryRng)(void *ctx);                           /* 0x08001B60 */
+}; /* RomGbaTourneyAdvanceCalls */
+
+void RomGbaTourneyAppendIfAbsent(u8 *ewram, u8 id, u32 checkBuf, u32 dstBuf, u32 *ioCnt);
+void RomGbaTourneyFillEntrantsCb(u8 *ewram, const u8 *entrantList, const u8 priorityPair[2],
+                                 const struct RomGbaTourneyFillCalls *calls, void *ctx);
+void RomGbaTourneyDrawBracketCb(u8 *ewram, const u8 rankTable[11],
+                                const struct RomGbaTourneyDrawCalls *calls, void *ctx);
+void RomGbaFreeTourneyClear489CCb(void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 size),
+                                  void *ctx);
+void RomGbaFreeTourneyClearCb(u8 *ewram,
+                              void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 size),
+                              void *ctx);
+void RomGbaFreeTourneySetSlot(u8 *ewram, u32 id, u32 rank, u32 slotIdx);
+void RomGbaFreeTourneySetupCb(u8 *ewram, const struct RomGbaFreeTourneySetupCalls *calls, void *ctx);
+u32  RomGbaOpenFreeBracketCb(u8 *ewram, u32 slAddr,
+                             void (*clear489C)(void *ctx), void *ctx);
+u32  RomGbaTourneySoulPairSwapCb(const u8 *ewram, u32 slAddr, u32 tourneyId,
+                                 const struct RomGbaTourneySoulSwapCalls *calls, void *ctx);
+void RomGbaTourneyPickSoulPairCb(u8 *ewram, u8 isBlueMoon,
+                                 const struct RomGbaTourneyPickSoulCalls *calls, void *ctx);
+void RomGbaTourneyAdvanceRoundCb(u8 *ewram, u32 tourneyId,
+                                 const struct RomGbaTourneyAdvanceCalls *calls, void *ctx);
+u32  RomGbaTourneyNextOpponentCb(u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                                 u32 battleTableAddr,
+                                 u32 (*getPlaythrough)(void *ctx), void *ctx);
+/* end cprep70 */
+
 #ifdef __cplusplus
 }
 #endif
