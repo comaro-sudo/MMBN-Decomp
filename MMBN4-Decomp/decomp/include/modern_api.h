@@ -6421,6 +6421,108 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep79 */
+struct RomGbaBattleQueueAction7Calls {
+    void (*setAction)(void *ctx, u32 action, u32 actorAddr);       /* 0x0800C9AC */
+    void (*postQueue080EB1D8)(void *ctx, u32 actorAddr);           /* 0x080EB1D8 */
+}; /* RomGbaBattleQueueAction7Calls */
+
+struct RomGbaBattleChipAttackEndCalls {
+    void (*aiRequestsClear)(void *ctx, u32 mask, u32 actorAddr);   /* 0x0800BFC0 */
+    void (*clearAtkState)(void *ctx, u32 actorAddr);               /* 0x0800BDAA */
+    void (*clearStatusBits)(void *ctx, u32 mask, u32 actorAddr);   /* 0x08012F8C */
+}; /* RomGbaBattleChipAttackEndCalls */
+
+struct RomGbaBattleAttackEndCalls {
+    void (*aiRequestsClear)(void *ctx, u32 mask, u32 actorAddr);   /* 0x0800BFC0 */
+    void (*clearAtkState)(void *ctx, u32 actorAddr);               /* 0x0800BDAA */
+    void (*clearStatusBits)(void *ctx, u32 mask, u32 actorAddr);   /* 0x08012F8C */
+}; /* RomGbaBattleAttackEndCalls */
+
+struct RomGbaObjSpriteStepT1Calls {
+    u32  (*pauseByte)(void *ctx);                                  /* 0x080078EC */
+    u32  (*timeStop)(void *ctx);                                   /* 0x08007948 */
+    void (*setAnimIndexAlt)(void *ctx, u32 anim, u32 actorAddr);   /* 0x08002E10 */
+    void (*iwramSprite632C)(void *ctx, u32 actorAddr);             /* 0x0800283C */
+    void (*spriteUpdate)(void *ctx, u32 actorAddr);                /* 0x0800285C */
+}; /* RomGbaObjSpriteStepT1Calls */
+
+struct RomGbaObjSpriteStepT3Calls {
+    u32  (*pauseByte)(void *ctx);                                  /* 0x080078EC */
+    void (*setAnimIndexAlt)(void *ctx, u32 anim, u32 actorAddr);   /* 0x08002E10 */
+    void (*iwramSprite632C)(void *ctx, u32 actorAddr);             /* 0x0800283C */
+    void (*spriteUpdate)(void *ctx, u32 actorAddr);                /* 0x0800285C */
+}; /* RomGbaObjSpriteStepT3Calls */
+
+struct RomGbaObjSpriteStepActiveCalls {
+    u32  (*timeStop)(void *ctx);                                   /* 0x08007948 */
+    void (*setAnimIndexAlt)(void *ctx, u32 anim, u32 actorAddr);   /* 0x08002E10 */
+    void (*iwramSprite632C)(void *ctx, u32 actorAddr);             /* 0x0800283C */
+    void (*spriteUpdate)(void *ctx, u32 actorAddr);                /* 0x0800285C */
+}; /* RomGbaObjSpriteStepActiveCalls */
+
+struct RomGbaBattleActorSyncPanelFromWorldCalls {
+    void (*worldToPanel)(void *ctx, u32 x, u32 y, u32 z,
+                         u32 *outCol, u32 *outRow);                /* 0x0800AB20 */
+}; /* RomGbaBattleActorSyncPanelFromWorldCalls */
+
+struct RomGbaBattleHudDispatchCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 hudAddr);        /* bx r0 (r5=0x020363F0) */
+}; /* RomGbaBattleHudDispatchCalls */
+
+struct RomGbaBattleSideCanAppearCalls {
+    u32 (*appearBitsGet)(void *ctx);                               /* 0x080019C0 */
+}; /* RomGbaBattleSideCanAppearCalls */
+
+struct RomGbaBattleSideCanActCalls {
+    u32 (*getSideAi)(void *ctx, u32 side);                         /* 0x0800BFF4 */
+    u32 (*appearBitsGet)(void *ctx);                               /* 0x080019C0 */
+}; /* RomGbaBattleSideCanActCalls */
+
+struct RomGbaHandQueueAdvanceCalls {
+    u32 (*getHandQueue)(void *ctx, u32 side);                      /* 0x0800BFEA */
+}; /* RomGbaHandQueueAdvanceCalls */
+
+struct RomGbaBattlePausedBlinkCalls {
+    u32 (*getBattleFlags)(void *ctx);                              /* 0x08007A8C */
+    u32 (*appearBitsGet)(void *ctx);                               /* 0x080019C0 */
+}; /* RomGbaBattlePausedBlinkCalls */
+
+void RomGbaBattleSetAction(u8 *ewram, u32 r0, u32 r5);
+void RomGbaBattleQueueAction7Cb(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r5,
+                                const struct RomGbaBattleQueueAction7Calls *calls, void *ctx);
+void RomGbaBattleChipAttackEndCb(u8 *ewram, u32 r5,
+                                 const struct RomGbaBattleChipAttackEndCalls *calls, void *ctx);
+void RomGbaBattleAttackEndCb(u8 *ewram, u32 r5, u32 r7,
+                             const struct RomGbaBattleAttackEndCalls *calls, void *ctx);
+void RomGbaNaviCustVarSet8(u8 *ewram, u32 slAddr, u32 off, u32 val);
+void RomGbaObjSpriteStepT1Cb(u8 *ewram, u32 r5,
+                             const struct RomGbaObjSpriteStepT1Calls *calls, void *ctx);
+void RomGbaObjSpriteStepT3Cb(u8 *ewram, u32 r5,
+                             const struct RomGbaObjSpriteStepT3Calls *calls, void *ctx);
+void RomGbaObjSpriteStepActiveCb(u8 *ewram, u32 r5,
+                                 const struct RomGbaObjSpriteStepActiveCalls *calls, void *ctx);
+s32  RomGbaBattleActorFacingSign(const u8 *ewram, u32 r5);
+void RomGbaBattleActorSyncPanelFromWorldCb(u8 *ewram, u32 r5,
+                                           const struct RomGbaBattleActorSyncPanelFromWorldCalls *calls,
+                                           void *ctx);
+u32  RomGbaNaviPaletteIndex(const u8 *ewram, const u8 *rom, u32 romSize, u32 r0, u32 r5);
+void RomGbaBattleHudMaskedDispatchCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r0,
+                                     const struct RomGbaBattleHudDispatchCalls *calls, void *ctx);
+void RomGbaBattleHudDirectDispatchCb(const u8 *rom, u32 romSize, u32 r0,
+                                     const struct RomGbaBattleHudDispatchCalls *calls, void *ctx);
+u32  RomGbaSideRecordGet(u32 side);
+u32  RomGbaPauseByte(const u8 *ewram, u32 slAddr);
+u32  RomGbaBattleSideCanAppearCb(u32 side,
+                                 const struct RomGbaBattleSideCanAppearCalls *calls, void *ctx);
+u32  RomGbaBattleSideCanActCb(const u8 *ewram, u32 side,
+                              const struct RomGbaBattleSideCanActCalls *calls, void *ctx);
+void RomGbaHandQueueAdvanceCb(u8 *ewram, u32 r5,
+                              const struct RomGbaHandQueueAdvanceCalls *calls, void *ctx);
+void RomGbaBattlePausedBlinkCb(u8 *ewram, u32 slAddr, u32 r5,
+                               const struct RomGbaBattlePausedBlinkCalls *calls, void *ctx);
+/* end cprep79 */
+
 #ifdef __cplusplus
 }
 #endif
