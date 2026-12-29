@@ -6421,6 +6421,159 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep99 */
+struct RomGbaLinkSendRequestCalls {
+    u32 (*readTimerA)(void *ctx);                                                   /* 0x08111838 */
+    u32 (*readTimerB)(void *ctx);                                                   /* 0x08111844 */
+}; /* RomGbaLinkSendRequestCalls */
+
+struct RomGbaTradeShowMessageCalls {
+    void (*closeMenuObj)(void *ctx, u32 objId);                                     /* 0x0805407C */
+    void (*showMessage)(void *ctx, u32 msgPtr);                                     /* 0x08053F8C */
+    void (*clearHighlights)(void *ctx);                                             /* 0x0803D004 */
+    void (*playNotice)(void *ctx);                                                  /* 0x08110C08 */
+}; /* RomGbaTradeShowMessageCalls */
+
+struct RomGbaChipFolderReturnAllCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size);                /* 0x080009A8 */
+    u32  (*returnChip)(void *ctx, u32 chipId, u32 code, u32 *outR3);                /* 0x080192BC -> r0, r3 */
+    void (*recordChipReturn)(void *ctx, u32 r0, u32 r1);                            /* 0x080431CC */
+}; /* RomGbaChipFolderReturnAllCalls */
+
+struct RomGbaListScrollOnKeyBCalls {
+    u32 (*scrollList)(void *ctx, u32 keys, u32 pageSize, u32 flags);                /* 0x0803E1F4 -> r7 */
+}; /* RomGbaListScrollOnKeyBCalls */
+
+struct RomGbaShopScreenDrawFrameCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaShopScreenDrawFrameCalls */
+
+struct RomGbaShopItemNameDrawCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h);    /* 0x08001E18 */
+    void (*drawTextRect)(void *ctx, u32 archive, u32 msgIdx, u32 ewBuf, u32 vramDst,
+                         u32 width, u32 height, u32 fontAddr, u32 flags);           /* 0x0805397C */
+}; /* RomGbaShopItemNameDrawCalls */
+
+struct RomGbaShopScreenTickCalls {
+    void (*runMenuSprites)(void *ctx);                                              /* 0x08053FA8 */
+    void (*drawMenuSprites)(void *ctx);                                             /* 0x08053FE4 */
+    void (*drawItemName)(void *ctx);                                                /* 0x0803E5F8 */
+    void (*drawFrame)(void *ctx);                                                   /* 0x0803E4E4 */
+    u32  (*findMenuObj)(void *ctx, u32 objId);                                      /* 0x080540AA */
+    u32  (*drawScrollArrow)(void *ctx, u32 x, u32 y, u32 anim, u32 flags, u32 dir); /* 0x0803E790 -> r2 */
+}; /* RomGbaShopScreenTickCalls */
+
+struct RomGbaShopCursorDrawCalls {
+    u32 (*findMenuObj)(void *ctx, u32 objId);                                       /* 0x080540AA */
+    u32 (*checkTextFlag)(void *ctx, u32 mask);                                      /* 0x08053918 */
+    u32 (*drawCursor)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);                /* 0x080384E0 -> r2 */
+}; /* RomGbaShopCursorDrawCalls */
+
+struct RomGbaShopBlinkMarkerCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h);    /* 0x08001E18 */
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaShopBlinkMarkerCalls */
+
+struct RomGbaShopDrawHeaderTilesCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaShopDrawHeaderTilesCalls */
+
+struct RomGbaLinkRequestMode2Calls {
+    void (*sendLinkPacket)(void *ctx, u32 r0, u32 r1, u32 r2);                      /* 0x0803D4E4 */
+}; /* RomGbaLinkRequestMode2Calls */
+
+struct RomGbaShopShowMessageCalls {
+    void (*closeMenuObj)(void *ctx, u32 objId);                                     /* 0x0805407C */
+    void (*resetText)(void *ctx);                                                   /* 0x0804E558 */
+    void (*showMessage)(void *ctx, u32 msgPtr);                                     /* 0x08053F8C */
+}; /* RomGbaShopShowMessageCalls */
+
+struct RomGbaShopShowMessageAndMarkCalls {
+    void (*closeMenuObj)(void *ctx, u32 objId);                                     /* 0x0805407C */
+    void (*resetText)(void *ctx);                                                   /* 0x0804E558 */
+    void (*showMessage)(void *ctx, u32 msgPtr);                                     /* 0x08053F8C */
+    void (*playNotice)(void *ctx);                                                  /* 0x08110C08 */
+}; /* RomGbaShopShowMessageAndMarkCalls */
+
+struct RomGbaShopCheckCanContinueCalls {
+    void (*playNotice)(void *ctx);                                                  /* 0x08110C08 */
+    void (*showShopMessage)(void *ctx, u32 msg);                                    /* 0x0803E920 */
+    u32  (*getLinkSlotPtr)(void *ctx, u32 slot);                                    /* 0x0803D344 */
+}; /* RomGbaShopCheckCanContinueCalls */
+
+struct RomGbaTraderScreenDrawBgCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaTraderScreenDrawBgCalls */
+
+struct RomGbaTraderCursorDrawCalls {
+    s32 (*biosDiv)(void *ctx, s32 num, s32 den, s32 *outRem);                       /* svc #6 -> r0, r1 */
+    u32 (*drawCursor)(void *ctx, u32 x, u32 y, u32 anim, u32 flags);                /* 0x0803F828 -> r2 */
+}; /* RomGbaTraderCursorDrawCalls */
+
+struct RomGbaTraderListCompactCalls {
+    void (*halfwordFill)(void *ctx, u32 dst, u32 size, u32 val);                    /* 0x080009C4 */
+}; /* RomGbaTraderListCompactCalls */
+
+struct RomGbaTraderListDrawCalls {
+    void (*zeroFillByHalfword)(void *ctx, u32 dst, u32 size);                       /* 0x08000918 */
+    void (*buildTraderTiles)(void *ctx, u32 scroll, u32 listAddr, u32 dstBuf,
+                             u32 stride, u32 count);                                /* 0x0803F604 */
+    void (*copyTraderTiles)(void *ctx, u32 x, u32 y, u32 srcBuf);                   /* 0x0803F6F4 */
+}; /* RomGbaTraderListDrawCalls */
+
+struct RomGbaTraderStartSpinCalls {
+    void (*startSpinSfx)(void *ctx, u32 sfxId);                                     /* 0x0803F904 */
+}; /* RomGbaTraderStartSpinCalls */
+
+void RomGbaLinkSendRequestCb(u8 *ewram, u32 r0, u32 r1, u32 r2,
+                             const struct RomGbaLinkSendRequestCalls *calls, void *ctx);
+void RomGbaLinkRefreshTimersCb(u8 *ewram,
+                               const struct RomGbaLinkSendRequestCalls *calls, void *ctx);
+void RomGbaLinkSetRequest4(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3);
+void RomGbaTradeShowMessageCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 msg, u32 r5, u32 msgTableAddr,
+                              const struct RomGbaTradeShowMessageCalls *calls, void *ctx);
+void RomGbaChipFolderReturnAllCb(const u8 *ewram, u32 slAddr, u32 r5,
+                                 const struct RomGbaChipFolderReturnAllCalls *calls, void *ctx);
+u32  RomGbaListScrollOnKeyBCb(u8 *ewram, u32 keys, u32 keyMask, u32 scrollDir, u32 r5,
+                              const struct RomGbaListScrollOnKeyBCalls *calls, void *ctx);
+void RomGbaShopScreenDrawFrameCb(u32 bgAddr, u32 panel1Addr, u32 panel2Addr, u32 panel3Addr,
+                                 const struct RomGbaShopScreenDrawFrameCalls *calls, void *ctx);
+void RomGbaShopItemNameDrawCb(const u8 *ewram, u32 r5, u32 archiveAddr, u32 fontAddr,
+                              const struct RomGbaShopItemNameDrawCalls *calls, void *ctx);
+void RomGbaShopScreenTickCb(u8 *ewram, u32 r5,
+                            const struct RomGbaShopScreenTickCalls *calls, void *ctx);
+void RomGbaShopCursorDrawCb(u8 *ewram, u32 r5,
+                            const struct RomGbaShopCursorDrawCalls *calls, void *ctx);
+void RomGbaShopBlinkMarkerCb(const u8 *ewram, u32 slAddr, u32 r5, u32 markerTilemapAddr,
+                             const struct RomGbaShopBlinkMarkerCalls *calls, void *ctx);
+void RomGbaShopDrawHeaderTilesCb(u32 rightHeaderAddr, u32 leftHeaderAddr,
+                                 const struct RomGbaShopDrawHeaderTilesCalls *calls, void *ctx);
+void RomGbaLinkRequestMode2Cb(u32 r0,
+                              const struct RomGbaLinkRequestMode2Calls *calls, void *ctx);
+void RomGbaShopShowMessageCb(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 msg, u32 r5, u32 msgTableAddr,
+                             const struct RomGbaShopShowMessageCalls *calls, void *ctx);
+void RomGbaShopShowMessageAndMarkCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 msg, u32 r5, u32 msgTableAddr,
+                                    const struct RomGbaShopShowMessageAndMarkCalls *calls,
+                                    void *ctx);
+u32  RomGbaShopCheckCanContinueCb(u8 *ewram, u32 r5,
+                                  const struct RomGbaShopCheckCanContinueCalls *calls, void *ctx);
+void RomGbaTraderScreenDrawBgCb(u32 bgTilemapAddr,
+                                const struct RomGbaTraderScreenDrawBgCalls *calls, void *ctx);
+void RomGbaTraderCursorDrawCb(u8 *ewram, u32 r4, u32 r5,
+                              const struct RomGbaTraderCursorDrawCalls *calls, void *ctx);
+u32  RomGbaTraderListCompactCb(u8 *ewram,
+                               const struct RomGbaTraderListCompactCalls *calls, void *ctx);
+void RomGbaTraderListDrawCb(const u8 *ewram, u32 r5,
+                            const struct RomGbaTraderListDrawCalls *calls, void *ctx);
+void RomGbaTraderStartSpinCb(u8 *ewram, u32 r5,
+                             const struct RomGbaTraderStartSpinCalls *calls, void *ctx);
+void RomGbaLinkRequestMode2bCb(u32 r0,
+                               const struct RomGbaLinkRequestMode2Calls *calls, void *ctx);
+/* end cprep99 */
+
 #ifdef __cplusplus
 }
 #endif

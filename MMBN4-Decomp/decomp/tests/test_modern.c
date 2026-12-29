@@ -4745,6 +4745,109 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep99 test helpers */
+struct TestCprep99Ctx {
+    u32 n;
+    u32 logOp[64];
+    u32 logA[64];
+    u32 logB[64];
+    u32 logC[64];
+    u8 *ew;
+    u32 r5;
+    u32 scrollNew;
+    u32 findObjRet;
+    u32 slotPtrRet;
+};
+static void tc99_rec(struct TestCprep99Ctx *c, u32 op, u32 a, u32 b, u32 d) {
+    if (c->n < 64u) {
+        c->logOp[c->n] = op; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d;
+    }
+    c->n++;
+}
+static u32 tc99_tmrA(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 1u, 0x1111u, 0u, 0u); return 0x1111u; }
+static u32 tc99_tmrB(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 2u, 0x2222u, 0u, 0u); return 0x2222u; }
+static void tc99_close_obj(void *ctx, u32 id) { tc99_rec((struct TestCprep99Ctx *)ctx, 3u, id, 0u, 0u); }
+static void tc99_show_msg(void *ctx, u32 ptr) { tc99_rec((struct TestCprep99Ctx *)ctx, 4u, ptr, 0u, 0u); }
+static void tc99_clr_hl(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 5u, 0u, 0u, 0u); }
+static void tc99_notice(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 6u, 0u, 0u, 0u); }
+static void tc99_copy8(void *ctx, u32 src, u32 dst, u32 sz) { tc99_rec((struct TestCprep99Ctx *)ctx, 7u, src, dst, sz); }
+static u32 tc99_ret_chip(void *ctx, u32 id, u32 code, u32 *outR3) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 8u, id, code, 0u);
+    *outR3 = code + 10u;
+    return id + 100u;
+}
+static void tc99_rec_ret(void *ctx, u32 r0, u32 r1) { tc99_rec((struct TestCprep99Ctx *)ctx, 9u, r0, r1, 0u); }
+static u32 tc99_scroll_b(void *ctx, u32 keys, u32 page, u32 fl) {
+    struct TestCprep99Ctx *c = (struct TestCprep99Ctx *)ctx;
+    tc99_rec(c, 10u, keys, page, fl);
+    if (c->ew) {
+        c->ew[c->r5 - 0x02000000u + 0x18u] = (u8)(c->scrollNew & 0xFFu);
+        c->ew[c->r5 - 0x02000000u + 0x19u] = (u8)((c->scrollNew >> 8) & 0xFFu);
+    }
+    return 1u;
+}
+static void tc99_bg_copy(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 11u, (x << 16) | y, src, (bg << 16) | (w << 8) | h);
+}
+static void tc99_bg_fill(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 12u, (x << 16) | y, tile, (bg << 16) | (w << 8) | h);
+}
+static void tc99_draw_txt(void *ctx, u32 arch, u32 msg, u32 ewBuf, u32 vram, u32 w, u32 h, u32 font, u32 fl) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 13u, arch, msg, (w << 16) | (h << 8) | (fl & 0xFFu));
+    (void)ewBuf; (void)vram; (void)font;
+}
+static void tc99_run_spr(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 14u, 0u, 0u, 0u); }
+static void tc99_drw_spr(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 15u, 0u, 0u, 0u); }
+static void tc99_drw_name(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 16u, 0u, 0u, 0u); }
+static void tc99_drw_frm(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 17u, 0u, 0u, 0u); }
+static u32 tc99_find_obj(void *ctx, u32 id) {
+    struct TestCprep99Ctx *c = (struct TestCprep99Ctx *)ctx;
+    tc99_rec(c, 18u, id, c->findObjRet, 0u);
+    return c->findObjRet;
+}
+static u32 tc99_arrow(void *ctx, u32 x, u32 y, u32 anim, u32 fl, u32 dir) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 19u, (x << 16) | y, anim, (fl << 8) | dir);
+    return anim + 1u;
+}
+static u32 tc99_chk_txt(void *ctx, u32 mask) { tc99_rec((struct TestCprep99Ctx *)ctx, 20u, mask, 0u, 0u); return 0u; }
+static u32 tc99_cursor(void *ctx, u32 x, u32 y, u32 anim, u32 fl) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 21u, x, y, (anim << 8) | fl);
+    return anim + 2u;
+}
+static void tc99_send_pkt(void *ctx, u32 r0, u32 r1, u32 r2) { tc99_rec((struct TestCprep99Ctx *)ctx, 22u, r0, r1, r2); }
+static void tc99_rst_txt(void *ctx) { tc99_rec((struct TestCprep99Ctx *)ctx, 23u, 0u, 0u, 0u); }
+static void tc99_shop_msg(void *ctx, u32 msg) { tc99_rec((struct TestCprep99Ctx *)ctx, 24u, msg, 0u, 0u); }
+static u32 tc99_slot_ptr(void *ctx, u32 slot) {
+    struct TestCprep99Ctx *c = (struct TestCprep99Ctx *)ctx;
+    tc99_rec(c, 25u, slot, c->slotPtrRet, 0u);
+    return c->slotPtrRet;
+}
+static s32 tc99_div(void *ctx, s32 num, s32 den, s32 *outRem) {
+    s32 q = (den != 0) ? (num / den) : 0;
+    s32 r = (den != 0) ? (num % den) : 0;
+    if (outRem) { *outRem = r; }
+    tc99_rec((struct TestCprep99Ctx *)ctx, 26u, (u32)q, (u32)r, 0u);
+    return q;
+}
+static void tc99_hfill(void *ctx, u32 dst, u32 sz, u32 val) {
+    struct TestCprep99Ctx *c = (struct TestCprep99Ctx *)ctx;
+    u32 i;
+    tc99_rec(c, 27u, dst, sz, val);
+    if (c->ew && dst >= 0x02000000u && dst - 0x02000000u + sz <= 0x40000u) {
+        for (i = 0u; i + 1u < sz; i += 2u) {
+            c->ew[dst - 0x02000000u + i] = (u8)(val & 0xFFu);
+            c->ew[dst - 0x02000000u + i + 1u] = (u8)((val >> 8) & 0xFFu);
+        }
+    }
+}
+static void tc99_zfill16(void *ctx, u32 dst, u32 sz) { tc99_rec((struct TestCprep99Ctx *)ctx, 28u, dst, sz, 0u); }
+static void tc99_bld_tr(void *ctx, u32 scr, u32 lst, u32 buf, u32 st, u32 cnt) {
+    tc99_rec((struct TestCprep99Ctx *)ctx, 29u, scr, lst, (st << 8) | cnt);
+    (void)buf;
+}
+static void tc99_cpy_tr(void *ctx, u32 x, u32 y, u32 buf) { tc99_rec((struct TestCprep99Ctx *)ctx, 30u, x, y, buf); }
+static void tc99_spin_sfx(void *ctx, u32 id) { tc99_rec((struct TestCprep99Ctx *)ctx, 31u, id, 0u, 0u); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11398,163 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep99: trade, shop and chip trader screens */
+        static u8 ew99[0x40000];
+        static u8 rom99[0x100];
+        struct TestCprep99Ctx c99;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        struct RomGbaLinkSendRequestCalls reqCalls = { tc99_tmrA, tc99_tmrB };
+        struct RomGbaTradeShowMessageCalls tmsgCalls = { tc99_close_obj, tc99_show_msg, tc99_clr_hl, tc99_notice };
+        struct RomGbaChipFolderReturnAllCalls retCalls = { tc99_copy8, tc99_ret_chip, tc99_rec_ret };
+        struct RomGbaListScrollOnKeyBCalls scrCalls = { tc99_scroll_b };
+        struct RomGbaShopScreenDrawFrameCalls frmCalls = { tc99_bg_copy };
+        struct RomGbaShopItemNameDrawCalls nameCalls = { tc99_bg_fill, tc99_draw_txt };
+        struct RomGbaShopScreenTickCalls tickCalls = { tc99_run_spr, tc99_drw_spr, tc99_drw_name, tc99_drw_frm, tc99_find_obj, tc99_arrow };
+        struct RomGbaShopCursorDrawCalls curCalls = { tc99_find_obj, tc99_chk_txt, tc99_cursor };
+        struct RomGbaShopBlinkMarkerCalls blkCalls = { tc99_bg_fill, tc99_bg_copy };
+        struct RomGbaShopDrawHeaderTilesCalls hdrCalls = { tc99_bg_copy };
+        struct RomGbaLinkRequestMode2Calls m2Calls = { tc99_send_pkt };
+        struct RomGbaShopShowMessageCalls smsgCalls = { tc99_close_obj, tc99_rst_txt, tc99_show_msg };
+        struct RomGbaShopShowMessageAndMarkCalls smsgmCalls = { tc99_close_obj, tc99_rst_txt, tc99_show_msg, tc99_notice };
+        struct RomGbaShopCheckCanContinueCalls contCalls = { tc99_notice, tc99_shop_msg, tc99_slot_ptr };
+        struct RomGbaTraderScreenDrawBgCalls tbgCalls = { tc99_bg_copy };
+        struct RomGbaTraderCursorDrawCalls tcurCalls = { tc99_div, tc99_cursor };
+        struct RomGbaTraderListCompactCalls cmpCalls = { tc99_hfill };
+        struct RomGbaTraderListDrawCalls tdrwCalls = { tc99_zfill16, tc99_bld_tr, tc99_cpy_tr };
+        struct RomGbaTraderStartSpinCalls spinCalls = { tc99_spin_sfx };
+
+        memset(ew99, 0, sizeof(ew99));
+        memset(rom99, 0, sizeof(rom99));
+        ew99[0x1024] = 0x00u; ew99[0x1025] = 0x31u; ew99[0x1027] = 0x02u; /* framePtr = 0x02003100 */
+        ew99[0x1050] = 0x00u; ew99[0x1051] = 0x50u; ew99[0x1053] = 0x02u; /* [sl+0x50] = 0x02005000 */
+
+        /* 1 & 2. RomGbaLinkSendRequestCb / RomGbaLinkRefreshTimersCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaLinkSendRequestCb(ew99, 1u, 2u, 3u, &reqCalls, &c99);
+        assert(c99.n == 2u && c99.logOp[0] == 1u && c99.logOp[1] == 2u);
+        assert(ew99[0xB720] == 0x45u && ew99[0xB728] == 1u && ew99[0xB726] == 2u && ew99[0xB724] == 3u && ew99[0xB72C] == 0x11u && ew99[0xB72E] == 0x22u);
+        memset(&c99, 0, sizeof(c99));
+        RomGbaLinkRefreshTimersCb(ew99, &reqCalls, &c99);
+        assert(c99.n == 2u && c99.logOp[0] == 1u && c99.logOp[1] == 2u);
+
+        /* 3. RomGbaLinkSetRequest4 */
+        RomGbaLinkSetRequest4(ew99, 4u, 5u, 6u, 7u);
+        assert(ew99[0xB728] == 4u && ew99[0xB726] == 5u && ew99[0xB724] == 6u && ew99[0xB72A] == 7u);
+
+        /* 4. RomGbaTradeShowMessageCb */
+        rom99[0x04] = 0xD0u; rom99[0x05] = 0xC5u; rom99[0x06] = 0x03u; rom99[0x07] = 0x08u;
+        memset(&c99, 0, sizeof(c99));
+        RomGbaTradeShowMessageCb(ew99, rom99, sizeof(rom99), 1u, r5, 0x08000000u, &tmsgCalls, &c99);
+        assert(c99.n == 4u && c99.logOp[0] == 3u && c99.logOp[1] == 4u && c99.logA[1] == 0x0803C5D0u && c99.logOp[3] == 6u);
+        assert(ew99[0x2003] == 0x20u && ew99[0x2002] == 0x1Cu);
+
+        /* 5. RomGbaChipFolderReturnAllCb */
+        ew99[0x201C] = 2u;
+        ew99[0x1C000] = 0x05u; ew99[0x1C001] = 0x04u; /* id=5, code=2 */
+        ew99[0x1C020] = 0x09u; ew99[0x1C021] = 0x06u; /* id=9, code=3 */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaChipFolderReturnAllCb(ew99, sl, r5, &retCalls, &c99);
+        assert(c99.n == 5u && c99.logOp[0] == 7u && c99.logOp[1] == 8u && c99.logA[1] == 9u && c99.logOp[3] == 8u && c99.logA[3] == 5u);
+
+        /* 6. RomGbaListScrollOnKeyBCb */
+        memset(&c99, 0, sizeof(c99)); c99.ew = ew99; c99.r5 = r5; c99.scrollNew = 4u;
+        assert(RomGbaListScrollOnKeyBCb(ew99, 0x40u, 0x40u, 9u, r5, &scrCalls, &c99) == 1u);
+        assert(c99.n == 1u && ew99[0x200F] == 1u && ew99[0x2010] == 9u);
+
+        /* 7. RomGbaShopScreenDrawFrameCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopScreenDrawFrameCb(0x086D9C0Cu, 0x086DA56Cu, 0x086DA670u, 0x0803D884u, &frmCalls, &c99);
+        assert(c99.n == 4u && c99.logOp[0] == 11u && c99.logB[3] == 0x0803D884u);
+
+        /* 8. RomGbaShopItemNameDrawCb */
+        ew99[0x2018] = 1u; ew99[0x2014] = 0u;
+        ew99[0x1A000] = 0xCCu; ew99[0x1A001] = 0x00u; /* (0xCC - 0xC0) >> 2 = 3 */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopItemNameDrawCb(ew99, r5, 0x086E81A4u, 0x086C7C50u, &nameCalls, &c99);
+        assert(c99.n == 2u && c99.logOp[0] == 12u && c99.logOp[1] == 13u && c99.logB[1] == 3u);
+
+        /* 9. RomGbaShopScreenTickCb */
+        ew99[0x200F] = 1u; ew99[0x2012] = 10u; ew99[0x2018] = 2u; ew99[0x200D] = 1u; ew99[0x200E] = 2u;
+        memset(&c99, 0, sizeof(c99)); c99.findObjRet = 0u;
+        RomGbaShopScreenTickCb(ew99, r5, &tickCalls, &c99);
+        assert(c99.n == 7u && c99.logOp[0] == 14u && c99.logOp[2] == 16u && c99.logOp[5] == 19u && c99.logOp[6] == 19u);
+        assert(ew99[0x200F] == 0u && ew99[0x200D] == 2u && ew99[0x200E] == 3u);
+
+        /* 10. RomGbaShopCursorDrawCb */
+        ew99[0x2024] = 0u; ew99[0x2014] = 2u; ew99[0x200C] = 5u;
+        memset(&c99, 0, sizeof(c99)); c99.findObjRet = 0u;
+        RomGbaShopCursorDrawCb(ew99, r5, &curCalls, &c99);
+        assert(c99.n == 3u && c99.logOp[2] == 21u && c99.logB[2] == (2u * 0x15u + 0x17u) && ew99[0x200C] == 7u);
+
+        /* 11. RomGbaShopBlinkMarkerCb */
+        ew99[0x202C] = 0xFFu; ew99[0x202D] = 0xFFu; ew99[0x202E] = 0u; ew99[0x202F] = 0u; ew99[0x3100] = 0x05u;
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopBlinkMarkerCb(ew99, sl, r5, 0x086DAC0Cu, &blkCalls, &c99);
+        assert(c99.n == 2u && c99.logOp[0] == 12u && c99.logOp[1] == 11u);
+
+        /* 12. RomGbaShopDrawHeaderTilesCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopDrawHeaderTilesCb(0x0803D994u, 0x0803D974u, &hdrCalls, &c99);
+        assert(c99.n == 2u && c99.logB[0] == 0x0803D994u && c99.logB[1] == 0x0803D974u);
+
+        /* 13 & 22. RomGbaLinkRequestMode2Cb / RomGbaLinkRequestMode2bCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaLinkRequestMode2Cb(0x55u, &m2Calls, &c99);
+        RomGbaLinkRequestMode2bCb(0x66u, &m2Calls, &c99);
+        assert(c99.n == 2u && c99.logC[0] == 0x210u && c99.logC[1] == 0x400u);
+
+        /* 14 & 15. RomGbaShopShowMessageCb / RomGbaShopShowMessageAndMarkCb */
+        ew99[0x2001] = 0x10u;
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopShowMessageCb(ew99, rom99, sizeof(rom99), 1u, r5, 0x08000000u, &smsgCalls, &c99);
+        assert(c99.n == 3u && ew99[0x2002] == 0x10u && ew99[0x2001] == 0x28u);
+        ew99[0x2024] = 0u;
+        memset(&c99, 0, sizeof(c99));
+        RomGbaShopShowMessageAndMarkCb(ew99, rom99, sizeof(rom99), 1u, r5, 0x08000000u, &smsgmCalls, &c99);
+        assert(c99.n == 4u && (ew99[0x2024] & 2u) != 0u);
+
+        /* 16. RomGbaShopCheckCanContinueCb */
+        ew99[0x2044] = 2u; ew99[0x6006] = 2u;
+        memset(&c99, 0, sizeof(c99)); c99.slotPtrRet = 0x02006000u;
+        assert(RomGbaShopCheckCanContinueCb(ew99, r5, &contCalls, &c99) == 0u && c99.n == 1u);
+        ew99[0x6006] = 3u; ew99[0x2024] = 0u;
+        memset(&c99, 0, sizeof(c99)); c99.slotPtrRet = 0x02006000u;
+        assert(RomGbaShopCheckCanContinueCb(ew99, r5, &contCalls, &c99) == 1u && c99.n == 3u && (ew99[0x2024] & 2u) != 0u);
+
+        /* 17. RomGbaTraderScreenDrawBgCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaTraderScreenDrawBgCb(0x086DB01Cu, &tbgCalls, &c99);
+        assert(c99.n == 1u && c99.logB[0] == 0x086DB01Cu);
+
+        /* 18. RomGbaTraderCursorDrawCb */
+        ew99[0x2014] = 5u; ew99[0x200C] = 3u; /* 5/2 = 2 rem 1 -> x=0x70, y=0x38 */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaTraderCursorDrawCb(ew99, 0u, r5, &tcurCalls, &c99);
+        assert(c99.n == 2u && c99.logOp[1] == 21u && c99.logA[1] == 0x70u && c99.logB[1] == 0x38u && ew99[0x200C] == 5u);
+
+        /* 19. RomGbaTraderListCompactCb */
+        memset(ew99 + 0x14F0, 0xFF, 14u);
+        ew99[0x14F2] = 0x12u; ew99[0x14F3] = 0x03u; /* slot 1 valid */
+        ew99[0x14F6] = 0x34u; ew99[0x14F7] = 0x05u; /* slot 3 valid */
+        memset(&c99, 0, sizeof(c99)); c99.ew = ew99;
+        assert(RomGbaTraderListCompactCb(ew99, &cmpCalls, &c99) == 2u && c99.n == 1u);
+        assert(ew99[0x1A002] == 0x12u && ew99[0x1A003] == 0x03u && ew99[0x1A006] == 0x34u && ew99[0x1A007] == 0x05u);
+        assert(ew99[0x1A000] == 0xFFu && ew99[0x1A001] == 0xFFu);
+
+        /* 20. RomGbaTraderListDrawCb */
+        ew99[0x2018] = 1u; ew99[0x2012] = 5u;
+        memset(&c99, 0, sizeof(c99));
+        RomGbaTraderListDrawCb(ew99, r5, &tdrwCalls, &c99);
+        assert(c99.n == 3u && c99.logOp[0] == 28u && c99.logOp[1] == 29u && c99.logOp[2] == 30u);
+
+        /* 21. RomGbaTraderStartSpinCb */
+        memset(&c99, 0, sizeof(c99));
+        RomGbaTraderStartSpinCb(ew99, r5, &spinCalls, &c99);
+        assert(c99.n == 1u && c99.logOp[0] == 31u && c99.logA[0] == 0xD9u);
+        assert(ew99[0x2002] == 8u && ew99[0x2003] == 0x28u && ew99[0x2010] == 0x3Cu);
+    } /* cprep99 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
