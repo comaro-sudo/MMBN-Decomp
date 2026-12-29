@@ -4745,6 +4745,23 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep68Ctx {
+    u32 op[16];
+    u32 a[16];
+    u32 b[16];
+    u32 c[16];
+    u32 n;
+};
+static void tc68_ind(void *ctx, u32 fn, u32 fp, u32 sl) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 1u; x->a[x->n] = fn; x->b[x->n] = fp; x->c[x->n] = sl; x->n++; }
+static void tc68_pstop(void *ctx, u32 idx) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 2u; x->a[x->n] = idx; x->n++; }
+static void tc68_dma(void *ctx, u32 s, u32 d, u32 sz) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 3u; x->a[x->n] = s; x->b[x->n] = d; x->c[x->n] = sz; x->n++; }
+static void tc68_redraw(void *ctx, u32 r5) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 4u; x->a[x->n] = r5; x->n++; }
+static void tc68_copy(void *ctx, u32 fn, u32 s, u32 d) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 5u; x->a[x->n] = fn; x->b[x->n] = s; x->c[x->n] = d; x->n++; }
+static void tc68_palfx(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; (void)r2; (void)r3; (void)r4; x->op[x->n] = 6u; x->a[x->n] = r0; x->b[x->n] = r1; x->n++; }
+static void tc68_sfx(void *ctx, u32 id) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 7u; x->a[x->n] = id; x->n++; }
+static void tc68_setfl(void *ctx, u32 fl) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 8u; x->a[x->n] = fl; x->n++; }
+static void tc68_clrfl(void *ctx, u32 fl) { struct TestCprep68Ctx *x = (struct TestCprep68Ctx *)ctx; x->op[x->n] = 9u; x->a[x->n] = fl; x->n++; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11312,91 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep68: core_tile_anim_calls_rom.c */
+        static u8 ew68[0x40000];
+        struct TestCprep68Ctx c68;
+        struct RomGbaTileAnimComposeCalls compCalls;
+        struct RomGbaTileAnimFlagCalls flCalls;
+        u8 fakeRom[256];
+        u32 t;
+
+        memset(ew68, 0, sizeof(ew68));
+        memset(fakeRom, 0, sizeof(fakeRom));
+        /* strides table at 0x08000000 (6 words = 8), handlers at 0x08000020 (6 fake ptrs) */
+        for (t = 0u; t < 6u; t++) {
+            fakeRom[t * 4u] = 8u;
+            fakeRom[0x20u + t * 4u] = (u8)(0x10u + t);
+            fakeRom[0x20u + t * 4u + 3u] = 0x08u;
+        }
+        /* Desc at 0x08000040: slotIdx=2, typeOff=0, frame0={0x11, delay=1}, frame1={0 (end)} */
+        fakeRom[0x48] = 0u; fakeRom[0x49] = 2u;
+        fakeRom[0x4C] = 0x11u; fakeRom[0x50] = 1u; /* frame 0 */
+        fakeRom[0x54] = 0u;                        /* frame 1: end code 0 */
+
+        memset(&c68, 0, sizeof(c68));
+        RomGbaTileAnimStartCb(ew68, fakeRom, sizeof(fakeRom), 0x08000040u, 0x08000020u, tc68_ind, &c68);
+        assert(c68.n == 1u && c68.a[0] == 0x08000010u && c68.b[0] == 0x0800004Cu && c68.c[0] == 0x02009F50u + 0x30u);
+        assert(ew68[0x9F80] == 1u);
+
+        /* UpdateAll -> hits end code 0, clears active */
+        RomGbaTileAnimUpdateAllCb(ew68, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000020u, tc68_ind, &c68);
+        assert(ew68[0x9F80] == 0u && c68.n == 1u);
+
+        /* UpdateAll with loop (code 1) and jump (code 2) */
+        fakeRom[0x54] = 1u;
+        RomGbaTileAnimStartCb(ew68, fakeRom, sizeof(fakeRom), 0x08000040u, 0x08000020u, tc68_ind, &c68);
+        RomGbaTileAnimUpdateAllCb(ew68, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000020u, tc68_ind, &c68);
+        assert(ew68[0x9F80] == 1u && c68.n == 3u && c68.b[2] == 0x0800004Cu);
+
+        /* Stop */
+        memset(&c68, 0, sizeof(c68));
+        RomGbaTileAnimStopCb(ew68, 2u, tc68_pstop, &c68);
+        assert(ew68[0x9F80] == 0u && c68.n == 1u && c68.a[0] == 2u);
+
+        /* Handlers 0..5 + PalFxSet */
+        memset(&c68, 0, sizeof(c68));
+        RomGbaTileAnimHandlerDmaCb(ew68, fakeRom, sizeof(fakeRom), 0x0800004Cu, 0x02009F80u, tc68_dma, &c68);
+        assert(c68.n == 1u && c68.op[0] == 3u && c68.a[0] == 0x11u);
+
+        /* Handler 1 (PatchMapTiles) */
+        ew68[0xD8E0 + 0x0C] = 0x00u; ew68[0xD8E0 + 0x0D] = 0x40u; ew68[0xD8E0 + 0x0F] = 0x02u; /* base 0x02004000 */
+        ew68[0x4004] = 0x10u; /* mapOff = 0x10 -> dst = 0x02004010 */
+        ew68[0x4010] = 0x00u; ew68[0x4011] = 0x30u; /* high nibble 0x3000 */
+        ew68[0x9F80 + 0x16] = 1u; ew68[0x9F80 + 0x17] = 0u;
+        fakeRom[0x60] = 0u; fakeRom[0x64] = 0x55u; fakeRom[0x65] = 0x02u;
+        RomGbaTileAnimHandlerPatchMapCb(ew68, fakeRom, sizeof(fakeRom), 0x08000060u, 0x02009F80u, tc68_redraw, &c68);
+        assert(ew68[0x4010] == 0x55u && ew68[0x4011] == 0x32u && c68.op[1] == 4u && c68.a[1] == 0x0200D8E0u);
+
+        /* Handler 2 (ComposeTiles) */
+        compCalls.indirectCopyFn = tc68_copy; compCalls.dmaQueuePushMode2 = tc68_dma;
+        fakeRom[0x70] = 0x80u; fakeRom[0x73] = 0x08u; /* listPtr = 0x08000080 */
+        fakeRom[0x80] = 0x02u; fakeRom[0x81] = 0x04u; /* tile 2, flip 1 */
+        fakeRom[0x90] = 0x00u; fakeRom[0x91] = 0x50u; fakeRom[0x93] = 0x02u; /* scratch[0] = 0x02005000 */
+        fakeRom[0xA4] = 0x43u; fakeRom[0xA7] = 0x08u; /* flip[1] = 0x08000043 */
+        memset(&c68, 0, sizeof(c68));
+        RomGbaTileAnimHandlerComposeCb(ew68, fakeRom, sizeof(fakeRom), 0x08000070u, 0x02009F80u, 0x08000090u, 0x080000A0u, &compCalls, &c68);
+        assert(c68.n == 2u && c68.op[0] == 5u && c68.a[0] == 0x08000043u && c68.op[1] == 3u && c68.c[1] == 0x20u);
+
+        /* Handler 3, 4, 5 (positive & negative flag) + PalFxSet */
+        memset(&c68, 0, sizeof(c68));
+        fakeRom[0xB0] = 0x34u; fakeRom[0xB3] = 0x80u; /* negative: 0x80000034 */
+        RomGbaTileAnimHandlerPalFxCb(ew68, fakeRom, sizeof(fakeRom), 0x080000B0u, 0x02009F80u, tc68_palfx, &c68);
+        assert(c68.n == 1u && c68.b[0] == 0x34u);
+        RomGbaTileAnimHandlerSfxCb(fakeRom, sizeof(fakeRom), 0x080000B0u, tc68_sfx, &c68);
+        assert(c68.n == 1u); /* negative -> no sfx */
+        flCalls.setEventFlag = tc68_setfl; flCalls.clearEventFlag = tc68_clrfl;
+        RomGbaTileAnimHandlerFlagCb(fakeRom, sizeof(fakeRom), 0x080000B0u, &flCalls, &c68);
+        assert(c68.n == 2u && c68.op[1] == 9u && c68.a[1] == 0x34u);
+        fakeRom[0xB3] = 0x00u;
+        RomGbaTileAnimHandlerFlagCb(fakeRom, sizeof(fakeRom), 0x080000B0u, &flCalls, &c68);
+        assert(c68.n == 3u && c68.op[2] == 8u && c68.a[2] == 0x34u);
+
+        RomGbaPalFxSet(ew68, 3u, 0x08112233u, 5u, 1u, 0x44u);
+        assert(ew68[0xA23C] == 1u && ew68[0xA23D] == 3u && ew68[0xA23E] == 5u);
+        RomGbaPalFxSet(ew68, 3u, 0u, 5u, 1u, 0x44u);
+        assert(ew68[0xA23C] == 0u);
+    } /* cprep68 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

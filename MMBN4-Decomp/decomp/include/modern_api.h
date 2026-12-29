@@ -6421,6 +6421,54 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep68 */
+struct RomGbaTileAnimComposeCalls {
+    void (*indirectCopyFn)(void *ctx, u32 copyFn, u32 srcAddr, u32 dstAddr); /* dat_08002210[flip] */
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size);        /* 0x0800087C */
+}; /* RomGbaTileAnimComposeCalls */
+
+struct RomGbaTileAnimFlagCalls {
+    void (*setEventFlag)(void *ctx, u32 flagId);   /* 0x0802504C */
+    void (*clearEventFlag)(void *ctx, u32 flagId); /* 0x08025068 */
+}; /* RomGbaTileAnimFlagCalls */
+
+void RomGbaTileAnimStartCb(u8 *ewram, const u8 *rom, u32 romSize,
+                           u32 descAddr, u32 handlersTableAddr,
+                           void (*indirectHandler)(void *ctx, u32 targetFn, u32 framePtr, u32 slotAddr),
+                           void *ctx);
+void RomGbaTileAnimStopCb(u8 *ewram, u32 slotIdx,
+                          void (*paletteEffectStop)(void *ctx, u32 slotIdx),
+                          void *ctx);
+void RomGbaTileAnimUpdateAllCb(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 stridesTableAddr, u32 handlersTableAddr,
+                               void (*indirectHandler)(void *ctx, u32 targetFn, u32 framePtr, u32 slotAddr),
+                               void *ctx);
+void RomGbaTileAnimHandlerDmaCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 framePtr, u32 slotAddr,
+                                void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size),
+                                void *ctx);
+void RomGbaTileAnimHandlerPatchMapCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                     u32 framePtr, u32 slotAddr,
+                                     void (*mapTileStreamFullRedraw)(void *ctx, u32 r5StateAddr),
+                                     void *ctx);
+void RomGbaTileAnimHandlerComposeCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 framePtr, u32 slotAddr,
+                                    u32 scratchTableAddr, u32 flipTableAddr,
+                                    const struct RomGbaTileAnimComposeCalls *calls,
+                                    void *ctx);
+void RomGbaTileAnimHandlerPalFxCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 framePtr, u32 slotAddr,
+                                  void (*palFxSet)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4),
+                                  void *ctx);
+void RomGbaTileAnimHandlerSfxCb(const u8 *rom, u32 romSize, u32 framePtr,
+                                void (*playSfx)(void *ctx, u32 sfxId),
+                                void *ctx);
+void RomGbaTileAnimHandlerFlagCb(const u8 *rom, u32 romSize, u32 framePtr,
+                                 const struct RomGbaTileAnimFlagCalls *calls,
+                                 void *ctx);
+void RomGbaPalFxSet(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 slotIdx, u32 r4);
+/* end cprep68 */
+
 #ifdef __cplusplus
 }
 #endif
