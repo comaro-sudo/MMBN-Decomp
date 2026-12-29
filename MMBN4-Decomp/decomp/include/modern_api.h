@@ -6421,6 +6421,162 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep81 */
+struct RomGbaPrestepCalls {
+    u32  (*getBattleFlags)(void *ctx);                                   /* 0x08007A8C */
+    void (*clearPaletteBank)(void *ctx, u32 actorAddr);                  /* 0x08002E44 */
+    void (*sub080129FC)(void *ctx, u32 actorAddr);                       /* 0x080129FC */
+    u32  (*sub08007A12)(void *ctx);                                      /* 0x08007A12 */
+    u32  (*getStatusBits)(void *ctx, u32 actorAddr);                     /* 0x08012F96 */
+    void (*lavaPanelStep)(void *ctx, u32 actorAddr);                     /* 0x0801309E */
+    void (*barrierStepAndAbsorb)(void *ctx, u32 actorAddr);              /* 0x08012DF8 */
+    void (*poisonAndGrassStep)(void *ctx, u32 actorAddr);                /* 0x08012FF2 */
+    void (*sub080132E6)(void *ctx, u32 actorAddr);                       /* 0x080132E6 */
+    void (*sub0801335A)(void *ctx, u32 actorAddr);                       /* 0x0801335A */
+    void (*setStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);          /* 0x08012F9C */
+    void (*clearStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);        /* 0x08012FA6 */
+    void (*collCheckStunHit)(void *ctx, u32 actorAddr);                  /* 0x0800B08E */
+    void (*sub08013470)(void *ctx, u32 actorAddr);                       /* 0x08013470 */
+    void (*sub0801324A)(void *ctx, u32 actorAddr);                       /* 0x0801324A */
+    void (*sub08013288)(void *ctx, u32 actorAddr);                       /* 0x08013288 */
+    void (*sumHitSlotsHolyPanel)(void *ctx, u32 actorAddr);              /* 0x0800AC3A */
+    void (*sub080133C0)(void *ctx, u32 actorAddr);                       /* 0x080133C0 */
+    void (*invisibleHit)(void *ctx, u32 actorAddr);                      /* 0x0800C110 */
+    void (*sub08013548)(void *ctx, u32 actorAddr);                       /* 0x08013548 */
+    void (*sub0800B0F6)(void *ctx, u32 actorAddr);                       /* 0x0800B0F6 */
+}; /* RomGbaPrestepCalls */
+
+struct RomGbaStepBeginCalls {
+    u32  (*getBattleFlags)(void *ctx);                                   /* 0x08007A8C */
+    void (*clearPaletteBank)(void *ctx, u32 actorAddr);                  /* 0x08002E44 */
+    void (*sub080129FC)(void *ctx, u32 actorAddr);                       /* 0x080129FC */
+    u32  (*sub08007A12)(void *ctx);                                      /* 0x08007A12 */
+    u32  (*getStatusBits)(void *ctx, u32 actorAddr);                     /* 0x08012F96 */
+    void (*lavaPanelStep)(void *ctx, u32 actorAddr);                     /* 0x0801309E */
+    void (*sub0801335A)(void *ctx, u32 actorAddr);                       /* 0x0801335A */
+    void (*setStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);          /* 0x08012F9C */
+    void (*clearStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);        /* 0x08012FA6 */
+    void (*sub0800AC72)(void *ctx, u32 actorAddr);                       /* 0x0800AC72 */
+    void (*sub0800B0F6)(void *ctx, u32 actorAddr);                       /* 0x0800B0F6 */
+}; /* RomGbaStepBeginCalls */
+
+struct RomGbaEffectPatternCalls {
+    s32  (*sideToFacingSign)(void *ctx, u32 side);                       /* 0x0800AB8A */
+    u32  (*panelValid)(void *ctx, u32 col, u32 row);                     /* 0x08009E98 */
+    u32  (*panelMatch)(void *ctx, u32 col, u32 row,
+                       u32 reqMask, u32 forbidMask);                     /* 0x08009EAC */
+    void (*panelToWorld)(void *ctx, u32 col, u32 row,
+                         u32 *outX, u32 *outY);                          /* 0x0800AB3E */
+    void (*spawnEffect)(void *ctx, u32 wx, u32 wy, u32 extra,
+                        u32 effectId, u32 actorAddr);                    /* 0x080E18EE */
+}; /* RomGbaEffectPatternCalls */
+
+struct RomGbaLavaPanelStepCalls {
+    u32  (*timeStop)(void *ctx);                                         /* 0x08007948 */
+    u32  (*getStatusBits)(void *ctx, u32 actorAddr);                     /* 0x08012F96 */
+    u32  (*panelGet)(void *ctx, u32 col, u32 row);                       /* 0x08009ABC */
+    u32  (*elemWeakness)(void *ctx, u32 targetElem, u32 atkElem);        /* 0x08012C94 */
+    void (*setPanelType)(void *ctx, u32 col, u32 row, u32 ptype);        /* 0x08009DC4 */
+    void (*panelToWorld)(void *ctx, u32 col, u32 row,
+                         u32 *outX, u32 *outY);                          /* 0x0800AB3E */
+    void (*jitterCoords)(void *ctx, u32 range, u32 *ioX, u32 y, u32 *ioZ); /* 0x08014620 */
+    void (*spawnLavaFx)(void *ctx, u32 wx, u32 wy, u32 wz,
+                        u32 kind, u32 actorAddr);                        /* 0x080E2140 */
+}; /* RomGbaLavaPanelStepCalls */
+
+struct RomGbaBarrierStepAndAbsorbCalls {
+    u32 (*timeStop)(void *ctx);                                          /* 0x08007948 */
+    u32 (*panelGet)(void *ctx, u32 col, u32 row);                        /* 0x08009ABC */
+}; /* RomGbaBarrierStepAndAbsorbCalls */
+
+struct RomGbaBattlePoisonAndGrassStepCalls {
+    u32  (*timeStop)(void *ctx);                                         /* 0x08007948 */
+    u32  (*panelGet)(void *ctx, u32 col, u32 row);                       /* 0x08009ABC */
+    u32  (*getStatusBits)(void *ctx, u32 actorAddr);                     /* 0x08012F96 */
+    void (*healHp)(void *ctx, u32 amount, u32 actorAddr);                /* 0x0800ABBA */
+}; /* RomGbaBattlePoisonAndGrassStepCalls */
+
+struct RomGbaBattleCollCheckStunHitCalls {
+    void (*setStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);          /* 0x08012F9C */
+    void (*clearStatusFlag2)(void *ctx, u32 mask, u32 actorAddr);        /* 0x08012FA6 */
+}; /* RomGbaBattleCollCheckStunHitCalls */
+
+struct RomGbaBattleSumHitSlotsHolyPanelCalls {
+    u32 (*panelGet)(void *ctx, u32 col, u32 row);                        /* 0x08009ABC */
+    u32 (*clampDamage)(void *ctx, u32 totalDmg);                         /* 0x08022258 */
+}; /* RomGbaBattleSumHitSlotsHolyPanelCalls */
+
+struct RomGbaBattleCollCheckOppositeFlagCalls {
+    u32 (*getStatusBits)(void *ctx, u32 actorAddr);                      /* 0x08012F96 */
+}; /* RomGbaBattleCollCheckOppositeFlagCalls */
+
+struct RomGbaBattleCollGuardTimerCalls {
+    void (*statusBitsOp)(void *ctx, u32 mask, u32 actorAddr);            /* 0x08012F82 / 0x08012F8C */
+}; /* RomGbaBattleCollGuardTimerCalls */
+
+struct RomGbaBattleCollSetCounterCalls {
+    u32 (*sub080406A4)(void *ctx);                                       /* 0x080406A4 */
+    u32 (*getEmotion)(void *ctx);                                        /* 0x08007E46 */
+}; /* RomGbaBattleCollSetCounterCalls */
+
+struct RomGbaBattleCounterWindowFramesCalls {
+    u32  (*getEmotion)(void *ctx);                                       /* 0x08007E46 */
+    void (*setCounter)(void *ctx, u32 frames, u32 actorAddr);            /* 0x0800AFBC */
+}; /* RomGbaBattleCounterWindowFramesCalls */
+
+struct RomGbaBattleHitTakenCalls {
+    void (*sub0800B0F6)(void *ctx, u32 actorAddr);                       /* 0x0800B0F6 */
+    u32  (*sub0800AC20)(void *ctx, u32 actorAddr);                       /* 0x0800AC20 */
+    void (*clearPaletteBank)(void *ctx, u32 actorAddr);                  /* 0x08002E44 */
+    void (*setPaletteBankMax)(void *ctx, u32 actorAddr);                 /* 0x08002E1C */
+    void (*playSfx)(void *ctx, u32 sfxId);                               /* 0x08000560 */
+}; /* RomGbaBattleHitTakenCalls */
+
+struct RomGbaBattleObjFreeAndDeleteCalls {
+    void (*freeColl080124C8)(void *ctx, u32 collAddr);                   /* 0x080124C8 */
+    void (*objectDelete)(void *ctx, u32 actorAddr);                      /* 0x080033D4 */
+}; /* RomGbaBattleObjFreeAndDeleteCalls */
+
+void RomGbaPrestepCb(const u8 *ewram, u32 r5,
+                     const struct RomGbaPrestepCalls *calls, void *ctx);
+void RomGbaStepBeginCb(const u8 *ewram, u32 r5,
+                       const struct RomGbaStepBeginCalls *calls, void *ctx);
+void RomGbaEffectPatternCb(const u8 *rom, u32 romSize,
+                           u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7,
+                           const struct RomGbaEffectPatternCalls *calls, void *ctx);
+void RomGbaLavaPanelStepCb(u8 *ewram, u32 r5,
+                           const struct RomGbaLavaPanelStepCalls *calls, void *ctx);
+void RomGbaBarrierStepAndAbsorbCb(u8 *ewram, u32 r5,
+                                  const struct RomGbaBarrierStepAndAbsorbCalls *calls, void *ctx);
+void RomGbaBattlePoisonAndGrassStepCb(u8 *ewram, u32 slAddr, u32 r5,
+                                      const struct RomGbaBattlePoisonAndGrassStepCalls *calls,
+                                      void *ctx);
+void RomGbaBattleCollCheckStunHitCb(u8 *ewram, u32 r5,
+                                    const struct RomGbaBattleCollCheckStunHitCalls *calls, void *ctx);
+void RomGbaBattleSumHitSlotsHolyPanelCb(u8 *ewram, u32 r5,
+                                        const struct RomGbaBattleSumHitSlotsHolyPanelCalls *calls,
+                                        void *ctx);
+u32  RomGbaBattleCollCheckOppositeFlagCb(const u8 *ewram, u32 slAddr, u32 r0,
+                                         const struct RomGbaBattleCollCheckOppositeFlagCalls *calls,
+                                         void *ctx);
+void RomGbaBattleCollSetGuardTimerCb(u8 *ewram, u32 r0, u32 r5,
+                                     const struct RomGbaBattleCollGuardTimerCalls *calls, void *ctx);
+void RomGbaBattleCollClearGuardTimerCb(u8 *ewram, u32 r5,
+                                       const struct RomGbaBattleCollGuardTimerCalls *calls, void *ctx);
+void RomGbaBattleCollSetCounterCb(u8 *ewram, u32 r0, u32 r5,
+                                  const struct RomGbaBattleCollSetCounterCalls *calls, void *ctx);
+void RomGbaBattleCounterWindowFramesCb(u32 r5,
+                                       const struct RomGbaBattleCounterWindowFramesCalls *calls,
+                                       void *ctx);
+s32  RomGbaBattleResolveKnockback(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                  s32 *outDx, s32 *outDy, u32 *outExtra);
+u32  RomGbaStatusGetCollMask(const u8 *rom, u32 romSize, u32 r0, u32 r1);
+s32  RomGbaBattleHitTakenCb(u8 *ewram, u32 r0, u32 r5,
+                            const struct RomGbaBattleHitTakenCalls *calls, void *ctx);
+void RomGbaBattleObjFreeAndDeleteCb(const u8 *ewram, u32 r5,
+                                    const struct RomGbaBattleObjFreeAndDeleteCalls *calls, void *ctx);
+/* end cprep81 */
+
 #ifdef __cplusplus
 }
 #endif
