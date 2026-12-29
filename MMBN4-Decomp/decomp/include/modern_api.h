@@ -6213,6 +6213,87 @@ void RomGbaStartTournament(u8 *ewram, u32 slAddr, u32 tourneyId, u32 isBlueMoon,
                            const struct RomGbaTourneyCallbacks *cbs, void *ctx);
 /* end cprep60 */
 
+/* cprep64 */
+struct RomGbaSaveStatsReset4Calls {
+    u32  (*getVar8)(void *ctx, u32 off);                  /* 0x0800D792 */
+    u16  (*getVar16)(void *ctx, u32 off);                 /* 0x0800D7A2 */
+    void (*saveNaviStatsInit)(void *ctx, u32 slot);       /* 0x0800D67E */
+    void (*setVar8)(void *ctx, u32 off, u32 val);         /* 0x0800D78A */
+    void (*setVar16)(void *ctx, u32 off, u16 val);        /* 0x0800D79A */
+}; /* RomGbaSaveStatsReset4Calls */
+
+struct RomGbaModCardApplyCalls {
+    void (*indirectHandler)(void *ctx, u32 target, u32 cardId); /* dat_08041E8C[cardId] */
+    void (*applyHpBonus)(void *ctx);                            /* 0x08042FD0 */
+    void (*clampStats)(void *ctx);                              /* 0x08042F60 */
+}; /* RomGbaModCardApplyCalls */
+
+struct RomGbaBugApplyCalls {
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo);        /* 0x08025064 */
+    u32  (*getVar8)(void *ctx, u32 off);                        /* 0x0800D792 (0x08042A94 only) */
+    void (*clearBugTable)(void *ctx);                           /* 0x080477DC (0x08042A94 only) */
+    u32  (*getBugLevel)(void *ctx, u32 bugId);                  /* 0x08047694 */
+    void (*indirectBugHandler)(void *ctx, u32 target, u32 r1, u32 r2); /* dat_08042B18[idx] */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);        /* 0x08025048 */
+}; /* RomGbaBugApplyCalls */
+
+struct RomGbaNaviCustApplyCalls {
+    void (*zeroFillByByte)(void *ctx, u32 dstAddr, u32 size);   /* 0x0800090C */
+    u32  (*getCmdLineList)(void *ctx);                          /* 0x0804767C -> r7 */
+    u32  (*getNonCmdListA)(void *ctx);                          /* 0x08047684 -> r7 */
+    u32  (*getNonCmdListB)(void *ctx);                          /* 0x08047688 -> r7 */
+    u32  (*getPlacedProgram)(void *ctx, u32 idx);               /* 0x08046DAC -> r7 */
+    u32  (*getProgram)(void *ctx, u32 progId);                  /* 0x08046D9C -> r7 */
+    void (*indirectHandler)(void *ctx, u32 target, u32 progId); /* dat_08041A50[progId>>2] */
+    void (*applyHpBonus)(void *ctx);                            /* 0x08042FD0 */
+    void (*clampStats)(void *ctx);                              /* 0x08042F60 */
+}; /* RomGbaNaviCustApplyCalls */
+
+struct RomGbaSaveStatsRebuildCalls {
+    void (*compileBugs)(void *ctx);                             /* 0x08047344 */
+    void (*resetPreserve4)(void *ctx);                          /* 0x08036CC0 */
+    void (*hpBonusClear)(void *ctx);                            /* 0x08042FC4 */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo);        /* 0x08025064 */
+    void (*applyInstalled)(void *ctx);                          /* 0x08041974 */
+    void (*applyPreBugs)(void *ctx);                            /* 0x08042A94 */
+    void (*modCardClearActive)(void *ctx);                      /* 0x08041E50 */
+    u32  (*checkCardRefused)(void *ctx, u8 cardId);             /* 0x0800653A */
+    void (*modCardSetAndApply)(void *ctx, u8 cardId);           /* 0x08041E6A */
+    void (*applyPostBugs)(void *ctx);                           /* 0x08042A58 */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);        /* 0x08025048 */
+}; /* RomGbaSaveStatsRebuildCalls */
+
+void RomGbaNaviStatSet16(u8 *ewram, u32 slAddr, u32 off, u16 val);
+void RomGbaNaviStatsInitDefaultsCb(u8 *ewram, u32 statsAddr,
+                                   void (*zeroFillByWordFn)(void *ctx, u32 dstAddr, u32 size),
+                                   void *ctx);
+void RomGbaSaveNaviStatsInitCb(const u8 *ewram, u32 slAddr, u32 slot,
+                               void (*initDefaultsFn)(void *ctx, u32 statsAddr), void *ctx);
+void RomGbaSaveStatsResetPreserve4Cb(const struct RomGbaSaveStatsReset4Calls *calls, void *ctx);
+void RomGbaHpBonusClear(u8 *ewram, u32 slAddr);
+void RomGbaModCardClearActive(u8 *ewram, u32 slAddr);
+void RomGbaModCardApplyActiveCb(const u8 *ewram, u32 slAddr,
+                                const u32 *modCardTable, u32 tableLen,
+                                const struct RomGbaModCardApplyCalls *calls, void *ctx);
+void RomGbaModCardSetAndApplyCb(u8 *ewram, u32 slAddr, u8 cardId,
+                                const u32 *modCardTable, u32 tableLen,
+                                const struct RomGbaModCardApplyCalls *calls, void *ctx);
+void RomGbaNaviCustClearBugTableCb(const u8 *ewram, u32 slAddr,
+                                   void (*zeroFillByByteFn)(void *ctx, u32 dstAddr, u32 size),
+                                   void *ctx);
+void RomGbaModCardApplyPostBugsCb(const u32 *bugHandlerTable, u32 tableLen,
+                                  const struct RomGbaBugApplyCalls *calls, void *ctx);
+void RomGbaModCardApplyPreBugsCb(const u32 *bugHandlerTable, u32 tableLen,
+                                 const struct RomGbaBugApplyCalls *calls, void *ctx);
+u32  RomGbaNaviCustGetProgramAddr(u32 programTableBase, u32 progId);
+u32  RomGbaNaviCustGetPlacedProgramAddr(const u8 *ewram, u32 slAddr, u32 idx);
+void RomGbaNaviCustApplyInstalledCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    const u32 *handlerTable, u32 handlerTableLen,
+                                    const struct RomGbaNaviCustApplyCalls *calls, void *ctx);
+void RomGbaSaveStatsRebuildCb(u8 *ewram, u32 slAddr,
+                              const struct RomGbaSaveStatsRebuildCalls *calls, void *ctx);
+/* end cprep64 */
+
 #ifdef __cplusplus
 }
 #endif

@@ -4585,6 +4585,61 @@ static void tc53_clr_st(void *ctx, u32 actorAddr, u32 mask) {
     RomStatusClearBits(c->ewram, actorAddr, mask);
 }
 
+/* cprep64 test helpers */
+struct TestCprep64Ctx {
+    u8 *ewram;
+    u32 sl;
+    u8 refusedCard;
+    u32 log[32];
+    u32 n;
+};
+static void tc64_zero_w(void *ctx, u32 dst, u32 sz) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    memset(c->ewram + (dst - 0x02000000u), 0, sz);
+}
+static u32 tc64_get8(void *ctx, u32 off) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    return c->ewram[0x2500u + off];
+}
+static u16 tc64_get16(void *ctx, u32 off) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    return (u16)(c->ewram[0x2500u + off] | ((u16)c->ewram[0x2500u + off + 1u] << 8));
+}
+static void tc64_set8(void *ctx, u32 off, u32 v) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->ewram[0x2500u + off] = (u8)v;
+}
+static void tc64_set16(void *ctx, u32 off, u16 v) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaNaviStatSet16(c->ewram, c->sl, off, v);
+}
+static void tc64_init_def(void *ctx, u32 addr) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaNaviStatsInitDefaultsCb(c->ewram, addr, tc64_zero_w, c);
+}
+static void tc64_init_slot(void *ctx, u32 slot) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaSaveNaviStatsInitCb(c->ewram, c->sl, slot, tc64_init_def, c);
+}
+static void tc64_log1(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 1u; }
+static void tc64_log2(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 2u; }
+static void tc64_log3(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 3u; }
+static void tc64_log4(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 4u; }
+static void tc64_log5(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 5u; }
+static void tc64_log6(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 6u; }
+static void tc64_log7(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 7u; }
+static u32  tc64_refuse(void *ctx, u8 card) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->log[c->n++] = 800u + card;
+    return (card == c->refusedCard) ? 1u : 0u;
+}
+static void tc64_apply_card(void *ctx, u8 card) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->log[c->n++] = 900u + card;
+}
+static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
+static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -10793,6 +10848,61 @@ int main(void) {
         RomGbaStartTournamentCb(ew60, 3u, &scalls, &tctx);
         assert(tctx.n == 2u && tctx.log[0] == 10u && tctx.log[1] == 6u);
     } /* cprep60 */
+
+    { /* cprep64: save-stats rebuild 0x08035130 + 0x08036CC0 + defaults + ModCard/NaviCust helpers */
+        static u8 ew64[0x40000];
+        struct TestCprep64Ctx c64;
+        struct RomGbaSaveStatsReset4Calls r4;
+        struct RomGbaSaveStatsRebuildCalls rb;
+        const u32 sl = 0x02001000u;
+
+        memset(ew64, 0, sizeof(ew64));
+        ew64[0x1060] = 0x00u; ew64[0x1061] = 0x21u; ew64[0x1063] = 0x02u; /* sl+60 = placed */
+        ew64[0x1064] = 0x00u; ew64[0x1065] = 0x22u; ew64[0x1067] = 0x02u; /* sl+64 = bugs */
+        ew64[0x1068] = 0x00u; ew64[0x1069] = 0x23u; ew64[0x106B] = 0x02u; /* sl+68 = activeCard */
+        ew64[0x106C] = 0x00u; ew64[0x106D] = 0x24u; ew64[0x106F] = 0x02u; /* sl+6C = hpBonus */
+        ew64[0x1070] = 0x00u; ew64[0x1071] = 0x26u; ew64[0x1073] = 0x02u; /* sl+70 = 7 ModCard slots */
+        ew64[0x1078] = 0x00u; ew64[0x1079] = 0x25u; ew64[0x107B] = 0x02u; /* sl+78 = naviStats */
+
+        /* 1. 0x08036CC0 preserves the 4 vars (0, 0x36, 0x20, 0x29) while resetting defaults */
+        ew64[0x2500] = 0x77u;
+        ew64[0x2536] = 0x34u; ew64[0x2537] = 0x12u;
+        ew64[0x2520] = 0x05u;
+        ew64[0x2529] = 0x09u;
+        ew64[0x250A] = 0xFEu;
+        memset(&c64, 0, sizeof(c64)); c64.ewram = ew64; c64.sl = sl;
+        r4.getVar8 = tc64_get8; r4.getVar16 = tc64_get16; r4.saveNaviStatsInit = tc64_init_slot;
+        r4.setVar8 = tc64_set8; r4.setVar16 = tc64_set16;
+        RomGbaSaveStatsResetPreserve4Cb(&r4, &c64);
+        assert(ew64[0x2500] == 0x77u && ew64[0x2536] == 0x34u && ew64[0x2537] == 0x12u);
+        assert(ew64[0x2520] == 0x05u && ew64[0x2529] == 0x09u);
+        assert(ew64[0x250A] == 1u && ew64[0x2510] == 0x20u && ew64[0x2530] == 100u);
+
+        /* 2. Leaf helpers */
+        ew64[0x2400] = 0x55u; ew64[0x2300] = 0x12u;
+        RomGbaHpBonusClear(ew64, sl);
+        RomGbaModCardClearActive(ew64, sl);
+        assert(ew64[0x2400] == 0u && ew64[0x2300] == 0u);
+        assert(RomGbaNaviCustGetProgramAddr(0x0804563Cu, 3u) == 0x0804566Cu);
+        assert(RomGbaNaviCustGetPlacedProgramAddr(ew64, sl, 4u) == 0x02002120u);
+
+        /* 3. 0x08035130 call order with 0 slots, then 2 slots + 1 refused card */
+        rb.compileBugs = tc64_log1; rb.resetPreserve4 = tc64_log2; rb.hpBonusClear = tc64_log3;
+        rb.clearEventFlagHL = tc64_log4; rb.applyInstalled = tc64_log5; rb.applyPreBugs = tc64_log6;
+        rb.modCardClearActive = tc64_log7; rb.checkCardRefused = tc64_refuse;
+        rb.modCardSetAndApply = tc64_apply_card; rb.applyPostBugs = tc64_log10; rb.setEventFlagPair = tc64_log11;
+        memset(ew64 + 0x2600, 0xFF, 7u);
+        c64.n = 0u;
+        RomGbaSaveStatsRebuildCb(ew64, sl, &rb, &c64);
+        assert(c64.n == 9u && c64.log[0] == 1u && c64.log[6] == 7u && c64.log[7] == 10u && c64.log[8] == 11u);
+
+        /* 2 occupied slots (slot 5 = 0x10 refused, slot 1 = 0x22 accepted) */
+        ew64[0x2605] = 0x10u; ew64[0x2601] = 0x22u;
+        c64.refusedCard = 0x10u; c64.n = 0u;
+        RomGbaSaveStatsRebuildCb(ew64, sl, &rb, &c64);
+        assert(ew64[0x2605] == 0xFFu && ew64[0x2601] == 0x22u);
+        assert(c64.n == 12u && c64.log[7] == 816u && c64.log[8] == 834u && c64.log[9] == 934u && c64.log[10] == 10u);
+    } /* cprep64 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
