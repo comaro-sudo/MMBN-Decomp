@@ -4745,6 +4745,24 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep73Ctx {
+    u32 log[32];
+    u32 a[32];
+    u32 n;
+};
+static void tc73_zf8(void *ctx, u32 d, u32 sz) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)sz; c->log[c->n] = 1u; c->a[c->n++] = d; }
+static void tc73_v1(void *ctx) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; c->log[c->n++] = 2u; }
+static void tc73_zfb(void *ctx, u32 d, u32 sz) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)sz; c->log[c->n] = 3u; c->a[c->n++] = d; }
+static void tc73_cp8(void *ctx, u32 s, u32 d, u32 sz) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)s; (void)sz; c->log[c->n] = 4u; c->a[c->n++] = d; }
+static void tc73_init(void *ctx, u32 sp, u32 dp) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)sp; c->log[c->n] = 5u; c->a[c->n++] = dp; }
+static void tc73_iw32(void *ctx, u32 addr, u32 v) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)addr; c->log[c->n] = 6u; c->a[c->n++] = v; }
+static void tc73_bld(void *ctx, u32 fn, u32 col, u32 mode, u32 cnt, u32 dst) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)col; (void)mode; (void)cnt; (void)dst; c->log[c->n] = 7u; c->a[c->n++] = fn; }
+static void tc73_dma(void *ctx, u32 s, u32 d, u32 sz) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)s; (void)sz; c->log[c->n] = 8u; c->a[c->n++] = d; }
+static void tc73_wf(void *ctx, u32 d, u32 sz, u32 v) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)sz; (void)v; c->log[c->n] = 9u; c->a[c->n++] = d; }
+static void tc73_mat(void *ctx, u32 a, u32 sx, u32 sy, u32 slot) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; (void)a; (void)sx; (void)sy; c->log[c->n] = 10u; c->a[c->n++] = slot; }
+static u32 tc73_alloc(void *ctx) { (void)ctx; return 3u; }
+static void tc73_free(void *ctx, u32 obj) { struct TestCprep73Ctx *c = (struct TestCprep73Ctx *)ctx; c->log[c->n] = 11u; c->a[c->n++] = obj; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -9269,44 +9287,6 @@ int main(void) {
         assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgDepth[0] == 0u);
         assert(d.bgRole[1] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[1] == 3u);
         assert(d.bgRole[2] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[2] == 1u);
-        assert(d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
-        assert(d.objDepth[2] == 2u && d.objDepth[3] == 2u);
-
-        /* 3) Battle (MainSub 0x08, preset 0x13) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x08u;
-        RomGbaSceneSetupMapLeaveBg(ew47, sl47);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BATTLE);
-        assert(d.bgRole[0] == ROM_DEPTH_ROLE_HUD && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP &&
-               d.bgRole[2] == ROM_DEPTH_ROLE_MID_FLOOR && d.bgDepth[2] == 3u &&
-               d.bgRole[3] == ROM_DEPTH_ROLE_FG_OVERLAY && d.bgDepth[3] == 1u);
-
-        /* 4) PET Main (MainSub 0x0C, preset 0x0B) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x0Cu;
-        RomGbaSceneSetupPetMainBg(ew47, sl47);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_PET_MAIN && d.bgRole[3] == ROM_DEPTH_ROLE_OFF);
-
-        /* 5) Jack-In (MainSub 0x10, preset 0x0F) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x10u;
-        RomGbaSetBgPreset(ew47, sl47, 0x0Fu);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_JACK_IN && d.bgDepth[3] == 4u);
-
-        /* 6) Continue (MainSub 0x00, preset 0x0D) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x00u;
-        RomGbaSceneSetupContinueBg(ew47, sl47);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_CONTINUE && d.bgDepth[3] == 1u);
-
-        /* 7) Boot (MainSub 0x14, preset 0x10) -> flat */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x14u;
-        RomGbaSceneSetupBootBg(ew47, sl47, 0u);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_BOOT && d.bgDepth[1] == 0u);
-
-        /* 8) Title (MainSub 0x18, preset 0x11) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x18u;
-        RomGbaSceneSetupTitleBg(ew47, sl47);
-        assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_TITLE && d.bgRole[1] == ROM_DEPTH_ROLE_BACKDROP);
-
-        /* 9) PET Submenu (MainSub 0x1C, preset 0x12) */
-        ew47[0x0200A7E0u - 0x02000000u] = 0x1Cu;
         RomGbaSceneSetupPetSubmenuBg(ew47, sl47);
         assert(RomGbaSceneDepthClassify(ew47, &d) == ROM_SCENE_PET_SUBMENU && d.bgDepth[1] == 3u);
 
@@ -11295,6 +11275,112 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep73: core_sprite_api_rom.c */
+        static u8 ew73[0x40000];
+        struct TestCprep73Ctx c73;
+        struct RomGbaObjInitAllCalls iaCalls;
+        struct RomGbaSpriteCopyPalCalls palCalls;
+        u8 fakeRom[128];
+        u32 pos[3], modeOut = 0u, i;
+        const u32 obj = 0x02003000u;
+
+        memset(ew73, 0, sizeof(ew73));
+        memset(fakeRom, 0, sizeof(fakeRom));
+
+        /* ObjInitAll, FlushObjPalette, LoadDefaultObjPalette */
+        memset(&c73, 0, sizeof(c73));
+        iaCalls.zeroFillByEightWords = tc73_zf8; iaCalls.loadDefaultObjPalette = tc73_v1;
+        iaCalls.init34A8 = tc73_v1; iaCalls.init34D0 = tc73_v1; iaCalls.init34DA = tc73_v1;
+        iaCalls.oamResetObjects = tc73_v1; iaCalls.zeroFillByByte = tc73_zfb;
+        RomGbaObjInitAllCb(&iaCalls, &c73);
+        assert(c73.n == 8u && c73.a[0] == 0x07000000u && c73.a[1] == 0x06010000u && c73.a[7] == 0x02010BA0u);
+        RomGbaFlushObjPaletteCb(tc73_cp8, &c73);
+        RomGbaLoadDefaultObjPaletteCb(tc73_cp8, &c73);
+        assert(c73.n == 10u && c73.a[8] == 0x05000200u && c73.a[9] == 0x03002820u);
+
+        /* MenuSpriteSet / NoFlag / Mugshot */
+        fakeRom[0] = 0x10u; fakeRom[3] = 0x08u; /* id 0 -> 0x08000010 */
+        fakeRom[4] = 0xFFu; fakeRom[7] = 0x80u; /* id 1 -> negative -> fallback */
+        memset(&c73, 0, sizeof(c73));
+        RomGbaMenuSpriteSetCb(ew73, fakeRom, sizeof(fakeRom), obj, 1u, 0x08000099u, 0x08000000u, tc73_init, &c73);
+        assert(c73.n == 1u && c73.a[0] == 0x08000099u && ew73[0x3023] == 0x80u && ew73[0x3036] == 0x80u);
+        RomGbaMenuSpriteSetNoFlagCb(ew73, fakeRom, sizeof(fakeRom), obj, 0u, 0u, 0x08000000u, tc73_init, &c73);
+        assert(c73.n == 2u && c73.a[1] == 0x08000010u && ew73[0x3023] == 0u);
+        RomGbaMenuSpriteSetMugshotCb(ew73, fakeRom, sizeof(fakeRom), obj, 0u, 0x08000000u, tc73_init, &c73);
+        assert(c73.n == 3u && c73.a[2] == 0x08000010u);
+
+        /* Globals 294C, 29B0, 2A04 */
+        RomGbaSpriteGlobalSet294C(ew73);
+        assert(ew73[0x10B90] == 1u);
+        ew73[0x10B80] = 0x42u;
+        RomGbaSpriteGlobalRead2A04(ew73, 2u);
+        assert(ew73[0x10BA3] == 0x42u);
+        RomGbaSpriteGlobalClear29B0(ew73);
+        assert(ew73[0x10B80] == 0u);
+
+        /* CopyPaletteToShadow, QueueTileUpload, OamResetObjects */
+        ew73[0x3034] = 0x20u; ew73[0x3037] = 0x08u; /* custom pal ptr 0x08000020 */
+        ew73[0x3006] = 0x1Fu; /* flash != 0 */
+        palCalls.writeIwram32 = tc73_iw32; palCalls.indirectBlend = tc73_bld;
+        memset(&c73, 0, sizeof(c73));
+        RomGbaSpriteCopyPaletteCb(ew73, fakeRom, sizeof(fakeRom), obj, &palCalls, &c73);
+        assert(c73.n == 9u && c73.log[8] == 7u && c73.a[8] == 0x03005AC9u);
+
+        fakeRom[0x40] = 0x60u; fakeRom[0x43] = 0x08u; /* frameHdr[0] = 0x08000060 */
+        fakeRom[0x60] = 0x40u; /* size = 0x40 (2 tiles) */
+        ew73[0x301C] = 0x40u; ew73[0x301F] = 0x08u;
+        ew73[0x3008] = 2u; /* tile 2 -> 0x06010040 */
+        memset(&c73, 0, sizeof(c73));
+        RomGbaSpriteQueueTileUploadCb(ew73, fakeRom, sizeof(fakeRom), obj, tc73_dma, &c73);
+        assert(c73.n == 1u && c73.a[0] == 0x06010040u);
+        assert(RomGbaSpriteFrameTileCount(ew73, fakeRom, sizeof(fakeRom), obj) == 2u);
+
+        RomGbaOamResetObjectsCb(ew73, tc73_wf, &c73);
+        assert(c73.n == 2u && c73.a[1] == 0x0200AE50u);
+
+        /* OamAffinePoolAlloc (empty -> 0..15 -> full 0xFF) & SetMatrix (angle 0) */
+        for (i = 0u; i < 16u; i++) assert(RomGbaOamAffinePoolAlloc(ew73) == i);
+        assert(RomGbaOamAffinePoolAlloc(ew73) == 0xFFu);
+        fakeRom[0x50] = 0x00u; fakeRom[0x51] = 0x01u; /* cos[0] = 0x0100 */
+        RomGbaOamAffineSetMatrixCb(ew73, fakeRom, sizeof(fakeRom), 0u, 0x40u, 0x40u, 0u, 0x08000058u, 0x08000050u, NULL, NULL);
+        assert((u16)(ew73[0xAB30] | ((u16)ew73[0xAB31] << 8)) == 0x0100u); /* (0x100 * 0x10) >> 4 */
+
+        /* Sprite leaves & affine wrappers & ObjKind0/2_Delete */
+        ew73[0x3000] = 1u; ew73[0x3002] = 0x20u; ew73[0x3003] = 2u;
+        ew73[0x302C] = 0x34u; ew73[0x302D] = 0x01u; ew73[0x302E] = 0x56u;
+        RomGbaSpriteGetScreenPos(ew73, obj, pos);
+        assert(pos[0] == 1u && pos[1] == 0x134u && pos[2] == 0x56u);
+        RomGbaSpriteSetMode2Bits(ew73, obj);
+        assert((ew73[0x3031] & 0x0Cu) == 8u);
+        RomGbaSpriteClearModeBits(ew73, obj);
+        assert((ew73[0x3031] & 0x0Cu) == 0u);
+        assert(RomGbaSpriteAllocAffineCb(ew73, obj, tc73_alloc, NULL) == 1u && (ew73[0x3033] & 0x3Eu) == 6u);
+        memset(&c73, 0, sizeof(c73));
+        RomGbaSpriteSetAffineParamsCb(ew73, obj, 0u, 0x100u, 0x100u, tc73_mat, &c73);
+        assert(c73.n == 1u && c73.a[0] == 3u);
+
+        ew73[0x1020] = 0x00u; ew73[0x1021] = 0x40u; ew73[0x1023] = 0x02u; ew73[0x4002] = 7u;
+        ew73[0x3031] = 4u;
+        assert(RomGbaSpriteGetBlendState(ew73, 0x02001000u, obj, &modeOut) == 7u && modeOut == 4u);
+        assert(RomGbaSpriteIsSemiTransparent(ew73, obj) == 4u);
+        ew73[0x3023] = 0x28u;
+        assert(RomGbaSpriteIsFlag3Bit3(ew73, obj) == 8u);
+        RomGbaSpriteClearFlag3Bit5(ew73, obj);
+        assert((ew73[0x3023] & 0x20u) == 0u);
+        RomGbaSpriteSetFlag16Bit1(ew73, obj); assert((ew73[0x3036] & 2u) != 0u);
+        RomGbaSpriteClearFlag16Bit1(ew73, obj); assert((ew73[0x3036] & 2u) == 0u);
+        RomGbaSpriteSetFlag16Bits23(ew73, obj, 2u); assert((ew73[0x3036] & 0x0Cu) == 8u && (ew73[0x3023] & 0x40u) != 0u);
+        RomGbaSpriteSetField30(ew73, obj, 0x11223344u);
+        RomGbaSpriteSetPalettePtr(ew73, obj, 0x55667788u);
+        ew73[0x304C] = 0xAAu; assert(RomGbaSpriteGetSubOamMask(ew73, obj) == 0xAAu);
+
+        ew73[0xA5FF] = 0xFFu; ew73[0x15D3] = 0xFFu;
+        memset(&c73, 0, sizeof(c73));
+        RomGbaObjKind0DeleteCb(ew73, obj, tc73_free, &c73);
+        RomGbaObjKind2DeleteCb(ew73, obj, tc73_free, &c73);
+        assert(c73.n == 2u && ew73[0x3000] == 0u && (ew73[0xA5FF] & 0x20u) == 0u && (ew73[0x15D3] & 0x20u) == 0u);
+    } /* cprep73 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

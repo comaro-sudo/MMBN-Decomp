@@ -6421,6 +6421,85 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep73 */
+struct RomGbaObjInitAllCalls {
+    void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 size); /* 0x08000958 */
+    void (*loadDefaultObjPalette)(void *ctx);                   /* 0x08002814 */
+    void (*init34A8)(void *ctx);                                /* 0x080034A8 */
+    void (*init34D0)(void *ctx);                                /* 0x080034D0 */
+    void (*init34DA)(void *ctx);                                /* 0x080034DA */
+    void (*oamResetObjects)(void *ctx);                         /* 0x080029E0 */
+    void (*zeroFillByByte)(void *ctx, u32 dst, u32 size);       /* 0x0800090C */
+}; /* RomGbaObjInitAllCalls */
+
+struct RomGbaSpriteCopyPalCalls {
+    void (*writeIwram32)(void *ctx, u32 iwramAddr, u32 val);
+    void (*indirectBlend)(void *ctx, u32 fnAddr, u32 color, u32 mode, u32 count, u32 dstIwram);
+}; /* RomGbaSpriteCopyPalCalls */
+
+void RomGbaObjInitAllCb(const struct RomGbaObjInitAllCalls *calls, void *ctx);
+void RomGbaFlushObjPaletteCb(void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size), void *ctx);
+void RomGbaLoadDefaultObjPaletteCb(void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 size), void *ctx);
+void RomGbaMenuSpriteSetCb(u8 *ewram, const u8 *rom, u32 romSize,
+                           u32 objAddr, u32 id, u32 fallbackData, u32 menuPtrTableAddr,
+                           void (*spriteObjInitFromData)(void *ctx, u32 spAddr, u32 dataPtr),
+                           void *ctx);
+void RomGbaMenuSpriteSetNoFlagCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 objAddr, u32 id, u32 fallbackData, u32 menuPtrTableAddr,
+                                 void (*spriteObjInitFromData)(void *ctx, u32 spAddr, u32 dataPtr),
+                                 void *ctx);
+void RomGbaMenuSpriteSetMugshotCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 objAddr, u32 id, u32 mugshotTableAddr,
+                                  void (*spriteObjInitFromData)(void *ctx, u32 spAddr, u32 dataPtr),
+                                  void *ctx);
+void RomGbaSpriteGlobalSet294C(u8 *ewram);
+void RomGbaSpriteGlobalClear29B0(u8 *ewram);
+void RomGbaSpriteGlobalRead2A04(u8 *ewram, u32 idx);
+void RomGbaSpriteCopyPaletteCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 spAddr,
+                               const struct RomGbaSpriteCopyPalCalls *calls, void *ctx);
+void RomGbaSpriteQueueTileUploadCb(u8 *ewram, const u8 *rom, u32 romSize, u32 spAddr,
+                                   void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size),
+                                   void *ctx);
+void RomGbaOamResetObjectsCb(u8 *ewram,
+                             void (*wordFill)(void *ctx, u32 dst, u32 size, u32 val),
+                             void *ctx);
+void RomGbaSpriteSetAffineParamsRawCb(const u8 *ewram, u32 spAddr,
+                                      u32 angle, u32 scaleX, u32 scaleY,
+                                      void (*oamAffineSetMatrix)(void *ctx, u32 angle, u32 scaleX, u32 scaleY, u32 slot),
+                                      void *ctx);
+void RomGbaSpriteSetAffineParamsCb(const u8 *ewram, u32 objAddr,
+                                   u32 angle, u32 scaleX, u32 scaleY,
+                                   void (*oamAffineSetMatrix)(void *ctx, u32 angle, u32 scaleX, u32 scaleY, u32 slot),
+                                   void *ctx);
+void RomGbaSpriteSetMode2Bits(u8 *ewram, u32 objAddr);
+void RomGbaSpriteClearModeBits(u8 *ewram, u32 objAddr);
+u32  RomGbaSpriteGetBlendState(const u8 *ewram, u32 slAddr, u32 objAddr, u32 *outModeBits);
+u32  RomGbaSpriteIsSemiTransparent(const u8 *ewram, u32 objAddr);
+u32  RomGbaSpriteAllocAffineRawCb(u8 *ewram, u32 spAddr,
+                                  u32 (*oamAffinePoolAlloc)(void *ctx), void *ctx);
+u32  RomGbaSpriteAllocAffineCb(u8 *ewram, u32 objAddr,
+                               u32 (*oamAffinePoolAlloc)(void *ctx), void *ctx);
+u32  RomGbaOamAffinePoolAlloc(u8 *ewram);
+void RomGbaOamAffineSetMatrixCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 angle, u32 scaleX, u32 scaleY, u32 slot,
+                                u32 sinTableAddr, u32 cosTableAddr,
+                                u32 (*div256Fn)(void *ctx, u32 denom), void *ctx);
+u32  RomGbaSpriteIsFlag3Bit3(const u8 *ewram, u32 objAddr);
+u32  RomGbaSpriteFrameTileCount(const u8 *ewram, const u8 *rom, u32 romSize, u32 spAddr);
+void RomGbaSpriteGetScreenPos(const u8 *ewram, u32 objAddr, u32 out[3]);
+void RomGbaSpriteSetFlag16Bit1(u8 *ewram, u32 objAddr);
+void RomGbaSpriteClearFlag16Bit1(u8 *ewram, u32 objAddr);
+u32  RomGbaSpriteGetSubOamMask(const u8 *ewram, u32 objAddr);
+void RomGbaSpriteSetField30(u8 *ewram, u32 objAddr, u32 val);
+void RomGbaSpriteSetPalettePtr(u8 *ewram, u32 objAddr, u32 val);
+void RomGbaSpriteClearFlag3Bit5(u8 *ewram, u32 objAddr);
+void RomGbaSpriteSetFlag16Bits23(u8 *ewram, u32 objAddr, u32 val);
+void RomGbaObjKind0DeleteCb(u8 *ewram, u32 objAddr,
+                            void (*spriteObjFreeAffine)(void *ctx, u32 objAddr), void *ctx);
+void RomGbaObjKind2DeleteCb(u8 *ewram, u32 objAddr,
+                            void (*spriteObjFreeAffine)(void *ctx, u32 objAddr), void *ctx);
+/* end cprep73 */
+
 #ifdef __cplusplus
 }
 #endif
