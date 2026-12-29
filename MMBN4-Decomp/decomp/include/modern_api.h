@@ -6421,6 +6421,77 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep83 */
+struct RomGbaScreenFxUpdateCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 r5);
+}; /* RomGbaScreenFxUpdateCalls */
+
+struct RomGbaOverlayTaskUpdateCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 r5, u32 r7);
+}; /* RomGbaOverlayTaskUpdateCalls */
+
+struct RomGbaScreenFadeClearChannelCalls {
+    void (*disableChannel)(void *ctx, u32 chanOff, u32 chanAddr); /* 0x08005BB4 */
+    void (*zeroFillByWord)(void *ctx, u32 dstAddr, u32 size);     /* 0x08000938 */
+}; /* RomGbaScreenFadeClearChannelCalls */
+
+struct RomGbaNaviPaletteBaseStepCalls {
+    u32 (*getNaviStatU8)(void *ctx, u32 r5, u32 statOff); /* 0x0800D7CA */
+}; /* RomGbaNaviPaletteBaseStepCalls */
+
+struct RomGbaBattleLoadFormLoadoutCalls {
+    u32 (*getNaviStatU8)(void *ctx, u32 r5, u32 statOff); /* 0x0800D7CA */
+}; /* RomGbaBattleLoadFormLoadoutCalls */
+
+struct RomGbaMysteryDataContentTableCalls {
+    u32 (*getPlaythrough)(void *ctx); /* 0x08000C44 */
+}; /* RomGbaMysteryDataContentTableCalls */
+
+struct RomGbaRewardRowForEncounterCalls {
+    u32 (*findBossIndex)(void *ctx);                   /* 0x080083E8 */
+    s32 (*getKarmaOrTimer)(void *ctx, u32 arg0);       /* 0x0800F5A6 */
+    u32 (*checkBattleCond)(void *ctx, u32 a0, u32 a1); /* 0x0800802A */
+}; /* RomGbaRewardRowForEncounterCalls */
+
+struct RomGbaGetCompletionStarsCalls {
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+    u32 (*testEventFlag)(void *ctx, u32 flagId);       /* 0x080250A0 */
+    u32 (*getLibraryCountStandard)(void *ctx);         /* 0x080373A8 */
+    u32 (*getLibraryCountMega)(void *ctx);             /* 0x080373F0 */
+    u32 (*getLibraryCountGiga)(void *ctx);             /* 0x08037450 */
+    u32 (*getLibraryCountPA)(void *ctx);               /* 0x080374F0 */
+}; /* RomGbaGetCompletionStarsCalls */
+
+void RomGbaScreenFxUpdateCb(const u8 *ewram,
+                            const struct RomGbaScreenFxUpdateCalls *calls, void *ctx);
+void RomGbaOverlayTaskUpdateCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                               const struct RomGbaOverlayTaskUpdateCalls *calls, void *ctx);
+void RomGbaOverlayTaskPause(u8 *ewram);
+void RomGbaOverlayTaskResume(u8 *ewram);
+void RomGbaScreenFadeClearChannelCb(const struct RomGbaScreenFadeClearChannelCalls *calls, void *ctx);
+u32  RomGbaCsCamReadU8(const u8 *ewram, const u8 *rom, u32 romSize, u32 off, u32 baseAddr);
+u32  RomGbaCsCamReadU16(const u8 *ewram, const u8 *rom, u32 romSize, u32 off, u32 baseAddr);
+s32  RomGbaCsCamReadS16(const u8 *ewram, const u8 *rom, u32 romSize, u32 off, u32 baseAddr);
+u32  RomGbaCsCamReadU32(const u8 *ewram, const u8 *rom, u32 romSize, u32 off, u32 baseAddr);
+s32  RomGbaCutsceneCamEaseDelta(s32 delta);
+u32  RomGbaBattlePauseSet(u8 *ewram, u32 slAddr);
+u32  RomGbaBattleGetModeFlags(const u8 *ewram, u32 slAddr);
+u32  RomGbaBattleFindBossIndex(const u8 *ewram, u32 slAddr);
+s32  RomGbaBattleEval3RoundMatch(const u8 *ewram, u32 slAddr);
+u32  RomGbaNaviPaletteBaseStepCb(const u8 *rom, u32 romSize, u32 r5,
+                                 const struct RomGbaNaviPaletteBaseStepCalls *calls, void *ctx);
+void RomGbaBattleLoadFormLoadoutCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                   const struct RomGbaBattleLoadFormLoadoutCalls *calls, void *ctx);
+u32  RomGbaMysteryDataGetSlot(const u8 *ewram, u32 slAddr, u32 flagId);
+u32  RomGbaMysteryDataContentByteOffsetCb(u32 kind, u32 tableBaseAddr,
+                                          const struct RomGbaMysteryDataContentTableCalls *calls, void *ctx);
+u32  RomGbaRewardRowForEncounterCb(u32 defaultRow,
+                                   const struct RomGbaRewardRowForEncounterCalls *calls, void *ctx);
+u32  RomGbaGetCompletionStarsCb(u8 isBlueMoon, u32 *outMask,
+                                const struct RomGbaGetCompletionStarsCalls *calls, void *ctx);
+void RomGbaSpriteObjSetSubOamBit(u8 *ewram, u32 mask, u32 r5);
+/* end cprep83 */
+
 #ifdef __cplusplus
 }
 #endif

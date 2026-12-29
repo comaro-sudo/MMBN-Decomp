@@ -4745,6 +4745,82 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep83 test helpers */
+struct TestCprep83Ctx {
+    u32 log[32];
+    u32 a0[32];
+    u32 a1[32];
+    u32 n;
+    u32 statVals[64];
+    u32 pt;
+    u32 bossIdx;
+    s32 karma;
+    u32 cond1;
+    u32 cond2;
+    u32 starFlagsHL;
+    u32 soulMask;
+    u32 stdCnt, megaCnt, gigaCnt, paCnt;
+};
+static void tc83_sfx_ind(void *ctx, u32 target, u32 r5) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 1u; c->a0[c->n] = target; c->a1[c->n] = r5; c->n++;
+}
+static void tc83_ovl_ind(void *ctx, u32 target, u32 r5, u32 r7) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 2u; c->a0[c->n] = target; c->a1[c->n] = r5 ^ r7; c->n++;
+}
+static void tc83_fade_dis(void *ctx, u32 off, u32 addr) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 3u; c->a0[c->n] = off; c->a1[c->n] = addr; c->n++;
+}
+static void tc83_zero_w(void *ctx, u32 dst, u32 sz) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 4u; c->a0[c->n] = dst; c->a1[c->n] = sz; c->n++;
+}
+static u32 tc83_navi_stat(void *ctx, u32 r5, u32 off) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 5u; c->a0[c->n] = r5; c->a1[c->n] = off; c->n++;
+    return (off < 64u) ? c->statVals[off] : 0u;
+}
+static u32 tc83_pt(void *ctx) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n++] = 6u;
+    return c->pt;
+}
+static u32 tc83_boss(void *ctx) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n++] = 7u;
+    return c->bossIdx;
+}
+static s32 tc83_karma(void *ctx, u32 a0) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 8u; c->a0[c->n] = a0; c->n++;
+    return c->karma;
+}
+static u32 tc83_cond(void *ctx, u32 a0, u32 a1) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 9u; c->a0[c->n] = a0; c->a1[c->n] = a1; c->n++;
+    return (a1 == 1u) ? c->cond1 : c->cond2;
+}
+static u32 tc83_flag_hl(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 10u; c->a0[c->n] = hi; c->a1[c->n] = lo; c->n++;
+    if (hi == 5u && lo == 0u) return (c->starFlagsHL & 1u) ? 1u : 0u;
+    if (hi == 0u && lo == 0x6Fu) return (c->starFlagsHL & 2u) ? 1u : 0u;
+    return 0u;
+}
+static u32 tc83_flag(void *ctx, u32 id) {
+    struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx;
+    c->log[c->n] = 11u; c->a0[c->n] = id; c->n++;
+    if (id >= 0x17u && id <= 0x1Cu) return (c->soulMask >> (id - 0x17u)) & 1u;
+    if (id >= 0x1Du && id <= 0x22u) return (c->soulMask >> (id - 0x1Du)) & 1u;
+    return 0u;
+}
+static u32 tc83_lib_std(void *ctx) { struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx; c->log[c->n++] = 12u; return c->stdCnt; }
+static u32 tc83_lib_mega(void *ctx) { struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx; c->log[c->n++] = 13u; return c->megaCnt; }
+static u32 tc83_lib_giga(void *ctx) { struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx; c->log[c->n++] = 14u; return c->gigaCnt; }
+static u32 tc83_lib_pa(void *ctx) { struct TestCprep83Ctx *c = (struct TestCprep83Ctx *)ctx; c->log[c->n++] = 15u; return c->paCnt; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11371,124 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep83: core_tick_leaf_ewram_rom.c */
+        static u8 ew83[0x40000];
+        static u8 rom83[0x20000];
+        struct TestCprep83Ctx c83;
+        const u32 sl = 0x02001000u;
+        const u32 btl = 0x02002000u;
+        const u32 save = 0x02003000u;
+        const u32 md = 0x02004000u;
+        struct RomGbaScreenFxUpdateCalls sfxCalls = { tc83_sfx_ind };
+        struct RomGbaOverlayTaskUpdateCalls ovlCalls = { tc83_ovl_ind };
+        struct RomGbaScreenFadeClearChannelCalls fadeCalls = { tc83_fade_dis, tc83_zero_w };
+        struct RomGbaNaviPaletteBaseStepCalls palCalls = { tc83_navi_stat };
+        struct RomGbaBattleLoadFormLoadoutCalls formCalls = { tc83_navi_stat };
+        struct RomGbaMysteryDataContentTableCalls mdCalls = { tc83_pt };
+        struct RomGbaRewardRowForEncounterCalls rewCalls = { tc83_boss, tc83_karma, tc83_cond };
+        struct RomGbaGetCompletionStarsCalls starCalls = {
+            tc83_flag_hl, tc83_flag, tc83_lib_std, tc83_lib_mega, tc83_lib_giga, tc83_lib_pa
+        };
+        u32 mask = 0u;
+
+        memset(ew83, 0, sizeof(ew83));
+        memset(rom83, 0, sizeof(rom83));
+        memset(&c83, 0, sizeof(c83));
+
+        /* 1. ScreenFxUpdateCb */
+        RomGbaScreenFxUpdateCb(ew83, &sfxCalls, &c83);
+        assert(c83.n == 0u);
+        ew83[0xAAC0] = 1u;
+        ew83[0xAAC4] = 0x55u; ew83[0xAAC5] = 0x26u; ew83[0xAAC6] = 0x00u; ew83[0xAAC7] = 0x08u;
+        RomGbaScreenFxUpdateCb(ew83, &sfxCalls, &c83);
+        assert(c83.n == 1u && c83.log[0] == 1u && c83.a0[0] == 0x08002655u && c83.a1[0] == 0x0200AAC0u);
+
+        /* 2-4. OverlayTaskPause / Resume / UpdateCb */
+        ew83[0x04D0] = 1u; ew83[0x04D1] = 2u;
+        rom83[0x377C + 0x20] = 0x11u; rom83[0x377C + 0x21] = 0x38u; rom83[0x377C + 0x22] = 0x00u; rom83[0x377C + 0x23] = 0x08u;
+        RomGbaOverlayTaskPause(ew83);
+        assert(ew83[0x04D0] == 0x81u);
+        c83.n = 0u;
+        RomGbaOverlayTaskUpdateCb(ew83, rom83, sizeof(rom83), &ovlCalls, &c83);
+        assert(c83.n == 0u);
+        RomGbaOverlayTaskResume(ew83);
+        assert(ew83[0x04D0] == 1u);
+        RomGbaOverlayTaskUpdateCb(ew83, rom83, sizeof(rom83), &ovlCalls, &c83);
+        assert(c83.n == 1u && c83.log[0] == 2u && c83.a0[0] == 0x08003811u);
+
+        /* 5. ScreenFadeClearChannelCb */
+        c83.n = 0u;
+        RomGbaScreenFadeClearChannelCb(&fadeCalls, &c83);
+        assert(c83.n == 2u && c83.log[0] == 3u && c83.a0[0] == 0u && c83.a1[0] == 0x0200A7A0u);
+        assert(c83.log[1] == 4u && c83.a0[1] == 0x0200A7A0u && c83.a1[1] == 0x20u);
+
+        /* 6-9. CsCamRead U8/U16/S16/U32 (EWRAM and ROM) */
+        ew83[0x0501] = 0xFEu; ew83[0x0502] = 0xFFu; ew83[0x0503] = 0x12u; ew83[0x0504] = 0x34u;
+        assert(RomGbaCsCamReadU8(ew83, rom83, sizeof(rom83), 1u, 0x02000500u) == 0xFEu);
+        assert(RomGbaCsCamReadU16(ew83, rom83, sizeof(rom83), 1u, 0x02000500u) == 0xFFFEu);
+        assert(RomGbaCsCamReadS16(ew83, rom83, sizeof(rom83), 1u, 0x02000500u) == -2);
+        assert(RomGbaCsCamReadU32(ew83, rom83, sizeof(rom83), 1u, 0x02000500u) == 0x3412FFFEu);
+
+        /* 10. CutsceneCamEaseDelta */
+        assert(RomGbaCutsceneCamEaseDelta(0x10000) == RomCutsceneCamEaseDelta(0x10000));
+        assert(RomGbaCutsceneCamEaseDelta(-0x2000000) == RomCutsceneCamEaseDelta(-0x2000000));
+
+        /* 11-14. BattlePauseSet, BattleGetModeFlags, BattleFindBossIndex, BattleEval3RoundMatch */
+        ew83[0x1018] = (u8)btl; ew83[0x1019] = (u8)(btl >> 8); ew83[0x101A] = (u8)(btl >> 16); ew83[0x101B] = (u8)(btl >> 24);
+        ew83[0x1040] = (u8)save; ew83[0x1041] = (u8)(save >> 8); ew83[0x1042] = (u8)(save >> 16); ew83[0x1043] = (u8)(save >> 24);
+        ew83[0x1074] = (u8)md; ew83[0x1075] = (u8)(md >> 8); ew83[0x1076] = (u8)(md >> 16); ew83[0x1077] = (u8)(md >> 24);
+        assert(RomGbaBattlePauseSet(ew83, sl) == 1u && ew83[0x3009] == 1u);
+        ew83[0x200F] = 1u;
+        assert(RomGbaBattleGetModeFlags(ew83, sl) == (u32)RomBattleGetModeFlags(1u));
+        ew83[0x2060] = 0x87u;
+        assert(RomGbaBattleFindBossIndex(ew83, sl) == 1u);
+        ew83[0x2060] = 0x00u;
+        assert(RomGbaBattleFindBossIndex(ew83, sl) == 0xFFu);
+        ew83[0x2018] = 2u; ew83[0x2019] = 0u; ew83[0x201A] = 2u;
+        assert(RomGbaBattleEval3RoundMatch(ew83, sl) == 1);
+
+        /* 15-16. NaviPaletteBaseStepCb & BattleLoadFormLoadoutCb */
+        rom83[0xB9B1 + 1] = 2u;
+        c83.n = 0u; c83.statVals[0x23] = 1u;
+        assert(RomGbaNaviPaletteBaseStepCb(rom83, sizeof(rom83), 0x02006000u, &palCalls, &c83) == 2u);
+        assert(c83.n == 1u && c83.a1[0] == 0x23u);
+
+        ew83[0x6058] = 0x00u; ew83[0x6059] = 0x70u; ew83[0x605A] = 0x00u; ew83[0x605B] = 0x02u; /* aiPtr = 0x02007000 */
+        rom83[0x184F0 + 4] = 0xFFu; rom83[0x184F0 + 5] = 0x00u; rom83[0x184F0 + 6] = 0xFFu; rom83[0x184F0 + 7] = 0x22u;
+        c83.n = 0u; c83.statVals[0x24] = 1u;
+        RomGbaBattleLoadFormLoadoutCb(ew83, rom83, sizeof(rom83), 0x02006000u, &formCalls, &c83);
+        assert(c83.n == 1u && ew83[0x700F] == 0x22u);
+        c83.n = 0u; c83.statVals[0x24] = 0u; c83.statVals[9] = 0x11u; c83.statVals[0x0A] = 0x22u; c83.statVals[0x0C] = 0x33u;
+        RomGbaBattleLoadFormLoadoutCb(ew83, rom83, sizeof(rom83), 0x02006000u, &formCalls, &c83);
+        assert(c83.n == 4u && ew83[0x700D] == 0x11u && ew83[0x700F] == 0x22u && ew83[0x700C] == 0xFFu && ew83[0x700E] == 0xFFu && ew83[0x7000] == 0x33u);
+
+        /* 17-18. MysteryDataGetSlot & MysteryDataContentByteOffsetCb */
+        assert(RomGbaMysteryDataGetSlot(ew83, sl, 0x0D05u) == 0x0200400Au);
+        c83.n = 0u; c83.pt = 5u;
+        assert(RomGbaMysteryDataContentByteOffsetCb(2u, 0x080B0000u, &mdCalls, &c83) == 0x080B0000u && c83.n == 0u);
+        assert(RomGbaMysteryDataContentByteOffsetCb(5u, 0x080B0000u, &mdCalls, &c83) == 0x080B0000u + 2u * 68u && c83.n == 1u);
+
+        /* 19. RewardRowForEncounterCb */
+        c83.n = 0u; c83.bossIdx = 3u; c83.karma = 0x200; c83.cond1 = 0u; c83.cond2 = 1u;
+        assert(RomGbaRewardRowForEncounterCb(99u, &rewCalls, &c83) == 0x103u);
+        assert(c83.n == 4u && c83.log[0] == 7u && c83.log[1] == 8u && c83.log[2] == 9u && c83.log[3] == 9u);
+        c83.n = 0u; c83.bossIdx = 0x14u;
+        assert(RomGbaRewardRowForEncounterCb(99u, &rewCalls, &c83) == 99u && c83.n == 1u);
+
+        /* 20. GetCompletionStarsCb (RS and BM) */
+        c83.n = 0u; c83.starFlagsHL = 3u; c83.soulMask = 0x3Fu;
+        c83.stdCnt = 150u; c83.megaCnt = 60u; c83.gigaCnt = 5u; c83.paCnt = 30u;
+        assert(RomGbaGetCompletionStarsCb(0u, &mask, &starCalls, &c83) == 7u && mask == 0xFEu);
+        assert(c83.n == 12u && c83.log[0] == 10u && c83.a0[1] == 0x17u && c83.log[7] == 12u && c83.log[11] == 10u);
+        c83.n = 0u;
+        assert(RomGbaGetCompletionStarsCb(1u, &mask, &starCalls, &c83) == 7u && c83.a0[1] == 0x1Du);
+
+        /* 21. SpriteObjSetSubOamBit */
+        ew83[0x8002] = 0x25u; /* & 0xF0 = 0x20 */
+        RomGbaSpriteObjSetSubOamBit(ew83, 0x12345678u, 0x02008000u);
+        assert(ew83[0x804C] == 0x78u && ew83[0x804D] == 0x56u && ew83[0x804E] == 0x34u && ew83[0x804F] == 0x12u);
+    } /* cprep83 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
