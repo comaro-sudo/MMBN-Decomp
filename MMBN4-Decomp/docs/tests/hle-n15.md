@@ -185,18 +185,24 @@ Branch `claude/n15g`, from main `82dfa08`. No decomp changes. CMake adds `core_a
   - `ObjectDeleteKindsByMask` called the kind deletes with r15 still at its own address. The deletes find their `bl` from r15, so lr came out as `0x08003531`. r15 is now set to the target first.
 - **What this unblocks:** `NpcSpawnList` `0x08026748`, which calls `ObjectDeleteKindsByMask` (it still needs cprep62's callback form), and the fade half of the scene requests.
 
-## Part 9: hooked (4), cprep62's fills, kind-2 spawn and the NPC spawn list (2026-12-28)
+## Part 9: hooked (3), cprep62's kind-2 spawn and the NPC spawn list (2026-12-28)
 
 Branch `claude/n15g`, with Gemini's cprep62–65 merged (`c520b9b`). CMake adds `core_fill_rom.c`, `core_kind2_spawn_rom.c` and `core_npc_list_rom.c`.
 
 | Hook | RS (BM) | Area | Kind | Cycles |
 |---|---|---|---|---|
-| `ZeroFillByByte` | `0x0800090C` | `mem_bcd.c` | leaf, `RomGbaZeroFillByByte`; declines size 0 (it wraps) and ranges outside EWRAM | 12 + 6 per byte (estimate) |
 | `ObjectKind2_Spawn` | `0x08004224` | `objects.c` | composite, `RomGbaObjKind2SpawnCb`; its `ByteFill` made in the callback | 60 (estimate) |
 | `NpcSpawnEntry` | `0x08026774` (`+4`) | `objects.c` | composite (`ObjectKind2_Spawn`), `RomGbaNpcSpawnEntryCb` | 20 (estimate) |
 | `NpcSpawnList` | `0x08026748` (`+4`) | `objects.c` | composite (`ObjectDeleteKindsByMask`, then `NpcSpawnEntry` per word), `RomGbaNpcSpawnListCb`; declines a list that isn't word-aligned EWRAM or ROM, or is over 256 entries | 30 (estimate) |
 
-- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 4 have 0 bad, and every mutation is caught. Declines: `ZeroFillByByte` 22, `NpcSpawnList` 37 (unaligned fuzz lists).
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 3 have 0 bad, and every mutation is caught.
 - **`ByteFill` `0x080009BC` was hooked and then dropped.** It matched (0 bad), but its loop is `bne sub_080009BC`: it branches back to its own entry, so the hook fired on every byte and declined each time (7,077,900 declined calls in a 1,300-frame run). `ObjectKind2_Spawn` now makes that fill itself.
+- **`ZeroFillByByte` `0x0800090C` was hooked and then dropped.** Every call matched (fuzz and real, 0 bad), and `--hle probe` gives exactly 12 cycles per byte minus 2 (58 for 5 B, 478 for 40 B, 15,358 for 1,280 B). But with all hooks on, the forced-battle diff stopped converging (diverged from frame 6 for good, against the reference 6..802) once its 25-byte fills from the NaviCust bug compile (`bl` at `0x080474DA`) ran as C. With only fills of 8 bytes or less it converged. Timing is the likely cause; not settled.
+- **First gate (`claude/n15g`, 98 min): FAIL, 16 of 22.** Besides the forced diff above:
+  - the `NpcSpawnList` fuzz passed unaligned lists. The C declines them, but in check mode the asm still ran: it read rotated words that are never `0xFF` and walked through memory (230,168 nested `NpcSpawnEntry` calls in the BM smoke run, mismatches in nested calls, and both fuzz runs crashed on illegal opcodes). The fuzz now passes aligned lists only, as the game does;
+  - cycles were estimates. Now from `--hle probe` on the forced battle: `PaletteEffect_Stop` 21, `ScreenFadeStopChannel` 69 + 2 × (21 + 4) = 119, `ScreenFadeStartCh0` 162 + (119 + 4) = 285, `NpcSpawnList` 20 for the same list.
+- **Second gate: stopped.** The machine slept 13.5 hours during it, and `fuzz_rs.err` had grown to 10 GB of illegal-opcode lines. The cause was the `ObjectDeleteKindsByMask` fuzz: it set random mask bits for kinds 1, 3 and 4, whose delete is `Object_Delete` (it unlinks list nodes), and the bits outlived the call, so later code ran empty slots and the asm followed garbage pointers. The quick check missed it: it fuzzes one name with only `GetRNG` beside it. The fuzz now uses kinds 0, 2 and 5 (mask `0x25`) and the game's own mask words; the full `--hle check --hle-fuzz 300` run is clean on RS and BM (0 crashes, 0 bad).
+- **Third gate: FAIL, 18 of 22**, only the four fuzz steps (fuzz RS and BM, both smoke runs): 0 bad rows, but "some did not return". All 46 stuck calls were `ObjectDeleteKindsByMask` with a mask of `0x40` or more: the C declines it, but the asm reads past its tables and never returns. The fuzz now sends masks of kinds 0, 2 and 5 only; the full RS fuzz returns every call (exit 0, 0 bad).
+- **A bisect trap:** a name list grepped from the `{ "Name", 0x…` rows has 522 names, not 573 (macro-built rows don't match). `--hle probe` prints every row; take the list from there.
 - Nested hooks that find their `bl` addresses from r15 (`NpcSpawnEntry`, BM +4) are called through `call_at`, which sets r15 to the callee first (the same fix as part 8's).
 - **What this unblocks:** `MapSpawnNPCs` (cprep58's C) and `NpcClearList` `0x0802A438` (cprep62's callback form).

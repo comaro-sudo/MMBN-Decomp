@@ -172,6 +172,7 @@ static void b_fade_start0(HleNest* n) {
         if (n->fail) return;
         hle_pop(n, 0x3u, false);
         RomGbaScreenFadeStartCh0(ewram(n->emu), rom, sizeof rom, mode, speed);
+        n->cyc += 148;  /* the stores: 162 own cycles in all */
         n->c.r[2] = desc;
         n->c.r[0] = 0;
         hle_cmp(n, speed, 0xFF);
@@ -179,9 +180,11 @@ static void b_fade_start0(HleNest* n) {
     }
     hle_pop(n, 1u << 5, true);
 }
-HLE_BODY(hle_palfx_stop, b_palfx_stop, 12, false)  /* estimates */
-HLE_BODY(hle_fade_stop, b_fade_stop, 40, false)
-HLE_BODY(hle_fade_start0, b_fade_start0, 60, false)
+/* --hle probe (forced battle): PaletteEffect_Stop 21, ScreenFadeStopChannel 119 =
+ * 69 + 2 x (21 + 4), ScreenFadeStartCh0 285 = 162 + (119 + 4); mode 0xFF: 14 (estimate) */
+HLE_BODY(hle_palfx_stop, b_palfx_stop, 21, false)
+HLE_BODY(hle_fade_stop, b_fade_stop, 69, false)
+HLE_BODY(hle_fade_start0, b_fade_start0, 14, false)
 
 const HleDef hle_defs_scene_flow[] = {
     { "SceneWarpRequest", 0x08005664u, 0, 0x695B4653u, hle_warp_request, { 0x08005672u }, false, false },

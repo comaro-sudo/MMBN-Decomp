@@ -555,6 +555,7 @@ static void b_npc_spawn_list(HleNest* n) {
     n->c.r[4] = gs, n->c.r[1] = cur;
     hle_cmp(n, list, cur);
     if (list != cur) {
+        n->cyc += 24;  /* the store, push/pop {r0}, movs; estimate */
         bool ewl = list >= 0x02000000u && list < 0x02040000u, roml = list >= 0x08000000u && list < 0x08000000u + HLE_ROM_SIZE;
         if ((list & 3u) || !(ewl || roml)) { n->fail = true; return; }
         NpcListCtx l = { n, fn };
@@ -646,7 +647,7 @@ HLE_BODY(hle_kind2_delete, b_kind2_delete, 24, true)
 HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
 HLE_BODY(hle_kind2_spawn, b_kind2_spawn, 60, true)     /* estimates */
 HLE_BODY(hle_npc_spawn_entry, b_npc_spawn_entry, 20, true)
-HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 30, true)
+HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 20, true)  /* the same list: 20 (--hle probe) */
 
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
@@ -749,11 +750,13 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         return;
     }
     if (!strcmp(n, "ObjectDeleteKindsByMask")) {
-        /* few live objects: the kinds' mask words sparse, the deletes may decline */
-        static const uint32_t MASKS[6] = { KIND0_MASK, 0x02035800u, KIND2_MASK, 0x020360B0u, 0x02037A60u, KIND5_MASK };
-        for (uint32_t k = 0; k < 6; ++k)
-            emu_write32(emu, MASKS[k], frand() % 2 ? 0 : 0x80000000u >> (frand() % 32) | (frand() % 2 ? 0x80000000u >> (frand() % 32) : 0));
-        c->r[0] = frand() % 8 ? frand() % 0x40 : frand();
+        /* kinds 0, 2 and 5 only (mask 0x25): their deletes clear bits and free
+         * affine slots. Kinds 1, 3 and 4 delete through Object_Delete, which
+         * unlinks list nodes: on a slot the game never filled, the asm follows
+         * garbage pointers and crashes the run (the first N15 part 9 gate). Real
+         * calls cover those kinds. The mask words stay the game's: a bit set on
+         * an empty slot outlives the call and later code runs the slot. */
+        c->r[0] = frand() % 0x40 & 0x25u;  /* not 0x40 and up: the C declines, but the asm reads past its tables and never returns */
         return;
     }
     if (!strcmp(n, "SpriteObj_FreeAffine") || (!strncmp(n, "ObjectKind", 10) && strstr(n, "_Delete"))) {
@@ -779,7 +782,7 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
                 emu_write32(emu, list + 4u * i, w == 0xFFu ? 0 : w);
             }
             emu_write32(emu, list + 4u * m, 0xFFu);
-            c->r[0] = frand() % 8 ? list : list + 1u + frand() % 3;
+            c->r[0] = list;  /* aligned only: the C declines others, and the asm then reads rotated words and runs off through memory */
             uint32_t gs = emu_read32(emu, c->r[10] + 0x40u);
             if (gs >= 0x02000000u && gs + 0x38u <= 0x02040000u)
                 emu_write32(emu, gs + 0x34u, frand() % 4 ? frand() : c->r[0]);

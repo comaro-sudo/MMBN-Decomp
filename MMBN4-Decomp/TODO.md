@@ -50,7 +50,7 @@ Owner decisions marked ⚠ come first.
 Hooks: 563 rows on `main`. Log: [`docs/tests/hle-n15.md`](docs/tests/hle-n15.md).
 
 - [x] **N15 part 6** (`53a38c5`): `ClearEventFlagHL`, `OamAffinePoolFree`, `SpriteObj_FreeAffine`, `ObjectKind5_Delete`, and the `PlaySoundEffect` / `SoundQueue_*` wrappers. 563 rows; gate PASS 22/22.
-- [ ] **N15 parts 7–9** (`claude/n15g`, gate running; 573 rows): fades (`PaletteEffect_Stop`, `ScreenFadeStopChannel`, `ScreenFadeStartCh0`), deletes (`ObjectKind0/2_Delete`, `ObjectDeleteKindsByMask`), `ZeroFillByByte`, `ObjectKind2_Spawn`, `NpcSpawnEntry`, `NpcSpawnList`; plus Gemini's cprep62–65 merged. Push when the gate passes.
+- [ ] **N15 parts 7–9** (`claude/n15g`, gate running; 572 rows): fades (`PaletteEffect_Stop`, `ScreenFadeStopChannel`, `ScreenFadeStartCh0`), deletes (`ObjectKind0/2_Delete`, `ObjectDeleteKindsByMask`), `ObjectKind2_Spawn`, `NpcSpawnEntry`, `NpcSpawnList`; plus Gemini's cprep62–65 merged. Push when the gate passes.
 - [ ] **Next hooks (part 10+):** `MapSpawnNPCs`, `NpcClearList`; cprep63's cutscene, map and preset-folder C; cprep64's save-stats rebuild; cprep65's Mod Card handlers; `OpenCustomDialogue` / `0x0805393C` (cprep59 callback forms), `Object_SpawnList` / `TileAnim_StartList` (cprep57).
 - [ ] **Scene requests and warp** `0x080054EE`–`0x08005710`. Needs part 7's fades plus `0x08001CB4` and the teardown hooks.
 - [ ] **Waiting on Gemini (cprep66–74, handed out 2026-12-28):** scene teardowns and start-battle, music and screen effects, TileAnim, NaviCust compile, tournament, chip and item gates, cutscene callees, the sprite API (with kind-0/2 delete callback forms), collision and battle-object leaves. See `plan/decomp/09-cprep-queue.md`.
