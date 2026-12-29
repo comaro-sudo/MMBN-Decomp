@@ -6421,6 +6421,72 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep69 */
+struct RomGbaNaviCustCompileCalls {
+    void (*zeroFillByByte)(void *ctx, u32 dst, u32 size); /* 0x0800090C */
+    void (*pass73D4)(void *ctx, u32 ip);                  /* 0x080473D4 */
+    void (*pass7458)(void *ctx, u32 ip);                  /* 0x08047458 */
+    void (*pass74CC)(void *ctx, u32 ip);                  /* 0x080474CC */
+    void (*pass7614)(void *ctx, u32 ip);                  /* 0x08047614 */
+    void (*pass7644)(void *ctx, u32 ip);                  /* 0x08047644 */
+}; /* RomGbaNaviCustCompileCalls */
+
+struct RomGbaNaviCustPassCalls {
+    u32 (*getCell)(void *ctx, u32 x, u32 y);        /* 0x08046F68 -> r0 */
+    u32 (*getPlacedProgram)(void *ctx, u32 idx);    /* 0x08046DAC -> r7 */
+    u32 (*getProgram)(void *ctx, u32 progId);       /* 0x08046D9C -> r7 */
+}; /* RomGbaNaviCustPassCalls */
+
+struct RomGbaNaviCustPass74CCCalls {
+    void (*zeroFillByByte)(void *ctx, u32 dst, u32 size); /* 0x0800090C */
+    u32  (*getPlacedProgram)(void *ctx, u32 idx);         /* 0x08046DAC -> r7 */
+    void (*collectNeighbors)(void *ctx, u32 progId, u32 cx, u32 cy, u32 rot,
+                             u32 selfIdx, u32 *ioR8, u32 sb); /* 0x08047588 */
+    void (*pass753C)(void *ctx, u32 progId, u32 selfIdx, u32 ip); /* 0x0804753C */
+}; /* RomGbaNaviCustPass74CCCalls */
+
+struct RomGbaValidateRegMbCalls {
+    u32 (*varGet8)(void *ctx, u32 off);     /* 0x0800D792 */
+    u32 (*getChip)(void *ctx, u32 chipId);  /* 0x080190D0 */
+}; /* RomGbaValidateRegMbCalls */
+
+void RomGbaNaviCustCompileBugsCb(const u8 *ewram, u32 slAddr,
+                                 const struct RomGbaNaviCustCompileCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustBugPass73D4Cb(u8 *ewram, const u8 *rom, u32 romSize, u32 ip,
+                                 const struct RomGbaNaviCustPassCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustBugPass7458Cb(u8 *ewram, const u8 *rom, u32 romSize, u32 ip,
+                                 const struct RomGbaNaviCustPassCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustBugPass74CCCb(const u8 *ewram, u32 ip,
+                                 const struct RomGbaNaviCustPass74CCCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustBugPass753CCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 progId, u32 selfIdx, u32 ip,
+                                 const struct RomGbaNaviCustPassCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustCollectNeighborsCb(u8 *ewram, u32 slAddr,
+                                      u32 progId, s32 cx, s32 cy, u32 rot,
+                                      u32 selfIdx, u32 *ioR8, u32 sb,
+                                      u32 (*rotateShape)(void *ctx, u32 progId, u32 rot),
+                                      void *ctx);
+void RomGbaNaviCustBugPass7614Cb(u8 *ewram, const u8 *rom, u32 romSize, u32 ip,
+                                 const struct RomGbaNaviCustPassCalls *calls,
+                                 void *ctx);
+void RomGbaNaviCustBugPass7644(u8 *ewram, u32 slAddr, u32 ip);
+u32  RomGbaNaviCustRotateShapeCb(const u8 *rom, u32 romSize,
+                                 u32 programTableAddr, u32 rotTableAddr,
+                                 u32 progId, u32 rot,
+                                 void (*indirectRotate)(void *ctx, u32 rotFn, u32 shapeSrcAddr, u32 dstAddr),
+                                 void *ctx);
+u32  RomGbaNaviCustGetCell(const u8 *ewram, u32 slAddr, u32 x, u32 y);
+void RomGbaNaviCustClearBug(u8 *ewram, u32 slAddr, u32 bugId);
+void RomGbaNaviCustValidateRegChipMbCb(u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                                       const struct RomGbaValidateRegMbCalls *calls,
+                                       void *ctx);
+/* end cprep69 */
+
 #ifdef __cplusplus
 }
 #endif

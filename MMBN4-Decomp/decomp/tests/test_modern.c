@@ -4745,6 +4745,26 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep69Ctx {
+    u8 *ew;
+    u32 sl;
+    u32 log[16];
+    u32 n;
+};
+static void tc69_zfb(void *ctx, u32 dst, u32 sz) { struct TestCprep69Ctx *c = (struct TestCprep69Ctx *)ctx; c->log[c->n++] = dst; memset(c->ew + (dst - 0x02000000u), 0, sz); }
+static void tc69_p1(void *ctx, u32 ip) { (void)ip; ((struct TestCprep69Ctx *)ctx)->log[((struct TestCprep69Ctx *)ctx)->n++] = 1u; }
+static void tc69_p2(void *ctx, u32 ip) { (void)ip; ((struct TestCprep69Ctx *)ctx)->log[((struct TestCprep69Ctx *)ctx)->n++] = 2u; }
+static void tc69_p3(void *ctx, u32 ip) { (void)ip; ((struct TestCprep69Ctx *)ctx)->log[((struct TestCprep69Ctx *)ctx)->n++] = 3u; }
+static void tc69_p4(void *ctx, u32 ip) { (void)ip; ((struct TestCprep69Ctx *)ctx)->log[((struct TestCprep69Ctx *)ctx)->n++] = 4u; }
+static void tc69_p5(void *ctx, u32 ip) { (void)ip; ((struct TestCprep69Ctx *)ctx)->log[((struct TestCprep69Ctx *)ctx)->n++] = 5u; }
+static u32 tc69_cell(void *ctx, u32 x, u32 y) { struct TestCprep69Ctx *c = (struct TestCprep69Ctx *)ctx; return RomGbaNaviCustGetCell(c->ew, c->sl, x, y); }
+static u32 tc69_placed(void *ctx, u32 idx) { (void)ctx; return 0x02003000u + idx * 8u; }
+static u32 tc69_prog(void *ctx, u32 id) { (void)ctx; return 0x02003400u + id * 0x10u; }
+static u32 tc69_rot(void *ctx, u32 id, u32 rot) { (void)ctx; (void)id; (void)rot; return 0x0200A5E0u; }
+static void tc69_ind_rot(void *ctx, u32 fn, u32 src, u32 dst) { struct TestCprep69Ctx *c = (struct TestCprep69Ctx *)ctx; (void)src; (void)dst; c->log[c->n++] = fn; }
+static u32 tc69_var8(void *ctx, u32 off) { (void)ctx; (void)off; return 10u; }
+static u32 tc69_chip(void *ctx, u32 id) { (void)ctx; (void)id; return 0x08000040u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11315,85 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep69: core_navicust_compile_calls_rom.c */
+        static u8 ew69[0x40000];
+        struct TestCprep69Ctx c69;
+        struct RomGbaNaviCustCompileCalls cc;
+        struct RomGbaNaviCustPassCalls pc;
+        struct RomGbaValidateRegMbCalls vc;
+        u8 fakeRom[128];
+        const u32 sl = 0x02001000u;
+        const u32 ip = 0x02002800u;
+        u32 r8 = 0x02007818u;
+
+        memset(ew69, 0, sizeof(ew69));
+        memset(fakeRom, 0, sizeof(fakeRom));
+        ew69[0x1040] = 0x00u; ew69[0x1041] = 0x20u; ew69[0x1043] = 0x02u; /* gs = 0x02002000 */
+        ew69[0x104C] = 0x00u; ew69[0x104D] = 0x22u; ew69[0x104F] = 0x02u; /* folder = 0x02002200 */
+        ew69[0x105C] = 0x00u; ew69[0x105D] = 0x24u; ew69[0x105F] = 0x02u; /* grid = 0x02002400 */
+        ew69[0x1064] = 0x00u; ew69[0x1065] = 0x28u; ew69[0x1067] = 0x02u; /* ip = 0x02002800 */
+
+        /* CompileBugs call order: 4 ZeroFillByByte + 5 passes */
+        memset(&c69, 0, sizeof(c69)); c69.ew = ew69; c69.sl = sl;
+        cc.zeroFillByByte = tc69_zfb; cc.pass73D4 = tc69_p1; cc.pass7458 = tc69_p2;
+        cc.pass74CC = tc69_p3; cc.pass7614 = tc69_p4; cc.pass7644 = tc69_p5;
+        RomGbaNaviCustCompileBugsCb(ew69, sl, &cc, &c69);
+        assert(c69.n == 9u && c69.log[0] == ip && c69.log[1] == 0x02007878u && c69.log[2] == 0x02007838u && c69.log[3] == 0x02007858u);
+        assert(c69.log[4] == 1u && c69.log[5] == 2u && c69.log[6] == 3u && c69.log[7] == 4u && c69.log[8] == 5u);
+
+        /* Pass 73D4: Plus part (kind=1) on command line increments bug[2] */
+        pc.getCell = tc69_cell; pc.getPlacedProgram = tc69_placed; pc.getProgram = tc69_prog;
+        ew69[0x2400 + 2 * 5 + 2] = 1u;   /* cell (2,2) = slot 1 */
+        ew69[0x3000] = 1u;               /* placed[0].progId = 1 */
+        ew69[0x3410 + 1] = 1u;           /* prog[1].kind = 1 (Plus) */
+        ew69[0x3410 + 3] = 3u;           /* prog[1].color = 3 */
+        ew69[0x3410 + 4] = 2u;           /* prog[1].bugId = 2 */
+        RomGbaNaviCustBugPass73D4Cb(ew69, fakeRom, sizeof(fakeRom), ip, &pc, &c69);
+        assert(ew69[0x2802] == 1u && ew69[0x7858 + 2] == 1u);
+
+        /* Pass 7458: Solid part (kind=0) off command line increments bug[4] */
+        ew69[0x3008] = 2u;               /* placed[1].progId = 2 */
+        ew69[0x3420 + 1] = 0u;           /* prog[2].kind = 0 (Solid) */
+        ew69[0x3420 + 3] = 3u;           /* same color 3 */
+        ew69[0x3420 + 4] = 4u;           /* prog[2].bugId = 4 */
+        RomGbaNaviCustBugPass7458Cb(ew69, fakeRom, sizeof(fakeRom), ip, &pc, &c69);
+        assert(ew69[0x2804] == 1u);
+
+        /* CollectNeighbors & Pass753C (adjacent same color) */
+        ew69[0xA5E0 + 2 * 5 + 2] = 1u;   /* 1x1 center shape */
+        ew69[0x2400 + 2 * 5 + 3] = 2u;   /* cell (3,2) = slot 2 */
+        RomGbaNaviCustCollectNeighborsCb(ew69, sl, 1u, 3, 2, 0u, 0u, &r8, 0x02007818u, tc69_rot, &c69);
+        assert(ew69[0x7818] == 2u && r8 == 0x02007819u);
+        RomGbaNaviCustBugPass753CCb(ew69, fakeRom, sizeof(fakeRom), 1u, 0u, ip, &pc, &c69);
+        assert(ew69[0x2804] == 2u);
+
+        /* Pass 7614 (progId>>2 == 0x17 -> 0x5C), Pass 7644 (5 colors), ClearBug */
+        ew69[0x3010] = 0x5Cu;
+        ew69[0x3400 + 0x5C * 0x10 + 4] = 6u;
+        RomGbaNaviCustBugPass7614Cb(ew69, fakeRom, sizeof(fakeRom), ip, &pc, &c69);
+        assert(ew69[0x2806] == 1u);
+        ew69[0x2014] = 5u;
+        RomGbaNaviCustBugPass7644(ew69, sl, ip);
+        assert(ew69[0x2801] == 1u && ew69[0x2803] == 1u);
+        RomGbaNaviCustClearBug(ew69, sl, 6u);
+        assert(ew69[0x2806] == 0u);
+
+        /* RotateShape & ValidateRegChipMb */
+        fakeRom[0x18] = 0x77u; fakeRom[0x1B] = 0x08u; /* prog[1].shape */
+        fakeRom[0x30] = 0x88u; fakeRom[0x33] = 0x08u; /* rotTable[0] */
+        c69.n = 0u;
+        assert(RomGbaNaviCustRotateShapeCb(fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000030u, 1u, 0u, tc69_ind_rot, &c69) == 0x0200A5E0u);
+        assert(c69.n == 1u && c69.log[0] == 0x08000088u);
+
+        ew69[0x2018] = 10u; /* maxMb = 10+10 = 20 */
+        ew69[0x201D] = 1u;  /* regSlot = 1 */
+        ew69[0x2200] = 0x05u; ew69[0x2202] = 0x09u;
+        fakeRom[0x46] = 30u; /* chipMb = 30 > 20 -> swap & clear */
+        vc.varGet8 = tc69_var8; vc.getChip = tc69_chip;
+        RomGbaNaviCustValidateRegChipMbCb(ew69, sl, fakeRom, sizeof(fakeRom), &vc, &c69);
+        assert(ew69[0x2200] == 0x09u && ew69[0x2202] == 0x05u && ew69[0x201D] == 0xFFu && ew69[0x201C] == 0xFFu);
+    } /* cprep69 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
