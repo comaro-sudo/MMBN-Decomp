@@ -3624,7 +3624,11 @@ dat_0806A16C:
     anim_frame 0x00000008, dat_0860A73C
     anim_frame 0x00000008, dat_0860A71C
     anim_end 0x8, 1
-    incrom 0x6A2AC, 0x20
+    @ tile-anim descriptor 0x0806A2AC
+    tanim_hdr 0x03002B50, 0x00000020, 0x00, 3, 0xFF, 0xFF
+    tanim_frame dat_0860A77C, 1
+    tanim_end
+    incrom 0x6A2C4, 0x8
     anim_frame 0x01100404, dat_0806A3D4
     anim_frame 0x00000014, dat_0806A3F4
     anim_frame 0x00000014, dat_0806A414
@@ -3732,7 +3736,7 @@ dat_0806A16C:
     .fill 3, 1, 0   @ pad to word
     @ map script 0x0806A474..0x0806A475
     ms_end
-    incrom 0x6A475, 0x5F
+    .incbin "code_04d_0806A475.tilemap.bin"   @ asset bg_tilemap 0x5f
     @ map script 0x0806A4D4..0x0806A4D5
     ms_end
     @ script tail 0x0806A4D5
@@ -3835,7 +3839,7 @@ dat_0806A16C:
     incrom 0x6A5D5, 0x7
     @ map script 0x0806A5DC..0x0806A5DD
     ms_end
-    incrom 0x6A5DD, 0x55
+    .incbin "code_04d_0806A5DD.txt.bin"   @ asset text 0x55
     @ map script 0x0806A632..0x0806A633
     ms_end
     incrom 0x6A633, 0x11
@@ -3897,7 +3901,7 @@ dat_0806A16C:
     tanim_hdr 0x03002A50, 0x00000020, 0x00, 6, 0xFF, 0xFF
     tanim_frame dat_08002798, 1
     tanim_end
-    incrom 0x6A800, 0x30
+    .incbin "code_04d_0806A800.tilemap.bin"   @ asset bg_tilemap 0x30
 
     .global sub_0806A830
     .thumb_func
@@ -9535,7 +9539,7 @@ dat_0806ED40:
     anim_frame 0x00000012, dat_0806EE58
     anim_frame 0x00000012, dat_0806EE18
     anim_end 0x3C, 1
-    incrom 0x6EDF8, 0x60
+    .incbin "code_04d_0806EDF8.tilemap.bin"   @ asset bg_tilemap 0x60
     @ map script 0x0806EE58..0x0806EE59
     ms_end
     incrom 0x6EE59, 0x1F
@@ -9593,7 +9597,7 @@ dat_0806EF70:
     anim_frame 0x00000004, dat_0806F048
     anim_frame 0x00000004, dat_0806F02C
     anim_end 0x4, 1
-    incrom 0x6F010, 0x8C
+    .incbin "code_04d_0806F010.tilemap.bin"   @ asset bg_tilemap 0x8c
     anim_hdr 0x03002B90, 0x20
     anim_frame 0xFFFF0000, dat_085B00C4
     anim_frame 0x000000B4, dat_0860B800
@@ -9646,11 +9650,11 @@ dat_0806F194:
     anim_frame 0x00000018, dat_0806F2C0
     anim_frame 0x00000018, dat_0806F328
     anim_end 0x18, 1
-    incrom 0x6F224, 0x34
+    .incbin "code_04d_0806F224.tilemap.bin"   @ asset bg_tilemap 0x34
     @ map script 0x0806F258..0x0806F25E
     ms_ptr 0x17, 0x19001800
     ms_end
-    incrom 0x6F25E, 0x2E
+    .incbin "code_04d_0806F25E.tilemap.bin"   @ asset bg_tilemap 0x2e
     @ map script 0x0806F28C..0x0806F28D
     ms_end
     incrom 0x6F28D, 0x33
@@ -9659,7 +9663,7 @@ dat_0806F194:
     incrom 0x6F2C1, 0x33
     @ map script 0x0806F2F4..0x0806F2F5
     ms_end
-    incrom 0x6F2F5, 0x67
+    .incbin "code_04d_0806F2F5.tilemap.bin"   @ asset bg_tilemap 0x67
     anim_hdr 0x03002B50, 0x20
     anim_frame 0xFFFF0000, dat_085B115C
     anim_frame 0x00000078, dat_0860BD28
@@ -9750,7 +9754,7 @@ dat_0806F534:
     @ map script 0x0806F604..0x0806F60A
     ms_ptr 0x18, 0x1A001900
     ms_end
-    incrom 0x6F60A, 0x3A
+    .incbin "code_04d_0806F60A.tilemap.bin"   @ asset bg_tilemap 0x3a
     @ map script 0x0806F644..0x0806F64A
     ms_ptr 0x19, 0x1B001800
     ms_end
@@ -9809,28 +9813,28 @@ dat_0806F74C:
     anim_frame 0x0000000E, dat_0806F90C
     anim_frame 0x0000000E, dat_0806F93C
     anim_end 0xE, 1
-    incrom 0x6F7EC, 0xC
+    .incbin "code_04d_0806F7EC.tilemap.bin"   @ asset bg_tilemap 0xc
     .4byte 0x08030802
     .4byte 0x08050804
-    incrom 0x6F800, 0x28
+    .incbin "code_04d_0806F800.tilemap.bin"   @ asset bg_tilemap 0x28
     .4byte 0x08030802
     .4byte 0x080D080C
-    incrom 0x6F830, 0x28
+    .incbin "code_04d_0806F830.tilemap.bin"   @ asset bg_tilemap 0x28
     .4byte 0x08140802
     .4byte sub_08020814
-    incrom 0x6F860, 0x40
+    .incbin "code_04d_0806F860.tilemap.bin"   @ asset bg_tilemap 0x40
     .4byte dat_08210802
     .4byte dat_08230822
-    incrom 0x6F8A8, 0x28
+    .incbin "code_04d_0806F8A8.tilemap.bin"   @ asset bg_tilemap 0x28
     .4byte 0x08030802
     .4byte dat_08290828
     incrom 0x6F8D8, 0x28
     .4byte 0x0803082D
     .4byte dat_082F082E
-    incrom 0x6F908, 0x10
+    .incbin "code_04d_0806F908.tilemap.bin"   @ asset bg_tilemap 0x10
     .4byte 0x08030830
     .4byte dat_08320C03
-    incrom 0x6F920, 0x10
+    .incbin "code_04d_0806F920.tilemap.bin"   @ asset bg_tilemap 0x10
     .4byte 0x08030833
     .4byte dat_08340C03
     incrom 0x6F938, 0x4
@@ -9840,7 +9844,7 @@ dat_0806F74C:
     incrom 0x6F942, 0x6
     .4byte 0x08030835
     .4byte dat_08370836
-    incrom 0x6F950, 0x1C
+    .incbin "code_04d_0806F950.tilemap.bin"   @ asset bg_tilemap 0x1c
     anim_hdr 0x03002B70, 0x20
     anim_frame 0xFFFF0000, dat_085B5928
     anim_frame 0x0000000E, dat_0860C61C
@@ -11220,9 +11224,9 @@ dat_08070ED8:
     anim_frame 0x000000A8, dat_08619D24
     anim_frame 0x0000000C, dat_08619D04
     anim_end 0xC, 1
-    incrom 0x70FF8, 0x90
+    .incbin "code_04d_08070FF8.tilemap.bin"   @ asset bg_tilemap 0x90
     .4byte 0x08040803
     .4byte 0x080A0809
     .4byte dat_08020801
     .4byte 0x08080807
-    incrom 0x71098, 0x14C
+    .incbin "code_04d_08071098.tilemap.bin"   @ asset bg_tilemap 0x14c

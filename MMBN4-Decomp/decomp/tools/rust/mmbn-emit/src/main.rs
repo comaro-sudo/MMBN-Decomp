@@ -273,6 +273,7 @@ const GENERIC: &[&str] = &[
     "emit_desc_tables",
     "emit_versioned_npcs",
     "emit_script_gaps",
+    "emit_assets",
 ];
 
 /// `mmbn-emit <tool> [--decomp DIR] [rs|bm]`: ports of coverage.py and the generic
@@ -302,6 +303,7 @@ fn generic_main(tool: &str, rest: &[String]) {
         "emit_desc_tables" => misc::run_desc_tables(&ctx),
         "emit_versioned_npcs" => npc::run_versioned(&ctx),
         "emit_script_gaps" => gaps::run(&ctx),
+        "emit_assets" => misc::run_emit_assets(&ctx),
         _ => unreachable!(),
     }
 }
