@@ -4745,6 +4745,73 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep97 test helpers */
+struct TestCprep97Ctx {
+    u32 n;
+    u32 logOp[64];
+    u32 logA[64];
+    u32 logB[64];
+    u32 logC[64];
+    u8 *ew;
+    u32 r5;
+    u32 scrollRet;
+    u32 scrollNewVal;
+};
+static void tc97_rec(struct TestCprep97Ctx *c, u32 op, u32 a, u32 b, u32 d) {
+    if (c->n < 64u) {
+        c->logOp[c->n] = op; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d;
+    }
+    c->n++;
+}
+static void tc97_bg_copy(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h) {
+    tc97_rec((struct TestCprep97Ctx *)ctx, 1u, (x << 16) | (y & 0xFFFFu), src, (bg << 16) | (w << 8) | h);
+}
+static void tc97_byte_fill(void *ctx, u32 dst, u32 sz, u32 val) {
+    struct TestCprep97Ctx *c = (struct TestCprep97Ctx *)ctx;
+    tc97_rec(c, 2u, dst, sz, val);
+    if (c->ew && dst >= 0x02000000u && dst - 0x02000000u + sz <= 0x40000u) {
+        memset(c->ew + (dst - 0x02000000u), (int)val, sz);
+    }
+}
+static u32 tc97_item_cnt(void *ctx, u32 id) {
+    struct TestCprep97Ctx *c = (struct TestCprep97Ctx *)ctx;
+    if (id == 0xC1u) { tc97_rec(c, 3u, id, 2u, 0u); return 2u; }
+    if (id == 0xC2u) { tc97_rec(c, 3u, id, 1u, 0u); return 1u; }
+    if (id == 0xC3u) { tc97_rec(c, 3u, id, 3u, 0u); return 3u; }
+    return 0u;
+}
+static u32 tc97_placed_prog(void *ctx, u32 slot) {
+    (void)ctx;
+    return 0x02003000u + slot;
+}
+static u32 tc97_get_prog(void *ctx, u32 progId) {
+    struct TestCprep97Ctx *c = (struct TestCprep97Ctx *)ctx;
+    tc97_rec(c, 4u, progId, 0u, 0u);
+    return 0x02003100u + progId * 4u;
+}
+static u32 tc97_scroll_list(void *ctx, u32 keys, u32 page, u32 fl) {
+    struct TestCprep97Ctx *c = (struct TestCprep97Ctx *)ctx;
+    tc97_rec(c, 5u, keys, page, fl);
+    if (c->ew) {
+        c->ew[c->r5 - 0x02000000u + 0x22u] = (u8)(c->scrollNewVal & 0xFFu);
+        c->ew[c->r5 - 0x02000000u + 0x23u] = (u8)((c->scrollNewVal >> 8) & 0xFFu);
+    }
+    return c->scrollRet;
+}
+static void tc97_sfx(void *ctx, u32 id) { tc97_rec((struct TestCprep97Ctx *)ctx, 6u, id, 0u, 0u); }
+static void tc97_draw_mark(void *ctx, u32 col, u32 row, u32 blk) { tc97_rec((struct TestCprep97Ctx *)ctx, 7u, col, row, blk); }
+static void tc97_cd_hdr(void *ctx, u32 idx, u32 buf) { tc97_rec((struct TestCprep97Ctx *)ctx, 10u, idx, buf, 0u); }
+static void tc97_cd_chdr(void *ctx, u32 col, u32 row, u32 buf, u32 cnt) { tc97_rec((struct TestCprep97Ctx *)ctx, 11u, col, row, (buf & 0xFFFFu) | (cnt << 16)); }
+static u32  tc97_cd_pal(void *ctx, u32 idx, u32 lbuf, u32 sbuf, u32 cnt) { tc97_rec((struct TestCprep97Ctx *)ctx, 12u, idx, lbuf, cnt); (void)sbuf; return 0x0Eu; }
+static void tc97_cd_body(void *ctx, u32 idx, u32 lbuf, u32 sbuf, u32 cnt, u32 pal, u32 mode) { tc97_rec((struct TestCprep97Ctx *)ctx, 13u, idx, (pal << 8) | mode, cnt); (void)lbuf; (void)sbuf; }
+static void tc97_cd_cbody(void *ctx, u32 col, u32 row, u32 sbuf, u32 cnt) { tc97_rec((struct TestCprep97Ctx *)ctx, 14u, col, row, cnt); (void)sbuf; }
+static void tc97_cd_icon(void *ctx, u32 idx, u32 lbuf, u32 sbuf, u32 rdata, u32 vram) { tc97_rec((struct TestCprep97Ctx *)ctx, 15u, idx, rdata, vram); (void)lbuf; (void)sbuf; }
+static void tc97_cd_cicon(void *ctx, u32 col, u32 row, u32 sbuf) { tc97_rec((struct TestCprep97Ctx *)ctx, 16u, col, row, 0u); (void)sbuf; }
+static void tc97_cd_code(void *ctx, u32 idx, u32 lbuf, u32 sbuf) { tc97_rec((struct TestCprep97Ctx *)ctx, 17u, idx, lbuf, 0u); (void)sbuf; }
+static void tc97_cd_ccode(void *ctx, u32 col, u32 row, u32 sbuf) { tc97_rec((struct TestCprep97Ctx *)ctx, 18u, col, row, 0u); (void)sbuf; }
+static void tc97_oam_push(void *ctx, u32 a01, u32 a2, u32 r2, u32 r3) { tc97_rec((struct TestCprep97Ctx *)ctx, 20u, a01, a2, (r2 << 8) | r3); }
+static void tc97_fade(void *ctx, u32 mode, u32 spd) { tc97_rec((struct TestCprep97Ctx *)ctx, 21u, mode, spd, 0u); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11362,128 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep97: Mod Card screen and chip detail panels */
+        static u8 ew97[0x40000];
+        static u8 rom97[0x200];
+        struct TestCprep97Ctx c97;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        struct RomGbaModCardScreenDrawFrameCalls drawFrameCalls = { tc97_bg_copy };
+        struct RomGbaModCardBuildPartListCalls buildListCalls = { tc97_byte_fill, tc97_item_cnt, tc97_placed_prog, tc97_get_prog };
+        struct RomGbaModCardScrollOnKeyCalls scrollCalls = { tc97_scroll_list, tc97_sfx };
+        struct RomGbaBattleHudGaugeSubtractCalls gaugeCalls = { tc97_draw_mark };
+        struct RomGbaBattleHudBarDrawCalls barCalls = { tc97_bg_copy };
+        struct RomGbaChipDetailDrawCalls cdCalls = {
+            tc97_cd_hdr, tc97_cd_chdr, tc97_cd_pal, tc97_cd_body, tc97_cd_cbody,
+            tc97_cd_icon, tc97_cd_cicon, tc97_cd_code, tc97_cd_ccode
+        };
+        struct RomGbaOamBlinkListPushCalls oamCalls = { tc97_oam_push };
+        struct RomGbaScreenBeginFadeStateCalls fadeCalls = { tc97_sfx, tc97_fade };
+
+        memset(ew97, 0, sizeof(ew97));
+        memset(rom97, 0, sizeof(rom97));
+
+        /* 1. RomGbaModCardScreenDrawFrameCb */
+        ew97[0x200D] = 1u;
+        rom97[0x04] = 0xB0u; rom97[0x05] = 0xE4u; rom97[0x06] = 0x6Eu; rom97[0x07] = 0x08u;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaModCardScreenDrawFrameCb(ew97, rom97, sizeof(rom97), r5, 0x086EDC48u, 0x08000000u, &drawFrameCalls, &c97);
+        assert(c97.n == 2u && c97.logOp[0] == 1u && c97.logB[0] == 0x086EDC48u);
+        assert(c97.logOp[1] == 1u && c97.logB[1] == 0x086EE4B0u && c97.logA[1] == 0x00010002u);
+
+        /* 2. RomGbaModCardBuildPartListCb */
+        ew97[0x3000] = 1u; /* slot 0 has progId 1 (0xC1) -> spare drops from 2 to 1 */
+        ew97[0x3001] = 2u; /* slot 1 has progId 2 (0xC2) -> spare drops from 1 to 0 (excluded) */
+        ew97[0x3100 + 1u * 4u + 3u] = 1u; /* prog 1 valid */
+        ew97[0x3100 + 3u * 4u + 3u] = 0u; /* prog 3 byte+3 == 0 (excluded) */
+        memset(&c97, 0, sizeof(c97)); c97.ew = ew97;
+        RomGbaModCardBuildPartListCb(ew97, rom97, sizeof(rom97), r5, &buildListCalls, &c97);
+        assert(c97.logOp[0] == 2u && c97.logA[0] == 0x0201A000u && c97.logB[0] == 0x2F0u);
+        assert((ew97[0x1A000] | (ew97[0x1A001] << 8)) == 0xC1u);
+        assert((ew97[0x1A002] | (ew97[0x1A003] << 8)) == 1u);
+        assert((ew97[0x202E] | (ew97[0x202F] << 8)) == 1u);
+        assert((ew97[0x2030] | (ew97[0x2031] << 8)) == 0u); /* count-1 == 0 */
+
+        /* 3. RomGbaModCardListEntry */
+        assert(RomGbaModCardListEntry(0u) == 0x0201A000u);
+        assert(RomGbaModCardListEntry(5u) == 0x0201A014u);
+
+        /* 4. RomGbaModCardScrollOnKeyCb */
+        memset(&c97, 0, sizeof(c97)); c97.ew = ew97; c97.r5 = r5; c97.scrollRet = 1u; c97.scrollNewVal = 3u;
+        assert(RomGbaModCardScrollOnKeyCb(ew97, 0x10u, 0x40u, 4u, r5, &scrollCalls, &c97) == 0u);
+        assert(c97.n == 0u);
+        assert(RomGbaModCardScrollOnKeyCb(ew97, 0x40u, 0x40u, 8u, r5, &scrollCalls, &c97) == 1u);
+        assert(c97.n == 2u && c97.logOp[0] == 5u && c97.logOp[1] == 6u && c97.logA[1] == 0x7Du);
+        assert(ew97[0x200F] == 1u && ew97[0x200E] == 8u);
+
+        /* 5. RomGbaModCardCursorSeed */
+        ew97[0x200D] = 2u;
+        rom97[0x24] = 0x05u; rom97[0x25] = 0x09u;
+        RomGbaModCardCursorSeed(ew97, rom97, sizeof(rom97), r5, 0x08000020u);
+        assert((ew97[0x2032] | (ew97[0x2033] << 8)) == 5u);
+        assert((ew97[0x2024] | (ew97[0x2025] << 8)) == 9u);
+
+        /* 6. RomGbaBattleHudGaugeSubtractCb */
+        ew97[0x1008] = 0x00u; ew97[0x1009] = 0x40u; ew97[0x100B] = 0x02u; /* hudPtr = 0x02004000 */
+        ew97[0x1024] = 0x00u; ew97[0x1025] = 0x41u; ew97[0x1027] = 0x02u; /* framePtr = 0x02004100 */
+        ew97[0x4018] = 0x20u; ew97[0x4019] = 0x00u;
+        ew97[0x4100] = 0x08u; /* blinkBit = 1 */
+        ew97[0x2002] = 0x0Cu; /* 0xC >> 2 = 3 marks */
+        memset(&c97, 0, sizeof(c97));
+        RomGbaBattleHudGaugeSubtractCb(ew97, sl, 5u, r5, &gaugeCalls, &c97);
+        assert((ew97[0x4018] | (ew97[0x4019] << 8)) == 0x1Bu);
+        assert(c97.n == 3u && c97.logOp[0] == 7u && c97.logA[2] == 2u && c97.logC[2] == 1u);
+
+        /* 7. RomGbaBattleHudBarDrawCb */
+        ew97[0x2060] = 3u;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaBattleHudBarDrawCb(ew97, sl, 2u, r5, 0x086F2D84u, &barCalls, &c97);
+        assert((ew97[0x4018] | (ew97[0x4019] << 8)) == 0x19u);
+        assert(c97.n == 1u && c97.logOp[0] == 1u && c97.logA[0] == 0x00000011u && c97.logB[0] == 0x086F2D84u);
+
+        /* 8-12. RomGbaChipDetailDrawSlotA..ECb */
+        ew97[0x200C] = 0xB0u;
+        ew97[0x2018] = 0x0Au; ew97[0x2022] = 0x0Bu; ew97[0x2036] = 0x0Cu; ew97[0x2040] = 0x0Du;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotACb(ew97, r5, 0x08036D64u, &cdCalls, &c97);
+        assert(c97.n == 9u && c97.logOp[0] == 10u && c97.logOp[8] == 18u && c97.logA[1] == 0x1Cu);
+
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotBCb(ew97, r5, 0x08036D9Cu, &cdCalls, &c97);
+        assert(c97.n == 9u && c97.logOp[0] == 10u && c97.logA[0] == 0x0Bu);
+
+        ew97[0x2050] = 0x38u;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotCCb(ew97, r5, 0x08036E0Cu, &cdCalls, &c97);
+        assert(c97.n == 9u && c97.logOp[0] == 10u);
+        ew97[0x2050] = 0x00u;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotCCb(ew97, r5, 0x08036E0Cu, &cdCalls, &c97);
+        assert(c97.n == 7u && c97.logOp[0] == 12u);
+
+        ew97[0x2054] = 0x1Eu;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotDCb(ew97, r5, &cdCalls, &c97);
+        assert(c97.n == 5u && c97.logOp[0] == 10u && c97.logOp[4] == 14u);
+        ew97[0x2054] = 0x00u;
+        memset(&c97, 0, sizeof(c97));
+        RomGbaChipDetailDrawSlotECb(ew97, r5, &cdCalls, &c97);
+        assert(c97.n == 3u && c97.logOp[0] == 12u && c97.logA[2] == (0xB0u - 0x5Fu + 1u));
+
+        /* 13. RomGbaOamBlinkListPushCb */
+        ew97[0x4100] = 0x03u; /* frame & 0x1F = 3 */
+        rom97[0x40 + 6u] = 0x12u; rom97[0x40 + 7u] = 0x01u; /* tile 0x0112 */
+        memset(&c97, 0, sizeof(c97));
+        RomGbaOamBlinkListPushCb(ew97, sl, rom97, sizeof(rom97), 0x20u, 0x30u, 4u, 0x08000040u, &oamCalls, &c97);
+        assert(c97.n == 1u && c97.logOp[0] == 20u && c97.logA[0] == 0x00200030u && c97.logB[0] == ((0x0112u + 8u) | 0x400u));
+
+        /* 14. RomGbaScreenBeginFadeStateCb */
+        memset(&c97, 0, sizeof(c97));
+        RomGbaScreenBeginFadeStateCb(ew97, 0x38u, r5, &fadeCalls, &c97);
+        assert(ew97[0x2001] == 0x38u);
+        assert(c97.n == 2u && c97.logOp[0] == 6u && c97.logA[0] == 0x7Fu && c97.logOp[1] == 21u && c97.logA[1] == 0xCu && c97.logB[1] == 0x10u);
+    } /* cprep97 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

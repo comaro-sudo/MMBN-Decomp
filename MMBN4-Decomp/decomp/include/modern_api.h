@@ -6421,6 +6421,85 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep97 */
+struct RomGbaModCardScreenDrawFrameCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaModCardScreenDrawFrameCalls */
+
+struct RomGbaModCardBuildPartListCalls {
+    void (*byteFill)(void *ctx, u32 dstAddr, u32 size, u32 val);  /* 0x080009BC */
+    u32  (*getItemCount)(void *ctx, u32 itemId);                  /* 0x0802D4A8 -> r0 */
+    u32  (*getPlacedProgram)(void *ctx, u32 slot);                /* 0x08046DAC -> r7 */
+    u32  (*getProgram)(void *ctx, u32 progId);                    /* 0x08046D9C -> r7 */
+}; /* RomGbaModCardBuildPartListCalls */
+
+struct RomGbaModCardScrollOnKeyCalls {
+    u32  (*scrollList)(void *ctx, u32 keys, u32 pageSize, u32 flags); /* 0x08036370 -> r7 */
+    void (*playSoundEffect)(void *ctx, u32 sfxId);                    /* 0x08000560 */
+}; /* RomGbaModCardScrollOnKeyCalls */
+
+struct RomGbaBattleHudGaugeSubtractCalls {
+    void (*drawMark)(void *ctx, u32 col, u32 row, u32 blinkBit);  /* 0x08046E9C */
+}; /* RomGbaBattleHudGaugeSubtractCalls */
+
+struct RomGbaBattleHudBarDrawCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaBattleHudBarDrawCalls */
+
+struct RomGbaChipDetailDrawCalls {
+    void (*drawHeader)(void *ctx, u32 slotIdx, u32 scratchBuf);                                      /* 0x08037F5C */
+    void (*copyHeader)(void *ctx, u32 col, u32 row, u32 scratchBuf, u32 count);                      /* 0x08037FC0 */
+    u32  (*loadPaletteIdx)(void *ctx, u32 slotIdx, u32 listBuf, u32 scratchBuf, u32 count);          /* 0x08037BC4 -> r4 */
+    void (*drawBody)(void *ctx, u32 slotIdx, u32 listBuf, u32 scratchBuf, u32 count, u32 pal, u32 mode); /* 0x08037FEC */
+    void (*copyBody)(void *ctx, u32 col, u32 row, u32 scratchBuf, u32 count);                        /* 0x08038184 */
+    void (*drawIcon)(void *ctx, u32 slotIdx, u32 listBuf, u32 scratchBuf, u32 romData, u32 vram);    /* 0x080381B4 */
+    void (*copyIcon)(void *ctx, u32 col, u32 row, u32 scratchBuf);                                   /* 0x08038208 */
+    void (*drawCode)(void *ctx, u32 slotIdx, u32 listBuf, u32 scratchBuf);                           /* 0x08038234 */
+    void (*copyCode)(void *ctx, u32 col, u32 row, u32 scratchBuf);                                   /* 0x08038284 */
+}; /* RomGbaChipDetailDrawCalls */
+
+struct RomGbaOamBlinkListPushCalls {
+    void (*oamPush)(void *ctx, u32 attr01, u32 attr2, u32 r2, u32 r3); /* 0x08025C84 */
+}; /* RomGbaOamBlinkListPushCalls */
+
+struct RomGbaScreenBeginFadeStateCalls {
+    void (*playSoundEffect)(void *ctx, u32 sfxId);         /* 0x08000560 */
+    void (*startFade)(void *ctx, u32 mode, u32 speed);     /* 0x08005AFC */
+}; /* RomGbaScreenBeginFadeStateCalls */
+
+void RomGbaModCardScreenDrawFrameCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 r5, u32 bgTilemapAddr, u32 panelTableAddr,
+                                    const struct RomGbaModCardScreenDrawFrameCalls *calls,
+                                    void *ctx);
+void RomGbaModCardBuildPartListCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                  const struct RomGbaModCardBuildPartListCalls *calls,
+                                  void *ctx);
+u32  RomGbaModCardListEntry(u32 index);
+u32  RomGbaModCardScrollOnKeyCb(u8 *ewram, u32 keys, u32 keyMask, u32 scrollDir, u32 r5,
+                                const struct RomGbaModCardScrollOnKeyCalls *calls, void *ctx);
+void RomGbaModCardCursorSeed(u8 *ewram, const u8 *rom, u32 romSize, u32 r5, u32 tableAddr);
+void RomGbaBattleHudGaugeSubtractCb(u8 *ewram, u32 slAddr, u32 delta, u32 r5,
+                                    const struct RomGbaBattleHudGaugeSubtractCalls *calls,
+                                    void *ctx);
+void RomGbaBattleHudBarDrawCb(u8 *ewram, u32 slAddr, u32 delta, u32 r5, u32 barTilemapAddr,
+                              const struct RomGbaBattleHudBarDrawCalls *calls, void *ctx);
+void RomGbaChipDetailDrawSlotACb(const u8 *ewram, u32 r5, u32 romDataAddr,
+                                 const struct RomGbaChipDetailDrawCalls *calls, void *ctx);
+void RomGbaChipDetailDrawSlotBCb(const u8 *ewram, u32 r5, u32 romDataAddr,
+                                 const struct RomGbaChipDetailDrawCalls *calls, void *ctx);
+void RomGbaChipDetailDrawSlotCCb(const u8 *ewram, u32 r5, u32 romDataAddr,
+                                 const struct RomGbaChipDetailDrawCalls *calls, void *ctx);
+void RomGbaChipDetailDrawSlotDCb(const u8 *ewram, u32 r5,
+                                 const struct RomGbaChipDetailDrawCalls *calls, void *ctx);
+void RomGbaChipDetailDrawSlotECb(const u8 *ewram, u32 r5,
+                                 const struct RomGbaChipDetailDrawCalls *calls, void *ctx);
+void RomGbaOamBlinkListPushCb(const u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                              u32 r0, u32 r1, u32 r2, u32 tableAddr,
+                              const struct RomGbaOamBlinkListPushCalls *calls, void *ctx);
+void RomGbaScreenBeginFadeStateCb(u8 *ewram, u32 nextState, u32 r5,
+                                  const struct RomGbaScreenBeginFadeStateCalls *calls, void *ctx);
+/* end cprep97 */
+
 #ifdef __cplusplus
 }
 #endif
