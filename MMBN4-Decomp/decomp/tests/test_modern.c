@@ -4745,6 +4745,75 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep84 test helpers */
+struct TestCprep84Ctx {
+    u32 log[32];
+    u32 a0[32];
+    u32 a1[32];
+    u32 n;
+    u32 spawnRet;
+    u32 xorRet;
+    u32 setupRet;
+    u32 oamRet;
+    s32 dirRet;
+};
+static void tc84_hud_set(void *ctx, u32 m) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 1u; c->a0[c->n] = m; c->n++; }
+static void tc84_hud_clr(void *ctx, u32 m) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 2u; c->a0[c->n] = m; c->n++; }
+static void tc84_hud_dirty(void *ctx, u32 m) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 3u; c->a0[c->n] = m; c->n++; }
+static u32 tc84_get_chip(void *ctx, u32 id) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 4u; c->a0[c->n] = id; c->n++; return 0x08000100u + id * 0x20u; }
+static u32 tc84_spawn4(void *ctx, u32 t, u32 r1, u32 r2, u32 r3, u32 r4) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx;
+    (void)r1; (void)r2; (void)r3; (void)r4;
+    c->log[c->n] = 5u; c->a0[c->n] = t; c->n++;
+    return c->spawnRet;
+}
+static u32 tc84_xor_side(void *ctx, u32 s) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 6u; c->a0[c->n] = s; c->n++; return c->xorRet; }
+static void tc84_oam_free(void *ctx, u32 s) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 7u; c->a0[c->n] = s; c->n++; }
+static u32 tc84_banner_setup(void *ctx, u32 id, u32 dmg, u32 bon, u32 sf, u32 r4, u32 r5) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx;
+    (void)dmg; (void)bon; (void)sf; (void)r5;
+    c->log[c->n] = 8u; c->a0[c->n] = id; c->a1[c->n] = r4; c->n++;
+    return c->setupRet;
+}
+static u32 tc84_oam_alloc(void *ctx) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n++] = 9u; return c->oamRet; }
+static void tc84_oam_init(void *ctx, u32 a0, u32 a1, u32 a2, u32 slot) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)a0; (void)a1; (void)a2;
+    c->log[c->n] = 10u; c->a0[c->n] = slot; c->n++;
+}
+static u32 tc84_chip_name(void *ctx, u32 id) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 11u; c->a0[c->n] = id; c->n++; return 0x08000800u; }
+static void tc84_vram_bufs(void *ctx, u32 sf, u32 *ew, u32 *vr) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx;
+    c->log[c->n] = 12u; c->a0[c->n] = sf; c->n++;
+    *ew = (sf == 1u) ? 0x0203DCD0u : 0x0203E590u;
+    *vr = (sf == 1u) ? 0x06017080u : 0x06016C00u;
+}
+static u32 tc84_draw_txt(void *ctx, u32 s, u32 e, u32 v, u32 r4, u32 r5, u32 f, u32 r7) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)s; (void)e; (void)v; (void)r4; (void)r5; (void)f; (void)r7;
+    c->log[c->n++] = 13u; return 6u;
+}
+static u32 tc84_bcd(void *ctx, u32 v) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 14u; c->a0[c->n] = v; c->n++; return v; }
+static u32 tc84_bcd_cnt(void *ctx, u32 v) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)v; c->log[c->n++] = 15u; return 2u; }
+static void tc84_draw_dig(void *ctx, u32 p, u32 v) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 16u; c->a0[c->n] = p; c->a1[c->n] = v; c->n++; }
+static void tc84_dma2(void *ctx, u32 s, u32 d, u32 sz) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)sz; c->log[c->n] = 17u; c->a0[c->n] = s; c->a1[c->n] = d; c->n++; }
+static void tc84_dmalist(void *ctx, u32 l) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 18u; c->a0[c->n] = l; c->n++; }
+static u32 tc84_meta(void *ctx, u32 id) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 19u; c->a0[c->n] = id; c->n++; return 0x08000400u; }
+static s32 tc84_dir(void *ctx, u32 r5) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 20u; c->a0[c->n] = r5; c->n++; return c->dirRet; }
+static void tc84_ai_ind(void *ctx, u32 t, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)r5; (void)r6; (void)r7;
+    c->log[c->n] = 21u; c->a0[c->n] = t; c->n++;
+}
+static u32 tc84_spawn_reg(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)r0; (void)r1; (void)r2; (void)r3; (void)r4; (void)r5; (void)r6; (void)r7;
+    c->log[c->n++] = 22u; return c->spawnRet;
+}
+static u32 tc84_spawn1(void *ctx, u32 t, u32 r1, u32 r2, u32 r3, u32 r4) {
+    struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; (void)r1; (void)r2; (void)r3; (void)r4;
+    c->log[c->n] = 23u; c->a0[c->n] = t; c->n++; return c->spawnRet;
+}
+static void tc84_frz50(void *ctx, u32 o) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 24u; c->a0[c->n] = o; c->n++; }
+static void tc84_frz58(void *ctx, u32 o) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 25u; c->a0[c->n] = o; c->n++; }
+static void tc84_frz60(void *ctx, u32 o) { struct TestCprep84Ctx *c = (struct TestCprep84Ctx *)ctx; c->log[c->n] = 26u; c->a0[c->n] = o; c->n++; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11364,129 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep84: core_attack_leaf_rom.c */
+        static u8 ew84[0x40000];
+        static u8 rom84[0x20000];
+        struct TestCprep84Ctx c84;
+        const u32 sl = 0x02001000u;
+        const u32 btl = 0x02002000u;
+        const u32 actor = 0x02003000u;
+        const u32 spawned = 0x02004000u;
+        struct RomGbaHudPopupAllocCalls popCalls = { tc84_hud_set };
+        struct RomGbaChipAttackCalls atkCalls = { tc84_get_chip };
+        struct RomGbaChipNaviStepCalls stepCalls = { tc84_spawn4, tc84_xor_side };
+        struct RomGbaKind4SpawnCalls k4Calls = { tc84_spawn4 };
+        struct RomGbaChipNameBannerOpenCalls boCalls = {
+            tc84_hud_clr, tc84_oam_free, tc84_banner_setup, tc84_hud_set, tc84_hud_dirty
+        };
+        struct RomGbaChipNameBannerSetupCalls bsCalls = {
+            tc84_oam_alloc, tc84_oam_init, tc84_chip_name, tc84_vram_bufs, tc84_draw_txt,
+            tc84_get_chip, tc84_bcd, tc84_bcd_cnt, tc84_draw_dig, tc84_dma2, tc84_dmalist
+        };
+        struct RomGbaHudCounterPopupAllocCalls cpCalls = { tc84_meta, tc84_dir };
+        struct RomGbaBattleAiStepDispatchCalls aiCalls = { tc84_ai_ind };
+        struct RomGbaRegionSpawnFrozenCalls regCalls = { tc84_spawn_reg };
+        struct RomGbaCompanionSpawnCalls cmpCalls = { tc84_spawn1 };
+        struct RomGbaBattleObjFreezeAllCalls frzCalls = {
+            tc84_frz50, tc84_xor_side, tc84_hud_dirty, tc84_frz58, tc84_frz60
+        };
+
+        memset(ew84, 0, sizeof(ew84));
+        memset(rom84, 0, sizeof(rom84));
+        memset(&c84, 0, sizeof(c84));
+
+        /* 1. HudPopupAllocCb */
+        ew84[0x300F] = 0x07u; ew84[0x3024] = 0x34u; ew84[0x3025] = 0x12u;
+        assert(RomGbaHudPopupAllocCb(ew84, 0x1111u, 0x2222u, actor, &popCalls, &c84) == 0u);
+        assert(c84.n == 1u && c84.log[0] == 1u && c84.a0[0] == 4u && ew84[0x3DC90] == 3u && ew84[0x3DC91] == 7u);
+        assert(RomGbaHudPopupAllocCb(ew84, 0u, 0u, actor, &popCalls, &c84) == 0u);
+        assert(RomGbaHudPopupAllocCb(ew84, 0u, 0u, actor, &popCalls, &c84) == 0u);
+        assert(RomGbaHudPopupAllocCb(ew84, 0u, 0u, actor, &popCalls, &c84) == 1u);
+
+        /* 2. ChipAttackCb */
+        rom84[0x120 + 0x04] = 0x11u; rom84[0x120 + 0x0A] = 0x02u; rom84[0x120 + 0x0B] = 0x55u;
+        rom84[0x120 + 0x0C] = 0x33u; rom84[0x120 + 0x10] = 0x44u; rom84[0x120 + 0x14] = 0x66u;
+        rom84[0x120 + 0x1A] = 0x10u;
+        c84.n = 0u;
+        assert(RomGbaChipAttackCb(ew84, rom84, sizeof(rom84), 1u, 0x02005000u, &atkCalls, &c84) == 0x55u);
+        assert(c84.n == 1u && ew84[0x5002] == 0x11u && ew84[0x5004] == 0x11u && ew84[0x5003] == 0x33u && ew84[0x5005] == 0x66u);
+
+        /* 3. ChipNaviStepCb */
+        ew84[0x1018] = (u8)btl; ew84[0x1019] = (u8)(btl >> 8); ew84[0x101A] = (u8)(btl >> 16); ew84[0x101B] = (u8)(btl >> 24);
+        ew84[0x2048] = (u8)actor; ew84[0x2049] = (u8)(actor >> 8); ew84[0x204A] = (u8)(actor >> 16); ew84[0x204B] = (u8)(actor >> 24);
+        ew84[0x3004] = 0x99u;
+        c84.n = 0u; c84.spawnRet = spawned; c84.xorRet = 1u;
+        assert(RomGbaChipNaviStepCb(ew84, sl, 0u, 5u, 0u, 0u, 0u, &stepCalls, &c84) == spawned);
+        assert(c84.n == 2u && c84.log[0] == 5u && c84.a0[0] == 0x0Cu && c84.log[1] == 6u && ew84[0x4007] == 5u && ew84[0x4004] == 0x99u);
+
+        /* 4-7. ExplosionsSpawnCb, WindEnd, FreeTournamentIsActive, StatusFxSpawnCb */
+        c84.n = 0u; c84.spawnRet = spawned;
+        assert(RomGbaExplosionsSpawnCb(ew84, 0u, 0u, 0u, 0u, actor, &k4Calls, &c84) == spawned);
+        assert(c84.n == 1u && c84.a0[0] == 0x11u);
+        ew84[0x4060] = 0xAAu;
+        RomGbaWindEnd(ew84, spawned);
+        assert(ew84[0x4008] == 8u && ew84[0x4060] == 0u);
+        ew84[0x15E1] = 1u;
+        assert(RomGbaFreeTournamentIsActive(ew84) == 1u);
+        ew84[0x3016] = 1u;
+        c84.n = 0u; c84.spawnRet = spawned;
+        assert(RomGbaStatusFxSpawnCb(ew84, 0u, 0u, 0u, 0u, actor, &k4Calls, &c84) == spawned);
+        assert(c84.n == 1u && c84.a0[0] == 4u && ew84[0x4016] == 1u);
+
+        /* 8-9. ChipNameBannerOpenCb & ChipNameBannerSetupCb */
+        ew84[0x36438] = 0x00u; ew84[0x36439] = 0x80u; /* 0x020363F0+0x48 & 0x8000 */
+        ew84[0x37CF6] = 9u;
+        rom84[0x16508] = 0u; rom84[0x16509] = 3u;
+        c84.n = 0u; c84.setupRet = 0u;
+        assert(RomGbaChipNameBannerOpenCb(ew84, rom84, sizeof(rom84), 1u, 100u, 20u, 1u, &boCalls, &c84) == 0u);
+        assert(c84.n == 5u && c84.log[0] == 2u && c84.log[1] == 7u && c84.log[2] == 8u && c84.a1[2] == 3u && c84.log[3] == 1u && c84.log[4] == 3u);
+
+        rom84[0x120 + 9] = 2u; /* show damage flag */
+        c84.n = 0u; c84.oamRet = 4u;
+        assert(RomGbaChipNameBannerSetupCb(ew84, rom84, sizeof(rom84), 1u, 0x8050u, 10u, 1u, 3u, 0x02037CF0u, &bsCalls, &c84) == 0u);
+        assert(ew84[0x37CF6] == 4u && ew84[0x37CFC] == 1u && ew84[0x37CFA] == 2u && ew84[0x37CFB] == 3u);
+        assert(c84.n == 14u && c84.log[0] == 9u && c84.log[12] == 17u && c84.log[13] == 18u);
+
+        /* 10-13. HudCounterPopupAllocCb, BattleAiStepDispatchCb, RegionSpawnFrozenCb, CompanionSpawnCb */
+        rom84[0x408] = 10u; rom84[0x409] = 20u;
+        c84.n = 0u; c84.dirRet = 1;
+        assert(RomGbaHudCounterPopupAllocCb(ew84, rom84, sizeof(rom84), actor, &cpCalls, &c84) == 1u);
+        assert(c84.n == 2u && ew84[0x3BE40] == 1u && ew84[0x3BE44] == 2u);
+
+        ew84[0x3058] = 0x00u; ew84[0x3059] = 0x60u; ew84[0x305A] = 0x00u; ew84[0x305B] = 0x02u;
+        ew84[0x6050] = 0x00u; ew84[0x6051] = 0x61u; ew84[0x6052] = 0x00u; ew84[0x6053] = 0x02u;
+        ew84[0x6101] = 4u;
+        rom84[0xE344] = 0xD8u; rom84[0xE345] = 0xE7u; rom84[0xE346] = 0x00u; rom84[0xE347] = 0x08u;
+        c84.n = 0u;
+        RomGbaBattleAiStepDispatchCb(ew84, rom84, sizeof(rom84), actor, &aiCalls, &c84);
+        assert(c84.n == 1u && c84.log[0] == 21u && c84.a0[0] == 0x0800E7D8u);
+
+        ew84[0x4000] = 1u; c84.n = 0u; c84.spawnRet = spawned;
+        assert(RomGbaRegionSpawnFrozenCb(ew84, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, &regCalls, &c84) == spawned);
+        assert(c84.n == 1u && (ew84[0x4000] & 0x10u) != 0u);
+
+        ew84[0x4000] = 0u; c84.n = 0u; c84.spawnRet = spawned;
+        assert(RomGbaCompanionSpawnCb(ew84, 0u, 0u, 0u, 0u, actor, &cmpCalls, &c84) == spawned);
+        assert(c84.n == 1u && c84.a0[0] == 0x5Cu && (ew84[0x4000] & 4u) != 0u);
+
+        /* 14-15. BattleObjFreezeAllCb & AttackFxSpawn28Cb */
+        ew84[0x3000] = 1u;
+        ew84[0x3050] = 0x00u; ew84[0x3051] = 0x70u; ew84[0x3052] = 0x00u; ew84[0x3053] = 0x02u;
+        ew84[0x3054] = 0x00u; ew84[0x3055] = 0x71u; ew84[0x3056] = 0x00u; ew84[0x3057] = 0x02u;
+        ew84[0x716C] = 0x00u; ew84[0x716D] = 0x72u; ew84[0x716E] = 0x00u; ew84[0x716F] = 0x02u;
+        ew84[0x7170] = 0x00u; ew84[0x7171] = 0x73u; ew84[0x7172] = 0x00u; ew84[0x7173] = 0x02u;
+        ew84[0x6058] = 0x00u; ew84[0x6059] = 0x74u; ew84[0x605A] = 0x00u; ew84[0x605B] = 0x02u;
+        ew84[0x6060] = 0x00u; ew84[0x6061] = 0x75u; ew84[0x6062] = 0x00u; ew84[0x6063] = 0x02u;
+        c84.n = 0u; c84.xorRet = 0u;
+        RomGbaBattleObjFreezeAllCb(ew84, actor, &frzCalls, &c84);
+        assert(c84.n == 5u && c84.log[0] == 24u && c84.log[1] == 6u && c84.log[2] == 3u && c84.log[3] == 25u && c84.log[4] == 26u);
+        assert((ew84[0x3000] & 2u) != 0u && (ew84[0x7200] & 2u) != 0u && (ew84[0x7300] & 2u) != 0u);
+
+        c84.n = 0u; c84.spawnRet = spawned;
+        assert(RomGbaAttackFxSpawn28Cb(ew84, 0u, 0u, 0u, 0u, actor, 0xAAAAu, 0xBBBBu, &k4Calls, &c84) == spawned);
+        assert(c84.n == 1u && c84.a0[0] == 0x28u && ew84[0x4060] == 0xAAu && ew84[0x4064] == 0xBBu);
+    } /* cprep84 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

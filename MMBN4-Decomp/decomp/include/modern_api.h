@@ -6421,6 +6421,103 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep84 */
+struct RomGbaHudPopupAllocCalls {
+    void (*hudFlagSet)(void *ctx, u32 mask); /* 0x0801599C */
+}; /* RomGbaHudPopupAllocCalls */
+
+struct RomGbaChipAttackCalls {
+    u32 (*getChip)(void *ctx, u32 chipId); /* 0x080190D0 */
+}; /* RomGbaChipAttackCalls */
+
+struct RomGbaChipNaviStepCalls {
+    u32 (*spawnKind4)(void *ctx, u32 type, u32 r1, u32 r2, u32 r3, u32 r4); /* 0x08003344 */
+    u32 (*xorBattleSide)(void *ctx, u32 side);                              /* 0x08007EFA */
+}; /* RomGbaChipNaviStepCalls */
+
+struct RomGbaKind4SpawnCalls {
+    u32 (*spawnKind4)(void *ctx, u32 type, u32 r1, u32 r2, u32 r3, u32 r4); /* 0x08003344 */
+}; /* RomGbaKind4SpawnCalls */
+
+struct RomGbaChipNameBannerOpenCalls {
+    void (*hudFlagClear)(void *ctx, u32 mask);                                                    /* 0x08015B9E */
+    void (*oamSlotFree)(void *ctx, u32 slot);                                                     /* 0x08025CC6 */
+    u32  (*bannerSetup)(void *ctx, u32 chipId, u32 dmg, u32 bonus, u32 sideFlag, u32 r4, u32 r5); /* 0x0801650C */
+    void (*hudFlagSet)(void *ctx, u32 mask);                                                      /* 0x0801599C */
+    void (*hudDirtySet)(void *ctx, u32 mask);                                                     /* 0x08015E78 */
+}; /* RomGbaChipNameBannerOpenCalls */
+
+struct RomGbaChipNameBannerSetupCalls {
+    u32  (*oamSlotAlloc)(void *ctx);                                                                          /* 0x08025CA4 */
+    void (*oamSlotInit)(void *ctx, u32 a0, u32 a1, u32 a2, u32 slot);                                         /* 0x08025CD6 */
+    u32  (*getChipNamePtr)(void *ctx, u32 chipId);                                                            /* 0x0801FD80 */
+    void (*getBannerVramBufs)(void *ctx, u32 sideFlag, u32 *outEwBuf, u32 *outVramDst);                       /* 0x0801662A */
+    u32  (*drawBannerText)(void *ctx, u32 strPtr, u32 ewBuf, u32 vramDst, u32 r4, u32 r5, u32 font, u32 r7);  /* 0x0805397C */
+    u32  (*getChip)(void *ctx, u32 chipId);                                                                   /* 0x080190D0 */
+    u32  (*bcdConvert)(void *ctx, u32 val);                                                                   /* 0x08000A38 */
+    u32  (*countBcdDigits)(void *ctx, u32 bcd);                                                               /* 0x08000A94 */
+    void (*drawBannerDigits)(void *ctx, u32 packedBcd, u32 vramDst);                                          /* 0x08016604 */
+    void (*dmaPushMode2)(void *ctx, u32 src, u32 dst, u32 size);                                              /* 0x0800087C */
+    void (*dmaPushListMode2)(void *ctx, u32 listAddr);                                                        /* 0x080008F4 */
+}; /* RomGbaChipNameBannerSetupCalls */
+
+struct RomGbaHudCounterPopupAllocCalls {
+    u32 (*getActorMeta)(void *ctx, u32 actorId); /* 0x08011878 */
+    s32 (*getSideDir)(void *ctx, u32 r5);        /* 0x0800AB88 */
+}; /* RomGbaHudCounterPopupAllocCalls */
+
+struct RomGbaBattleAiStepDispatchCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 r5, u32 r6, u32 r7);
+}; /* RomGbaBattleAiStepDispatchCalls */
+
+struct RomGbaRegionSpawnFrozenCalls {
+    u32 (*spawnRegion)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7); /* 0x080CD7E2 */
+}; /* RomGbaRegionSpawnFrozenCalls */
+
+struct RomGbaCompanionSpawnCalls {
+    u32 (*spawnKind1)(void *ctx, u32 type, u32 r1, u32 r2, u32 r3, u32 r4); /* 0x080032B8 */
+}; /* RomGbaCompanionSpawnCalls */
+
+struct RomGbaBattleObjFreezeAllCalls {
+    void (*freezeSub50)(void *ctx, u32 objAddr); /* 0x080E2656 */
+    u32  (*xorBattleSide)(void *ctx, u32 side);  /* 0x08007EFA */
+    void (*hudDirtySet)(void *ctx, u32 mask);    /* 0x08015E78 */
+    void (*freezeSub58)(void *ctx, u32 objAddr); /* 0x080E22B2 */
+    void (*freezeSub60)(void *ctx, u32 objAddr); /* 0x080CD2A2 */
+}; /* RomGbaBattleObjFreezeAllCalls */
+
+u32  RomGbaHudPopupAllocCb(u8 *ewram, u32 arg0, u32 arg1, u32 r5,
+                           const struct RomGbaHudPopupAllocCalls *calls, void *ctx);
+u32  RomGbaChipAttackCb(u8 *ewram, const u8 *rom, u32 romSize, u32 chipId, u32 r7,
+                        const struct RomGbaChipAttackCalls *calls, void *ctx);
+u32  RomGbaChipNaviStepCb(u8 *ewram, u32 slAddr, u32 side, u32 stepKind, u32 r2, u32 r3, u32 r4,
+                          const struct RomGbaChipNaviStepCalls *calls, void *ctx);
+u32  RomGbaExplosionsSpawnCb(u8 *ewram, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                             const struct RomGbaKind4SpawnCalls *calls, void *ctx);
+void RomGbaWindEnd(u8 *ewram, u32 objAddr);
+u32  RomGbaFreeTournamentIsActive(const u8 *ewram);
+u32  RomGbaStatusFxSpawnCb(u8 *ewram, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                           const struct RomGbaKind4SpawnCalls *calls, void *ctx);
+u32  RomGbaChipNameBannerOpenCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 chipId, u32 dmg, u32 bonus, u32 sideIdx,
+                                const struct RomGbaChipNameBannerOpenCalls *calls, void *ctx);
+u32  RomGbaChipNameBannerSetupCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 chipId, u32 dmg, u32 bonus, u32 sideFlag, u32 bannerKind, u32 r5,
+                                 const struct RomGbaChipNameBannerSetupCalls *calls, void *ctx);
+u32  RomGbaHudCounterPopupAllocCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                  const struct RomGbaHudCounterPopupAllocCalls *calls, void *ctx);
+void RomGbaBattleAiStepDispatchCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                  const struct RomGbaBattleAiStepDispatchCalls *calls, void *ctx);
+u32  RomGbaRegionSpawnFrozenCb(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                               const struct RomGbaRegionSpawnFrozenCalls *calls, void *ctx);
+u32  RomGbaCompanionSpawnCb(u8 *ewram, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                            const struct RomGbaCompanionSpawnCalls *calls, void *ctx);
+void RomGbaBattleObjFreezeAllCb(u8 *ewram, u32 objAddr,
+                                const struct RomGbaBattleObjFreezeAllCalls *calls, void *ctx);
+u32  RomGbaAttackFxSpawn28Cb(u8 *ewram, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                             const struct RomGbaKind4SpawnCalls *calls, void *ctx);
+/* end cprep84 */
+
 #ifdef __cplusplus
 }
 #endif
