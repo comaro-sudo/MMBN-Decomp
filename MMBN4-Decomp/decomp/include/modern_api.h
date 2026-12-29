@@ -6421,6 +6421,104 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep85 */
+struct RomGbaNaviWaitRollCalls {
+    u32 (*getPositiveSignedRng)(void *ctx);                     /* 0x08001B16 */
+    u32 (*naviByte)(void *ctx, u32 r5, u32 field);              /* 0x0800D7CA */
+}; /* RomGbaNaviWaitRollCalls */
+
+struct RomGbaNaviActionTriggerCalls {
+    u32  (*naviByte)(void *ctx, u32 r5, u32 field);             /* 0x0800D7CA */
+    void (*setAction)(void *ctx, u32 r5, u32 actionId);         /* 0x0800C9AC */
+    void (*afterAction)(void *ctx, u32 r5);                     /* 0x080EB1D8 */
+}; /* RomGbaNaviActionTriggerCalls */
+
+struct RomGbaMapGfxLoadCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 bytes); /* 0x080009A8 */
+    void (*lz77UnCompVram)(void *ctx, u32 src, u32 dst);        /* 0x08111894 */
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 bytes);  /* 0x08000994 */
+    void (*indirect)(void *ctx, u32 targetAddr);                /* mov lr, pc; bx r0 */
+}; /* RomGbaMapGfxLoadCalls */
+
+struct RomGbaMapOverlayDecompCalls {
+    void (*lz77UnCompVram)(void *ctx, u32 src, u32 dst);        /* 0x08111894 */
+}; /* RomGbaMapOverlayDecompCalls */
+
+struct RomGbaMapOverlayUploadCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 bytes); /* 0x080009A8 */
+}; /* RomGbaMapOverlayUploadCalls */
+
+struct RomGbaMapCoordLoadCalls {
+    void (*lz77UnCompVram)(void *ctx, u32 src, u32 dst);        /* 0x08111894 */
+    void (*initCollision)(void *ctx, u32 addr);                 /* 0x080267F4 */
+    void (*initHeight)(void *ctx, u32 addr);                    /* 0x080272E8 */
+    void (*initWarp)(void *ctx, u32 addr);                      /* 0x08027514 */
+    void (*initSpecial)(void *ctx, u32 addr);                   /* 0x080276E0 */
+}; /* RomGbaMapCoordLoadCalls */
+
+struct RomGbaMapWarpCheckCalls {
+    u32 (*calcCell)(void *ctx, u32 posAddr, u32 gridCtxAddr);   /* 0x080273E0 */
+    u32 (*searchCell)(void *ctx, u32 cellIdx, u32 gridCtxAddr); /* 0x08026806 */
+    u32 (*indirect)(void *ctx, u32 targetAddr, u32 posAddr, u32 gridCtxAddr);
+}; /* RomGbaMapWarpCheckCalls */
+
+struct RomGbaMapWeatherDispatchCalls {
+    u32  (*checkActive)(void *ctx, u32 arg0);                   /* 0x0802DA1C */
+    u32  (*testEventFlag)(void *ctx, u32 hi, u32 lo);           /* 0x0802509C */
+    void (*indirect)(void *ctx, u32 targetAddr);                /* mov lr, pc; bx r0 */
+}; /* RomGbaMapWeatherDispatchCalls */
+
+struct RomGbaMapAreaChangeScriptCalls {
+    u32  (*testEventFlag)(void *ctx, u32 hi, u32 lo);           /* 0x0802509C */
+    u32  (*checkScriptFree)(void *ctx);                         /* 0x0802BDA2 */
+    void (*startScript)(void *ctx, u32 scriptAddr, u32 arg1);   /* 0x0802BD10 */
+    void (*clearEventFlag)(void *ctx, u32 hi, u32 lo);          /* 0x08025064 */
+}; /* RomGbaMapAreaChangeScriptCalls */
+
+struct RomGbaMapEnterMenuModeCalls {
+    void (*setBgPreset)(void *ctx, u32 preset);                 /* 0x08001BE8 */
+    void (*fnA8EB0)(void *ctx);                                 /* 0x080A8EB0 */
+    void (*fn4E558)(void *ctx);                                 /* 0x0804E558 */
+    void (*fn53908)(void *ctx, u32 arg0);                       /* 0x08053908 */
+}; /* RomGbaMapEnterMenuModeCalls */
+
+void RomGbaTilemap24CopyRect(u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 x, u32 y, u32 srcAddr, u32 width, u32 height);
+u32  RomGbaNaviWaitRollCb(const u8 *rom, u32 romSize, u32 tableAddr, u32 r5,
+                          const struct RomGbaNaviWaitRollCalls *calls, void *ctx);
+void RomGbaNaviActionTriggerCb(u8 *ewram, u32 r5, u8 arg0, u8 arg1, u16 arg2,
+                               u32 specialCbAddr,
+                               const struct RomGbaNaviActionTriggerCalls *calls, void *ctx);
+u32  RomGbaBattleSlotClear(u8 *ewram, u32 slotIdx);
+void RomGbaMapGfxSelectArea(u8 *ewram, const u8 *rom, u32 romSize,
+                            s32 areaGroup, u32 subArea,
+                            u32 mapTableRwAddr, u32 mapCbTableRwAddr,
+                            u32 mapTableNetAddr, u32 mapCbTableNetAddr);
+void RomGbaMapGfxLoadCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                        const struct RomGbaMapGfxLoadCalls *calls, void *ctx);
+void RomGbaMapOverlayDecompCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
+                              const struct RomGbaMapOverlayDecompCalls *calls, void *ctx);
+void RomGbaMapOverlayUploadCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 descAddr,
+                              const struct RomGbaMapOverlayUploadCalls *calls, void *ctx);
+void RomGbaMapCoordLoadCb(const u8 *rom, u32 romSize, s32 areaGroup, u32 subArea,
+                          u32 coordTableRwAddr, u32 coordTableNetAddr,
+                          const struct RomGbaMapCoordLoadCalls *calls, void *ctx);
+void RomGbaMapCoordApplyDelta(u8 *ewram, u32 dx, u32 dy);
+u32  RomGbaMapCoordCalcLocalPos(u8 *ewram, u32 posAddr, u32 gridCtxAddr);
+u32  RomGbaMapWarpCheckCb(u8 *ewram, const u8 *rom, u32 romSize, u32 posAddr,
+                          u32 handlerTableAddr,
+                          const struct RomGbaMapWarpCheckCalls *calls, void *ctx);
+u32  RomGbaMapSpecialGetParam(const u8 *ewram, u32 active);
+void RomGbaMapWeatherDispatchCb(const u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                                u32 rwTableAddr, u32 netTableAddr,
+                                const struct RomGbaMapWeatherDispatchCalls *calls, void *ctx);
+void RomGbaMapAreaChangeScriptCb(const u8 *ewram, u32 slAddr,
+                                 u32 scriptAAddr, u32 scriptBAddr,
+                                 const struct RomGbaMapAreaChangeScriptCalls *calls, void *ctx);
+void RomGbaMapEnterMenuModeCb(u8 *ewram, u32 slAddr,
+                              const struct RomGbaMapEnterMenuModeCalls *calls, void *ctx);
+/* end cprep85 */
+
 #ifdef __cplusplus
 }
 #endif

@@ -4745,6 +4745,63 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep85 test helpers */
+struct TestCprep85Ctx {
+    u32 n;
+    u32 op[32];
+    u32 a[32];
+    u32 b[32];
+    u32 c[32];
+    u32 retRng;
+    u32 retNavi;
+    u32 retCell;
+    u32 retEntry;
+    u32 retInd;
+    u32 retCheckActive;
+    u32 retFlag64;
+    u32 retFlag86;
+    u32 retFlag7D;
+    u32 retScriptFree;
+};
+static void tc85_log(struct TestCprep85Ctx *t, u32 op, u32 a, u32 b, u32 c) {
+    if (t->n < 32u) { t->op[t->n] = op; t->a[t->n] = a; t->b[t->n] = b; t->c[t->n] = c; t->n++; }
+}
+static u32  tc85_rng(void *ctx) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 1u, 0u, 0u, 0u); return t->retRng; }
+static u32  tc85_navi_byte(void *ctx, u32 r5, u32 field) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 2u, r5, field, 0u); return t->retNavi; }
+static void tc85_set_action(void *ctx, u32 r5, u32 act) { tc85_log((struct TestCprep85Ctx *)ctx, 3u, r5, act, 0u); }
+static void tc85_after_act(void *ctx, u32 r5) { tc85_log((struct TestCprep85Ctx *)ctx, 4u, r5, 0u, 0u); }
+static void tc85_copy8(void *ctx, u32 s, u32 d, u32 sz) { tc85_log((struct TestCprep85Ctx *)ctx, 5u, s, d, sz); }
+static void tc85_lz77(void *ctx, u32 s, u32 d) { tc85_log((struct TestCprep85Ctx *)ctx, 6u, s, d, 0u); }
+static void tc85_copyw(void *ctx, u32 s, u32 d, u32 sz) { tc85_log((struct TestCprep85Ctx *)ctx, 7u, s, d, sz); }
+static void tc85_ind1(void *ctx, u32 tgt) { tc85_log((struct TestCprep85Ctx *)ctx, 8u, tgt, 0u, 0u); }
+static void tc85_c_coll(void *ctx, u32 a) { tc85_log((struct TestCprep85Ctx *)ctx, 9u, a, 0u, 0u); }
+static void tc85_c_hgt(void *ctx, u32 a) { tc85_log((struct TestCprep85Ctx *)ctx, 10u, a, 0u, 0u); }
+static void tc85_c_warp(void *ctx, u32 a) { tc85_log((struct TestCprep85Ctx *)ctx, 11u, a, 0u, 0u); }
+static void tc85_c_spec(void *ctx, u32 a) { tc85_log((struct TestCprep85Ctx *)ctx, 12u, a, 0u, 0u); }
+static u32  tc85_calc_cell(void *ctx, u32 p, u32 g) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 13u, p, g, 0u); return t->retCell; }
+static u32  tc85_search_cell(void *ctx, u32 ci, u32 g) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 14u, ci, g, 0u); return t->retEntry; }
+static u32  tc85_ind_warp(void *ctx, u32 tgt, u32 p, u32 g) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 15u, tgt, p, g); return t->retInd; }
+static u32  tc85_chk_act(void *ctx, u32 a0) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 16u, a0, 0u, 0u); return t->retCheckActive; }
+static u32  tc85_tst_flg(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx;
+    tc85_log(t, 17u, hi, lo, 0u);
+    if (lo == 0x64u) return t->retFlag64;
+    if (lo == 0x86u) return t->retFlag86;
+    if (lo == 0x7Du) return t->retFlag7D;
+    return 0u;
+}
+static u32  tc85_scr_free(void *ctx) { struct TestCprep85Ctx *t = (struct TestCprep85Ctx *)ctx; tc85_log(t, 18u, 0u, 0u, 0u); return t->retScriptFree; }
+static void tc85_start_scr(void *ctx, u32 s, u32 a1) { tc85_log((struct TestCprep85Ctx *)ctx, 19u, s, a1, 0u); }
+static void tc85_clr_flg(void *ctx, u32 hi, u32 lo) { tc85_log((struct TestCprep85Ctx *)ctx, 20u, hi, lo, 0u); }
+static void tc85_bg_pre(void *ctx, u32 p) { tc85_log((struct TestCprep85Ctx *)ctx, 21u, p, 0u, 0u); }
+static void tc85_a8eb0(void *ctx) { tc85_log((struct TestCprep85Ctx *)ctx, 22u, 0u, 0u, 0u); }
+static void tc85_4e558(void *ctx) { tc85_log((struct TestCprep85Ctx *)ctx, 23u, 0u, 0u, 0u); }
+static void tc85_53908(void *ctx, u32 a0) { tc85_log((struct TestCprep85Ctx *)ctx, 24u, a0, 0u, 0u); }
+static void tc85_w16(u8 *buf, u32 off, u32 v) { buf[off] = (u8)v; buf[off + 1u] = (u8)(v >> 8); }
+static void tc85_w32(u8 *buf, u32 off, u32 v) { tc85_w16(buf, off, v); tc85_w16(buf, off + 2u, v >> 16); }
+static u32  tc85_r16(const u8 *buf, u32 off) { return (u32)buf[off] | ((u32)buf[off + 1u] << 8); }
+static u32  tc85_r32(const u8 *buf, u32 off) { return tc85_r16(buf, off) | (tc85_r16(buf, off + 2u) << 16); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11352,198 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep85: core_map_engine_rom.c (16 functions) */
+        static u8 ew85[0x40000];
+        static u8 rom85[0x2000];
+        struct TestCprep85Ctx c85;
+        memset(ew85, 0, sizeof(ew85));
+        memset(rom85, 0, sizeof(rom85));
+
+        /* 1. RomGbaTilemap24CopyRect (0x08021A02) */
+        tc85_w16(rom85, 0x100u, 0x1111u); tc85_w16(rom85, 0x102u, 0x2222u);
+        tc85_w16(rom85, 0x104u, 0x3333u); tc85_w16(rom85, 0x106u, 0x4444u);
+        RomGbaTilemap24CopyRect(ew85, rom85, sizeof(rom85), 2u, 1u, 0x08000100u, 2u, 2u);
+        assert(tc85_r16(ew85, 0x35D50u + (2u + 24u) * 2u) == 0x1111u);
+        assert(tc85_r16(ew85, 0x35D50u + (3u + 24u) * 2u) == 0x2222u);
+        assert(tc85_r16(ew85, 0x35D50u + (2u + 48u) * 2u) == 0x3333u);
+        assert(tc85_r16(ew85, 0x35D50u + (3u + 48u) * 2u) == 0x4444u);
+
+        /* 2. RomGbaNaviWaitRollCb (0x08022DBC) */
+        rom85[0x200u + 2u] = 0x1Eu;
+        {
+            struct RomGbaNaviWaitRollCalls calls = { tc85_rng, tc85_navi_byte };
+            memset(&c85, 0, sizeof(c85));
+            c85.retRng = 0x1Du; /* & 7 = 5 */
+            c85.retNavi = 2u;
+            assert(RomGbaNaviWaitRollCb(rom85, sizeof(rom85), 0x08000200u, 0x02004000u, &calls, &c85) == 0x23u);
+            assert(c85.n == 2u && c85.op[0] == 1u && c85.op[1] == 2u && c85.b[1] == 0x23u);
+        }
+
+        /* 3. RomGbaNaviActionTriggerCb (0x08022DE8) */
+        {
+            struct RomGbaNaviActionTriggerCalls calls = { tc85_navi_byte, tc85_set_action, tc85_after_act };
+            tc85_w32(ew85, 0x4058u, 0x02004100u);
+            memset(&c85, 0, sizeof(c85)); c85.retNavi = 3u;
+            RomGbaNaviActionTriggerCb(ew85, 0x02004000u, 0x11u, 0x22u, 0x3344u, 0x080EF5D4u, &calls, &c85);
+            assert(ew85[0x4170u + 0x16u] == 0x11u && ew85[0x4170u + 0x17u] == 0x22u);
+            assert(tc85_r16(ew85, 0x4170u + 0x18u) == 0x3344u);
+            assert(c85.n == 3u && c85.op[0] == 2u && c85.op[1] == 3u && c85.b[1] == 7u && c85.op[2] == 4u);
+
+            memset(&c85, 0, sizeof(c85)); c85.retNavi = 0x0Cu;
+            RomGbaNaviActionTriggerCb(ew85, 0x02004000u, 0x55u, 0x66u, 0x7788u, 0x080EF5D4u, &calls, &c85);
+            assert(tc85_r32(ew85, 0x4170u + 0x1Cu) == 0x080EF5D4u);
+            assert(c85.n == 2u && c85.op[0] == 2u && c85.op[1] == 3u && c85.b[1] == 0x6Au);
+        }
+
+        /* 4. RomGbaBattleSlotClear (0x08022FFA) */
+        tc85_w16(ew85, 0x37A80u, 0x1234u);
+        tc85_w32(ew85, 0x37A8Cu, 0x02005000u);
+        assert(RomGbaBattleSlotClear(ew85, 1u) == 0x02037A80u);
+        assert(tc85_r16(ew85, 0x37A80u) == 0u && tc85_r32(ew85, 0x37A8Cu) == 0u && ew85[0x5005u] == 1u);
+
+        /* 5. RomGbaMapGfxSelectArea (0x08026144) */
+        tc85_w32(rom85, 0x300u, 0x08000400u); /* mapTableNet[0] -> 0x08000400 */
+        tc85_w32(rom85, 0x320u, 0x08000440u); /* cbTableNet[0] -> 0x08000440 */
+        tc85_w32(rom85, 0x40Cu, 0x08000500u); /* subArea 1: tileset */
+        tc85_w32(rom85, 0x410u, 0x08000540u); /* palette */
+        tc85_w32(rom85, 0x414u, 0x08000580u); /* tilemapHdr */
+        rom85[0x580u] = 0x20u; rom85[0x581u] = 0x18u;
+        tc85_w32(rom85, 0x44Cu, 0x08001111u);
+        tc85_w32(rom85, 0x450u, 0x08002222u);
+        tc85_w32(rom85, 0x454u, 0x08003333u);
+        RomGbaMapGfxSelectArea(ew85, rom85, sizeof(rom85), 0x80, 1u,
+                               0x08000280u, 0x080002A0u, 0x08000300u, 0x08000320u);
+        assert(ew85[0xD8E0u] == 0x20u && ew85[0xD8E1u] == 0x18u);
+        assert(tc85_r32(ew85, 0xD8E8u) == 0x0800040Cu && tc85_r32(ew85, 0xD8ECu) == 0x02014000u);
+        assert(tc85_r32(ew85, 0xD8F0u) == 0x08000540u && tc85_r32(ew85, 0xD8F4u) == 0x08000500u);
+        assert(tc85_r32(ew85, 0xD8FCu) == 0x08002222u);
+
+        /* 6. RomGbaMapGfxLoadCb (0x080261BA) */
+        tc85_w32(rom85, 0x500u, 0x10u); tc85_w32(rom85, 0x504u, 0x100u); tc85_w32(rom85, 0x508u, 0x400u);
+        tc85_w32(rom85, 0x50Cu, 0x20u); tc85_w32(rom85, 0x510u, 0x200u); tc85_w32(rom85, 0x514u, 0x800u);
+        {
+            struct RomGbaMapGfxLoadCalls calls = { tc85_copy8, tc85_lz77, tc85_copyw, tc85_ind1 };
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapGfxLoadCb(ew85, rom85, sizeof(rom85), &calls, &c85);
+            assert(c85.n == 8u);
+            assert(c85.op[0] == 5u && c85.a[0] == 0x08000544u && c85.b[0] == 0x03002A50u && c85.c[0] == 0x1A0u);
+            assert(c85.op[1] == 6u && c85.a[1] == 0x08000600u && c85.b[1] == 0x02014000u);
+            assert(c85.op[2] == 5u && c85.b[2] == 0x06000400u && c85.c[2] == 0x40u);
+            assert(c85.op[3] == 6u && c85.a[3] == 0x08000700u);
+            assert(c85.op[4] == 5u && c85.b[4] == 0x06000800u && c85.c[4] == 0x80u);
+            assert(c85.op[5] == 7u && c85.a[5] == 0x08000580u && c85.c[5] == 0x0Cu);
+            assert(c85.op[6] == 6u && c85.a[6] == 0x0800058Cu && c85.b[6] == 0x0201400Cu);
+            assert(c85.op[7] == 8u && c85.a[7] == 0x08002222u);
+        }
+
+        /* 7 & 8. RomGbaMapOverlayDecompCb (0x08026234) & RomGbaMapOverlayUploadCb (0x08026266) */
+        tc85_w32(ew85, 0x6000u, 0x08000500u); tc85_w32(ew85, 0x6004u, 0x02015000u);
+        tc85_w32(ew85, 0x6008u, 0x06001000u); tc85_w32(ew85, 0x600Cu, 0x08000580u);
+        tc85_w32(ew85, 0x6010u, 0x02016000u); tc85_w32(ew85, 0x6014u, 0x06002000u);
+        tc85_w32(ew85, 0x6018u, 0x08000540u); tc85_w32(ew85, 0x601Cu, 0x03002B00u);
+        tc85_w32(ew85, 0x6020u, 0x40u);
+        {
+            struct RomGbaMapOverlayDecompCalls dc = { tc85_lz77 };
+            struct RomGbaMapOverlayUploadCalls uc = { tc85_copy8 };
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapOverlayDecompCb(ew85, rom85, sizeof(rom85), 0x02006000u, &dc, &c85);
+            assert(c85.n == 2u && c85.op[0] == 6u && c85.a[0] == 0x08000600u && c85.b[0] == 0x02015000u);
+            assert(c85.op[1] == 6u && c85.a[1] == 0x0800058Cu && c85.b[1] == 0x02016000u);
+
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapOverlayUploadCb(ew85, rom85, sizeof(rom85), 0x02006000u, &uc, &c85);
+            assert(c85.n == 3u && c85.a[0] == 0x08000544u && c85.c[0] == 0x40u);
+            assert(c85.c[1] == 0x40u && c85.c[2] == (0x20u * 0x18u * 2u));
+        }
+
+        /* 9. RomGbaMapCoordLoadCb (0x0802678C) */
+        tc85_w32(rom85, 0x700u, 0x08000720u);
+        tc85_w32(rom85, 0x724u, 0x08000740u);
+        tc85_w32(rom85, 0x740u, 0x10u); tc85_w32(rom85, 0x744u, 0x20u);
+        tc85_w32(rom85, 0x748u, 0x30u); tc85_w32(rom85, 0x74Cu, 0x40u);
+        {
+            struct RomGbaMapCoordLoadCalls calls = { tc85_lz77, tc85_c_coll, tc85_c_hgt, tc85_c_warp, tc85_c_spec };
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapCoordLoadCb(rom85, sizeof(rom85), 0, 1u, 0x08000700u, 0x08000780u, &calls, &c85);
+            assert(c85.n == 5u && c85.op[0] == 6u && c85.a[0] == 0x08000750u && c85.b[0] == 0x0202A000u);
+            assert(c85.op[1] == 9u && c85.a[1] == 0x0202A010u);
+            assert(c85.op[2] == 10u && c85.a[2] == 0x0202A020u);
+            assert(c85.op[3] == 11u && c85.a[3] == 0x0202A030u);
+            assert(c85.op[4] == 12u && c85.a[4] == 0x0202A040u);
+        }
+
+        /* 10. RomGbaMapCoordApplyDelta (0x08026D98) */
+        tc85_w32(ew85, 0x10BF0u, 0x02006100u);
+        tc85_w32(ew85, 0x6100u, 0x1000u); tc85_w32(ew85, 0x6104u, 0x2000u);
+        tc85_w32(ew85, 0x10C18u, 0x10u);  tc85_w32(ew85, 0x10C1Cu, 0x20u);
+        RomGbaMapCoordApplyDelta(ew85, 0u, 0u);
+        assert(tc85_r32(ew85, 0x6100u) == 0x1000u);
+        RomGbaMapCoordApplyDelta(ew85, 1u, 2u);
+        assert(tc85_r32(ew85, 0x6100u) == 0x5010u && tc85_r32(ew85, 0x6104u) == 0xA020u);
+
+        /* 11. RomGbaMapCoordCalcLocalPos (0x08027416) */
+        tc85_w32(ew85, 0x6200u, 100u << 15); tc85_w32(ew85, 0x6204u, (u32)(-40) << 15);
+        tc85_w32(ew85, 0x620Cu, 20u << 15);  tc85_w32(ew85, 0x6210u, 10u << 15);
+        tc85_w32(ew85, 0x624Cu, 5u); tc85_w32(ew85, 0x6250u, 3u);
+        assert(RomGbaMapCoordCalcLocalPos(ew85, 0x02006200u, 0x02006240u) == 0x02010C00u);
+        assert((s32)tc85_r32(ew85, 0x10C00u) == 90 && (s32)tc85_r32(ew85, 0x10C04u) == -46);
+        assert((s32)tc85_r32(ew85, 0x10C0Cu) == 10 && (s32)tc85_r32(ew85, 0x10C10u) == 4);
+
+        /* 12. RomGbaMapWarpCheckCb (0x08027528) */
+        tc85_w32(ew85, 0xD8C0u, 0x0202A000u);
+        tc85_w16(ew85, 0x2A100u, 7u); tc85_w16(ew85, 0x2A102u, 0x200u);
+        ew85[0x2A200u] = (u8)(s8)-4; ew85[0x2A202u] = 10u; ew85[0x2A203u] = 2u;
+        tc85_w16(ew85, 0x620Au, 2u); /* posZ = 2 in [-4, 6] */
+        tc85_w32(rom85, 0x808u, 0x0802762Fu);
+        {
+            struct RomGbaMapWarpCheckCalls calls = { tc85_calc_cell, tc85_search_cell, tc85_ind_warp };
+            memset(&c85, 0, sizeof(c85));
+            c85.retCell = 7u; c85.retEntry = 0x0202A100u; c85.retInd = 1u;
+            assert(RomGbaMapWarpCheckCb(ew85, rom85, sizeof(rom85), 0x02006200u, 0x08000800u, &calls, &c85) == 1u);
+            assert(tc85_r32(ew85, 0xD8D4u) == 0x0202A200u);
+            assert(c85.n == 3u && c85.op[0] == 13u && c85.op[1] == 14u && c85.op[2] == 15u && c85.a[2] == 0x0802762Fu);
+        }
+
+        /* 13. RomGbaMapSpecialGetParam (0x080277F4) */
+        tc85_w32(ew85, 0xD8B4u, 0x02006300u); ew85[0x6301u] = 0x5Au;
+        assert(RomGbaMapSpecialGetParam(ew85, 0u) == 0u);
+        assert(RomGbaMapSpecialGetParam(ew85, 1u) == 0x5Au);
+
+        /* 14. RomGbaMapWeatherDispatchCb (0x080293B4) */
+        tc85_w32(ew85, 0x1040u, 0x02007000u);
+        ew85[0x7004u] = 0x01u; /* RW area */
+        ew85[0xB124u] = 2u;    /* stateIdx = 2 -> off = 16 - 4 = 12 when flag clear */
+        tc85_w32(rom85, 0x90Cu, 0x08029461u);
+        {
+            struct RomGbaMapWeatherDispatchCalls calls = { tc85_chk_act, tc85_tst_flg, tc85_ind1 };
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapWeatherDispatchCb(ew85, 0x02001000u, rom85, sizeof(rom85), 0x08000900u, 0x08000940u, &calls, &c85);
+            assert(c85.n == 3u && c85.op[0] == 16u && c85.op[1] == 17u && c85.op[2] == 8u && c85.a[2] == 0x08029461u);
+        }
+
+        /* 15. RomGbaMapAreaChangeScriptCb (0x0802A338) */
+        ew85[0x7004u] = 1u; ew85[0x7005u] = 6u; ew85[0x700Cu] = 1u; ew85[0x700Du] = 2u;
+        {
+            struct RomGbaMapAreaChangeScriptCalls calls = { tc85_tst_flg, tc85_scr_free, tc85_start_scr, tc85_clr_flg };
+            memset(&c85, 0, sizeof(c85)); c85.retFlag86 = 1u;
+            RomGbaMapAreaChangeScriptCb(ew85, 0x02001000u, 0x0809D328u, 0x0809D358u, &calls, &c85);
+            assert(c85.n == 6u && c85.op[0] == 17u && c85.op[1] == 18u && c85.op[2] == 17u);
+            assert(c85.op[3] == 19u && c85.a[3] == 0x0809D358u && c85.b[3] == 3u);
+            assert(c85.op[4] == 20u && c85.b[4] == 0x64u && c85.op[5] == 20u && c85.b[5] == 0x86u);
+        }
+
+        /* 16. RomGbaMapEnterMenuModeCb (0x0802DF2C) */
+        tc85_w32(ew85, 0x1000u, 0x02007100u);
+        tc85_w32(ew85, 0x1008u, 0x02007200u);
+        {
+            struct RomGbaMapEnterMenuModeCalls calls = { tc85_bg_pre, tc85_a8eb0, tc85_4e558, tc85_53908 };
+            memset(&c85, 0, sizeof(c85));
+            RomGbaMapEnterMenuModeCb(ew85, 0x02001000u, &calls, &c85);
+            assert(ew85[0x7100u] == 4u && ew85[0x7000u] == 0u && ew85[0x7012u] == 8u && tc85_r16(ew85, 0x7200u) == 0x40u);
+            assert(c85.n == 4u && c85.op[0] == 21u && c85.a[0] == 6u && c85.op[1] == 22u && c85.op[2] == 23u && c85.op[3] == 24u && c85.a[3] == 0x40u);
+        }
+    } /* cprep85 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
