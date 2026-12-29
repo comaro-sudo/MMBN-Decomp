@@ -6421,6 +6421,137 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep93 */
+struct RomGbaBattleGaugeResetCalls {
+    void (*clearBattleFlag)(void *ctx, u32 mask); /* 0x08007A80 */
+}; /* RomGbaBattleGaugeResetCalls */
+
+struct RomGbaHudStartNumberChangeCalls {
+    void (*hudSetFlag)(void *ctx, u32 mask); /* 0x0801599C */
+    void (*hudUpdate)(void *ctx, u32 mask);  /* 0x08015E78 */
+}; /* RomGbaHudStartNumberChangeCalls */
+
+struct RomGbaHudShowPortraitMessageCalls {
+    u32  (*hudBusyMask)(void *ctx);                                     /* 0x0801627C */
+    u32  (*allocSlot)(void *ctx);                                       /* 0x08025CA4 */
+    void (*configSlot)(void *ctx, u32 r0, u32 r1, u32 r2, u32 slot);    /* 0x08025CD6 */
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size);   /* 0x0800087C */
+    u32  (*bcdConvert)(void *ctx, u32 val);                             /* 0x08000A38 */
+    void (*hudSetFlag)(void *ctx, u32 mask);                            /* 0x0801599C */
+    void (*hudUpdate)(void *ctx, u32 mask);                             /* 0x08015E78 */
+    void (*hudClearFlag)(void *ctx, u32 mask);                          /* 0x08015B9E */
+}; /* RomGbaHudShowPortraitMessageCalls */
+
+struct RomGbaHudCloseMessage100Calls {
+    u32  (*hudBusyMask)(void *ctx);                                     /* 0x0801627C */
+    void (*hudClearFlag)(void *ctx, u32 mask);                          /* 0x08015B9E */
+    void (*freeSlot)(void *ctx, u32 slot);                              /* 0x08025CC6 */
+    u32  (*hudSetupBanner)(void *ctx, u32 r0, u32 r1, u32 r2,
+                           u32 r3, u32 r4, u32 recAddr);                /* 0x0801650C */
+    void (*hudSetFlag)(void *ctx, u32 mask);                            /* 0x0801599C */
+    void (*hudClearFlag2)(void *ctx, u32 mask);                         /* 0x08015988 */
+}; /* RomGbaHudCloseMessage100Calls */
+
+struct RomGbaHudDrawDigitByTableCalls {
+    u32 (*drawText)(void *ctx, u32 textArcAddr, u32 msgId, u32 ewramBuf,
+                    u32 vramDst, u32 r4, u32 r5, u32 fontGfxAddr, u32 r7); /* 0x0805397C */
+}; /* RomGbaHudDrawDigitByTableCalls */
+
+struct RomGbaHudCopyDigitTilesCalls {
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size); /* 0x0800087C */
+}; /* RomGbaHudCopyDigitTilesCalls */
+
+struct RomGbaActorTickPadEffectCalls {
+    void (*loadPadPalette)(void *ctx, u32 idx); /* 0x0801E670 */
+}; /* RomGbaActorTickPadEffectCalls */
+
+struct RomGbaSpriteLoadPalette2E0Calls {
+    void (*dmaQueuePushMode2)(void *ctx, u32 src, u32 dst, u32 size); /* 0x0800087C */
+}; /* RomGbaSpriteLoadPalette2E0Calls */
+
+struct RomGbaMapStateResetCalls {
+    void (*zeroFillByWord)(void *ctx, u32 dst, u32 size); /* 0x08000938 */
+}; /* RomGbaMapStateResetCalls */
+
+struct RomGbaMapShowActorDialogueCalls {
+    u32  (*getNaviStats)(void *ctx, u32 side);                    /* 0x0800D742 */
+    void (*openCustomDialogue)(void *ctx, u32 textArc, u32 idx);  /* 0x0804E3B4 */
+}; /* RomGbaMapShowActorDialogueCalls */
+
+struct RomGbaNaviSetupAttackRecordCalls {
+    u32  (*naviByte)(void *ctx, u32 actorAddr, u32 off);                  /* 0x0800D7CA */
+    u32  (*indirectFn)(void *ctx, u32 target, u32 actorAddr, u32 rec70);  /* table 0x08022324 */
+    void (*setElemLow)(void *ctx, u32 side, u32 val);                     /* 0x08022D4C */
+    void (*setElemHigh)(void *ctx, u32 side, u32 val);                    /* 0x08022D68 */
+}; /* RomGbaNaviSetupAttackRecordCalls */
+
+struct RomGbaNaviChargeTimeValueCalls {
+    u32 (*statusGetBits)(void *ctx, u32 actorAddr); /* 0x08012F96 */
+    u32 (*getSideStruct)(void *ctx, u32 side);      /* 0x0800BFEA */
+}; /* RomGbaNaviChargeTimeValueCalls */
+
+struct RomGbaActorLoadChipRecord70FullCalls {
+    u32  (*getChip)(void *ctx, u32 chipId);                      /* 0x080190D0 */
+    void (*setAction)(void *ctx, u32 actorAddr, u32 actionId);   /* 0x0800C9AC */
+    void (*hudClearFlag)(void *ctx, u32 mask);                   /* 0x08015B9E */
+}; /* RomGbaActorLoadChipRecord70FullCalls */
+
+struct RomGbaActorFlagsNotTestCalls {
+    u32 (*statusGetBits)(void *ctx, u32 actorAddr); /* 0x08012F96 */
+}; /* RomGbaActorFlagsNotTestCalls */
+
+struct RomGbaPanelPatternContainsCalls {
+    u32 (*getPattern)(void *ctx, u32 pattern);       /* 0x0801DAC8 */
+    s32 (*getFacingSign)(void *ctx, u32 actorAddr);  /* 0x0800AB88 */
+}; /* RomGbaPanelPatternContainsCalls */
+
+void RomGbaBattleGaugeResetCb(u8 *ewram, const struct RomGbaBattleGaugeResetCalls *calls, void *ctx);
+u32  RomGbaBattleObjectListDeactivate(u8 *ewram, u32 actorAddr);
+void RomGbaHudStartNumberChangeCb(u8 *ewram, u32 slAddr, u32 r0, u32 r1,
+                                  const struct RomGbaHudStartNumberChangeCalls *calls, void *ctx);
+u32  RomGbaHudFlag20State(const u8 *ewram);
+u32  RomGbaHudShowPortraitMessageCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 msgOff, u32 numVal,
+                                    u32 msgTableAddr, u32 digitTableAddr, u32 palSrcAddr,
+                                    const struct RomGbaHudShowPortraitMessageCalls *calls, void *ctx);
+u32  RomGbaHudBusyMask(const u8 *ewram);
+u32  RomGbaHudFlag100Active(const u8 *ewram);
+u32  RomGbaHudCloseMessage100Cb(const u8 *ewram, u32 r0, u32 r1, u32 r2,
+                                const struct RomGbaHudCloseMessage100Calls *calls, void *ctx);
+u32  RomGbaHudFlag8000Active(const u8 *ewram);
+void RomGbaHudDrawDigitByTableCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                                 u32 mapTableAddr, u32 baseTableAddr,
+                                 u32 textArcAddr, u32 fontGfxAddr,
+                                 const struct RomGbaHudDrawDigitByTableCalls *calls, void *ctx);
+void RomGbaHudCopyDigitTilesCb(const u8 *ewram, u32 slAddr, u32 fontGfxAddr,
+                               u32 row, u32 set, u32 dst,
+                               const struct RomGbaHudCopyDigitTilesCalls *calls, void *ctx);
+void RomGbaHudSetByte16(u8 *ewram, u8 val);
+void RomGbaActorTickPadEffectCb(const u8 *ewram, u32 actorAddr,
+                                const struct RomGbaActorTickPadEffectCalls *calls, void *ctx);
+void RomGbaSpriteLoadPalette2E0Cb(u8 *ewram, u32 actorAddr, u32 palSrcAddr,
+                                  const struct RomGbaSpriteLoadPalette2E0Calls *calls, void *ctx);
+void RomGbaMapStateResetCb(u8 *ewram, u32 r0,
+                           const struct RomGbaMapStateResetCalls *calls, void *ctx);
+void RomGbaMapShowActorDialogueCb(const u8 *ewram, u32 slAddr, u32 r0, u32 textArcAddr,
+                                  const struct RomGbaMapShowActorDialogueCalls *calls, void *ctx);
+u32  RomGbaNaviSetupAttackRecordCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 r0, u32 actorAddr,
+                                   u32 fnTableAddr, u32 dmgTableAddr, u32 elemTableAddr,
+                                   const struct RomGbaNaviSetupAttackRecordCalls *calls, void *ctx);
+u32  RomGbaNaviChargeTimeValueCb(const u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaNaviChargeTimeValueCalls *calls, void *ctx);
+void RomGbaActorLoadChipRecord70FullCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                       u32 chipId, u32 r1, u32 r2, u32 actorAddr,
+                                       const struct RomGbaActorLoadChipRecord70FullCalls *calls, void *ctx);
+u32  RomGbaNaviAttackRowRead(const u8 *ewram, u32 index, u32 *outR1, u32 *outR2, u32 *outR3);
+u32  RomGbaActorFlagsNotTestCb(u32 actorAddr, const struct RomGbaActorFlagsNotTestCalls *calls, void *ctx);
+u32  RomGbaPanelPatternContainsCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 col, u32 row, u32 pattern, u32 actorAddr,
+                                  const struct RomGbaPanelPatternContainsCalls *calls, void *ctx);
+/* end cprep93 */
+
 #ifdef __cplusplus
 }
 #endif
