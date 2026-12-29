@@ -2403,3 +2403,4 @@
 080C6120 080C612C code   GEMINI       WindBox_State6_Start             WindBox state 6 startup delay & SFX 0x121
 080C616A 080C6176 code   GEMINI       WindBox_State7_Blow              WindBox state 7 row-cycling gust spawner (BN4_GUST_SPAWN)
 080C61D4 080C61E0 code   GEMINI       WindBox_DeleteCleanup            WindBox obstacle delete cleanup & SFX 0x70
+08043EEC 08043EF4 code   GEMINI       BN4_ENTRANT_IN                   Initializes tournament bracket slot flags (+1=0x40, +3=0) from dat_08043F20
