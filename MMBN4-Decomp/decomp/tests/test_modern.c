@@ -4745,6 +4745,28 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep71Ctx {
+    u32 gateOk;
+    u32 codeGateRes;
+    u32 recAddr;
+    u32 slotAddr;
+    u32 capRes;
+    u32 log[16];
+    u32 n;
+};
+static u32 tc71_chip_gate(void *ctx, u32 id) { (void)id; return ((struct TestCprep71Ctx *)ctx)->gateOk; }
+static u32 tc71_get_chip(void *ctx, u32 id) { (void)id; return ((struct TestCprep71Ctx *)ctx)->recAddr; }
+static u32 tc71_slot_ptr(void *ctx, u32 id, u32 code) { (void)id; (void)code; return ((struct TestCprep71Ctx *)ctx)->slotAddr; }
+static u32 tc71_code_gate(void *ctx, u32 id, u32 code) { (void)id; (void)code; return ((struct TestCprep71Ctx *)ctx)->codeGateRes; }
+static void tc71_wck(void *ctx, u32 id) { (void)id; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 1u; }
+static void tc71_sef(void *ctx, u32 fl) { (void)fl; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 2u; }
+static u32 tc71_slot_ptr_r3(void *ctx, u32 id, u32 code, u32 *outR3) { (void)id; (void)code; if (outR3) *outR3 = 7u; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 3u; return ((struct TestCprep71Ctx *)ctx)->slotAddr; }
+static u32 tc71_cap99(void *ctx, u32 slot, u32 qty) { (void)slot; (void)qty; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 4u; return ((struct TestCprep71Ctx *)ctx)->capRes; }
+static void tc71_hist(void *ctx, u32 slot, u32 r3) { (void)slot; (void)r3; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 5u; }
+static void tc71_wik(void *ctx, u32 id) { (void)id; ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 6u; }
+static void tc71_rhp(void *ctx) { ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 7u; }
+static void tc71_rmem(void *ctx) { ((struct TestCprep71Ctx *)ctx)->log[((struct TestCprep71Ctx *)ctx)->n++] = 8u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11317,87 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep71: core_item_gate_rom.c */
+        static u8 ew71[0x40000];
+        struct TestCprep71Ctx c71;
+        struct RomGbaChipCodeGateCalls ccg;
+        struct RomGbaChipPackAdd71Calls cpa;
+        struct RomGbaChipPackCountCalls cpc;
+        struct RomGbaInventoryAddCalls ia;
+        u8 fakeRom[32];
+        const u32 sl = 0x02001000u;
+        u32 match = 0u, codeOut = 0u;
+
+        memset(ew71, 0, sizeof(ew71));
+        ew71[0x1040] = 0x00u; ew71[0x1041] = 0x20u; ew71[0x1043] = 0x02u; /* gs = 0x02002000 */
+        ew71[0x1050] = 0x00u; ew71[0x1051] = 0x22u; ew71[0x1053] = 0x02u; /* pack = 0x02002200 */
+        ew71[0x1054] = 0x00u; ew71[0x1055] = 0x26u; ew71[0x1057] = 0x02u; /* inv = 0x02002600 */
+        ew71[0x1080] = 0x00u; ew71[0x1081] = 0x2Au; ew71[0x1083] = 0x02u; /* itemShadow = 0x02002A00 */
+        ew71[0x1084] = 0x00u; ew71[0x1085] = 0x2Cu; ew71[0x1087] = 0x02u; /* chipShadow = 0x02002C00 */
+
+        /* ChipGate RS (0x64) and BM (0x47), good & bad */
+        ew71[0x0670 + 5] = 0x12u;
+        ew71[0x2C00 + 5] = 0x12u ^ 0x64u;
+        assert(RomGbaChipGate(ew71, sl, 5u, 0u, &match) == 5u && match == 1u);
+        assert(RomGbaChipGate(ew71, sl, 5u, 1u, &match) == 1u && match == 0u);
+        ew71[0x2C00 + 5] = 0x12u ^ 0x47u;
+        assert(RomGbaChipGate(ew71, sl, 5u, 1u, &match) == 5u && match == 1u);
+
+        /* WriteItemKey & ItemGate RS (0x2C) and BM (0x71) */
+        ew71[0x0240 + 3] = 0x55u;
+        RomGbaWriteItemKey(ew71, sl, 3u, 0u);
+        assert(RomGbaItemGate(ew71, sl, 3u, 0u, &match) == 3u && match == 1u);
+        assert(RomGbaItemGate(ew71, sl, 3u, 1u, &match) == 1u && match == 0u);
+        RomGbaWriteItemKey(ew71, sl, 3u, 1u);
+        assert(RomGbaItemGate(ew71, sl, 3u, 1u, &match) == 3u && match == 1u);
+
+        /* ChipCodeGate */
+        memset(fakeRom, 0, sizeof(fakeRom));
+        fakeRom[0] = 1u; fakeRom[1] = 2u; fakeRom[2] = 3u; fakeRom[3] = 4u;
+        ew71[0x2210] = 3u;
+        memset(&c71, 0, sizeof(c71));
+        c71.gateOk = 1u; c71.recAddr = 0x08000000u; c71.slotAddr = 0x02002210u;
+        ccg.chipGate = tc71_chip_gate; ccg.getChip = tc71_get_chip; ccg.chipPackSlotPtr = tc71_slot_ptr;
+        assert(RomGbaChipCodeGateCb(ew71, fakeRom, sizeof(fakeRom), 5u, 0xFFu, &ccg, &c71) == 0u);
+        assert(RomGbaChipCodeGateCb(ew71, fakeRom, sizeof(fakeRom), 5u, 2u, &ccg, &c71) == 0u);
+        assert(RomGbaChipCodeGateCb(ew71, fakeRom, sizeof(fakeRom), 5u, 9u, &ccg, &c71) == 1u);
+        c71.gateOk = 0u;
+        assert(RomGbaChipCodeGateCb(ew71, fakeRom, sizeof(fakeRom), 5u, 0xFFu, &ccg, &c71) == 1u);
+
+        /* UnpackFolderEntry & ChipPackAdd */
+        assert(RomGbaUnpackFolderEntry((5u << 9) | 0x123u, &codeOut) == 0x123u && codeOut == 5u);
+        cpa.writeChipKey = tc71_wck; cpa.setEventFlag = tc71_sef; cpa.chipPackSlotPtr = tc71_slot_ptr_r3;
+        cpa.chipPackAddCap99 = tc71_cap99; cpa.updateChipHistory = tc71_hist;
+        memset(&c71, 0, sizeof(c71)); c71.capRes = 2u;
+        assert(RomGbaChipPackAdd71Cb(10u, 1u, 3u, &cpa, &c71) == 2u);
+        assert(c71.n == 5u && c71.log[0] == 1u && c71.log[1] == 2u && c71.log[2] == 3u && c71.log[3] == 4u && c71.log[4] == 5u);
+
+        /* ChipPackCount & ChipPackCountById */
+        cpc.chipCodeGate = tc71_code_gate; cpc.chipPackSlotPtr = tc71_slot_ptr;
+        c71.codeGateRes = 0u; c71.slotAddr = 0x02002210u;
+        assert(RomGbaChipPackCountCb(ew71, 5u, 2u, &cpc, &c71) == 3u);
+        c71.codeGateRes = 1u;
+        assert(RomGbaChipPackCountCb(ew71, 5u, 2u, &cpc, &c71) == 0u);
+        ew71[0x2200 + 12] = 1u; ew71[0x2200 + 13] = 2u; ew71[0x2200 + 14] = 3u; ew71[0x2200 + 15] = 4u;
+        c71.gateOk = 1u;
+        assert(RomGbaChipPackCountByIdCb(ew71, sl, 1u, tc71_chip_gate, &c71) == 10u);
+
+        /* InventoryAddItem (0, 2, 1 results) & InventoryGetItem & RecalcMemory */
+        ia.writeItemKey = tc71_wik; ia.recalcHp = tc71_rhp; ia.recalcMemory = tc71_rmem;
+        memset(&c71, 0, sizeof(c71));
+        assert(RomGbaInventoryAddItemCb(ew71, sl, 0xC0u, 5u, &ia, &c71) == 0u && ew71[0x26C0] == 5u);
+        assert(c71.n == 3u && c71.log[0] == 6u && c71.log[1] == 7u && c71.log[2] == 8u);
+        assert(RomGbaInventoryAddItemCb(ew71, sl, 0xC0u, 10u, &ia, &c71) == 2u && ew71[0x26C0] == 9u);
+        assert(RomGbaInventoryAddItemCb(ew71, sl, 0xC0u, 1u, &ia, &c71) == 1u && ew71[0x26C0] == 9u);
+        c71.gateOk = 1u;
+        assert(RomGbaInventoryGetItemCb(ew71, sl, 0xC0u, tc71_chip_gate, &c71) == 9u);
+        c71.gateOk = 0u;
+        assert(RomGbaInventoryGetItemCb(ew71, sl, 0xC0u, tc71_chip_gate, &c71) == 0u);
+
+        ew71[0x26A2] = 2u; ew71[0x26A3] = 3u; ew71[0x26A4] = 4u;
+        assert(RomGbaInventoryRecalcMemory(ew71, sl) == 20u && ew71[0x2018] == 20u);
+    } /* cprep71 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

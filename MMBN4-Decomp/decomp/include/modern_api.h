@@ -6421,6 +6421,58 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep71 */
+struct RomGbaChipCodeGateCalls {
+    u32 (*chipGate)(void *ctx, u32 chipId);                  /* 0x080063C8 -> 1 on match (Z=1), 0 on mismatch */
+    u32 (*getChip)(void *ctx, u32 chipId);                   /* 0x080190D0 -> record addr */
+    u32 (*chipPackSlotPtr)(void *ctx, u32 chipId, u32 code); /* 0x080192BC -> EWRAM slot addr */
+}; /* RomGbaChipCodeGateCalls */
+
+struct RomGbaChipPackAdd71Calls {
+    void (*writeChipKey)(void *ctx, u32 chipId);                                   /* 0x080063B4 */
+    void (*setEventFlag)(void *ctx, u32 flagId);                                   /* 0x0802504C */
+    u32  (*chipPackSlotPtr)(void *ctx, u32 chipId, u32 code, u32 *outR3);          /* 0x080192BC */
+    u32  (*chipPackAddCap99)(void *ctx, u32 slotAddr, u32 qty);                    /* 0x080191AA -> r3 (0/1/2) */
+    void (*updateChipHistory)(void *ctx, u32 slotAddr, u32 r3Val);                 /* 0x080431CC */
+}; /* RomGbaChipPackAdd71Calls */
+
+struct RomGbaChipPackCountCalls {
+    u32 (*chipCodeGate)(void *ctx, u32 chipId, u32 code);    /* 0x080063E8 -> 0 on pass (Z=1), 1 on fail */
+    u32 (*chipPackSlotPtr)(void *ctx, u32 chipId, u32 code); /* 0x080192BC -> EWRAM slot addr */
+}; /* RomGbaChipPackCountCalls */
+
+struct RomGbaInventoryAddCalls {
+    void (*writeItemKey)(void *ctx, u32 itemId); /* 0x08006380 */
+    void (*recalcHp)(void *ctx);                 /* 0x0802D508 */
+    void (*recalcMemory)(void *ctx);             /* 0x0802D570 */
+}; /* RomGbaInventoryAddCalls */
+
+u32  RomGbaChipGate(const u8 *ewram, u32 slAddr, u32 chipId, u8 isBlueMoon, u32 *outMatch);
+void RomGbaWriteItemKey(u8 *ewram, u32 slAddr, u32 itemId, u8 isBlueMoon);
+u32  RomGbaItemGate(const u8 *ewram, u32 slAddr, u32 itemId, u8 isBlueMoon, u32 *outMatch);
+u32  RomGbaChipCodeGateCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                          u32 chipId, u32 code,
+                          const struct RomGbaChipCodeGateCalls *calls,
+                          void *ctx);
+u32  RomGbaUnpackFolderEntry(u32 packed, u32 *outCode);
+u32  RomGbaChipPackAdd71Cb(u32 chipId, u32 code, u32 qty,
+                           const struct RomGbaChipPackAdd71Calls *calls,
+                           void *ctx);
+u32  RomGbaChipPackCountCb(const u8 *ewram, u32 chipId, u32 code,
+                           const struct RomGbaChipPackCountCalls *calls,
+                           void *ctx);
+u32  RomGbaChipPackCountByIdCb(const u8 *ewram, u32 slAddr, u32 chipId,
+                               u32 (*chipGate)(void *ctx, u32 chipId),
+                               void *ctx);
+u32  RomGbaInventoryAddItemCb(u8 *ewram, u32 slAddr, u32 itemId, u32 count,
+                              const struct RomGbaInventoryAddCalls *calls,
+                              void *ctx);
+u32  RomGbaInventoryGetItemCb(const u8 *ewram, u32 slAddr, u32 itemId,
+                              u32 (*itemGate)(void *ctx, u32 itemId),
+                              void *ctx);
+u32  RomGbaInventoryRecalcMemory(u8 *ewram, u32 slAddr);
+/* end cprep71 */
+
 #ifdef __cplusplus
 }
 #endif
