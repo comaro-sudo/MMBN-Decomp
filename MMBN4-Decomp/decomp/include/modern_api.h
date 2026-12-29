@@ -6421,6 +6421,81 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep90 */
+struct RomGbaHeldChipAttackRegs {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 r4;
+    u32 r6;
+    u32 r7;
+}; /* RomGbaHeldChipAttackRegs */
+
+struct RomGbaHeldChipLoadAttackRegsCalls {
+    u32 (*getChip)(void *ctx, u32 chipId); /* 0x080190D0 */
+}; /* RomGbaHeldChipLoadAttackRegsCalls */
+
+struct RomGbaObjSpawn47ClearFlag4Calls {
+    u32 (*spawnE70D6)(void *ctx, u32 r3, u32 r5, u32 r6); /* 0x080E70D6 */
+}; /* RomGbaObjSpawn47ClearFlag4Calls */
+
+struct RomGbaObjStepAndNotifyCF7CCalls {
+    void (*step53FA8)(void *ctx);                  /* 0x08053FA8 */
+    void (*step53FE4)(void *ctx);                  /* 0x08053FE4 */
+    void (*notifyCF7C)(void *ctx, u32 r0, u32 r1); /* 0x0810CF7C */
+}; /* RomGbaObjStepAndNotifyCF7CCalls */
+
+struct RomGbaCutsceneBoxDrawCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+    void (*renderTextOrGfx)(void *ctx, u32 srcTable, u32 idx, u32 ewramDst, u32 vramDst,
+                            u32 r4, u32 r5, u32 extraAddr, u32 r7);                     /* 0x0805397C */
+}; /* RomGbaCutsceneBoxDrawCalls */
+
+struct RomGbaEventFlagCountCalls {
+    u32 (*testEventFlag)(void *ctx, u32 flagId); /* 0x080250A0 */
+}; /* RomGbaEventFlagCountCalls */
+
+struct RomGbaSpriteSet3DigitSubOamMaskCalls {
+    void (*biosDivRem)(void *ctx, s32 num, s32 denom, s32 *qOut, s32 *rOut); /* BIOS svc #6 */
+    void (*setSubOamMask)(void *ctx, u32 mask);                              /* 0x08002FF8 */
+}; /* RomGbaSpriteSet3DigitSubOamMaskCalls */
+
+struct RomGbaObjInitSpriteRowCalls {
+    void (*call2E10)(void *ctx);           /* 0x08002E10 */
+    void (*call283C)(void *ctx);           /* 0x0800283C */
+    void (*call2FE2)(void *ctx);           /* 0x08002FE2 */
+    void (*call2E80)(void *ctx, u32 arg0); /* 0x08002E80 */
+}; /* RomGbaObjInitSpriteRowCalls */
+
+u32  RomGbaHeldChipTest(const u8 *ewram, u32 r5);
+void RomGbaHeldChipLoadAttackRegsCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                                    struct RomGbaHeldChipAttackRegs *out,
+                                    const struct RomGbaHeldChipLoadAttackRegsCalls *calls,
+                                    void *ctx);
+u32  RomGbaObjSpawn47ClearFlag4Cb(u8 *ewram, u32 r5, u32 r6,
+                                  const struct RomGbaObjSpawn47ClearFlag4Calls *calls, void *ctx);
+void RomGbaObjStepAndNotifyCF7CCb(const u8 *ewram, u32 flag, u32 r5,
+                                  const struct RomGbaObjStepAndNotifyCF7CCalls *calls, void *ctx);
+void RomGbaOverworldNpcSetStateOrPending(u8 *ewram, u32 newState, u32 r5);
+void RomGbaPlayerNpcClearField0C(u8 *ewram, u32 slAddr);
+u32  RomGbaOverworldStateGetField1A(const u8 *ewram, u32 slAddr);
+u32  RomGbaOverworldNpcFindById(const u8 *ewram, u32 targetId);
+void RomGbaCutsceneBoxDrawCb(u8 *ewram, u32 slAddr, u32 baseX, u32 r5,
+                             u32 tilemap1Addr, u32 tilemap2Addr, u32 extraAddr,
+                             const struct RomGbaCutsceneBoxDrawCalls *calls, void *ctx);
+u32  RomGbaEventFlagCountRange436Cb(const u8 *ewram, u32 slAddr,
+                                    const struct RomGbaEventFlagCountCalls *calls, void *ctx);
+u32  RomGbaEventFlagCountRange159Cb(const u8 *ewram, u32 slAddr,
+                                    const struct RomGbaEventFlagCountCalls *calls, void *ctx);
+s32  RomGbaLerpHalfStep(s32 cur, s32 target);
+void RomGbaSpriteSet3DigitSubOamMaskCb(u8 *ewram, s32 value, u32 r5,
+                                       const struct RomGbaSpriteSet3DigitSubOamMaskCalls *calls,
+                                       void *ctx);
+void RomGbaObjInitSpriteRowCb(u8 *ewram, u32 r5, u32 r7,
+                              const struct RomGbaObjInitSpriteRowCalls *calls, void *ctx);
+u32  RomGbaSlotTable14C0GetByte1(const u8 *ewram, u32 idx);
+/* end cprep90 */
+
 #ifdef __cplusplus
 }
 #endif

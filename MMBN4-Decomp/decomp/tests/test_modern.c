@@ -4745,6 +4745,45 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep90Ctx {
+    u32 log[32];
+    u32 a[32];
+    u32 b[32];
+    u32 n;
+    u32 chipAddrRet;
+    u32 spawnRet;
+    u32 flagMask;
+    u32 flagBase;
+};
+static u32  tc90_getChip(void *ctx, u32 id) { struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx; u32 k = x->n++; x->log[k] = 1u; x->a[k] = id; return x->chipAddrRet; }
+static u32  tc90_spawn(void *ctx, u32 r3, u32 r5, u32 r6) { struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx; u32 k = x->n++; x->log[k] = 2u; x->a[k] = r3 ^ r5; x->b[k] = r6; return x->spawnRet; }
+static void tc90_53FA8(void *ctx) { ((struct TestCprep90Ctx *)ctx)->log[((struct TestCprep90Ctx *)ctx)->n++] = 3u; }
+static void tc90_53FE4(void *ctx) { ((struct TestCprep90Ctx *)ctx)->log[((struct TestCprep90Ctx *)ctx)->n++] = 4u; }
+static void tc90_CF7C(void *ctx, u32 r0, u32 r1) { struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx; u32 k = x->n++; x->log[k] = 5u; x->a[k] = r0; x->b[k] = r1; }
+static void tc90_copyTm(void *ctx, u32 x0, u32 y0, u32 bg, u32 src, u32 w, u32 h) {
+    struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 6u; x->a[k] = (x0 << 16) | (y0 << 8) | bg; x->b[k] = src ^ (w << 8) ^ h;
+}
+static void tc90_render(void *ctx, u32 src, u32 idx, u32 ew, u32 vr, u32 r4, u32 r5, u32 ex, u32 r7) {
+    struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 7u; x->a[k] = src ^ idx ^ ew ^ vr; x->b[k] = r4 ^ r5 ^ ex ^ r7;
+}
+static u32  tc90_testFlag(void *ctx, u32 fid) {
+    struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 8u; x->a[k] = fid;
+    return (fid >= x->flagBase && (fid - x->flagBase) < 16u) ? ((x->flagMask >> (fid - x->flagBase)) & 1u) : 0u;
+}
+static void tc90_divRem(void *ctx, s32 num, s32 den, s32 *q, s32 *r) {
+    struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 9u; x->a[k] = (u32)num; x->b[k] = (u32)den;
+    *q = den ? (num / den) : 0; *r = den ? (num % den) : 0;
+}
+static void tc90_subOam(void *ctx, u32 mask) { struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx; u32 k = x->n++; x->log[k] = 10u; x->a[k] = mask; }
+static void tc90_2E10(void *ctx) { ((struct TestCprep90Ctx *)ctx)->log[((struct TestCprep90Ctx *)ctx)->n++] = 11u; }
+static void tc90_283C(void *ctx) { ((struct TestCprep90Ctx *)ctx)->log[((struct TestCprep90Ctx *)ctx)->n++] = 12u; }
+static void tc90_2FE2(void *ctx) { ((struct TestCprep90Ctx *)ctx)->log[((struct TestCprep90Ctx *)ctx)->n++] = 13u; }
+static void tc90_2E80(void *ctx, u32 a0) { struct TestCprep90Ctx *x = (struct TestCprep90Ctx *)ctx; u32 k = x->n++; x->log[k] = 14u; x->a[k] = a0; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11334,124 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep90: code_06-code_10 object and effect helpers */
+        static u8 ew90[0x40000];
+        static u8 rom90[0x100];
+        struct TestCprep90Ctx c90;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        const u32 r7 = 0x02002200u;
+        struct RomGbaHeldChipAttackRegs regs;
+        struct RomGbaHeldChipLoadAttackRegsCalls c1 = { tc90_getChip };
+        struct RomGbaObjSpawn47ClearFlag4Calls c2 = { tc90_spawn };
+        struct RomGbaObjStepAndNotifyCF7CCalls c3 = { tc90_53FA8, tc90_53FE4, tc90_CF7C };
+        struct RomGbaCutsceneBoxDrawCalls c4 = { tc90_copyTm, tc90_render };
+        struct RomGbaEventFlagCountCalls c5 = { tc90_testFlag };
+        struct RomGbaSpriteSet3DigitSubOamMaskCalls c6 = { tc90_divRem, tc90_subOam };
+        struct RomGbaObjInitSpriteRowCalls c7 = { tc90_2E10, tc90_283C, tc90_2FE2, tc90_2E80 };
+
+        memset(ew90, 0, sizeof(ew90));
+        memset(rom90, 0, sizeof(rom90));
+
+        /* 0x080B52E4: RomGbaHeldChipTest */
+        ew90[0x202A] = 0xFFu; ew90[0x202B] = 0xFFu;
+        assert(RomGbaHeldChipTest(ew90, r5) == 0u);
+        ew90[0x202A] = 0x05u; ew90[0x202B] = 0x00u;
+        assert(RomGbaHeldChipTest(ew90, r5) == 6u);
+
+        /* 0x080B54D0: RomGbaHeldChipLoadAttackRegsCb */
+        ew90[0x2012] = 2u; ew90[0x2013] = 3u;
+        ew90[0x202A] = 0x25u; ew90[0x202B] = 0x82u; /* low 9 bits = 0x025 */
+        rom90[0x40 + 0x04] = 0x07u;
+        rom90[0x40 + 0x0A] = 0x02u; rom90[0x40 + 0x0B] = 0x00u;
+        rom90[0x40 + 0x10] = 0x78u; rom90[0x40 + 0x11] = 0x56u; rom90[0x40 + 0x12] = 0x34u; rom90[0x40 + 0x13] = 0x12u;
+        rom90[0x40 + 0x1A] = 0x34u; rom90[0x40 + 0x1B] = 0x00u;
+        memset(&c90, 0, sizeof(c90)); c90.chipAddrRet = 0x08000040u;
+        memset(&regs, 0, sizeof(regs));
+        RomGbaHeldChipLoadAttackRegsCb(ew90, rom90, sizeof(rom90), r5, &regs, &c1, &c90);
+        assert(c90.n == 1u && c90.a[0] == 0x25u);
+        assert(regs.r0 == 2u && regs.r1 == 3u && regs.r2 == 7u &&
+               regs.r4 == 0x12345678u && regs.r6 == 0x00020034u && regs.r7 == 0x25u);
+
+        /* 0x080C502C: RomGbaObjSpawn47ClearFlag4Cb */
+        ew90[0x3000] = 0x1Fu;
+        memset(&c90, 0, sizeof(c90)); c90.spawnRet = 0x02003000u;
+        assert(RomGbaObjSpawn47ClearFlag4Cb(ew90, r5, 0x99u, &c2, &c90) == 0x02003000u);
+        assert(c90.n == 1u && c90.b[0] == 0x99u && ew90[0x3000] == 0x0Fu);
+
+        /* 0x080A5150: RomGbaObjStepAndNotifyCF7CCb */
+        ew90[0x2008] = 0x00u; ew90[0x2009] = 0x40u; /* >> 8 = 0x40 < 0x61 -> flag cleared */
+        memset(&c90, 0, sizeof(c90));
+        RomGbaObjStepAndNotifyCF7CCb(ew90, 1u, r5, &c3, &c90);
+        assert(c90.n == 3u && c90.log[0] == 3u && c90.log[1] == 4u && c90.log[2] == 5u &&
+               c90.a[2] == 0x40u && c90.b[2] == 0u);
+        ew90[0x2009] = 0x61u;
+        memset(&c90, 0, sizeof(c90));
+        RomGbaObjStepAndNotifyCF7CCb(ew90, 1u, r5, &c3, &c90);
+        assert(c90.n == 3u && c90.a[2] == 0x61u && c90.b[2] == 1u);
+
+        /* 0x080A6C6C: RomGbaOverworldNpcSetStateOrPending */
+        ew90[0x2009] = 0x10u; ew90[0x200A] = 0x77u;
+        RomGbaOverworldNpcSetStateOrPending(ew90, 0x22u, r5);
+        assert(ew90[0x200A] == 0u && ew90[0x2009] == 0x22u);
+        ew90[0x2009] = 0x14u;
+        RomGbaOverworldNpcSetStateOrPending(ew90, 0x33u, r5);
+        assert(ew90[0x2009] == 0x14u && ew90[0x200B] == 0x33u);
+
+        /* 0x080A6E64 & 0x080A6F7A: RomGbaPlayerNpcClearField0C / OverworldStateGetField1A */
+        ew90[0x1040] = 0x00u; ew90[0x1041] = 0x40u; ew90[0x1042] = 0x00u; ew90[0x1043] = 0x02u;
+        ew90[0x4028] = 0x00u; ew90[0x4029] = 0x41u; ew90[0x402A] = 0x00u; ew90[0x402B] = 0x02u;
+        ew90[0x410C] = 0x55u; ew90[0x401A] = 0xABu;
+        RomGbaPlayerNpcClearField0C(ew90, sl);
+        assert(ew90[0x410C] == 0u && RomGbaOverworldStateGetField1A(ew90, sl) == 0xABu);
+
+        /* 0x080A8E92: RomGbaOverworldNpcFindById */
+        ew90[0x6140 + 3u * 0xD8u + 0x10u] = 0x42u;
+        assert(RomGbaOverworldNpcFindById(ew90, 0x42u) == 0x02006140u + 3u * 0xD8u);
+        assert(RomGbaOverworldNpcFindById(ew90, 0x99u) == 0u);
+
+        /* 0x0809DE74: RomGbaCutsceneBoxDrawCb */
+        ew90[0x1038] = 0x00u; ew90[0x1039] = 0x50u; ew90[0x103A] = 0x00u; ew90[0x103B] = 0x02u;
+        ew90[0x2064] = 0xAAu; ew90[0x2065] = 0xBBu; ew90[0x2066] = 0xCCu; ew90[0x2067] = 0xDDu;
+        memset(&c90, 0, sizeof(c90));
+        RomGbaCutsceneBoxDrawCb(ew90, sl, 4u, r5, 0x08701488u, 0x0809DB30u, 0x0868DF5Cu, &c4, &c90);
+        assert(ew90[0x5004] == 0xAAu && ew90[0x5007] == 0xDDu);
+        assert(c90.n == 3u && c90.log[0] == 6u && c90.log[1] == 6u && c90.log[2] == 7u);
+
+        /* 0x0809F244 & 0x0809F278: RomGbaEventFlagCountRange436Cb / 159Cb */
+        ew90[0x4005] = 1u;
+        memset(&c90, 0, sizeof(c90)); c90.flagBase = 0x0436u; c90.flagMask = 0x03u; /* 2 flags set */
+        assert(RomGbaEventFlagCountRange436Cb(ew90, sl, &c5, &c90) == 5u && c90.n == 3u);
+        memset(&c90, 0, sizeof(c90)); c90.flagBase = 0x015Du; c90.flagMask = 0x07u; /* 3 flags set */
+        assert(RomGbaEventFlagCountRange159Cb(ew90, sl, &c5, &c90) == 7u && c90.n == 4u);
+
+        /* 0x08107F98: RomGbaLerpHalfStep */
+        assert(RomGbaLerpHalfStep(10, 20) == 15);
+        assert(RomGbaLerpHalfStep(10, 12) == 10);
+        assert(RomGbaLerpHalfStep(20, 10) == 15);
+        assert(RomGbaLerpHalfStep(12, 10) == 12);
+
+        /* 0x081093B8: RomGbaSpriteSet3DigitSubOamMaskCb */
+        memset(&c90, 0, sizeof(c90)); ew90[0x200C] = 0u;
+        RomGbaSpriteSet3DigitSubOamMaskCb(ew90, 123, r5, &c6, &c90);
+        assert(ew90[0x200C] == 1u && c90.n == 3u && c90.log[0] == 9u && c90.log[1] == 9u && c90.log[2] == 10u);
+        assert(c90.a[2] == (0xFFFFFFFFu & ~(0x80000000u >> 1) & ~(0x80000000u >> 5) & ~(0x80000000u >> 16)));
+        RomGbaSpriteSet3DigitSubOamMaskCb(ew90, 456, r5, &c6, &c90);
+        assert(c90.n == 3u); /* already done, no extra calls */
+
+        /* 0x0810C420: RomGbaObjInitSpriteRowCb */
+        ew90[0x2004] = 10u; /* idx = 2 -> offset 0x20 -> 0xA0 */
+        ew90[0x220A] = 0xFFu;
+        memset(&c90, 0, sizeof(c90));
+        RomGbaObjInitSpriteRowCb(ew90, r5, r7, &c7, &c90);
+        assert(c90.n == 4u && c90.log[0] == 11u && c90.log[1] == 12u && c90.log[2] == 13u && c90.log[3] == 14u && c90.a[3] == 1u);
+        assert(ew90[0x2208] == 0xA0u && ew90[0x2209] == 0x00u && ew90[0x220A] == 0u);
+
+        /* 0x0810CD98: RomGbaSlotTable14C0GetByte1 */
+        ew90[0x14C0 + 2u * 4u + 1u] = 0x7Eu;
+        assert(RomGbaSlotTable14C0GetByte1(ew90, 2u) == 0x7Eu);
+    } /* cprep90 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
