@@ -6421,6 +6421,223 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep95 */
+struct RomGbaHpBoxGfxAddrs {
+    u32 realTiles0;
+    u32 realTiles1;
+    u32 realPal;
+    u32 cyberTiles;
+    u32 cyberPal;
+}; /* RomGbaHpBoxGfxAddrs */
+
+struct RomGbaHpBoxLoadGraphicsCalls {
+    void (*dmaPushMode2)(void *ctx, u32 src, u32 dst, u32 len); /* 0x0800087C */
+}; /* RomGbaHpBoxLoadGraphicsCalls */
+
+struct RomGbaHudOamCalls {
+    void (*queueOam25C84)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3); /* 0x08025C84 */
+}; /* RomGbaHudOamCalls */
+
+struct RomGbaHudCounterDrawCalls {
+    void (*copyByEightWords)(void *ctx, u32 src, u32 dst, u32 len);    /* 0x080009A8 */
+    u32  (*bcdConvert)(void *ctx, u32 val);                            /* 0x08000A38 */
+    void (*queueOam25C84)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3);  /* 0x08025C84 */
+}; /* RomGbaHudCounterDrawCalls */
+
+struct RomGbaPetOpenAllowedCalls {
+    u32 (*checkFadeClear)(void *ctx);                    /* 0x08005B7C */
+    u32 (*testEventFlag)(void *ctx, u32 bank, u32 bit);  /* 0x0802509C */
+    u32 (*checkA6F7A)(void *ctx);                        /* 0x080A6F7A */
+    u32 (*checkTextFlag53918)(void *ctx, u32 mask);      /* 0x08053918 */
+    u32 (*checkCutscene2BDA2)(void *ctx);                /* 0x0802BDA2 */
+}; /* RomGbaPetOpenAllowedCalls */
+
+struct RomGbaInventoryAddNaviCustCalls {
+    u32 (*findByColour)(void *ctx, u32 partId, u32 colour); /* 0x0802D6E8 */
+    u32 (*inventoryAdd)(void *ctx, u32 id, u32 count);      /* 0x0802D42C */
+}; /* RomGbaInventoryAddNaviCustCalls */
+
+struct RomGbaInventoryGetNaviCustCalls {
+    u32 (*findByColour)(void *ctx, u32 partId, u32 colour); /* 0x0802D6E8 */
+    u32 (*inventoryGet)(void *ctx, u32 id);                 /* 0x0802D4A8 */
+}; /* RomGbaInventoryGetNaviCustCalls */
+
+struct RomGbaNaviCustPartByColourCalls {
+    u32 (*getProgram)(void *ctx, u32 idx); /* 0x08046D9C -> r7 */
+}; /* RomGbaNaviCustPartByColourCalls */
+
+struct RomGbaMenuListCopy8Calls {
+    u32  (*lookupEntry2DD98)(void *ctx);                   /* 0x0802DD98 -> r6 */
+    u32  (*testEventFlag)(void *ctx, u32 bank, u32 bit);   /* 0x0802509C */
+    void (*writeIwram16)(void *ctx, u32 addr, u16 val);    /* 0x03002C20+ */
+}; /* RomGbaMenuListCopy8Calls */
+
+struct RomGbaMenuCursorSpritesCalls {
+    u32  (*testEventFlag)(void *ctx, u32 bank, u32 bit);   /* 0x0802509C */
+    void (*writeIwram16)(void *ctx, u32 addr, u16 val);    /* 0x03002C10+ */
+}; /* RomGbaMenuCursorSpritesCalls */
+
+struct RomGbaGameEnterTitleModeCalls {
+    void (*setBgPreset)(void *ctx, u32 preset); /* 0x08001BE8 */
+    void (*subA8EB0)(void *ctx);                /* 0x080A8EB0 */
+    void (*sub4E558)(void *ctx);                /* 0x0804E558 */
+    void (*sub53908)(void *ctx, u32 mask);      /* 0x08053908 */
+}; /* RomGbaGameEnterTitleModeCalls */
+
+struct RomGbaGameResetFieldRecordCalls {
+    void (*zeroFillByWord)(void *ctx, u32 dst, u32 len); /* 0x08000938 */
+}; /* RomGbaGameResetFieldRecordCalls */
+
+struct RomGbaOamListDigitsPairCalls {
+    u32 (*bcdConvert)(void *ctx, u32 val); /* 0x08000A38 */
+}; /* RomGbaOamListDigitsPairCalls */
+
+struct RomGbaMenuIconTilesCopyCalls {
+    u32  (*getChip)(void *ctx, u32 chipId);                      /* 0x080190D0 */
+    void (*dmaPushMode1)(void *ctx, u32 src, u32 dst, u32 len);  /* 0x08000878 */
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 len);     /* 0x08000994 */
+}; /* RomGbaMenuIconTilesCopyCalls */
+
+struct RomGbaChipNameBankAddrs {
+    u32 bank0;
+    u32 bank1;
+    u32 extTable;
+}; /* RomGbaChipNameBankAddrs */
+
+struct RomGbaMenuChipNameTilesCalls {
+    void (*drawNameTiles2F5D0)(void *ctx, u32 bankAddr, u32 idx, u32 r2, u32 r3, u32 baseTile); /* 0x0802F5D0 */
+}; /* RomGbaMenuChipNameTilesCalls */
+
+struct RomGbaMenuChipElementTilesCalls {
+    u32  (*getChip)(void *ctx, u32 chipId);                  /* 0x080190D0 */
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 len); /* 0x08000994 */
+}; /* RomGbaMenuChipElementTilesCalls */
+
+struct RomGbaMenuChipPowerCellsCalls {
+    u32  (*getChip)(void *ctx, u32 chipId);                                  /* 0x080190D0 */
+    void (*swiDiv)(void *ctx, u32 num, u32 den, u32 *outQuot, u32 *outRem);  /* svc #6 */
+}; /* RomGbaMenuChipPowerCellsCalls */
+
+struct RomGbaMenuChipListRedrawCalls {
+    u32  (*check2FA40)(void *ctx, u32 chipId, u32 code);                                    /* 0x0802FA40 */
+    void (*drawCodeCell)(void *ctx, u32 dst, u32 chipId, u32 code, u32 row);                /* 0x0802F228 */
+    void (*drawIconTiles)(void *ctx, u32 dst, u32 chipId, u32 modeOff, u32 r5, u32 row);    /* 0x0802F098 */
+    void (*drawNameTiles)(void *ctx, u32 dst, u32 chipId, u32 row);                         /* 0x0802F154 */
+    void (*drawElemTiles)(void *ctx, u32 dst, u32 chipId, u32 row);                         /* 0x0802F1F0 */
+    void (*drawPowerCells)(void *ctx, u32 dst, u32 chipId, u32 row);                        /* 0x0802F254 */
+    void (*drawTextLine)(void *ctx, u32 index, u32 lineId);                                 /* 0x0802F590 */
+    void (*clearWork2FA58)(void *ctx);                                                      /* 0x0802FA58 */
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h);         /* 0x08001DFC */
+    void (*finish2F9B4)(void *ctx, u32 r5);                                                 /* 0x0802F9B4 */
+}; /* RomGbaMenuChipListRedrawCalls */
+
+struct RomGbaTabHeaderTables {
+    u32 widthsAddr;
+    u32 xAddr;
+    u32 colOffTblAddr;
+    u32 tilemapTblAddr;
+}; /* RomGbaTabHeaderTables */
+
+struct RomGbaBgCopyTilemap1Calls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaBgCopyTilemap1Calls */
+
+struct RomGbaMenuTabLabelDrawCalls {
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 len);                        /* 0x08000994 */
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaMenuTabLabelDrawCalls */
+
+struct RomGbaMenuTextLineAddrs {
+    u32 archiveAddr;
+    u32 ewDstTbl;
+    u32 vramDstTbl;
+    u32 fontAddr;
+}; /* RomGbaMenuTextLineAddrs */
+
+struct RomGbaMenuTextLineDrawCalls {
+    void (*drawText5397C)(void *ctx, u32 archive, u32 lineId, u32 ewDst, u32 vramDst,
+                          u32 r4, u32 r5, u32 fontAddr, u32 r7); /* 0x0805397C */
+}; /* RomGbaMenuTextLineDrawCalls */
+
+struct RomGbaBgFillRectCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 fillVal, u32 w, u32 h); /* 0x08001E18 */
+}; /* RomGbaBgFillRectCalls */
+
+struct RomGbaFolderListRedrawCalls {
+    void (*drawDigitsPair)(void *ctx, u32 dst, u32 chipId, u32 count, u32 row);             /* 0x0802F038 */
+    void (*drawCodeCell)(void *ctx, u32 dst, u32 chipId, u32 code, u32 row);                /* 0x0802F228 */
+    void (*drawIconTiles)(void *ctx, u32 dst, u32 chipId, u32 modeOff, u32 r5, u32 row);    /* 0x0802F098 */
+    void (*drawNameTiles)(void *ctx, u32 dst, u32 chipId, u32 row);                         /* 0x0802F154 */
+    void (*drawElemTiles)(void *ctx, u32 dst, u32 chipId, u32 row);                         /* 0x0802F1F0 */
+    void (*drawPowerCells)(void *ctx, u32 dst, u32 chipId, u32 row);                        /* 0x0802F254 */
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h);         /* 0x08001DFC */
+}; /* RomGbaFolderListRedrawCalls */
+
+void RomGbaHpBoxLoadGraphicsCb(const u8 *ewram, u32 slAddr,
+                               const struct RomGbaHpBoxGfxAddrs *addrs,
+                               const struct RomGbaHpBoxLoadGraphicsCalls *calls, void *ctx);
+void RomGbaHudIconCycleDrawCb(u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                              u32 setIdx, u32 r5,
+                              const struct RomGbaHudOamCalls *calls, void *ctx);
+void RomGbaHudStaticIconDrawCb(const struct RomGbaHudOamCalls *calls, void *ctx);
+void RomGbaHudZennyCounterDrawCb(u8 *ewram, u32 slAddr, u32 r5, u32 palBaseAddr,
+                                 const struct RomGbaHudCounterDrawCalls *calls, void *ctx);
+u32  RomGbaPetOpenAllowedCb(const struct RomGbaPetOpenAllowedCalls *calls, void *ctx);
+u32  RomGbaCutsceneActorSpawnEntry(u32 tableBase, u32 index);
+u32  RomGbaInventoryAddNaviCustCb(u32 partId, u32 colour, u32 count,
+                                  const struct RomGbaInventoryAddNaviCustCalls *calls, void *ctx);
+u32  RomGbaInventoryGetNaviCustCb(u32 partId, u32 colour,
+                                  const struct RomGbaInventoryGetNaviCustCalls *calls, void *ctx);
+u32  RomGbaNaviCustPartIndexByColourCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                       u32 partId, u32 colour,
+                                       const struct RomGbaNaviCustPartByColourCalls *calls, void *ctx);
+void RomGbaMenuFlagsClear(u8 *ewram, u32 mask);
+void RomGbaMenuListCopy8Cb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                           const struct RomGbaMenuListCopy8Calls *calls, void *ctx);
+void RomGbaMenuCursorSpritesCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 table0Addr, u32 table1Addr,
+                               const struct RomGbaMenuCursorSpritesCalls *calls, void *ctx);
+void RomGbaGameEnterTitleModeCb(u8 *ewram, u32 slAddr,
+                                const struct RomGbaGameEnterTitleModeCalls *calls, void *ctx);
+void RomGbaGameResetFieldRecordCb(u8 *ewram, u32 slAddr,
+                                  const struct RomGbaGameResetFieldRecordCalls *calls, void *ctx);
+void RomGbaOamListDigitsPairCb(u8 *ewram, u32 dstAddr, u32 flag, u32 value, u32 row,
+                               const struct RomGbaOamListDigitsPairCalls *calls, void *ctx);
+void RomGbaMenuIconTilesCopyCb(u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                               u32 dstAddr, u32 chipId, u32 modeOff, u32 r5, u32 row,
+                               const struct RomGbaMenuIconTilesCopyCalls *calls, void *ctx);
+void RomGbaMenuChipNameTilesCb(u8 *ewram, const u8 *rom, u32 romSize,
+                               const struct RomGbaChipNameBankAddrs *banks,
+                               u32 dstAddr, u32 chipId, u32 row,
+                               const struct RomGbaMenuChipNameTilesCalls *calls, void *ctx);
+void RomGbaMenuChipElementTilesCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                                  u32 dstAddr, u32 chipId, u32 row,
+                                  const struct RomGbaMenuChipElementTilesCalls *calls, void *ctx);
+void RomGbaMenuChipCodeCell(u8 *ewram, u32 dstAddr, u32 flag, u32 code, u32 row);
+void RomGbaMenuChipPowerCellsCb(u8 *ewram, const u8 *rom, u32 romSize, u32 tableAddr,
+                                u32 dstAddr, u32 chipId, u32 row,
+                                const struct RomGbaMenuChipPowerCellsCalls *calls, void *ctx);
+void RomGbaMenuChipListRedrawCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr,
+                                u32 r5, u32 topIdx, u32 tabTilemapAddr,
+                                const struct RomGbaMenuChipListRedrawCalls *calls, void *ctx);
+void RomGbaMenuTabHeaderDrawCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 r5,
+                               const struct RomGbaTabHeaderTables *tbl,
+                               const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaMenuTabLabelDrawCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 r5,
+                              u32 glyphTblAddr, u32 xTblAddr,
+                              const struct RomGbaMenuTabLabelDrawCalls *calls, void *ctx);
+void RomGbaMenuTextLineDrawCb(const u8 *rom, u32 romSize, u32 index, u32 lineId,
+                              const struct RomGbaMenuTextLineAddrs *addrs,
+                              const struct RomGbaMenuTextLineDrawCalls *calls, void *ctx);
+void RomGbaMenuClearTabColumnsCb(const u8 *ewram, u32 r5,
+                                 const struct RomGbaBgFillRectCalls *calls, void *ctx);
+u32  RomGbaMenuTabIndexLookup(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 tableAddr);
+void RomGbaMenuDrawScrollMarkCb(const u8 *ewram, u32 r5, u32 tilemapAddr,
+                                const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaFolderListRedrawCb(u8 *ewram, u32 r5, u32 tabTilemapAddr,
+                              const struct RomGbaFolderListRedrawCalls *calls, void *ctx);
+/* end cprep95 */
+
 #ifdef __cplusplus
 }
 #endif
