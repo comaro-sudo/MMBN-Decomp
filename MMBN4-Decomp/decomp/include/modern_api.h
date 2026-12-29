@@ -6421,6 +6421,161 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep77 */
+struct RomGbaCsOp36Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*openCustomDialogue)(void *ctx, u32 archAddr, u32 idx);  /* 0x0804E3B4 */
+}; /* RomGbaCsOp36Calls */
+
+struct RomGbaCsOp37Calls {
+    void (*closeDialogue)(void *ctx);                              /* 0x0804E558 */
+}; /* RomGbaCsOp37Calls */
+
+struct RomGbaCsOp38Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*setDialogueFlag)(void *ctx, u32 flag);                  /* 0x080538F8 */
+    void (*clearDialogueFlag)(void *ctx, u32 flag);                /* 0x08053908 */
+}; /* RomGbaCsOp38Calls */
+
+struct RomGbaCsOp39Calls {
+    u32  (*getChoiceResult)(void *ctx);                            /* 0x08053928 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+}; /* RomGbaCsOp39Calls */
+
+struct RomGbaCsOp3ACalls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    void (*lz77UnCompVram)(void *ctx, u32 srcAddr, u32 dstAddr);   /* 0x08111894 */
+}; /* RomGbaCsOp3ACalls */
+
+struct RomGbaCsOp49Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    void (*objectSpawnList)(void *ctx, u32 listAddr);              /* 0x080034E4 */
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask);          /* 0x08003516 */
+    void (*sub08026748)(void *ctx, u32 arg0);                      /* 0x08026748 */
+    void (*sub0802A3D2)(void *ctx);                                /* 0x0802A3D2 */
+    void (*sub0802A410)(void *ctx);                                /* 0x0802A410 */
+    void (*sub0802A438)(void *ctx);                                /* 0x0802A438 */
+}; /* RomGbaCsOp49Calls */
+
+struct RomGbaCsOp48Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    u32  (*indirectFn)(void *ctx, u32 target);                     /* bx r4 (Z=1/0 advances) */
+}; /* RomGbaCsOp48Calls */
+
+struct RomGbaCsOp4ACalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    u32  (*warp2)(void *ctx, u32 arg0, u32 arg1);                  /* 0x08005664 */
+    void (*warp)(void *ctx, u32 arg0);                             /* 0x08005572 */
+    void (*sub08005760)(void *ctx, u32 r0, u32 r1);                /* 0x08005760 */
+}; /* RomGbaCsOp4ACalls */
+
+struct RomGbaCsOp50Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+    void (*camSubVmStart)(void *ctx, u32 ptr);                     /* 0x0802BDE8 */
+    void (*camSubVmStop)(void *ctx);                               /* 0x0802BDFA */
+}; /* RomGbaCsOp50Calls */
+
+struct RomGbaCsOp51Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32  (*storyBattle)(void *ctx, u32 id);                        /* 0x08007BEC */
+    void (*startBattle)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3);/* 0x08005544 */
+    void (*sub0802A4C8)(void *ctx, u32 id);                        /* 0x0802A4C8 */
+}; /* RomGbaCsOp51Calls */
+
+struct RomGbaCsOp52Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*startTournament)(void *ctx, u32 id);                    /* 0x08043FA0 */
+}; /* RomGbaCsOp52Calls */
+
+struct RomGbaCsOp53Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*advanceRound)(void *ctx, u32 arg0);                     /* 0x08044640 */
+    void (*nextOpponent)(void *ctx);                               /* 0x08044744 */
+}; /* RomGbaCsOp53Calls */
+
+struct RomGbaCsOp54Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*openBracket)(void *ctx, u32 a0, u32 a1, u32 a2);        /* 0x08005792 */
+}; /* RomGbaCsOp54Calls */
+
+struct RomGbaCsOp56Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*cameraShake)(void *ctx, u32 a0, u32 a1);                /* 0x0802608C */
+}; /* RomGbaCsOp56Calls */
+
+struct RomGbaCsOp57Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*fn080430AC)(void *ctx, u32 a0);                         /* 0x080430AC */
+}; /* RomGbaCsOp57Calls */
+
+struct RomGbaCsOp58Calls {
+    void (*fn080431B4)(void *ctx);                                 /* 0x080431B4 */
+}; /* RomGbaCsOp58Calls */
+
+struct RomGbaCsOp59Calls {
+    void (*fn08043190)(void *ctx);                                 /* 0x08043190 */
+}; /* RomGbaCsOp59Calls */
+
+struct RomGbaCsOp5ACalls {
+    void (*fn080431A8)(void *ctx);                                 /* 0x080431A8 */
+}; /* RomGbaCsOp5ACalls */
+
+struct RomGbaCsOp5BCalls {
+    void (*resetHBlankVBlank)(void *ctx);                          /* 0x08001E94 */
+}; /* RomGbaCsOp5BCalls */
+
+struct RomGbaCsOp64Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    void (*setTradedNavi)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3); /* 0x0800EB98 */
+}; /* RomGbaCsOp64Calls */
+
+u32  RomGbaCsOp36_OpenDialogueCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOp36Calls *calls, void *ctx);
+u32  RomGbaCsOp37_CloseDialogueCb(u32 *ioPc,
+                                  const struct RomGbaCsOp37Calls *calls, void *ctx);
+u32  RomGbaCsOp38_DialogueFlagCb(const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOp38Calls *calls, void *ctx);
+u32  RomGbaCsOp39_JumpChoiceCb(const u8 *code, u32 *ioPc,
+                               const struct RomGbaCsOp39Calls *calls, void *ctx);
+u32  RomGbaCsOp3A_LoadTextArchiveCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOp3ACalls *calls, void *ctx);
+u32  RomGbaCsOp49_SceneOrMapReloadCb(const u8 *code, u32 *ioPc,
+                                     const struct RomGbaCsOp49Calls *calls, void *ctx);
+u32  RomGbaCsOp48_CallNativeCb(const u8 *code, u32 *ioPc,
+                               const struct RomGbaCsOp48Calls *calls, void *ctx);
+u32  RomGbaCsOp4A_WarpCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                         const struct RomGbaCsOp4ACalls *calls, void *ctx);
+u32  RomGbaCsOp50_StartOrStopCamSubVmCb(u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                        const struct RomGbaCsOp50Calls *calls, void *ctx);
+u32  RomGbaCsOp51_StoryBattleCb(const u8 *code, u32 *ioPc,
+                                const struct RomGbaCsOp51Calls *calls, void *ctx);
+u32  RomGbaCsOp52_StartTournamentCb(const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOp52Calls *calls, void *ctx);
+u32  RomGbaCsOp53_AdvanceRoundCb(const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOp53Calls *calls, void *ctx);
+u32  RomGbaCsOp54_OpenBracketCb(const u8 *code, u32 *ioPc,
+                                const struct RomGbaCsOp54Calls *calls, void *ctx);
+u32  RomGbaCsOp56_CameraShakeCb(const u8 *code, u32 *ioPc,
+                                const struct RomGbaCsOp56Calls *calls, void *ctx);
+u32  RomGbaCsOp57_Call080430ACCb(const u8 *code, u32 *ioPc,
+                                 const struct RomGbaCsOp57Calls *calls, void *ctx);
+u32  RomGbaCsOp58_GsSetState2Cb(u32 *ioPc,
+                                const struct RomGbaCsOp58Calls *calls, void *ctx);
+u32  RomGbaCsOp59_SetFlag1165Cb(u32 *ioPc,
+                                const struct RomGbaCsOp59Calls *calls, void *ctx);
+u32  RomGbaCsOp5A_ClearFlag1165Cb(u32 *ioPc,
+                                  const struct RomGbaCsOp5ACalls *calls, void *ctx);
+u32  RomGbaCsOp5B_ResetHBlankVBlankCb(u32 *ioPc,
+                                      const struct RomGbaCsOp5BCalls *calls, void *ctx);
+u32  RomGbaCsOp64_SetTradedNaviCb(const u8 *code, u32 *ioPc,
+                                  const struct RomGbaCsOp64Calls *calls, void *ctx);
+void RomGbaOpenBracketTransition(u8 *ewram, u32 slAddr, u32 r0, u32 r1, u32 r2);
+u32  RomGbaBattleSetSideTradedNavi(u8 *ewram, u32 side, u32 slot, u32 naviId, u32 extra);
+/* end cprep77 */
+
 #ifdef __cplusplus
 }
 #endif
