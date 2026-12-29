@@ -4745,6 +4745,85 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep113 test helpers */
+struct TestCprep113Ctx {
+    u32 log[32];
+    u32 arg[32];
+    u32 n;
+    u32 stat5;
+    u32 stat25;
+    u32 stat26;
+    u32 rngVal;
+    u32 nextObj;
+};
+static void tc113_push(struct TestCprep113Ctx *c, u32 op, u32 a) {
+    if (c->n < 32u) { c->log[c->n] = op; c->arg[c->n] = a; c->n++; }
+}
+static u32 tc113_side_stat(void *ctx, u32 side, u32 off) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 1u, (side << 8) | off);
+    return c->stat5;
+}
+static u32 tc113_chip_atk(void *ctx, u32 chipId) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 2u, chipId);
+    return 0x100u + chipId;
+}
+static u32 tc113_rng(void *ctx) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 3u, c->rngVal);
+    return c->rngVal;
+}
+static u32 tc113_divmod(void *ctx, s32 num, s32 denom) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    u32 rem = (u32)(num % denom);
+    tc113_push(c, 4u, rem);
+    return rem;
+}
+static u32 tc113_comp_spawn(void *ctx, u32 r4) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 10u, r4);
+    c->nextObj += 0x100u;
+    return c->nextObj;
+}
+static u32 tc113_fire_spawn(void *ctx, u32 r4) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 11u, r4);
+    return 0x02006000u;
+}
+static u32 tc113_navi_stat(void *ctx, u32 off) {
+    struct TestCprep113Ctx *c = (struct TestCprep113Ctx *)ctx;
+    tc113_push(c, 12u, off);
+    return (off == 0x26u) ? c->stat26 : c->stat25;
+}
+static void tc113_thunder(void *ctx, u32 a0, u32 a1) { tc113_push((struct TestCprep113Ctx *)ctx, 13u, a0 | a1); }
+static void tc113_f30b0(void *ctx, u32 a0) { tc113_push((struct TestCprep113Ctx *)ctx, 14u, a0); }
+static void tc113_f3fe8(void *ctx, u32 a0) { tc113_push((struct TestCprep113Ctx *)ctx, 15u, a0); }
+static void tc113_c795c(void *ctx, u32 a0) { tc113_push((struct TestCprep113Ctx *)ctx, 16u, a0); }
+static void tc113_c927c(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 17u, 0u); }
+static void tc113_f4400(void *ctx, u32 a0, u32 sub) { (void)sub; tc113_push((struct TestCprep113Ctx *)ctx, 18u, a0); }
+static u32  tc113_bffe(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 19u, 0u); return 5u; }
+static void tc113_fire_tell(void *ctx, u32 obj) { tc113_push((struct TestCprep113Ctx *)ctx, 20u, obj); }
+static void tc113_c5ffc(void *ctx, u32 obj) { tc113_push((struct TestCprep113Ctx *)ctx, 21u, obj); }
+static void tc113_junk_clr(void *ctx, u32 a0) { tc113_push((struct TestCprep113Ctx *)ctx, 22u, a0); }
+static void tc113_junk_jnk(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 23u, 0u); }
+static void tc113_boost_nb(void *ctx, u32 s) { tc113_push((struct TestCprep113Ctx *)ctx, 24u, s); }
+static void tc113_set_st(void *ctx, u32 m) { tc113_push((struct TestCprep113Ctx *)ctx, 25u, m); }
+static void tc113_coll_reg(void *ctx, u32 r1, u32 r2, u32 r3) { (void)r2; (void)r3; tc113_push((struct TestCprep113Ctx *)ctx, 26u, r1); }
+static u32  tc113_wind_sp(void *ctx, u32 r4) { tc113_push((struct TestCprep113Ctx *)ctx, 27u, r4); return 0x02007000u; }
+static void tc113_boost_w(void *ctx, u32 s) { tc113_push((struct TestCprep113Ctx *)ctx, 28u, s); }
+static void tc113_e3604(void *ctx, u32 r4) { tc113_push((struct TestCprep113Ctx *)ctx, 29u, r4); }
+static void tc113_boost_n(void *ctx, u32 s) { tc113_push((struct TestCprep113Ctx *)ctx, 30u, s); }
+static void tc113_e6e4c(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 31u, 0u); }
+static void tc113_frozen(void *ctx, u32 c, u32 r, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    (void)r2; (void)r3; (void)r6; (void)r7;
+    tc113_push((struct TestCprep113Ctx *)ctx, 32u, (c << 28) | (r << 24) | (r4 & 0xFFFFFFu));
+}
+static void tc113_e294(void *ctx, u32 s) { tc113_push((struct TestCprep113Ctx *)ctx, 33u, s); }
+static void tc113_f4de(void *ctx, u32 s, u32 a1) { tc113_push((struct TestCprep113Ctx *)ctx, 34u, (s << 8) | a1); }
+static void tc113_eac6(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 35u, 0u); }
+static void tc113_ccf54(void *ctx) { tc113_push((struct TestCprep113Ctx *)ctx, 36u, 0u); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11374,109 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep113: power-attack & form handlers (197 addresses) */
+        static u8 ew113[0x40000];
+        static u8 rom113[0x10000];
+        static const u32 paAddrs[95] = {
+            0x0800CC2Cu, 0x0800CC2Eu, 0x0800CC54u, 0x0800CC7Eu, 0x0800CCAEu, 0x0800CCD0u,
+            0x0800CCD2u, 0x0800CD02u, 0x0800CD2Eu, 0x0800CD62u, 0x0800CD7Eu, 0x0800CD9Eu,
+            0x0800CDC4u, 0x0800CDE2u, 0x0800CE08u, 0x0800CE28u, 0x0800CE4Cu, 0x0800CE5Cu,
+            0x0800CE7Cu, 0x0800CE9Cu, 0x0800CEBCu, 0x0800CEDCu, 0x0800CF00u, 0x0800CF20u,
+            0x0800CF42u, 0x0800CF62u, 0x0800CF88u, 0x0800CFA8u, 0x0800CFD0u, 0x0800CFECu,
+            0x0800D004u, 0x0800D01Eu, 0x0800D024u, 0x0800D02Eu, 0x0800D038u, 0x0800D042u,
+            0x0800D04Cu, 0x0800D056u, 0x0800D060u, 0x0800D06Au, 0x0800D074u, 0x0800D0A4u,
+            0x0800D0AEu, 0x0800D0B8u, 0x0800D0DEu, 0x0800D104u, 0x0800D10Eu, 0x0800D118u,
+            0x0800D126u, 0x0800D130u, 0x0800D134u, 0x0800D13Eu, 0x0800D148u, 0x0800D152u,
+            0x0800D15Cu, 0x0800D166u, 0x0800D170u, 0x0800D17Au, 0x0800D184u, 0x0800D18Eu,
+            0x0800D198u, 0x0800D1A2u, 0x0800D1ACu, 0x0800D1B6u, 0x0800D1C0u, 0x0800D1E6u,
+            0x0800D1F0u, 0x0800D1FAu, 0x0800D204u, 0x0800D216u, 0x0800D220u, 0x0800D22Au,
+            0x0800D234u, 0x0800D23Eu, 0x0800D248u, 0x0800D252u, 0x0800D25Cu, 0x0800D266u,
+            0x0800D270u, 0x0800D298u, 0x0800D2B4u, 0x0800D2DAu, 0x0800D300u, 0x0800D30Au,
+            0x0800D314u, 0x0800D31Eu, 0x0800D328u, 0x0800D332u, 0x0800D33Cu, 0x0800D346u,
+            0x0800D35Cu, 0x0800D374u, 0x0800D39Au, 0x0800D3C0u, 0x0800D3E8u
+        };
+        static const u32 fmAddrs[25] = {
+            0x0800DB72u, 0x0800DB9Cu, 0x0800DBACu, 0x0800DBE4u, 0x0800DC18u, 0x0800DC24u,
+            0x0800DC54u, 0x0800DC88u, 0x0800DCE8u, 0x0800DCFCu, 0x0800DD6Au, 0x0800DDDAu,
+            0x0800E02Au, 0x0800E03Eu, 0x0800E0E4u, 0x0800E0F4u, 0x0800E11Cu, 0x0800E12Cu,
+            0x0800E134u, 0x0800E13Eu, 0x0800E146u, 0x0800E174u, 0x0800E17Eu, 0x0800B63Eu,
+            0x0800B88Au
+        };
+        const u32 r5 = 0x02004000u, r6 = 0x02004100u, r7 = 0x02004200u, sub = 0x02004300u;
+        struct RomGbaPowerAttackCalls paC = { tc113_side_stat, tc113_chip_atk, tc113_rng, tc113_divmod };
+        struct RomGbaFormHandlerCalls fmC = {
+            tc113_comp_spawn, tc113_fire_spawn, tc113_navi_stat, tc113_thunder,
+            tc113_f30b0, tc113_f3fe8, tc113_c795c, tc113_c927c, tc113_f4400, tc113_bffe,
+            tc113_fire_tell, tc113_c5ffc, tc113_junk_clr, tc113_junk_jnk, tc113_boost_nb,
+            tc113_set_st, tc113_coll_reg, tc113_wind_sp, tc113_boost_w, tc113_e3604,
+            tc113_boost_n, tc113_e6e4c, tc113_frozen, tc113_e294, tc113_f4de, tc113_eac6,
+            tc113_ccf54
+        };
+        struct TestCprep113Ctx c113;
+        u32 i, ret = 0u;
+
+        memset(ew113, 0, sizeof(ew113));
+        memset(rom113, 0, sizeof(rom113));
+        /* Synthetic test ROM table entries (not ROM bytes) */
+        rom113[0xCCA8 + 2] = 0x77u; rom113[0xCCA8 + 3] = 0x00u; /* idx 1 -> 0x77 */
+        rom113[0xD094 + 6] = 0x55u; rom113[0xD094 + 7] = 0x01u; /* idx 3 -> 0x155 */
+        rom113[0xDBD8 + 2] = 0x03u;
+        rom113[0xE168 + 4] = 0x11u; rom113[0xE168 + 5] = 0x22u; rom113[0xE168 + 6] = 0x33u; rom113[0xE168 + 7] = 0x44u;
+
+        ew113[0x4012] = 2u; ew113[0x4013] = 3u; ew113[0x4016] = 1u;
+        ew113[0x4058] = 0x00u; ew113[0x4059] = 0x43u; ew113[0x405B] = 0x02u; /* [r5+0x58] = sub */
+        ew113[0x4108] = 1u; /* [r6+8] = 1 */
+
+        /* 1. Every one of the 95 power-attack addresses resolves */
+        for (i = 0u; i < 95u; i++) {
+            memset(&c113, 0, sizeof(c113)); c113.stat5 = 4u; c113.rngVal = 11u;
+            assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), paAddrs[i], r5, r6, r7, &paC, &c113, &ret) == 1u);
+        }
+        assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), 0x08001000u, r5, r6, r7, &paC, &c113, &ret) == 0u);
+
+        /* Spot checks: stat5 x10 (0x0800CC54), rec+tbl (0x0800CC7E), random (0x0800D074), patch32 (0x0800D35C) */
+        memset(&c113, 0, sizeof(c113)); c113.stat5 = 4u;
+        assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), 0x0800CC54u, r5, r6, r7, &paC, &c113, &ret) == 1u);
+        assert(ret == 0x24u && c113.n == 1u && (ew113[0x4208] | (ew113[0x4209] << 8)) == 50u);
+
+        memset(&c113, 0, sizeof(c113));
+        assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), 0x0800CC7Eu, r5, r6, r7, &paC, &c113, &ret) == 1u);
+        assert(ret == 0x19u && ew113[0x4208] == 0x77u && t_r32(ew113, r7 + 0xCu) == 0x1E05u);
+
+        memset(&c113, 0, sizeof(c113)); c113.rngVal = 11u; /* 11 % 8 = 3 -> 0x155 */
+        assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), 0x0800D074u, r5, r6, r7, &paC, &c113, &ret) == 1u);
+        assert(c113.n == 3u && c113.log[0] == 3u && c113.log[1] == 4u && c113.log[2] == 2u && c113.arg[2] == 0x155u && ew113[0x420F] == 1u);
+
+        ew113[0x420A] = 0xFFu;
+        memset(&c113, 0, sizeof(c113));
+        assert(RomGbaPowerAttackDispatchCb(ew113, rom113, sizeof(rom113), 0x0800D35Cu, r5, r6, r7, &paC, &c113, &ret) == 1u);
+        assert(c113.n == 1u && c113.arg[0] == 0x173u && t_r32(ew113, r7 + 8u) == 0x50u && ew113[0x4203] == 2u && ew113[0x420C] == 3u);
+
+        /* 2. Every one of the 25 non-empty form handlers + empty handlers */
+        for (i = 0u; i < 25u; i++) {
+            memset(&c113, 0, sizeof(c113)); c113.stat25 = 2u; c113.stat26 = 1u; c113.nextObj = 0x02005000u;
+            assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), fmAddrs[i], r5, r7, &fmC, &c113) == 1u);
+        }
+        RomGbaFormHandlerNoop();
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x0800DB6Cu, r5, r7, &fmC, &c113) == 1u);
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x0800B8AEu, r5, r7, &fmC, &c113) == 1u);
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x08001000u, r5, r7, &fmC, &c113) == 0u);
+
+        /* Spot checks: 0x0800E0F4 call order, 0x0800E12C [[r5+0x58]]=0x6A, 0x0800E17E DarkSoul */
+        memset(&c113, 0, sizeof(c113));
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x0800E0F4u, r5, r7, &fmC, &c113) == 1u);
+        assert(c113.n == 4u && c113.log[0] == 25u && c113.arg[0] == 0x30u && c113.log[1] == 26u &&
+               c113.log[2] == 27u && c113.log[3] == 28u && t_r32(ew113, sub + 0x5Cu) == 0x02007000u);
+
+        ew113[0x4300] = 0u;
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x0800E12Cu, r5, r7, &fmC, &c113) == 1u);
+        assert(ew113[0x4300] == 0x6Au);
+
+        memset(&c113, 0, sizeof(c113));
+        assert(RomGbaFormHandlerDispatchCb(ew113, rom113, sizeof(rom113), 0x0800E17Eu, r5, r7, &fmC, &c113) == 1u);
+        assert(c113.n == 3u && c113.log[0] == 34u && c113.log[1] == 25u && c113.arg[1] == 0x08000000u && c113.log[2] == 35u);
+    } /* cprep113 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

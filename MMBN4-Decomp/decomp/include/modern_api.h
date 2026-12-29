@@ -6421,6 +6421,54 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep113 */
+struct RomGbaPowerAttackCalls {
+    u32 (*getSideStat8)(void *ctx, u32 side, u32 statOff);          /* 0x0800D772 */
+    u32 (*chipAttack)(void *ctx, u32 chipId);                       /* 0x0800D406 */
+    u32 (*rngNext)(void *ctx);                                      /* 0x08001B16 */
+    u32 (*biosDivMod)(void *ctx, s32 num, s32 denom);               /* BIOS svc #6 -> r1 remainder */
+}; /* RomGbaPowerAttackCalls */
+
+struct RomGbaFormHandlerCalls {
+    u32  (*companionSpawn)(void *ctx, u32 r4Param);                 /* 0x080CCF34 */
+    u32  (*fireCompanionSpawn)(void *ctx, u32 r4Param);             /* 0x080CC5F4 */
+    u32  (*getNaviStat8)(void *ctx, u32 statOff);                   /* 0x0800D7CA */
+    void (*thunderCompanion)(void *ctx, u32 arg0, u32 arg1);        /* 0x080C3D84 */
+    void (*helperF30B0)(void *ctx, u32 arg0);                       /* 0x080F30B0 */
+    void (*helperF3FE8)(void *ctx, u32 arg0);                       /* 0x080F3FE8 */
+    void (*helperC795C)(void *ctx, u32 stat26);                     /* 0x080C795C */
+    void (*helperC927C)(void *ctx);                                 /* 0x080C927C */
+    void (*helperF4400)(void *ctx, u32 arg0, u32 r7Sub);            /* 0x080F4400 */
+    u32  (*helperBFFE)(void *ctx);                                  /* 0x0800BFFE */
+    void (*fireCompanionTell)(void *ctx, u32 objAddr);              /* 0x080CC61A */
+    void (*helperC5FFC)(void *ctx, u32 objAddr);                    /* 0x080C5FFC */
+    void (*junkmanClear)(void *ctx, u32 arg0);                      /* 0x080C9498 */
+    void (*junkmanJunk)(void *ctx);                                 /* 0x080C94AE */
+    void (*boostHandNullBreak30)(void *ctx, u32 side);              /* 0x0800E1CA */
+    void (*setStatusBits)(void *ctx, u32 mask);                     /* 0x08012F82 */
+    void (*collRegionSet)(void *ctx, u32 r1, u32 r2, u32 r3);       /* 0x08012ED0 */
+    u32  (*windSpawn)(void *ctx, u32 r4Param);                      /* 0x080E68F8 */
+    void (*boostHandWind10)(void *ctx, u32 side);                   /* 0x0800E208 */
+    void (*helperE3604)(void *ctx, u32 r4Param);                    /* 0x080E3604 */
+    void (*boostHandNull10)(void *ctx, u32 side);                   /* 0x0800E194 */
+    void (*helperE6E4C)(void *ctx);                                 /* 0x080E6E4C */
+    void (*regionSpawnFrozen)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080CD81E */
+    void (*helperE294)(void *ctx, u32 side);                        /* 0x0800E294 */
+    void (*helperF4DE)(void *ctx, u32 side, u32 arg1);              /* 0x0800F4DE */
+    void (*helperEAC6)(void *ctx);                                  /* 0x0800EAC6 */
+    void (*helperCCF54)(void *ctx);                                 /* 0x080CCF54 */
+}; /* RomGbaFormHandlerCalls */
+
+u32  RomGbaPowerAttackDispatchCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 addr, u32 r5, u32 r6, u32 r7,
+                                 const struct RomGbaPowerAttackCalls *calls, void *ctx,
+                                 u32 *outRet);
+void RomGbaFormHandlerNoop(void);
+u32  RomGbaFormHandlerDispatchCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 addr, u32 r5, u32 r7,
+                                 const struct RomGbaFormHandlerCalls *calls, void *ctx);
+/* end cprep113 */
+
 #ifdef __cplusplus
 }
 #endif
