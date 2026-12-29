@@ -6213,6 +6213,51 @@ void RomGbaStartTournament(u8 *ewram, u32 slAddr, u32 tourneyId, u32 isBlueMoon,
                            const struct RomGbaTourneyCallbacks *cbs, void *ctx);
 /* end cprep60 */
 
+/* cprep62 */
+struct RomGbaNpcSpawnListCalls {
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask);                  /* 0x08003516 (mask=4) */
+    u32  (*npcSpawnEntry)(void *ctx, u32 listPtr, u32 idx, u32 scriptPtr); /* 0x08026774 */
+}; /* RomGbaNpcSpawnListCalls */
+
+u32  RomGbaZeroFillByByte(u8 *ewram, u32 dstAddr, u32 size);
+u32  RomGbaByteFill(u8 *ewram, u32 dstAddr, u32 size, u8 val);
+void RomGbaZeroFillByEightWordsCb(u32 dstAddr, u32 size,
+                                  void (*cpuFastSetFillFn)(void *ctx, u32 fillVal, u32 dstAddr, u32 ctrlWord),
+                                  void *ctx);
+u32  RomGbaZeroFillByEightWords(u8 *ewram, u32 dstAddr, u32 size);
+void RomGbaCopyByEightWordsCb(u32 srcAddr, u32 dstAddr, u32 size,
+                              void (*cpuFastSetCopyFn)(void *ctx, u32 srcAddr, u32 dstAddr, u32 ctrlWord),
+                              void *ctx);
+u32  RomGbaCopyByEightWords(u8 *ewram, const u8 *rom, u32 romSize,
+                            u32 srcAddr, u32 dstAddr, u32 size);
+void RomGbaHalfwordFillCb(u32 dstAddr, u32 size, u16 val,
+                          void (*cpuSetFillFn)(void *ctx, u32 fillVal, u32 dstAddr, u32 ctrlWord),
+                          void *ctx);
+u32  RomGbaHalfwordFill(u8 *ewram, u32 dstAddr, u32 size, u16 val);
+
+u32  RomGbaObjKind2SpawnCb(u8 *ewram, const u32 params[5],
+                           void (*byteFillFn)(void *ctx, u32 dstAddr, u32 size, u8 val),
+                           void *ctx);
+u32  RomGbaObjKind2Spawn(u8 *ewram, const u32 params[5]);
+u32  RomGbaOverlayTaskResetIfTransientCb(u8 *ewram,
+                                         void (*zeroFillByWordFn)(void *ctx, u32 dstAddr, u32 size),
+                                         void *ctx);
+u32  RomGbaOverlayTaskResetIfTransient(u8 *ewram);
+
+u32  RomGbaNpcSpawnEntryCb(u8 *ewram, u32 idx, u32 scriptPtr,
+                           u32 (*objKind2SpawnFn)(void *ctx, u32 r0), void *ctx);
+u32  RomGbaNpcSpawnListCb(u8 *ewram, const u8 *rom, u32 romSize,
+                          u32 slAddr, u32 listAddr, u32 maxEntries,
+                          const struct RomGbaNpcSpawnListCalls *calls, void *ctx);
+u32  RomGbaMapGroupDispatchCb(const u8 *ewram, u32 slAddr,
+                              const u32 *rwTable, u32 rwLen,
+                              const u32 *cwTable, u32 cwLen,
+                              void (*indirectFn)(void *ctx, u32 target, u32 groupByteOff),
+                              void *ctx);
+void RomGbaNpcClearListCb(u32 emptyListAddr,
+                          void (*npcSpawnListFn)(void *ctx, u32 listAddr), void *ctx);
+/* end cprep62 */
+
 #ifdef __cplusplus
 }
 #endif
