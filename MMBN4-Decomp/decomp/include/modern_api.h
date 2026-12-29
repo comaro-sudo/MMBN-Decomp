@@ -6421,6 +6421,266 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep110 */
+struct RomGbaTextCmdCopyBytesCalls {
+    void (*copyBytes)(void *ctx, u32 src, u32 dst, u32 size);         /* 0x08000978 */
+}; /* RomGbaTextCmdCopyBytesCalls */
+
+struct RomGbaTextCmdPrintZennyCalls {
+    u32  (*getZenny)(void *ctx);                                      /* 0x0802D610 */
+    void (*formatZenny)(void *ctx, u32 val, u32 fmt, u32 dstSlot);    /* 0x080506EC */
+}; /* RomGbaTextCmdPrintZennyCalls */
+
+struct RomGbaTextCmdPrintStoryOptionCalls {
+    void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F244 */
+    u32  (*testEventFlag)(void *ctx, u32 flagId);                     /* 0x080250A0 */
+    void (*copyBytes)(void *ctx, u32 src, u32 dst, u32 size);         /* 0x08000978 */
+}; /* RomGbaTextCmdPrintStoryOptionCalls */
+
+struct RomGbaTextCmdPrintStoryChosenCalls {
+    void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F244 */
+    void (*copyBytes)(void *ctx, u32 src, u32 dst, u32 size);         /* 0x08000978 */
+}; /* RomGbaTextCmdPrintStoryChosenCalls */
+
+struct RomGbaTextCmdSoundAreaBgmCalls {
+    void (*step1)(void *ctx);                                         /* 0x0802BCCC */
+    void (*step2)(void *ctx);                                         /* 0x0802BD00 */
+}; /* RomGbaTextCmdSoundAreaBgmCalls */
+
+struct RomGbaTextCmdCallSaveCalls {
+    u32  (*saveGame)(void *ctx);                                      /* 0x08048858 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdCallSaveCalls */
+
+struct RomGbaTextCmdCallTournamentCalls {
+    void (*fade)(void *ctx, u32 a, u32 b);                            /* 0x08005AFC */
+    void (*openBracket)(void *ctx, u32 a, u32 b, u32 c);              /* 0x08005792 */
+}; /* RomGbaTextCmdCallTournamentCalls */
+
+struct RomGbaTextCmdCallWorldMapCalls {
+    void (*fade)(void *ctx, u32 a, u32 b);                            /* 0x08005AFC */
+    void (*openWorldMap)(void *ctx);                                  /* 0x08005774 */
+}; /* RomGbaTextCmdCallWorldMapCalls */
+
+struct RomGbaTextCmdCallFreeTournamentCalls {
+    u32  (*openFreeBracket)(void *ctx);                               /* 0x080057C8 */
+    void (*fade)(void *ctx, u32 a, u32 b);                            /* 0x08005AFC */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdCallFreeTournamentCalls */
+
+struct RomGbaTextCmdCheckOutsideJackInCalls {
+    u32 (*getVar8)(void *ctx, u32 off);                               /* 0x0800D792 */
+    u32 (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);         /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdCheckOutsideJackInCalls */
+
+struct RomGbaTextCmdNumberTraderSelectCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*clearWindowFlag)(void *ctx, u32 mask);                     /* 0x08053908 */
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+}; /* RomGbaTextCmdNumberTraderSelectCalls */
+
+struct RomGbaTextCmdSelectPasswordCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+    u32  (*validateNumber)(void *ctx, u32 r5);                        /* 0x08050D48 */
+    u32  (*validateWord)(void *ctx, u32 r5);                          /* 0x08050D70 */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdSelectPasswordCalls */
+
+struct RomGbaTextCmdSelectStoryDataCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*clearFlag)(void *ctx, u32 mask);                           /* 0x0804E66C */
+    void (*setWindowFlag)(void *ctx, u32 mask);                       /* 0x080538F8 */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdSelectStoryDataCalls */
+
+struct RomGbaTextCmdCheckStoryInputCalls {
+    void (*setFlag)(void *ctx, u32 mask);                             /* 0x0804E660 */
+    u32  (*checkInput)(void *ctx, u32 r5);                            /* 0x08050E94 */
+    u32  (*jumpToLabel)(void *ctx, u32 label, u32 r4, u32 r5);        /* 0x0804E610 -> r4 */
+}; /* RomGbaTextCmdCheckStoryInputCalls */
+
+struct RomGbaTextCmdFinishStoryCalls {
+    void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F244 */
+    void (*setEventFlag)(void *ctx, u32 flagId);                      /* 0x0802504C */
+    void (*getStoryRank)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F278 */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo);              /* 0x08025064 */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);              /* 0x08025048 */
+}; /* RomGbaTextCmdFinishStoryCalls */
+
+struct RomGbaTextCmdDeleteStoryDataCalls {
+    void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F244 */
+    void (*inventoryTakeItem)(void *ctx, u32 itemId, u32 qty);        /* 0x0802D488 */
+    void (*clearEventFlagRange)(void *ctx, u32 baseFlag, u32 count);  /* 0x080250E4 */
+}; /* RomGbaTextCmdDeleteStoryDataCalls */
+
+struct RomGbaTextCmdCancelStoryCalls {
+    void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7); /* 0x0809F244 */
+    void (*clearEventFlag)(void *ctx, u32 flagId);                    /* 0x08025068 */
+}; /* RomGbaTextCmdCancelStoryCalls */
+
+struct RomGbaTextCmdNextStoryCalls {
+    void (*getStoryRank)(void *ctx, u32 *outR1, u32 *outR3, u32 *outR4); /* 0x0809F278 */
+    void (*setEventFlag)(void *ctx, u32 flagId);                      /* 0x0802504C */
+    void (*clearEventFlagHL)(void *ctx, u32 hi, u32 lo);              /* 0x08025064 */
+    void (*setEventFlagPair)(void *ctx, u32 hi, u32 lo);              /* 0x08025048 */
+}; /* RomGbaTextCmdNextStoryCalls */
+
+struct RomGbaTextSkipInputRollerCalls {
+    u32  (*testFlag)(void *ctx, u32 mask);                            /* 0x0804E678 */
+    void (*playSfx)(void *ctx, u32 sfxId);                            /* 0x08000560 */
+    void (*drawGlyphIwram)(void *ctx, u32 target, u32 r0, u32 glyph, u32 tileAddr); /* 0x03006A4D */
+}; /* RomGbaTextSkipInputRollerCalls */
+
+u32  RomGbaTextCmdPrintItemCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 arcTableAddr, u32 biasTableAddr, u8 isBlueMoon,
+                              u32 r4, u32 r5,
+                              const struct RomGbaTextCmdCopyBytesCalls *calls, void *ctx,
+                              u32 *outR4);
+void RomGbaTextCmdPrintNop(void);
+u32  RomGbaTextCmdPrintZennyCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                               const struct RomGbaTextCmdPrintZennyCalls *calls, void *ctx,
+                               u32 *outR4);
+u32  RomGbaTextCmdPrintWaitingRoomNameCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                         u32 tableAddr, u8 isBlueMoon,
+                                         u32 slAddr, u32 r4, u32 r5,
+                                         const struct RomGbaTextCmdCopyBytesCalls *calls, void *ctx,
+                                         u32 *outR4);
+u32  RomGbaTextCmdPrintStoryDataCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 rowTableAddr, u32 archiveAddr, u8 isBlueMoon,
+                                   u32 slAddr, u32 r4, u32 r5,
+                                   const struct RomGbaTextCmdCopyBytesCalls *calls, void *ctx,
+                                   u32 *outR4);
+u32  RomGbaTextCmdPrintStoryOptionCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                     u32 optTableAddr, u32 rowStartsAddr, u32 archiveAddr, u8 isBlueMoon,
+                                     u32 slAddr, u32 r4, u32 r5,
+                                     const struct RomGbaTextCmdPrintStoryOptionCalls *calls, void *ctx,
+                                     u32 *outR4);
+u32  RomGbaTextCmdPrintStoryOptionRemainingCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                              u32 optTableAddr, u32 rowStartsAddr, u32 archiveAddr, u8 isBlueMoon,
+                                              u32 slAddr, u32 r4, u32 r5,
+                                              const struct RomGbaTextCmdPrintStoryOptionCalls *calls, void *ctx,
+                                              u32 *outR4);
+u32  RomGbaTextCmdPrintStoryChosenCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                     u32 optTableAddr, u32 rowStartsAddr, u32 archiveAddr, u8 isBlueMoon,
+                                     u32 slAddr, u32 r4, u32 r5,
+                                     const struct RomGbaTextCmdPrintStoryChosenCalls *calls, void *ctx,
+                                     u32 *outR4);
+u32  RomGbaTextCmdPrintBufferedShortCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                       const struct RomGbaTextCmdCopyBytesCalls *calls, void *ctx,
+                                       u32 *outR4);
+u32  RomGbaTextCmdPrintShortCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                               const struct RomGbaTextCmdCopyBytesCalls *calls, void *ctx,
+                               u32 *outR4);
+u32  RomGbaTextCmdSoundU16Cb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4,
+                             void (*soundFn)(void *ctx, u32 id), void *ctx, u32 *outR4);
+u32  RomGbaTextCmdFlagMask2Cb(u32 r4, u32 mask,
+                              void (*flagFn)(void *ctx, u32 mask), void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCallVoid2Cb(u32 r4, void (*voidFn)(void *ctx), void *ctx, u32 *outR4);
+u32  RomGbaTextCmdSoundFadeOutCb(u8 *ewram, const u8 *rom, u32 romSize, u32 slAddr, u32 r4,
+                                 void (*fadeOutFn)(void *ctx, u32 a, u32 b), void *ctx, u32 *outR4);
+u32  RomGbaTextCmdSoundAreaBgmCb(u32 r4, const struct RomGbaTextCmdSoundAreaBgmCalls *calls,
+                                 void *ctx, u32 *outR4);
+u32  RomGbaTextCmdSoundFadeInCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4,
+                                void (*fadeInFn)(void *ctx, u32 a, u32 b, u32 vol),
+                                void *ctx, u32 *outR4);
+u32  RomGbaTextSkipByWordTableB(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 tableAddr, u8 isBlueMoon, u32 r4);
+u32  RomGbaTextCmdCallSaveCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                             const struct RomGbaTextCmdCallSaveCalls *calls, void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCallTournamentCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4,
+                                   const struct RomGbaTextCmdCallTournamentCalls *calls,
+                                   void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCallTerryPasswordCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                      u32 tableAddr, u8 isBlueMoon, u32 r4,
+                                      void (*indirectFn)(void *ctx, u32 target, u32 arg0),
+                                      void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCallWorldMapCb(u32 r4, const struct RomGbaTextCmdCallWorldMapCalls *calls,
+                                 void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCallFreeTournamentCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                       const struct RomGbaTextCmdCallFreeTournamentCalls *calls,
+                                       void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCheckOutsideJackInCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                       const struct RomGbaTextCmdCheckOutsideJackInCalls *calls,
+                                       void *ctx, u32 *outR4);
+u32  RomGbaTextSkipByByteTableIo(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 tableAddr, u32 r4);
+u32  RomGbaTextCmdPositionBox(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdPositionSkipN(u32 r4, u32 delta, u32 *outR4);
+u32  RomGbaTextCmdPositionText(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdPositionArrow(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdPositionMugshot(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdPositionTextPrinter(u8 *ewram, const u8 *rom, u32 romSize,
+                                      u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextSkipPositionGroupCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5,
+                                   void (*onTextPrinterFn)(void *ctx, u32 r4, u32 r5), void *ctx);
+u32  RomGbaTextCmdNumberTraderOption(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdNumberTraderSelectCb(u8 *ewram, u32 r4, u32 r5,
+                                       const struct RomGbaTextCmdNumberTraderSelectCalls *calls,
+                                       void *ctx, u32 *outR4);
+u32  RomGbaTextCmdMenuOptionNumber(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdMenuOptionName(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 slAddr, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdSelectPasswordCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                   const struct RomGbaTextCmdSelectPasswordCalls *calls,
+                                   void *ctx, u32 *outR4);
+u32  RomGbaTextCmdRegisterName(u8 *ewram, u32 slAddr, u32 r4, u32 r5, u32 *outR4);
+u32  RomGbaTextCmdSelectStoryDataCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                    const struct RomGbaTextCmdSelectStoryDataCalls *calls,
+                                    void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCheckStoryInputCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                    const struct RomGbaTextCmdCheckStoryInputCalls *calls,
+                                    void *ctx, u32 *outR4);
+u32  RomGbaTextCmdBufferCorrectStoryCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                       u32 tableAddr, u8 isBlueMoon, u32 r4, u32 r5,
+                                       void (*getStoryInfo)(void *ctx, u32 *outR1, u32 *outR4, u32 *outR7),
+                                       void *ctx, u32 *outR4);
+u32  RomGbaTextCmdFinishStoryCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 tableAddr, u8 isBlueMoon, u32 r4,
+                                const struct RomGbaTextCmdFinishStoryCalls *calls,
+                                void *ctx, u32 *outR4);
+u32  RomGbaTextCmdDeleteStoryDataCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 tableAddr, u8 isBlueMoon, u32 r4,
+                                    const struct RomGbaTextCmdDeleteStoryDataCalls *calls,
+                                    void *ctx, u32 *outR4);
+u32  RomGbaTextCmdCancelStoryCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 tableAddr, u8 isBlueMoon, u32 r4,
+                                const struct RomGbaTextCmdCancelStoryCalls *calls,
+                                void *ctx, u32 *outR4);
+u32  RomGbaTextCmdNextStoryCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 tableAddr, u8 isBlueMoon, u32 r4,
+                              const struct RomGbaTextCmdNextStoryCalls *calls,
+                              void *ctx, u32 *outR4);
+u32  RomGbaTextCmdBufferRiddleAnswerCb(u8 *ewram, const u8 *rom, u32 romSize, u32 r4, u32 r5,
+                                       void (*unpackRiddleFn)(void *ctx, u32 packed),
+                                       void *ctx, u32 *outR4);
+u32  RomGbaTextSkipNumberTraderInputCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                       u32 lineTableAddr, u8 isBlueMoon,
+                                       u32 slAddr, u32 r4, u32 r5,
+                                       const struct RomGbaTextSkipInputRollerCalls *calls, void *ctx);
+u32  RomGbaTextSkipDigitInputCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 lineTableAddr, u8 isBlueMoon,
+                                u32 slAddr, u32 r4, u32 r5,
+                                const struct RomGbaTextSkipInputRollerCalls *calls, void *ctx);
+u32  RomGbaTextSkipPasswordCharInputCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                       u32 lineTableAddr, u8 isBlueMoon,
+                                       u32 slAddr, u32 r4, u32 r5,
+                                       const struct RomGbaTextSkipInputRollerCalls *calls, void *ctx);
+u32  RomGbaTextSkipNameCharInputCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                   u32 lineTableAddr, u8 isBlueMoon,
+                                   u32 slAddr, u32 r4, u32 r5,
+                                   const struct RomGbaTextSkipInputRollerCalls *calls, void *ctx);
+u32  RomGbaTextSkipConst(u32 r4, u32 delta);
+/* end cprep110 */
+
 #ifdef __cplusplus
 }
 #endif

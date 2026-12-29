@@ -4745,6 +4745,90 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep110 test helpers */
+struct TestCprep110Ctx {
+    u32 log[24];
+    u32 a[24];
+    u32 b[24];
+    u32 n;
+    u32 retVal;
+    u32 flags;
+};
+static void tc110_copy(void *ctx, u32 src, u32 dst, u32 sz) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 1u; t->a[t->n] = src; t->b[t->n] = dst ^ sz; t->n++;
+}
+static u32 tc110_get_zenny(void *ctx) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 2u; t->n++;
+    return 1234u;
+}
+static void tc110_fmt_zenny(void *ctx, u32 val, u32 fmt, u32 dst) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 3u; t->a[t->n] = val; t->b[t->n] = fmt ^ dst; t->n++;
+}
+static void tc110_story_info(void *ctx, u32 *r1, u32 *r4, u32 *r7) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 4u; t->n++;
+    *r1 = 1u; *r4 = 2u; *r7 = 0u;
+}
+static void tc110_story_rank(void *ctx, u32 *r1, u32 *r4, u32 *r7) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 5u; t->n++;
+    *r1 = 0u; *r4 = 3u; *r7 = 3u;
+}
+static void tc110_story_rank_next(void *ctx, u32 *r1, u32 *r3, u32 *r4) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 5u; t->n++;
+    *r1 = 0u; *r3 = 3u; *r4 = 4u;
+}
+static u32 tc110_tst_evt(void *ctx, u32 flg) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 6u; t->a[t->n] = flg; t->n++;
+    return 1u;
+}
+static void tc110_u32_cb(void *ctx, u32 v) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 7u; t->a[t->n] = v; t->n++;
+}
+static void tc110_void_cb(void *ctx) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 8u; t->n++;
+}
+static void tc110_pair_cb(void *ctx, u32 a, u32 b) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 9u; t->a[t->n] = a; t->b[t->n] = b; t->n++;
+}
+static void tc110_triple_cb(void *ctx, u32 a, u32 b, u32 c) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 10u; t->a[t->n] = a; t->b[t->n] = (b << 8) | c; t->n++;
+}
+static u32 tc110_ret_cb(void *ctx) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 11u; t->n++;
+    return t->retVal;
+}
+static u32 tc110_ret1_cb(void *ctx, u32 a) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 12u; t->a[t->n] = a; t->n++;
+    return t->retVal;
+}
+static u32 tc110_jump_lbl(void *ctx, u32 lbl, u32 r4, u32 r5) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    (void)r5;
+    t->log[t->n] = 13u; t->a[t->n] = lbl; t->n++;
+    return r4 + 0x100u + lbl;
+}
+static u32 tc110_tst_flag(void *ctx, u32 m) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 14u; t->a[t->n] = m; t->n++;
+    return (t->flags & m) ? 1u : 0u;
+}
+static void tc110_draw_glyph(void *ctx, u32 target, u32 r0, u32 glyph, u32 tileAddr) {
+    struct TestCprep110Ctx *t = (struct TestCprep110Ctx *)ctx;
+    t->log[t->n] = 15u; t->a[t->n] = target ^ r0; t->b[t->n] = (glyph << 16) | (tileAddr & 0xFFFFu); t->n++;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11379,190 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep110: text-window commands part 2 (print, sound, call, position, menu) */
+        static u8 ew110[0x40000];
+        u8 fakeRom[256];
+        struct TestCprep110Ctx c110;
+        const u32 sl = 0x02001000u, r5 = 0x02002000u, inBuf = 0x02001100u, gs = 0x02001200u, p44 = 0x02001300u;
+        u32 outR4 = 0u;
+
+        memset(ew110, 0, sizeof(ew110));
+        memset(fakeRom, 0, sizeof(fakeRom));
+        ew110[0x1004u] = (u8)(inBuf & 0xFFu); ew110[0x1005u] = (u8)(inBuf >> 8);
+        ew110[0x1006u] = (u8)(inBuf >> 16);   ew110[0x1007u] = (u8)(inBuf >> 24);
+        ew110[0x1040u] = (u8)(gs & 0xFFu);    ew110[0x1041u] = (u8)(gs >> 8);
+        ew110[0x1042u] = (u8)(gs >> 16);      ew110[0x1043u] = (u8)(gs >> 24);
+        ew110[0x1044u] = (u8)(p44 & 0xFFu);   ew110[0x1045u] = (u8)(p44 >> 8);
+        ew110[0x1046u] = (u8)(p44 >> 16);     ew110[0x1047u] = (u8)(p44 >> 24);
+
+        /* Print commands */
+        {
+            struct RomGbaTextCmdCopyBytesCalls cbc = { tc110_copy };
+            struct RomGbaTextCmdPrintZennyCalls zc = { tc110_get_zenny, tc110_fmt_zenny };
+            struct RomGbaTextCmdPrintStoryOptionCalls soc = { tc110_story_info, tc110_tst_evt, tc110_copy };
+            struct RomGbaTextCmdPrintStoryChosenCalls scc = { tc110_story_info, tc110_copy };
+
+            RomGbaTextCmdPrintNop();
+            /* PrintItem: arcTable[0]=0x08000040, arc[0]=0x0010 -> src=0x08000050 */
+            fakeRom[0x10u] = 0x40u; fakeRom[0x13u] = 0x08u;
+            fakeRom[0x40u] = 0x10u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintItemCb(ew110, fakeRom, sizeof(fakeRom), 0x08000010u, 0x08000020u, 0u, 0x08000000u, r5, &cbc, &c110, &outR4) == 1u);
+            assert(c110.n == 1u && c110.a[0] == 0x08000050u && outR4 == 0x0200B4D0u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintZennyCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &zc, &c110, &outR4) == 1u);
+            assert(c110.n == 2u && c110.log[0] == 2u && c110.log[1] == 3u && c110.a[1] == 1234u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintWaitingRoomNameCb(ew110, fakeRom, sizeof(fakeRom), 0x08000020u, 0u, sl, 0x08000000u, r5, &cbc, &c110, &outR4) == 1u);
+            assert(c110.n == 1u && c110.a[0] == p44 + 0x70u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintStoryDataCb(ew110, fakeRom, sizeof(fakeRom), 0x08000020u, 0x08000040u, 0u, sl, 0x08000000u, r5, &cbc, &c110, &outR4) == 1u);
+            assert(c110.n == 1u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintStoryOptionCb(ew110, fakeRom, sizeof(fakeRom), 0x08000020u, 0x08000020u, 0x08000040u, 0u, sl, 0x08000000u, r5, &soc, &c110, &outR4) == 1u);
+            assert(c110.n == 3u && c110.log[0] == 4u && c110.log[1] == 6u && c110.log[2] == 1u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintStoryOptionRemainingCb(ew110, fakeRom, sizeof(fakeRom), 0x08000020u, 0x08000020u, 0x08000040u, 0u, sl, 0x08000000u, r5, &soc, &c110, &outR4) == 1u);
+            assert(c110.n >= 3u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintStoryChosenCb(ew110, fakeRom, sizeof(fakeRom), 0x08000020u, 0x08000020u, 0x08000040u, 0u, sl, 0x08000000u, r5, &scc, &c110, &outR4) == 1u);
+            assert(c110.n == 2u && c110.log[0] == 4u && c110.log[1] == 1u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdPrintBufferedShortCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &cbc, &c110, &outR4) == 1u);
+            assert(RomGbaTextCmdPrintShortCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &cbc, &c110, &outR4) == 1u);
+            assert(c110.n == 2u);
+        }
+
+        /* Sound & Call commands */
+        {
+            struct RomGbaTextCmdSoundAreaBgmCalls abc = { tc110_void_cb, tc110_void_cb };
+            struct RomGbaTextCmdCallSaveCalls svc = { tc110_ret_cb, tc110_u32_cb, tc110_jump_lbl };
+            struct RomGbaTextCmdCallTournamentCalls trc = { tc110_pair_cb, tc110_triple_cb };
+            struct RomGbaTextCmdCallWorldMapCalls wmc = { tc110_pair_cb, tc110_void_cb };
+            struct RomGbaTextCmdCallFreeTournamentCalls ftc = { tc110_ret_cb, tc110_pair_cb, tc110_jump_lbl };
+            struct RomGbaTextCmdCheckOutsideJackInCalls ojc = { tc110_ret1_cb, tc110_jump_lbl };
+
+            fakeRom[2] = 0x34u; fakeRom[3] = 0x12u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdSoundU16Cb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, tc110_u32_cb, &c110, &outR4) == 1u && c110.a[0] == 0x1234u && outR4 == 0x08000004u);
+            assert(RomGbaTextCmdFlagMask2Cb(0x08000000u, 0x40u, tc110_u32_cb, &c110, &outR4) == 1u && outR4 == 0x08000002u);
+            assert(RomGbaTextCmdCallVoid2Cb(0x08000000u, tc110_void_cb, &c110, &outR4) == 1u && outR4 == 0x08000002u);
+            assert(RomGbaTextCmdSoundFadeOutCb(ew110, fakeRom, sizeof(fakeRom), sl, 0x08000000u, tc110_pair_cb, &c110, &outR4) == 1u && ew110[0x1219u] == 0xFFu);
+            assert(RomGbaTextCmdSoundAreaBgmCb(0x08000000u, &abc, &c110, &outR4) == 1u);
+            assert(RomGbaTextCmdSoundFadeInCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, tc110_triple_cb, &c110, &outR4) == 1u);
+
+            fakeRom[1] = 1u; fakeRom[0x64u] = 4u;
+            assert(RomGbaTextSkipByWordTableB(ew110, fakeRom, sizeof(fakeRom), 0x08000060u, 0u, 0x08000000u) == 0x08000004u);
+            fakeRom[0x71u] = 5u;
+            assert(RomGbaTextSkipByByteTableIo(ew110, fakeRom, sizeof(fakeRom), 0x08000070u, 0x08000000u) == 0x08000005u);
+
+            memset(&c110, 0, sizeof(c110)); c110.retVal = 0u; fakeRom[2] = 0x09u;
+            assert(RomGbaTextCmdCallSaveCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &svc, &c110, &outR4) == 1u && outR4 == 0x08000109u && c110.n == 3u);
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdCallTournamentCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, &trc, &c110, &outR4) == 1u && c110.n == 2u && outR4 == 0x08000005u);
+            fakeRom[2] = 0u; fakeRom[3] = 0x07u; fakeRom[0x80u] = 0x55u; fakeRom[0x83u] = 0x08u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdCallTerryPasswordCb(ew110, fakeRom, sizeof(fakeRom), 0x08000080u, 0u, 0x08000000u, tc110_pair_cb, &c110, &outR4) == 1u && c110.a[0] == 0x08000055u && c110.b[0] == 7u);
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdCallWorldMapCb(0x08000000u, &wmc, &c110, &outR4) == 1u && c110.n == 2u);
+            memset(&c110, 0, sizeof(c110)); c110.retVal = 1u; fakeRom[3] = 0x0Bu;
+            assert(RomGbaTextCmdCallFreeTournamentCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &ftc, &c110, &outR4) == 1u && outR4 == 0x0800010Bu && c110.n == 3u);
+            memset(&c110, 0, sizeof(c110)); c110.retVal = 1u; fakeRom[2] = 0xFFu;
+            assert(RomGbaTextCmdCheckOutsideJackInCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &ojc, &c110, &outR4) == 1u && outR4 == 0x08000004u);
+        }
+
+        /* Position commands */
+        {
+            fakeRom[0x90u] = 0x1Eu; fakeRom[0x94u] = 0x08u;
+            fakeRom[2] = 3u; fakeRom[3] = 4u; fakeRom[4] = 0u;
+            assert(RomGbaTextCmdPositionBox(ew110, fakeRom, sizeof(fakeRom), 0x08000090u, 0u, 0x08000000u, r5, &outR4) == 1u && outR4 == 0x08000005u && ew110[0x201Cu] == 3u);
+            assert(RomGbaTextCmdPositionSkipN(0x08000000u, 3u, &outR4) == 1u && outR4 == 0x08000003u);
+            assert(RomGbaTextCmdPositionText(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &outR4) == 1u && ew110[0x2018u] == 3u && ew110[0x2094u] == 3u);
+            assert(RomGbaTextCmdPositionArrow(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &outR4) == 1u && ew110[0x201Au] == 3u && ew110[0x201Bu] == 4u);
+            assert(RomGbaTextCmdPositionMugshot(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &outR4) == 1u && ew110[0x2084u] == 3u && ew110[0x2088u] == 4u);
+            fakeRom[2] = 1u; fakeRom[3] = 2u; fakeRom[0xA0u] = 0x20u;
+            assert(RomGbaTextCmdPositionTextPrinter(ew110, fakeRom, sizeof(fakeRom), 0x080000A0u, 0u, 0x08000000u, r5, &outR4) == 1u && ew110[0x207Cu] == 0x28u);
+            fakeRom[1] = 0x0Au; fakeRom[0xB0u + 0x0Au] = 4u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextSkipPositionGroupCb(ew110, fakeRom, sizeof(fakeRom), 0x080000B0u, 0u, 0x08000000u, r5, tc110_pair_cb, &c110) == 0x08000004u && c110.n == 1u);
+        }
+
+        /* Menu / Story / Input roller commands */
+        {
+            struct RomGbaTextCmdNumberTraderSelectCalls ntc = { tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_u32_cb };
+            struct RomGbaTextCmdSelectPasswordCalls pwc = { tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_ret1_cb, tc110_ret1_cb, tc110_jump_lbl };
+            struct RomGbaTextCmdSelectStoryDataCalls sdc = { tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_u32_cb, tc110_jump_lbl };
+            struct RomGbaTextCmdCheckStoryInputCalls sic = { tc110_u32_cb, tc110_ret1_cb, tc110_jump_lbl };
+            struct RomGbaTextCmdFinishStoryCalls fsc = { tc110_story_info, tc110_u32_cb, tc110_story_rank, tc110_pair_cb, tc110_pair_cb };
+            struct RomGbaTextCmdDeleteStoryDataCalls dsc = { tc110_story_info, tc110_pair_cb, tc110_pair_cb };
+            struct RomGbaTextCmdCancelStoryCalls csc = { tc110_story_info, tc110_u32_cb };
+            struct RomGbaTextCmdNextStoryCalls nsc = { tc110_story_rank_next, tc110_u32_cb, tc110_pair_cb, tc110_pair_cb };
+            struct RomGbaTextSkipInputRollerCalls irc = { tc110_tst_flag, tc110_u32_cb, tc110_draw_glyph };
+
+            fakeRom[1] = 2u; fakeRom[2] = 1u;
+            assert(RomGbaTextCmdNumberTraderOption(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &outR4) == 1u && ew110[0x204Du] == 0u);
+            ew110[0x2004u] = 1u; ew110[0x2013u] = 8u; ew110[0x2026u] = 1u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdNumberTraderSelectCb(ew110, 0x08000000u, r5, &ntc, &c110, &outR4) == 0u && outR4 == 0x08000002u && c110.n == 6u);
+
+            assert(RomGbaTextCmdMenuOptionNumber(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &outR4) == 1u && ew110[0x204Du] == 0u);
+            ew110[0x130Du] = 1u; ew110[0x1371u] = 0x15u;
+            assert(RomGbaTextCmdMenuOptionName(ew110, fakeRom, sizeof(fakeRom), sl, 0x08000000u, r5, &outR4) == 1u && ew110[0x204Du] == 0x15u);
+
+            ew110[0x2004u] = 1u; ew110[0x2080u] = 2u; ew110[0x2013u] = 1u; ew110[0x2026u] = 1u;
+            fakeRom[1] = 3u; fakeRom[2] = 0x0Eu;
+            memset(&c110, 0, sizeof(c110)); c110.retVal = 1u;
+            assert(RomGbaTextCmdSelectPasswordCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &pwc, &c110, &outR4) == 1u && outR4 == 0x0800010Eu);
+
+            ew110[0x204Cu] = 0xAAu;
+            assert(RomGbaTextCmdRegisterName(ew110, sl, 0x08000000u, r5, &outR4) == 1u && ew110[0x1370u] == 0xAAu);
+
+            ew110[0x2004u] = 1u; ew110[0x2026u] = 2u; fakeRom[4] = 0x0Fu;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdSelectStoryDataCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &sdc, &c110, &outR4) == 0u && outR4 == 0x0800010Fu);
+
+            memset(&c110, 0, sizeof(c110)); c110.retVal = 0u; fakeRom[2] = 0x0Cu;
+            assert(RomGbaTextCmdCheckStoryInputCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, &sic, &c110, &outR4) == 1u && outR4 == 0x0800010Cu);
+
+            fakeRom[0xC1u] = 2u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdBufferCorrectStoryCb(ew110, fakeRom, sizeof(fakeRom), 0x080000C0u, 0u, 0x08000000u, r5, tc110_story_info, &c110, &outR4) == 1u && ew110[0x2055u] == 1u);
+
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdFinishStoryCb(ew110, fakeRom, sizeof(fakeRom), 0x080000C0u, 0u, 0x08000000u, &fsc, &c110, &outR4) == 1u && c110.n == 8u);
+            fakeRom[0xD8u] = 0x26u; fakeRom[0xD9u] = 2u; fakeRom[0xDAu] = 0x31u; fakeRom[0xDBu] = 0x01u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdDeleteStoryDataCb(ew110, fakeRom, sizeof(fakeRom), 0x080000D0u, 0u, 0x08000000u, &dsc, &c110, &outR4) == 1u && c110.n == 4u);
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdCancelStoryCb(ew110, fakeRom, sizeof(fakeRom), 0x080000C0u, 0u, 0x08000000u, &csc, &c110, &outR4) == 1u && c110.n == 2u);
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdNextStoryCb(ew110, fakeRom, sizeof(fakeRom), 0x080000C0u, 0u, 0x08000000u, &nsc, &c110, &outR4) == 1u && c110.n == 5u);
+
+            ew110[0x1542u] = 0x77u; ew110[0x1548u] = 0x33u; fakeRom[2] = 1u;
+            memset(&c110, 0, sizeof(c110));
+            assert(RomGbaTextCmdBufferRiddleAnswerCb(ew110, fakeRom, sizeof(fakeRom), 0x08000000u, r5, tc110_u32_cb, &c110, &outR4) == 1u && ew110[0x204Cu] == 0x77u && c110.a[0] == 0x33u);
+
+            /* 4 Input rollers + SkipConst */
+            ew110[0x2012u] = 1u; ew110[0x2013u] = 0u; ew110[0x200Fu] = 1u; ew110[0x204Cu] = 0u; ew110[0x1104u] = 0x80u;
+            memset(&c110, 0, sizeof(c110)); c110.flags = 0x10u;
+            assert(RomGbaTextSkipNumberTraderInputCb(ew110, fakeRom, sizeof(fakeRom), 0x080000E0u, 0u, sl, 0x08000000u, r5, &irc, &c110) == 0x08000003u && ew110[0x204Cu] == 9u);
+            ew110[0x2080u] = 5u; ew110[0x204Cu] = 9u; ew110[0x1104u] = 0x40u;
+            assert(RomGbaTextSkipDigitInputCb(ew110, fakeRom, sizeof(fakeRom), 0x080000E0u, 0u, sl, 0x08000000u, r5, &irc, &c110) == 0x08000003u && ew110[0x204Cu] == 0u);
+            ew110[0x204Cu] = 0x54u; ew110[0x1104u] = 0x80u;
+            assert(RomGbaTextSkipPasswordCharInputCb(ew110, fakeRom, sizeof(fakeRom), 0x080000E0u, 0u, sl, 0x08000000u, r5, &irc, &c110) == 0x08000003u && ew110[0x204Cu] == 0x0Bu);
+            ew110[0x204Cu] = 0x0Bu; ew110[0x1104u] = 0x40u;
+            assert(RomGbaTextSkipNameCharInputCb(ew110, fakeRom, sizeof(fakeRom), 0x080000E0u, 0u, sl, 0x08000000u, r5, &irc, &c110) == 0x08000003u && ew110[0x204Cu] == 0x24u);
+            assert(RomGbaTextSkipConst(0x10u, 5u) == 0x15u);
+        }
+    } /* cprep110 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
