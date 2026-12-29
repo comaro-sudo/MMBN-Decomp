@@ -6421,6 +6421,75 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep88 */
+struct RomGbaLinkPacketGetValidatedBufCalls {
+    u32 (*getLinkRole)(void *ctx); /* 0x08048208 */
+}; /* RomGbaLinkPacketGetValidatedBufCalls */
+
+struct RomGbaLinkTradeScreenRefreshCalls {
+    void (*step53FA8)(void *ctx);    /* 0x08053FA8 */
+    void (*step53FE4)(void *ctx);    /* 0x08053FE4 */
+    void (*refresh3E64C)(void *ctx); /* 0x0803E64C */
+    void (*refresh3E690)(void *ctx); /* 0x0803E690 */
+    void (*refresh3E548)(void *ctx); /* 0x0803E548 */
+}; /* RomGbaLinkTradeScreenRefreshCalls */
+
+struct RomGbaLinkTradeDrawLabelCalls {
+    void (*renderTextOrGfx)(void *ctx, u32 srcTable, u32 idx, u32 ewramDst, u32 vramDst,
+                            u32 r4, u32 r5, u32 extraAddr, u32 r7); /* 0x0805397C */
+}; /* RomGbaLinkTradeDrawLabelCalls */
+
+struct RomGbaLinkMsgOpenCalls {
+    u32  (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+    void (*openMsg)(void *ctx, u32 tableAddr, u32 idx); /* 0x0804E0B0 */
+}; /* RomGbaLinkMsgOpenCalls */
+
+struct RomGbaScreen03bTilemap1Calls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaScreen03bTilemap1Calls */
+
+struct RomGbaLinkDrawCursorCalls {
+    u32 (*drawCursor)(void *ctx, u32 x, u32 y, u32 animIdx, u32 blinkFlag); /* 0x080384D8; returns r2 */
+}; /* RomGbaLinkDrawCursorCalls */
+
+struct RomGbaLinkOpenMsgIfChangedCalls {
+    void (*openMsg)(void *ctx, u32 tableAddr, u32 msgId); /* 0x0804E0B0 */
+}; /* RomGbaLinkOpenMsgIfChangedCalls */
+
+struct RomGbaLinkPoll4PlayerReadyCalls {
+    u32 (*pollLinkStatus)(void *ctx);          /* 0x080482F0 */
+    u32 (*getValidatedBuf)(void *ctx, u32 id); /* 0x0803D344 */
+    u32 (*getPlayerState)(void *ctx, u32 idx); /* 0x08111824 */
+}; /* RomGbaLinkPoll4PlayerReadyCalls */
+
+u32  RomGbaLinkPacketGetValidatedBufCb(u8 *ewram, u32 packetKind, u32 r5,
+                                       const struct RomGbaLinkPacketGetValidatedBufCalls *calls,
+                                       void *ctx);
+void RomGbaLinkPacketWriteHeader(u8 *ewram, u32 field8, u32 field6, u32 field4);
+void RomGbaLinkTradeScreenRefreshCb(u8 *ewram, u32 r5,
+                                    const struct RomGbaLinkTradeScreenRefreshCalls *calls,
+                                    void *ctx);
+void RomGbaLinkTradeDrawLabelCb(u32 entryId, u32 slot,
+                                u32 emptyTableAddr, u32 iconTableAddr, u32 extraAddr,
+                                const struct RomGbaLinkTradeDrawLabelCalls *calls, void *ctx);
+void RomGbaLinkMsgOpenTourneyACb(const u8 *ewram, u32 slAddr, u32 msgIndex,
+                                 u32 defaultTableAddr, u32 altTableAddr,
+                                 const struct RomGbaLinkMsgOpenCalls *calls, void *ctx);
+void RomGbaLinkMsgOpenTourneyBCb(const u8 *ewram, u32 slAddr, u32 msgIndex,
+                                 u32 defaultTableAddr, u32 altTableAddr,
+                                 const struct RomGbaLinkMsgOpenCalls *calls, void *ctx);
+void RomGbaLinkCopyTourneyTilemapACb(u32 tilemapSrcAddr,
+                                     const struct RomGbaScreen03bTilemap1Calls *calls, void *ctx);
+void RomGbaLinkCopyTourneyTilemapBCb(u32 tilemapSrcAddr,
+                                     const struct RomGbaScreen03bTilemap1Calls *calls, void *ctx);
+void RomGbaLinkDrawCursorCb(u8 *ewram, u32 r5,
+                            const struct RomGbaLinkDrawCursorCalls *calls, void *ctx);
+void RomGbaLinkOpenMsgIfChangedCb(u8 *ewram, u32 msgId, u32 r5,
+                                  const struct RomGbaLinkOpenMsgIfChangedCalls *calls, void *ctx);
+u32  RomGbaLinkPoll4PlayerReadyCb(u8 *ewram, u32 r5,
+                                  const struct RomGbaLinkPoll4PlayerReadyCalls *calls, void *ctx);
+/* end cprep88 */
+
 #ifdef __cplusplus
 }
 #endif

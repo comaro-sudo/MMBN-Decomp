@@ -4745,6 +4745,67 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep88Ctx {
+    u32 log[32];
+    u32 a[32];
+    u32 b[32];
+    u32 c[32];
+    u32 d[32];
+    u32 n;
+    u32 roleRet;
+    u32 flagRet;
+    u32 cursorRet;
+    u32 pollRet;
+    u32 bufRet;
+    u32 playerStates[4];
+};
+static u32  tc88_getRole(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 1u; return x->roleRet; }
+static void tc88_53FA8(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 2u; }
+static void tc88_53FE4(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 3u; }
+static void tc88_3E64C(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 4u; }
+static void tc88_3E690(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 5u; }
+static void tc88_3E548(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 6u; }
+static void tc88_render(void *ctx, u32 src, u32 idx, u32 ewDst, u32 vDst, u32 r4, u32 r5, u32 extra, u32 r7) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 7u; x->a[k] = src; x->b[k] = idx; x->c[k] = ewDst; x->d[k] = vDst ^ (r4 << 8) ^ (r5 << 4) ^ extra ^ r7;
+}
+static u32  tc88_testFlag(void *ctx, u32 hi, u32 lo) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 8u; x->a[k] = hi; x->b[k] = lo;
+    return x->flagRet;
+}
+static void tc88_openMsg(void *ctx, u32 tbl, u32 idx) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 9u; x->a[k] = tbl; x->b[k] = idx;
+}
+static void tc88_copyTm(void *ctx, u32 x0, u32 y0, u32 bg, u32 src, u32 w, u32 h) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 10u; x->a[k] = (x0 << 16) | (y0 << 8) | bg; x->b[k] = src; x->c[k] = (w << 8) | h;
+}
+static u32  tc88_cursor(void *ctx, u32 x0, u32 y0, u32 anim, u32 blink) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 11u; x->a[k] = x0; x->b[k] = y0; x->c[k] = anim; x->d[k] = blink;
+    return x->cursorRet;
+}
+static u32  tc88_poll(void *ctx) { struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx; x->log[x->n++] = 12u; return x->pollRet; }
+static u32  tc88_valBuf(void *ctx, u32 id) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 13u; x->a[k] = id;
+    return x->bufRet;
+}
+static u32  tc88_pState(void *ctx, u32 idx) {
+    struct TestCprep88Ctx *x = (struct TestCprep88Ctx *)ctx;
+    u32 k = x->n++;
+    x->log[k] = 14u; x->a[k] = idx;
+    return x->playerStates[idx & 3u];
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11356,100 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep88: code_03 link/tournament screen functions */
+        static u8 ew88[0x40000];
+        struct TestCprep88Ctx c88;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        struct RomGbaLinkPacketGetValidatedBufCalls c1 = { tc88_getRole };
+        struct RomGbaLinkTradeScreenRefreshCalls c2 = { tc88_53FA8, tc88_53FE4, tc88_3E64C, tc88_3E690, tc88_3E548 };
+        struct RomGbaLinkTradeDrawLabelCalls c3 = { tc88_render };
+        struct RomGbaLinkMsgOpenCalls c4 = { tc88_testFlag, tc88_openMsg };
+        struct RomGbaScreen03bTilemap1Calls c5 = { tc88_copyTm };
+        struct RomGbaLinkDrawCursorCalls c6 = { tc88_cursor };
+        struct RomGbaLinkOpenMsgIfChangedCalls c7 = { tc88_openMsg };
+        struct RomGbaLinkPoll4PlayerReadyCalls c8 = { tc88_poll, tc88_valBuf, tc88_pState };
+
+        memset(ew88, 0, sizeof(ew88));
+
+        /* 0x0803D344: RomGbaLinkPacketGetValidatedBufCb */
+        memset(&c88, 0, sizeof(c88)); c88.roleRet = 1u;
+        ew88[0x28000] = 0x45u; ew88[0x28001] = 0x57u; ew88[0x28002] = 0x34u; ew88[0x28003] = 0x42u;
+        ew88[0x28004] = 0x00u; ew88[0x28005] = 0x02u;
+        assert(RomGbaLinkPacketGetValidatedBufCb(ew88, 0u, r5, &c1, &c88) == 0x02028000u);
+        assert(c88.n == 1u && c88.log[0] == 1u && ew88[0x2054] == 1u);
+        memset(&c88, 0, sizeof(c88)); c88.roleRet = 0u;
+        assert(RomGbaLinkPacketGetValidatedBufCb(ew88, 0u, r5, &c1, &c88) == 0xFFu);
+        assert(c88.n == 1u && ew88[0x2054] == 0u);
+
+        /* 0x0803D4E4: RomGbaLinkPacketWriteHeader */
+        RomGbaLinkPacketWriteHeader(ew88, 0x1234u, 0x5678u, 0x0200u);
+        assert(ew88[0xB720] == 0x45u && ew88[0xB723] == 0x42u);
+        assert(ew88[0xB724] == 0x00u && ew88[0xB725] == 0x02u);
+        assert(ew88[0xB726] == 0x78u && ew88[0xB727] == 0x56u);
+        assert(ew88[0xB728] == 0x34u && ew88[0xB729] == 0x12u);
+
+        /* 0x0803E73C: RomGbaLinkTradeScreenRefreshCb */
+        memset(&c88, 0, sizeof(c88)); ew88[0x200F] = 0u;
+        RomGbaLinkTradeScreenRefreshCb(ew88, r5, &c2, &c88);
+        assert(c88.n == 2u && c88.log[0] == 2u && c88.log[1] == 3u);
+        memset(&c88, 0, sizeof(c88)); ew88[0x200F] = 1u;
+        RomGbaLinkTradeScreenRefreshCb(ew88, r5, &c2, &c88);
+        assert(ew88[0x200F] == 0u && c88.n == 5u &&
+               c88.log[0] == 2u && c88.log[1] == 3u && c88.log[2] == 4u && c88.log[3] == 5u && c88.log[4] == 6u);
+
+        /* 0x0803E884: RomGbaLinkTradeDrawLabelCb */
+        memset(&c88, 0, sizeof(c88));
+        RomGbaLinkTradeDrawLabelCb(0xFFFFu, 0u, 0x086DEFFCu, 0x086E7FC8u, 0x0868DF5Cu, &c3, &c88);
+        RomGbaLinkTradeDrawLabelCb(0x00D0u, 1u, 0x086DEFFCu, 0x086E7FC8u, 0x0868DF5Cu, &c3, &c88);
+        assert(c88.n == 2u && c88.a[0] == 0x086DEFFCu && c88.b[0] == 0xB1u && c88.c[0] == 0x02018200u);
+        assert(c88.a[1] == 0x086E7FC8u && c88.b[1] == 4u && c88.c[1] == 0x02018400u);
+
+        /* 0x0803F904 & 0x08040518: RomGbaLinkMsgOpenTourneyACb / BCb */
+        ew88[0x1040] = 0x00u; ew88[0x1041] = 0x30u; ew88[0x1042] = 0x00u; ew88[0x1043] = 0x02u;
+        ew88[0x3004] = 0x40u;
+        memset(&c88, 0, sizeof(c88)); c88.flagRet = 0u;
+        RomGbaLinkMsgOpenTourneyACb(ew88, sl, 5u, 0x086DEFFCu, 0x086E16BCu, &c4, &c88);
+        assert(c88.n == 2u && c88.log[0] == 8u && c88.a[0] == 0x11u && c88.b[0] == 0x7Du);
+        assert(c88.log[1] == 9u && c88.a[1] == 0x086E16BCu && c88.b[1] == 5u);
+        memset(&c88, 0, sizeof(c88)); c88.flagRet = 1u;
+        RomGbaLinkMsgOpenTourneyBCb(ew88, sl, 7u, 0x086DEFFCu, 0x086E16BCu, &c4, &c88);
+        assert(c88.n == 2u && c88.log[1] == 9u && c88.a[1] == 0x086DEFFCu && c88.b[1] == 7u);
+
+        /* 0x080411DC & 0x080412C0: RomGbaLinkCopyTourneyTilemapACb / BCb */
+        memset(&c88, 0, sizeof(c88));
+        RomGbaLinkCopyTourneyTilemapACb(0x086D7A24u, &c5, &c88);
+        RomGbaLinkCopyTourneyTilemapBCb(0x0804055Cu, &c5, &c88);
+        assert(c88.n == 2u && c88.a[0] == 0x00010B03u && c88.b[0] == 0x086D7A24u && c88.c[0] == 0x1C09u);
+        assert(c88.a[1] == 0x00110302u && c88.b[1] == 0x0804055Cu && c88.c[1] == 0x0806u);
+
+        /* 0x080412D8: RomGbaLinkDrawCursorCb */
+        memset(&c88, 0, sizeof(c88)); c88.cursorRet = 3u;
+        ew88[0x2019] = 2u; ew88[0x200E] = 1u;
+        RomGbaLinkDrawCursorCb(ew88, r5, &c6, &c88);
+        assert(c88.n == 1u && c88.a[0] == 0x78u && c88.b[0] == 0x38u && c88.c[0] == 1u && c88.d[0] == 0u);
+        assert(ew88[0x200E] == 3u);
+
+        /* 0x08041304: RomGbaLinkOpenMsgIfChangedCb */
+        memset(&c88, 0, sizeof(c88)); ew88[0x200F] = 4u;
+        RomGbaLinkOpenMsgIfChangedCb(ew88, 4u, r5, &c7, &c88);
+        assert(c88.n == 0u);
+        RomGbaLinkOpenMsgIfChangedCb(ew88, 9u, r5, &c7, &c88);
+        assert(c88.n == 1u && c88.a[0] == 0x02028000u && c88.b[0] == 9u && ew88[0x200F] == 9u);
+
+        /* 0x0804131C: RomGbaLinkPoll4PlayerReadyCb */
+        memset(&c88, 0, sizeof(c88));
+        c88.pollRet = 2u; c88.bufRet = 0x0201D000u;
+        c88.playerStates[0] = 1u; c88.playerStates[1] = 2u; c88.playerStates[2] = 0u; c88.playerStates[3] = 0u;
+        ew88[0xA3D0 + 0x48] = (2u << 2);
+        assert(RomGbaLinkPoll4PlayerReadyCb(ew88, r5, &c8, &c88) == 0u);
+        assert(c88.n == 6u && c88.log[0] == 12u && c88.log[1] == 13u && c88.a[1] == 3u &&
+               c88.log[2] == 14u && c88.log[3] == 14u && c88.log[4] == 14u && c88.log[5] == 14u);
+        assert(ew88[0x2010] == 1u && ew88[0x2011] == 2u && ew88[0x2044] == 2u);
+        memset(&c88, 0, sizeof(c88)); c88.pollRet = 2u; c88.bufRet = 0xFFu;
+        assert(RomGbaLinkPoll4PlayerReadyCb(ew88, r5, &c8, &c88) == 0xFFu && ew88[0x201C] == 1u);
+    } /* cprep88 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
