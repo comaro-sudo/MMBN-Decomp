@@ -6421,6 +6421,55 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep66 */
+struct RomGbaInterruptIoCalls {
+    void (*writeIo16)(void *ctx, u32 ioAddr, u16 val);       /* 0x04000208 REG_IME */
+    void (*writeIwram32)(void *ctx, u32 iwramAddr, u32 val); /* 0x03002000 + offset */
+}; /* RomGbaInterruptIoCalls */
+
+struct RomGbaStartBattleCalls {
+    void (*screenFadeStart)(void *ctx, u32 mode, u32 speed); /* 0x08005AFC */
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask);    /* 0x08003516 */
+    void (*stopAllSound)(void *ctx);                         /* 0x080006D4 */
+    void (*playSfx)(void *ctx, u32 sfxId);                   /* 0x08000560 */
+}; /* RomGbaStartBattleCalls */
+
+void RomGbaClearSceneBuf48AE4Cb(u8 *ewram,
+                                void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                                void *ctx);
+void RomGbaClearSceneBuf2D094Cb(u8 *ewram,
+                                void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                                void *ctx);
+void RomGbaClearSceneBuf2D76CCb(u8 *ewram,
+                                void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                                void *ctx);
+void RomGbaSetInterruptCallbackCb(u32 offset, u32 fnAddr,
+                                  const struct RomGbaInterruptIoCalls *calls,
+                                  void *ctx);
+void RomGbaResetHBlankAndVBlankCallbacksCb(u8 *ewram,
+                                           void (*setInterruptCallback)(void *ctx, u32 offset, u32 fnAddr),
+                                           void *ctx);
+void RomGbaTileAnimClearAllCb(u8 *ewram,
+                              void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                              void *ctx);
+void RomGbaPaletteEffectClearFirst18Cb(u8 *ewram,
+                                       void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                                       void *ctx);
+void RomGbaScreenEffectClearCb(u8 *ewram,
+                               void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                               void *ctx);
+void RomGbaSetMapBgPresetCb(const u8 *rom, u32 romSize,
+                            s32 group, u32 mapId,
+                            u32 tableLoAddr, u32 tableHiAddr,
+                            void (*setBgPreset)(void *ctx, u32 presetId),
+                            void *ctx);
+void RomGbaStartBattleCb(u8 *ewram, u32 slAddr,
+                         u32 encPtr, u32 flags, u32 battleType, u32 saveEnc,
+                         u8 r4In,
+                         const struct RomGbaStartBattleCalls *calls,
+                         void *ctx);
+/* end cprep66 */
+
 #ifdef __cplusplus
 }
 #endif
