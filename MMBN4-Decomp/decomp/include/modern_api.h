@@ -6421,6 +6421,125 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep75 */
+struct RomGbaMsOp08Calls {
+    u32 (*readU8)(void *ctx, u32 pc, u32 off);     /* 0x0802AF80 (optional; NULL reads code[off]) */
+    u32 (*getItemCount)(void *ctx, u32 itemId);    /* 0x0802D4A8 */
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);    /* 0x0802AFB4 (optional; NULL reads code[off..]) */
+}; /* RomGbaMsOp08Calls */
+
+struct RomGbaMsOp09Calls {
+    u32 (*readU8)(void *ctx, u32 pc, u32 off);                    /* 0x0802AF80 */
+    u32 (*readU16)(void *ctx, u32 pc, u32 off);                   /* 0x0802AF94 */
+    u32 (*chipPackCountById)(void *ctx, u32 chipId);              /* 0x0801922C */
+    u32 (*chipPackCount)(void *ctx, u32 chipId, u32 chipCode);    /* 0x08019214 */
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);                   /* 0x0802AFB4 */
+}; /* RomGbaMsOp09Calls */
+
+struct RomGbaMsOp0CCalls {
+    u32 (*getMapCol)(void *ctx, u32 posAddr, u32 *outR1); /* 0x080276F2 (returns r0, writes r1) */
+    u32 (*readU8)(void *ctx, u32 pc, u32 off);            /* 0x0802AF80 */
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);           /* 0x0802AFB4 */
+}; /* RomGbaMsOp0CCalls */
+
+struct RomGbaMsOp17Calls {
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);    /* 0x0802AFB4 */
+    u32 (*screenFadeCheck)(void *ctx);             /* 0x08005B7C (Z=1 / 0 -> jump) */
+}; /* RomGbaMsOp17Calls */
+
+struct RomGbaMsOp18Calls {
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);    /* 0x0802AFB4 */
+    u32 (*screenEffectIsActive)(void *ctx);        /* 0x0800266C */
+}; /* RomGbaMsOp18Calls */
+
+struct RomGbaMsOp19Calls {
+    u32 (*readU32)(void *ctx, u32 pc, u32 off);    /* 0x0802AFB4 */
+    u32 (*camWaitCheck)(void *ctx, u32 arg0);      /* 0x0802DA1C */
+}; /* RomGbaMsOp19Calls */
+
+struct RomGbaMsOp1ACalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);            /* 0x0802AF80 */
+    void (*screenFadeStart)(void *ctx, u32 mode, u32 spd); /* 0x08005AFC */
+}; /* RomGbaMsOp1ACalls */
+
+struct RomGbaMsOp22Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);           /* 0x0802AFB4 */
+    void (*indirectFn)(void *ctx, u32 target, u32 arg0);   /* bx r4 */
+}; /* RomGbaMsOp22Calls */
+
+struct RomGbaMsOp23Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);              /* 0x0802AFB4 */
+    void (*startCutscene)(void *ctx, u32 script, u32 arg1);   /* 0x0802BD10 */
+}; /* RomGbaMsOp23Calls */
+
+struct RomGbaCsOp04Calls {
+    u32 (*readU8)(void *ctx, u32 pc, u32 off);     /* 0x0802AF80 */
+    u32 (*dialogueIsBusy)(void *ctx, u32 mask);    /* 0x08053918 */
+}; /* RomGbaCsOp04Calls */
+
+struct RomGbaCsOp05Calls {
+    u32 (*readU8)(void *ctx, u32 pc, u32 off);     /* 0x0802AF80 */
+    u32 (*getSubA6F4C)(void *ctx);                 /* 0x080A6F4C */
+}; /* RomGbaCsOp05Calls */
+
+struct RomGbaCsOp06Calls {
+    u32 (*getSubA6E38)(void *ctx);                 /* 0x080A6E38 */
+}; /* RomGbaCsOp06Calls */
+
+struct RomGbaCsOp07Calls {
+    u32 (*screenFadeCheck)(void *ctx);             /* 0x08005B7C */
+}; /* RomGbaCsOp07Calls */
+
+struct RomGbaCsOp0BCalls {
+    u32 (*screenEffectIsActive)(void *ctx);        /* 0x0800266C */
+}; /* RomGbaCsOp0BCalls */
+
+struct RomGbaCsOp0CCalls {
+    u32 (*camWaitCheck)(void *ctx, u32 arg0);      /* 0x0802DA1C */
+}; /* RomGbaCsOp0CCalls */
+
+struct RomGbaCsOp0FCalls {
+    u32 (*overlayTaskIsActive)(void *ctx);         /* 0x080038C0 */
+}; /* RomGbaCsOp0FCalls */
+
+u32 RomGbaMsOp08_JumpIfItemCountInRangeCb(const u8 *code, u32 *ioPc,
+                                          const struct RomGbaMsOp08Calls *calls, void *ctx);
+u32 RomGbaMsOp09_JumpIfChipPackCountInRangeCb(const u8 *code, u32 *ioPc,
+                                              const struct RomGbaMsOp09Calls *calls, void *ctx);
+u32 RomGbaMsOp0C_JumpIfMapColEqCb(const u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc,
+                                  const struct RomGbaMsOp0CCalls *calls, void *ctx);
+u32 RomGbaMsOp0D_JumpIfMapColNeCb(const u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc,
+                                  const struct RomGbaMsOp0CCalls *calls, void *ctx);
+u32 RomGbaMsOp17_JumpIfFadeNotBusyCb(const u8 *code, u32 *ioPc,
+                                     const struct RomGbaMsOp17Calls *calls, void *ctx);
+u32 RomGbaMsOp18_JumpIfScreenEffectActiveCb(const u8 *code, u32 *ioPc,
+                                            const struct RomGbaMsOp18Calls *calls, void *ctx);
+u32 RomGbaMsOp19_JumpIfCamWaitActiveCb(const u8 *code, u32 *ioPc,
+                                       const struct RomGbaMsOp19Calls *calls, void *ctx);
+u32 RomGbaMsOp1A_StartScreenFadeCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                   const struct RomGbaMsOp1ACalls *calls, void *ctx);
+u32 RomGbaMsOp22_CallNativeCb(const u8 *code, u32 *ioPc,
+                              const struct RomGbaMsOp22Calls *calls, void *ctx);
+u32 RomGbaMsOp23_StartCutsceneCb(const u8 *code, u32 *ioPc,
+                                 const struct RomGbaMsOp23Calls *calls, void *ctx);
+u32 RomGbaCsOp04_WaitDialogueMaskCb(const u8 *code, u32 *ioPc,
+                                    const struct RomGbaCsOp04Calls *calls, void *ctx);
+u32 RomGbaCsOp05_WaitSubA6F4CEqCb(const u8 *code, u32 *ioPc,
+                                  const struct RomGbaCsOp05Calls *calls, void *ctx);
+u32 RomGbaCsOp06_WaitSubA6E38ZeroCb(u32 *ioPc,
+                                    const struct RomGbaCsOp06Calls *calls, void *ctx);
+u32 RomGbaCsOp07_WaitFadeDoneCb(u32 *ioPc,
+                                const struct RomGbaCsOp07Calls *calls, void *ctx);
+u32 RomGbaCsOp0B_WaitScreenEffectDoneCb(u32 *ioPc,
+                                        const struct RomGbaCsOp0BCalls *calls, void *ctx);
+u32 RomGbaCsOp0C_WaitCam2DA1CCb(u32 *ioPc,
+                                const struct RomGbaCsOp0CCalls *calls, void *ctx);
+u32 RomGbaCsOp0F_WaitOverlayTaskDoneCb(u32 *ioPc,
+                                       const struct RomGbaCsOp0FCalls *calls, void *ctx);
+u32 RomGbaScreenFxIsActive(const u8 *ewram);
+u32 RomGbaOverlayTaskIsActive(const u8 *ewram);
+/* end cprep75 */
+
 #ifdef __cplusplus
 }
 #endif
