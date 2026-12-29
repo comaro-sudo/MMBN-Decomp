@@ -6421,6 +6421,98 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep94 */
+struct RomGbaMapWorkClear28Calls {
+    void (*zeroFillByWord)(void *ctx, u32 dst, u32 len); /* 0x08000938 */
+}; /* RomGbaMapWorkClear28Calls */
+
+struct RomGbaTextWaitAdvanceTickCalls {
+    u32  (*readStatus41394)(void *ctx);    /* 0x08041394 */
+    void (*onTimerZero3B304)(void *ctx);   /* 0x0803B304 */
+    void (*onResetDelay110C08)(void *ctx); /* 0x08110C08 */
+}; /* RomGbaTextWaitAdvanceTickCalls */
+
+struct RomGbaGraphicsLoadListCalls {
+    void (*lz77UncompVram)(void *ctx, u32 srcAddr, u32 dstAddr);            /* 0x08111894 */
+    void (*copyByEightWords)(void *ctx, u32 srcAddr, u32 dstAddr, u32 len); /* 0x080009A8 */
+}; /* RomGbaGraphicsLoadListCalls */
+
+struct RomGbaSpriteLoadBySlotCalls {
+    void (*queueOam25C84)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3); /* 0x08025C84 */
+}; /* RomGbaSpriteLoadBySlotCalls */
+
+struct RomGbaSpriteSlotPoolResetCalls {
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 len);            /* 0x08000994 */
+    void (*wordFill)(void *ctx, u32 dst, u32 len, u32 val);             /* 0x080009E4 */
+    void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 len);          /* 0x08000958 */
+    void (*writeIwram32)(void *ctx, u32 addr, u32 val);                 /* 0x03002A40 */
+}; /* RomGbaSpriteSlotPoolResetCalls */
+
+struct RomGbaColClipSegmentCalls {
+    s32 (*divideBySub)(void *ctx, s32 dividend, s32 divisor); /* 0x08026D30 -> r7 */
+}; /* RomGbaColClipSegmentCalls */
+
+struct RomGbaColProjectDeltaCalls {
+    s32 (*colRecordProject)(void *ctx, u32 outAddr, u32 r5, u32 r6); /* 0x08026DD4 */
+}; /* RomGbaColProjectDeltaCalls */
+
+struct RomGbaColShapeReadOut {
+    s32 r0;
+    u32 r1;
+    u32 r3;
+    u32 r5;
+}; /* RomGbaColShapeReadOut */
+
+void RomGbaMapWorkClear28Cb(const struct RomGbaMapWorkClear28Calls *calls, void *ctx);
+void RomGbaTextWaitAdvanceTickCb(u8 *ewram, u32 r5,
+                                 const struct RomGbaTextWaitAdvanceTickCalls *calls, void *ctx);
+void RomGbaGraphicsLoadListCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 listAddr, u32 dstListAddr, u32 workBufAddr,
+                              const struct RomGbaGraphicsLoadListCalls *calls, void *ctx);
+void RomGbaSpriteLoadBySlotCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                              u32 x, u32 y, u32 slot, u32 palOff,
+                              const struct RomGbaSpriteLoadBySlotCalls *calls, void *ctx);
+void RomGbaSpriteLoadBySlotNoOffsetCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                                      u32 x, u32 y, u32 slot,
+                                      const struct RomGbaSpriteLoadBySlotCalls *calls, void *ctx);
+void RomGbaSpriteSlotPoolResetCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                                 const struct RomGbaSpriteSlotPoolResetCalls *calls, void *ctx);
+u32  RomGbaMapTileQueuePush(u8 *ewram, s32 x, s32 y);
+void RomGbaColClipSegmentACb(const u8 *ewram, u32 edgeAddr,
+                             s32 r2, s32 r3, s32 r4, s32 r5, u32 r6Mode,
+                             const struct RomGbaColClipSegmentCalls *calls, void *ctx,
+                             s32 *outR0, s32 *outR1);
+void RomGbaColClipSegmentBCb(const u8 *ewram, u32 edgeAddr,
+                             s32 r2, s32 r3, s32 r4, s32 r5, u32 r6Mode,
+                             const struct RomGbaColClipSegmentCalls *calls, void *ctx,
+                             s32 *outR0, s32 *outR1);
+void RomGbaColClipSegmentCCb(const u8 *ewram, u32 edgeAddr,
+                             s32 r2, s32 r3, s32 r4, s32 r5, u32 r6Mode,
+                             const struct RomGbaColClipSegmentCalls *calls, void *ctx,
+                             s32 *outR0, s32 *outR1);
+void RomGbaColClipSegmentDCb(const u8 *ewram, u32 edgeAddr,
+                             s32 r2, s32 r3, s32 r4, s32 r5, u32 r6Mode,
+                             const struct RomGbaColClipSegmentCalls *calls, void *ctx,
+                             s32 *outR0, s32 *outR1);
+s32  RomGbaColDivideBySubtraction(s32 dividend, s32 divisor, s32 *outRem);
+s32  RomGbaColRecordProject(u8 *ewram, u32 outAddr, u32 r5, u32 r6);
+s32  RomGbaColProjectNoDeltaCb(u8 *ewram, u32 r0Src, u32 r5,
+                               const struct RomGbaColProjectDeltaCalls *calls, void *ctx);
+s32  RomGbaColProjectDiagonalPositiveCb(u8 *ewram, u32 r0Src, u32 r5,
+                                        const struct RomGbaColProjectDeltaCalls *calls, void *ctx);
+s32  RomGbaColProjectDiagonalNegativeCb(u8 *ewram, u32 r0Src, u32 r5,
+                                        const struct RomGbaColProjectDeltaCalls *calls, void *ctx);
+s32  RomGbaColProjectAxisOnlyCb(u8 *ewram, u32 r0Src, u32 r5,
+                                const struct RomGbaColProjectDeltaCalls *calls, void *ctx);
+u32  RomGbaColEdgeTestLtA(const u8 *ewram, u32 edgeAddr, s32 r2, s32 r3, s32 r4, s32 r5);
+u32  RomGbaColEdgeTestLtB(const u8 *ewram, u32 edgeAddr, s32 r2, s32 r3, s32 r4, s32 r5);
+u32  RomGbaColEdgeTestGtA(const u8 *ewram, u32 edgeAddr, s32 r2, s32 r3, s32 r4, s32 r5);
+u32  RomGbaColEdgeTestGtB(const u8 *ewram, u32 edgeAddr, s32 r2, s32 r3, s32 r4, s32 r5);
+s32  RomGbaColShapeRead(const u8 *ewram, const u8 *rom, u32 romSize, u32 mode,
+                        struct RomGbaColShapeReadOut *out);
+u32  RomGbaColModeSelect(u32 mode, u32 *outR5);
+/* end cprep94 */
+
 #ifdef __cplusplus
 }
 #endif

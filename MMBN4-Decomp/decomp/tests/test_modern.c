@@ -4745,6 +4745,79 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep94 test helpers */
+struct Tc94Ctx {
+    u8 *ewram;
+    u32 log[32];
+    u32 arg0[32];
+    u32 arg1[32];
+    u32 arg2[32];
+    u32 n;
+    u32 statusRet;
+};
+static void tc94_zero_word(void *ctx, u32 dst, u32 len) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 1u; c->arg0[c->n] = dst; c->arg1[c->n] = len; c->n++;
+}
+static u32 tc94_read41394(void *ctx) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n++] = 10u;
+    return c->statusRet;
+}
+static void tc94_on3B304(void *ctx) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n++] = 11u;
+}
+static void tc94_on110C08(void *ctx) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n++] = 12u;
+}
+static void tc94_lz77(void *ctx, u32 src, u32 dst) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 20u; c->arg0[c->n] = src; c->arg1[c->n] = dst; c->n++;
+    /* Write fake header word at dst in EWRAM: (0x00020000 >> 12) << 4 = 0x200 */
+    c->ewram[(dst - 0x02000000u) + 0u] = 0x00u;
+    c->ewram[(dst - 0x02000000u) + 1u] = 0x00u;
+    c->ewram[(dst - 0x02000000u) + 2u] = 0x02u;
+    c->ewram[(dst - 0x02000000u) + 3u] = 0x00u;
+}
+static void tc94_copy8w(void *ctx, u32 src, u32 dst, u32 len) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 21u; c->arg0[c->n] = src; c->arg1[c->n] = dst; c->arg2[c->n] = len; c->n++;
+}
+static void tc94_oam(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    (void)r2; (void)r3;
+    c->log[c->n] = 30u; c->arg0[c->n] = r0; c->arg1[c->n] = r1; c->n++;
+}
+static void tc94_copyw(void *ctx, u32 src, u32 dst, u32 len) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 40u; c->arg0[c->n] = src; c->arg1[c->n] = dst; c->arg2[c->n] = len; c->n++;
+}
+static void tc94_wfill(void *ctx, u32 dst, u32 len, u32 val) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 41u; c->arg0[c->n] = dst; c->arg1[c->n] = len; c->arg2[c->n] = val; c->n++;
+}
+static void tc94_zero8w(void *ctx, u32 dst, u32 len) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 42u; c->arg0[c->n] = dst; c->arg1[c->n] = len; c->n++;
+}
+static void tc94_iw32(void *ctx, u32 addr, u32 val) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 43u; c->arg0[c->n] = addr; c->arg1[c->n] = val; c->n++;
+}
+static s32 tc94_div(void *ctx, s32 dividend, s32 divisor) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    s32 rem = 0;
+    c->log[c->n] = 50u; c->arg0[c->n] = (u32)dividend; c->arg1[c->n] = (u32)divisor; c->n++;
+    return RomGbaColDivideBySubtraction(dividend, divisor, &rem);
+}
+static s32 tc94_proj(void *ctx, u32 outAddr, u32 r5, u32 r6) {
+    struct Tc94Ctx *c = (struct Tc94Ctx *)ctx;
+    c->log[c->n] = 60u; c->arg0[c->n] = outAddr; c->arg1[c->n] = r5; c->arg2[c->n] = r6; c->n++;
+    return RomGbaColRecordProject(c->ewram, outAddr, r5, r6);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11368,215 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep94: core_gfxload_collision_rom.c */
+        static u8 ew94[0x40000];
+        u8 rom94[256];
+        struct Tc94Ctx c94;
+
+        memset(ew94, 0, sizeof(ew94));
+        memset(rom94, 0, sizeof(rom94));
+
+        /* 1. RomGbaMapWorkClear28Cb */
+        {
+            struct RomGbaMapWorkClear28Calls cb = { tc94_zero_word };
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaMapWorkClear28Cb(&cb, &c94);
+            assert(c94.n == 1u && c94.log[0] == 1u && c94.arg0[0] == 0x0200B220u && c94.arg1[0] == 0x28u);
+        }
+
+        /* 2. RomGbaTextWaitAdvanceTickCb */
+        {
+            struct RomGbaTextWaitAdvanceTickCalls cb = { tc94_read41394, tc94_on3B304, tc94_on110C08 };
+            u32 r5 = 0x0200B220u;
+            /* Timer 1 -> 0 calls 3B304, then 41394 returns 0 -> sets +0x10=1, +0x19=0xF0, calls 110C08 */
+            ew94[(r5 + 0x10u) - 0x02000000u] = 0u;
+            ew94[(r5 + 0x19u) - 0x02000000u] = 1u;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94; c94.statusRet = 0u;
+            RomGbaTextWaitAdvanceTickCb(ew94, r5, &cb, &c94);
+            assert(c94.n == 3u && c94.log[0] == 11u && c94.log[1] == 10u && c94.log[2] == 12u);
+            assert(ew94[(r5 + 0x10u) - 0x02000000u] == 1u && ew94[(r5 + 0x19u) - 0x02000000u] == 0xF0u);
+            /* With +0x10 != 0, only calls 41394 */
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94; c94.statusRet = 0x80u;
+            RomGbaTextWaitAdvanceTickCb(ew94, r5, &cb, &c94);
+            assert(c94.n == 1u && c94.log[0] == 10u);
+        }
+
+        /* 3. RomGbaGraphicsLoadListCb */
+        {
+            struct RomGbaGraphicsLoadListCalls cb = { tc94_lz77, tc94_copy8w };
+            /* Entry 0: LZ77 (0x08000080 -> dst 0x06000000); Entry 1: Raw (0x88000090, len 0x40 -> dst 0x06001000); End 0 */
+            u32 listAddr = 0x08000000u;
+            u32 dstListAddr = 0x08000020u;
+            u32 workBuf = 0x02010000u;
+            rom94[0] = 0x80u; rom94[3] = 0x08u;
+            rom94[4] = 0x90u; rom94[7] = 0x88u;
+            rom94[8] = 0x40u;
+            rom94[0x20] = 0x00u; rom94[0x23] = 0x06u;
+            rom94[0x24] = 0x00u; rom94[0x25] = 0x10u; rom94[0x27] = 0x06u;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaGraphicsLoadListCb(ew94, rom94, sizeof(rom94), listAddr, dstListAddr, workBuf, &cb, &c94);
+            assert(c94.n == 3u && c94.log[0] == 20u && c94.log[1] == 21u && c94.log[2] == 21u);
+            assert(c94.arg0[1] == workBuf + 4u && c94.arg1[1] == 0x06000000u && c94.arg2[1] == 0x200u);
+            assert(c94.arg0[2] == 0x08000090u && c94.arg1[2] == 0x06001000u && c94.arg2[2] == 0x40u);
+        }
+
+        /* 4 & 5. RomGbaSpriteLoadBySlotCb & RomGbaSpriteLoadBySlotNoOffsetCb */
+        {
+            struct RomGbaSpriteLoadBySlotCalls cb = { tc94_oam };
+            /* table at 0x08000040 -> rec at 0x08000050: count=2, wide=0, tileBase=0x0040, pal=3, row2Delta=16 */
+            rom94[0x40] = 0x50u; rom94[0x43] = 0x08u;
+            rom94[0x50] = 2u; rom94[0x51] = 0u; rom94[0x52] = 0x40u; rom94[0x53] = 0x00u; rom94[0x54] = 3u; rom94[0x55] = 16u;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaSpriteLoadBySlotCb(rom94, sizeof(rom94), 0x08000040u, 0x10u, 0x20u, 0u, 1u, &cb, &c94);
+            assert(c94.n == 2u && c94.log[0] == 30u && c94.log[1] == 30u);
+            assert(c94.arg0[0] == 0x00104020u && c94.arg1[0] == 0x00004040u);
+            assert(c94.arg0[1] == 0x00104028u && c94.arg1[1] == 0x00004050u);
+
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaSpriteLoadBySlotNoOffsetCb(rom94, sizeof(rom94), 0x08000040u, 0x10u, 0x20u, 0u, &cb, &c94);
+            assert(c94.n == 2u && c94.arg1[0] == 0x00003040u);
+        }
+
+        /* 6. RomGbaSpriteSlotPoolResetCb */
+        {
+            struct RomGbaSpriteSlotPoolResetCalls cb = { tc94_copyw, tc94_wfill, tc94_zero8w, tc94_iw32 };
+            /* table at 0x08000060: entry[1] = 0x08000070 */
+            rom94[0x64] = 0x70u; rom94[0x67] = 0x08u;
+            /* 4 ranges at 0x08000070 */
+            rom94[0x70] = 0x90u; rom94[0x71] = 0x36u; rom94[0x73] = 0x03u; rom94[0x74] = 0x08u;
+            rom94[0x78] = 0x60u; rom94[0x79] = 0x36u; rom94[0x7B] = 0x03u; rom94[0x7C] = 0x04u;
+            rom94[0x80] = 0x40u; rom94[0x81] = 0x20u; rom94[0x83] = 0x03u; rom94[0x84] = 0xE0u;
+            rom94[0x88] = 0x50u; rom94[0x89] = 0x32u; rom94[0x8B] = 0x03u; rom94[0x8C] = 0x04u;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaSpriteSlotPoolResetCb(rom94, sizeof(rom94), 0x08000060u, &cb, &c94);
+            assert(c94.n == 7u && c94.log[0] == 40u && c94.log[1] == 41u && c94.log[4] == 41u && c94.log[5] == 42u && c94.log[6] == 43u);
+            assert(c94.arg0[6] == 0x03002A40u && c94.arg1[6] == 0u);
+        }
+
+        /* 7. RomGbaMapTileQueuePush */
+        {
+            u32 base = 0x0200AD30u;
+            ew94[(base + 8u) - 0x02000000u] = 16u; /* w2 = 8, stride = 16 */
+            ew94[(base + 9u) - 0x02000000u] = 16u; /* h2 = 8 */
+            ew94[(base + 6u) - 0x02000000u] = 0xFFu; ew94[(base + 7u) - 0x02000000u] = 0xFFu;
+            assert(RomGbaMapTileQueuePush(ew94, 19, 27) == 1u);
+            assert(ew94[(base + 0xAu) - 0x02000000u] == 1u);
+            assert(ew94[(base + 0x18u + 4u) - 0x02000000u] == 16u); /* 19 & ~7 = 16 */
+            assert(ew94[(base + 0x18u + 8u) - 0x02000000u] == 24u); /* 27 & ~7 = 24 */
+            /* Same tile again -> skipped */
+            assert(RomGbaMapTileQueuePush(ew94, 19, 27) == 0u);
+        }
+
+        /* 12. RomGbaColDivideBySubtraction */
+        {
+            s32 rem = 0;
+            assert(RomGbaColDivideBySubtraction(17, 5, &rem) == 3 && rem == 2);
+            assert(RomGbaColDivideBySubtraction(-17, 5, &rem) == -3 && rem == -2);
+            assert(RomGbaColDivideBySubtraction(17, -5, &rem) == -3 && rem == -2);
+            assert(RomGbaColDivideBySubtraction(-17, -5, &rem) == 3 && rem == 2);
+            assert(RomGbaColDivideBySubtraction(9, 0, &rem) == 0 && rem == 9);
+        }
+
+        /* 8-11. RomGbaColClipSegment{A,B,C,D}Cb */
+        {
+            struct RomGbaColClipSegmentCalls cb = { tc94_div };
+            u32 edge = 0x02010C00u;
+            s32 ox = 0, oy = 0;
+            /* Line with r2=10, r3=0, r4=0, r5=10 -> dy=10, dx=10, c=-100.
+             * Point (e0=-2, e1=-2) -> val=-140 < 0 (accepted by A/B with mode=1): q1=q2=12, ox=oy=14. */
+            ew94[(edge + 0u) - 0x02000000u] = 0xFEu; ew94[(edge + 1u) - 0x02000000u] = 0xFFu;
+            ew94[(edge + 2u) - 0x02000000u] = 0xFFu; ew94[(edge + 3u) - 0x02000000u] = 0xFFu;
+            ew94[(edge + 4u) - 0x02000000u] = 0xFEu; ew94[(edge + 5u) - 0x02000000u] = 0xFFu;
+            ew94[(edge + 6u) - 0x02000000u] = 0xFFu; ew94[(edge + 7u) - 0x02000000u] = 0xFFu;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaColClipSegmentACb(ew94, edge, 10, 0, 0, 10, 1u, &cb, &c94, &ox, &oy);
+            assert(c94.n == 2u && c94.log[0] == 50u && c94.log[1] == 50u && ox == 14 && oy == 14);
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaColClipSegmentBCb(ew94, edge, 10, 0, 0, 10, 1u, &cb, &c94, &ox, &oy);
+            assert(c94.n == 2u && ox == 14 && oy == 14);
+            /* C/D reject val <= 0 */
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaColClipSegmentCCb(ew94, edge, 10, 0, 0, 10, 1u, &cb, &c94, &ox, &oy);
+            assert(c94.n == 0u && ox == 0 && oy == 0);
+            /* Point (+6, +6) -> val = -100 + 120 = +20 > 0 (accepted by C/D): q1=q2=4, ox=oy=-2 */
+            ew94[(edge + 0u) - 0x02000000u] = 6u; ew94[(edge + 1u) - 0x02000000u] = 0u;
+            ew94[(edge + 2u) - 0x02000000u] = 0u; ew94[(edge + 3u) - 0x02000000u] = 0u;
+            ew94[(edge + 4u) - 0x02000000u] = 6u; ew94[(edge + 5u) - 0x02000000u] = 0u;
+            ew94[(edge + 6u) - 0x02000000u] = 0u; ew94[(edge + 7u) - 0x02000000u] = 0u;
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            RomGbaColClipSegmentDCb(ew94, edge, 10, 0, 0, 10, 1u, &cb, &c94, &ox, &oy);
+            assert(c94.n == 2u && ox == -2 && oy == -2);
+        }
+
+        /* 13-17. RomGbaColRecordProject & Project*Cb */
+        {
+            struct RomGbaColProjectDeltaCalls cb = { tc94_proj };
+            u32 r5 = 0x02010D00u;
+            u32 box = 0x02010D40u;
+            u32 src = 0x02010D80u;
+            /* [r5+0x10] = box; box+4 = 1 (<<2 = 4), box+8 = 2 (<<2 = 8) */
+            ew94[(r5 + 0x10u) - 0x02000000u] = 0x40u; ew94[(r5 + 0x11u) - 0x02000000u] = 0x0Du;
+            ew94[(r5 + 0x12u) - 0x02000000u] = 0x01u; ew94[(r5 + 0x13u) - 0x02000000u] = 0x02u;
+            ew94[(box + 4u) - 0x02000000u] = 1u;
+            ew94[(box + 8u) - 0x02000000u] = 2u;
+            /* src: cur=(0x20000, 0x20000), prev=(0x10000, 0x10000) -> dx=0x10000, dy=0x10000 */
+            ew94[(src + 2u) - 0x02000000u] = 2u;
+            ew94[(src + 6u) - 0x02000000u] = 2u;
+            ew94[(src + 0xEu) - 0x02000000u] = 1u;
+            ew94[(src + 0x12u) - 0x02000000u] = 1u;
+
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            assert(RomGbaColProjectNoDeltaCb(ew94, src, r5, &cb, &c94) == -4);
+            assert(c94.n == 1u && c94.log[0] == 60u);
+            assert(ew94[0x02010C18u - 0x02000000u] == 0u);
+
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            assert(RomGbaColProjectDiagonalPositiveCb(ew94, src, r5, &cb, &c94) == -4);
+            assert(c94.n == 1u && ew94[(0x02010C18u + 2u) - 0x02000000u] == 1u); /* kept dx=0x10000 */
+
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            assert(RomGbaColProjectDiagonalNegativeCb(ew94, src, r5, &cb, &c94) == -4);
+            assert(c94.n == 1u && ew94[(0x02010C18u + 2u) - 0x02000000u] == 0u); /* cleared */
+
+            memset(&c94, 0, sizeof(c94)); c94.ewram = ew94;
+            assert(RomGbaColProjectAxisOnlyCb(ew94, src, r5, &cb, &c94) == -4);
+            assert(c94.n == 1u && ew94[(0x02010C18u + 2u) - 0x02000000u] == 0u); /* cleared (both non-zero) */
+        }
+
+        /* 18-21. RomGbaColEdgeTest{Lt,Gt}{A,B} */
+        {
+            u32 edge = 0x02010C00u;
+            ew94[(edge + 0u) - 0x02000000u] = 6u; ew94[(edge + 1u) - 0x02000000u] = 0u;
+            ew94[(edge + 2u) - 0x02000000u] = 0u; ew94[(edge + 3u) - 0x02000000u] = 0u;
+            ew94[(edge + 4u) - 0x02000000u] = 6u; ew94[(edge + 5u) - 0x02000000u] = 0u;
+            ew94[(edge + 6u) - 0x02000000u] = 0u; ew94[(edge + 7u) - 0x02000000u] = 0u;
+            assert(RomGbaColEdgeTestGtA(ew94, edge, 10, 0, 0, 10) == 1u);
+            assert(RomGbaColEdgeTestGtB(ew94, edge, 10, 0, 0, 10) == 1u);
+            assert(RomGbaColEdgeTestLtA(ew94, edge, 10, 0, 0, 10) == 0u);
+            assert(RomGbaColEdgeTestLtB(ew94, edge, 10, 0, 0, 10) == 0u);
+        }
+
+        /* 22. RomGbaColShapeRead */
+        {
+            struct RomGbaColShapeReadOut out;
+            ew94[(0x0200A114u) - 0x02000000u] = 0xA0u;
+            ew94[(0x0200A117u) - 0x02000000u] = 0x08u;
+            rom94[0xA0] = 0xFEu; /* -2 */
+            rom94[0xA1] = 0x05u;
+            rom94[0xA2] = 0x09u;
+            memset(&out, 0, sizeof(out));
+            assert(RomGbaColShapeRead(ew94, rom94, sizeof(rom94), 1u, &out) == -2);
+            assert(out.r0 == -2 && out.r1 == 9u && out.r3 == 5u && out.r5 == 0x0200A100u);
+        }
+
+        /* 23. RomGbaColModeSelect */
+        {
+            u32 r5Out = 0u;
+            assert(RomGbaColModeSelect(1u, &r5Out) == 3u && r5Out == 0x0200D8C0u);
+            assert(RomGbaColModeSelect(0u, &r5Out) == 2u && r5Out == 0x0200D8C0u);
+        }
+    } /* cprep94 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
