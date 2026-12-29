@@ -4745,6 +4745,108 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep108 test helpers */
+struct TestCprep108Ctx {
+    u32 log[16];
+    u32 a[16];
+    u32 b[16];
+    u32 c[16];
+    u32 d[16];
+    u32 n;
+    u32 retVal;
+    u32 retVal2;
+    u32 easeStep;
+};
+static u32 tc108_ease(void *ctx, u32 target, u32 cur) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 1u; t->a[t->n] = target; t->b[t->n] = cur; t->n++;
+    return t->easeStep ? (cur + 1u) : target;
+}
+static u32 tc108_get_prog(void *ctx, u32 partId) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 2u; t->a[t->n] = partId; t->n++;
+    return t->retVal;
+}
+static u32 tc108_get_shape(void *ctx, u32 partId, u32 rot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 3u; t->a[t->n] = partId; t->b[t->n] = rot; t->n++;
+    return t->retVal;
+}
+static void tc108_set_mask(void *ctx, u32 mask) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 4u; t->a[t->n] = mask; t->n++;
+}
+static u32 tc108_resolve_chip(void *ctx, u32 chipId) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 10u; t->a[t->n] = chipId; t->n++;
+    return chipId + 1u;
+}
+static u32 tc108_get_chip(void *ctx, u32 chipId) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 11u; t->a[t->n] = chipId; t->n++;
+    return t->retVal;
+}
+static void tc108_load_art(void *ctx, u32 rec, u32 art, u32 pal, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 12u; t->a[t->n] = rec; t->b[t->n] = art; t->c[t->n] = pal; t->d[t->n] = slot; t->n++;
+}
+static void tc108_load_pal(void *ctx, u32 rec, u32 art, u32 pal, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 13u; t->a[t->n] = rec; t->b[t->n] = art; t->c[t->n] = pal; t->d[t->n] = slot; t->n++;
+}
+static void tc108_load_code(void *ctx, u32 code, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 14u; t->a[t->n] = code; t->b[t->n] = slot; t->n++;
+}
+static void tc108_load_frame(void *ctx, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 15u; t->a[t->n] = slot; t->n++;
+}
+static u32 tc108_load_elem(void *ctx, u32 chipId, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 16u; t->a[t->n] = chipId; t->b[t->n] = slot; t->n++;
+    return t->retVal2;
+}
+static void tc108_load_overlay(void *ctx, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 17u; t->a[t->n] = slot; t->n++;
+}
+static void tc108_load_atk(void *ctx, u32 chipId, u32 r5Flags, u32 slot) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 18u; t->a[t->n] = chipId; t->b[t->n] = r5Flags; t->c[t->n] = slot; t->n++;
+}
+static u32 tc108_lookup_k3(void *ctx, u32 partId, u32 col) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 20u; t->a[t->n] = partId; t->b[t->n] = col; t->n++;
+    return t->retVal;
+}
+static void tc108_draw_name(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 21u; t->a[t->n] = r0; t->b[t->n] = r1; t->c[t->n] = r2; t->d[t->n] = r3; t->n++;
+    t->retVal = r4; t->retVal2 = r5 + (r6 & 0xFFFFu) + r7;
+}
+static void tc108_load_bg_map(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 22u; t->a[t->n] = r0; t->b[t->n] = r1; t->c[t->n] = r2; t->d[t->n] = r3; t->n++;
+}
+static void tc108_load_bg_rect(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 23u; t->a[t->n] = r0 + r1 + r2; t->b[t->n] = r3; t->c[t->n] = r4; t->d[t->n] = r5; t->n++;
+}
+static void tc108_draw_char(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 24u; t->a[t->n] = r0; t->b[t->n] = r1; t->c[t->n] = r2; t->d[t->n] = r3; t->n++;
+    t->retVal = r4 + r5; t->retVal2 = r6 ^ r7;
+}
+static void tc108_filter_dma(void *ctx, u32 r3, u32 r5) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 25u; t->a[t->n] = r3; t->b[t->n] = r5; t->n++;
+}
+static void tc108_write_tilemap(void *ctx, u32 r3, u32 r5) {
+    struct TestCprep108Ctx *t = (struct TestCprep108Ctx *)ctx;
+    t->log[t->n] = 26u; t->a[t->n] = r3; t->b[t->n] = r5; t->n++;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11397,192 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep108: menu screen helpers (code_09/10) */
+        static u8 ew108[0x40000];
+        u8 fakeRom[128];
+        struct TestCprep108Ctx c108;
+        const u32 sl = 0x02001000u, r5 = 0x02002000u, r6 = 0x02002100u, r7 = 0x02002200u;
+        const u32 disp = 0x02002300u, frame = 0x02002340u;
+        u32 outR0 = 0u, outR1 = 0u, outZ = 0u;
+
+        memset(ew108, 0, sizeof(ew108));
+        memset(fakeRom, 0, sizeof(fakeRom));
+
+        /* 1 & 4. RomGbaCursorEaseToCellACb (0x081082A4) & BCb (0x08108680) */
+        {
+            struct RomGbaCursorEaseCalls ec = { tc108_ease };
+            fakeRom[2] = 0x1Eu; fakeRom[3] = 0x3Au; /* pair idx 1 */
+            ew108[0x210Du] = 1u;
+            ew108[0x2132u] = 2u; /* 2*20 + 0x1E = 70 */
+            ew108[0x2124u] = 3u; /* 3*20 + 0x3A = 118 */
+            ew108[0x220Cu] = 10u; ew108[0x220Eu] = 20u;
+            memset(&c108, 0, sizeof(c108)); c108.easeStep = 1u;
+            RomGbaCursorEaseToCellACb(ew108, fakeRom, sizeof(fakeRom), 0x08000000u, 0u, r5, r6, r7, &ec, &c108);
+            assert(c108.n == 2u && c108.a[0] == 70u && c108.b[0] == 10u && c108.a[1] == 118u && c108.b[1] == 20u);
+            assert(ew108[0x2004u] == 1u);
+            memset(&c108, 0, sizeof(c108)); c108.easeStep = 0u;
+            RomGbaCursorEaseToCellBCb(ew108, fakeRom, sizeof(fakeRom), 0x08000000u, 1u, r5, r6, r7, &ec, &c108);
+            assert(c108.n == 2u && ew108[0x2004u] == 0u && ew108[0x220Cu] == 70u && ew108[0x220Eu] == 118u);
+        }
+
+        /* 2. RomGbaPartColourByteCb (0x081085DC) */
+        {
+            struct RomGbaPartColourByteCalls pc = { tc108_get_prog };
+            ew108[0x2140u] = 1u; ew108[0x2144u] = 2u; /* idx 3 -> 0x0201A00C */
+            ew108[0x1A00Cu] = 0xC5u; ew108[0x1A00Du] = 0u; /* partId = 5 */
+            fakeRom[0x13u] = 4u; /* byte +3 = 4 -> 3 */
+            memset(&c108, 0, sizeof(c108)); c108.retVal = 0x08000010u;
+            assert(RomGbaPartColourByteCb(ew108, fakeRom, sizeof(fakeRom), r6, r7, &pc, &c108) == 3u);
+            assert(c108.n == 1u && c108.a[0] == 5u && ew108[0x2204u] == 3u);
+        }
+
+        /* 3. RomGbaPartShapeMaskDrawCb (0x08108600) */
+        {
+            struct RomGbaPartShapeMaskDrawCalls sc = { tc108_get_shape, tc108_set_mask };
+            memset(fakeRom + 0x20u, 0, 25u);
+            fakeRom[0x20u] = 1u; fakeRom[0x20u + 24u] = 1u;
+            ew108[0x2148u] = 2u; /* rot = 2 */
+            memset(&c108, 0, sizeof(c108)); c108.retVal = 0x08000020u;
+            assert(RomGbaPartShapeMaskDrawCb(ew108, fakeRom, sizeof(fakeRom), r6, &sc, &c108) == (0xFFFFFFFFu & ~0x80000000u & ~0x00000080u));
+            assert(c108.n == 2u && c108.log[0] == 3u && c108.log[1] == 4u && c108.b[0] == 2u);
+        }
+
+        /* 5 & 6. RomGbaScreenStateIs38 (0x081092E0) & Is1E (0x081093A8) */
+        ew108[0x2150u] = 0x38u; ew108[0x2154u] = 0x1Eu;
+        assert(RomGbaScreenStateIs38(ew108, r6, &outR0) == 1u && outR0 == 0x38u);
+        assert(RomGbaScreenStateIs1E(ew108, r6, &outR0) == 1u && outR0 == 0x1Eu);
+        ew108[0x2150u] = 0x10u; ew108[0x2154u] = 0x10u;
+        assert(RomGbaScreenStateIs38(ew108, r6, &outR0) == 0u && outR0 == 0x10u);
+        assert(RomGbaScreenStateIs1E(ew108, r6, &outR0) == 0u && outR0 == 0x10u);
+
+        /* 7. RomGbaChipCodePreviewBuildCb (0x08109AB8) */
+        {
+            struct RomGbaChipCodePreviewBuildCalls cc = {
+                tc108_resolve_chip, tc108_get_chip, tc108_load_art, tc108_load_pal,
+                tc108_load_code, tc108_load_frame, tc108_load_elem, tc108_load_overlay, tc108_load_atk
+            };
+            memset(fakeRom, 0, sizeof(fakeRom));
+            fakeRom[0] = 0x01u; fakeRom[1] = 0x05u; fakeRom[2] = 0x1Au; fakeRom[3] = 0xFFu;
+            fakeRom[0x24u] = 0x11u; fakeRom[0x25u] = 0x22u; /* artPtr = 0x2211 */
+            fakeRom[0x28u] = 0x33u; fakeRom[0x29u] = 0x44u; /* palPtr = 0x4433 */
+            memset(&c108, 0, sizeof(c108)); c108.retVal = 0x08000000u; c108.retVal2 = 0x12u;
+            RomGbaChipCodePreviewBuildCb(ew108, fakeRom, sizeof(fakeRom), 0x42u, 0x05u, 4u, &cc, &c108);
+            assert(c108.n == 9u && c108.log[0] == 10u && c108.log[1] == 11u && c108.log[2] == 12u
+                   && c108.log[3] == 13u && c108.log[4] == 14u && c108.log[5] == 15u
+                   && c108.log[6] == 16u && c108.log[7] == 17u && c108.log[8] == 18u);
+            assert(c108.b[8] == 0x12u && c108.c[8] == 4u);
+            /* code not found -> stops after getChipRecord */
+            memset(&c108, 0, sizeof(c108)); c108.retVal = 0x08000000u;
+            RomGbaChipCodePreviewBuildCb(ew108, fakeRom, sizeof(fakeRom), 0x42u, 0x09u, 4u, &cc, &c108);
+            assert(c108.n == 2u);
+        }
+
+        /* 8 & 9. RomGbaListEntryField2 (0x0810A3F4) & LookupKind3Cb (0x0810A534) */
+        {
+            struct RomGbaListEntryLookupKind3Calls kc = { tc108_lookup_k3 };
+            ew108[0x2114u] = 1u; ew108[0x2118u] = 1u; /* idx 2 -> 0x0201A010 */
+            ew108[0x1A010u] = 3u;
+            ew108[0x1A012u] = 0x0Au; ew108[0x1A013u] = 0u;
+            ew108[0x1A014u] = 0x05u; ew108[0x1A015u] = 0x01u;
+            assert(RomGbaListEntryField2(ew108, r6, &outR1, &outZ) == 0x0Au && outR1 == 0x05u && outZ == 0u);
+            memset(&c108, 0, sizeof(c108)); c108.retVal = 0x77u;
+            assert(RomGbaListEntryLookupKind3Cb(ew108, r6, &kc, &c108) == 0x77u);
+            assert(c108.n == 1u && c108.a[0] == 0xCAu && c108.b[0] == 0x0105u);
+            ew108[0x1A010u] = 2u;
+            memset(&c108, 0, sizeof(c108));
+            assert(RomGbaListEntryLookupKind3Cb(ew108, r6, &kc, &c108) == 0u && c108.n == 0u);
+        }
+
+        /* 10 & 15. RomGbaScreenField6 (0x0810ACA4) & Field56 (0x0810E6E4) */
+        ew108[0x2105u] = 0x33u; ew108[0x2106u] = 0x00u; ew108[0x2107u] = 0x00u;
+        assert(RomGbaScreenField6(ew108, r6, &outR1, &outZ) == 0u && outR1 == 0x33u && outZ == 1u);
+        ew108[0x2155u] = 0x44u; ew108[0x2156u] = 0x22u; ew108[0x2157u] = 0x01u;
+        assert(RomGbaScreenField56(ew108, r6, &outR1, &outZ) == 0x0122u && outR1 == 0x44u && outZ == 0u);
+
+        /* 11. RomGbaListCurrentIdOrZero (0x0810D508) */
+        ew108[0x2004u] = 0u; ew108[0x2114u] = 1u; ew108[0x2118u] = 0u; /* 0x02019FFC + 4 = 0x0201A000 */
+        ew108[0x1A000u] = 0xFFu; ew108[0x1A001u] = 0xFFu;
+        assert(RomGbaListCurrentIdOrZero(ew108, r5, r6) == 0u);
+        ew108[0x2004u] = 1u; ew108[0x2128u] = 0x55u;
+        assert(RomGbaListCurrentIdOrZero(ew108, r5, r6) == 0x55u);
+        ew108[0x2004u] = 2u; ew108[0x212Cu] = 0x66u;
+        assert(RomGbaListCurrentIdOrZero(ew108, r5, r6) == 0x66u);
+
+        /* 12, 13, 14. RomGbaListRowVisibleMark (0x0810D7D4), NameDrawCb (0x0810D7F4), IconSetCb (0x0810D884) */
+        {
+            struct RomGbaListRowNameDrawCalls nc = { tc108_draw_name };
+            struct RomGbaListRowIconSetCalls ic = { tc108_set_mask };
+            ew108[0x2112u] = 4u; /* count = 4 */
+            ew108[0x2118u] = 1u; ew108[0x2003u] = 1u; /* row = 2 -> entry at 0x0201A004 */
+            RomGbaListRowVisibleMark(ew108, r5, r6);
+            assert(ew108[0x2000u] == 0x23u);
+            ew108[0x1A004u] = 0xC8u; ew108[0x1A005u] = 0u; /* id = 0xC8 -> (8>>2)=2 */
+            ew108[0x1A006u] = 1u; ew108[0x1A007u] = 0u;    /* icon idx = 1 */
+            memset(fakeRom, 0, sizeof(fakeRom));
+            /* slot 1 at +4 in fakeRom (ewBuf=0x02016400, vramBuf=0x060133C0, mask=0x0003FE00) */
+            fakeRom[4] = 0x00u; fakeRom[5] = 0x64u; fakeRom[6] = 0x01u; fakeRom[7] = 0x02u;
+            fakeRom[0x24u] = 0xC0u; fakeRom[0x25u] = 0x33u; fakeRom[0x26u] = 0x01u; fakeRom[0x27u] = 0x06u;
+            fakeRom[0x44u] = 0x00u; fakeRom[0x45u] = 0xFEu; fakeRom[0x46u] = 0x03u; fakeRom[0x47u] = 0x00u;
+            memset(&c108, 0, sizeof(c108));
+            RomGbaListRowNameDrawCb(ew108, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000020u, 0u, r5, r6, &nc, &c108);
+            assert(c108.n == 1u && c108.a[0] == 0x086E7FC8u && c108.b[0] == 2u
+                   && c108.c[0] == 0x02016400u && c108.d[0] == 0x060133C0u);
+            ew108[0x1A004u] = 0u; /* empty -> 0xB1 placeholder + BM address */
+            memset(&c108, 0, sizeof(c108));
+            RomGbaListRowNameDrawCb(ew108, fakeRom, sizeof(fakeRom), 0x08000000u, 0x08000020u, 1u, r5, r6, &nc, &c108);
+            assert(c108.n == 1u && c108.a[0] == 0x086DEAF0u && c108.b[0] == 0xB1u);
+            memset(&c108, 0, sizeof(c108));
+            RomGbaListRowIconSetCb(ew108, fakeRom, sizeof(fakeRom), 0x08000040u, 0u, r5, r6, &ic, &c108);
+            assert(c108.n == 1u && c108.a[0] == 0x0003FE00u);
+            ew108[0x2118u] = 5u; /* out of range */
+            RomGbaListRowVisibleMark(ew108, r5, r6);
+            assert(ew108[0x2000u] == 1u);
+        }
+
+        /* 16-19. BG setup helpers (0x0810F292, 0x0810F6C2, 0x0810F85A, 0x081100DA) */
+        {
+            struct RomGbaBgLoadMapCalls bc = { tc108_load_bg_map };
+            struct RomGbaBgSetupCCalls sc = { tc108_load_bg_rect };
+            ew108[0x1008u] = (u8)(disp & 0xFFu); ew108[0x1009u] = (u8)(disp >> 8);
+            ew108[0x100Au] = (u8)(disp >> 16);   ew108[0x100Bu] = (u8)(disp >> 24);
+            ew108[0x1024u] = (u8)(frame & 0xFFu); ew108[0x1025u] = (u8)(frame >> 8);
+            ew108[0x1026u] = (u8)(frame >> 16);   ew108[0x1027u] = (u8)(frame >> 24);
+            ew108[0x2340u] = 0x34u; ew108[0x2341u] = 0x12u;
+            ew108[0x2210u] = 0xAAu; ew108[0x2214u] = 3u; ew108[0x2215u] = 4u;
+            memset(&c108, 0, sizeof(c108));
+            RomGbaBgEnableAndLoadMapCb(ew108, fakeRom, sizeof(fakeRom), sl, r7, &bc, &c108);
+            assert(c108.n == 1u && c108.a[0] == r7 && c108.b[0] == 0xAAu && c108.c[0] == 24u && c108.d[0] == 32u);
+            assert(ew108[0x2301u] == 0x88u && ew108[0x231Au] == 0x34u && ew108[0x231Bu] == 0x12u);
+
+            ew108[0x2300u] = 0u; ew108[0x2301u] = 0u;
+            memset(&c108, 0, sizeof(c108));
+            RomGbaBgSetupACb(ew108, sl, 0u, &bc, &c108);
+            assert(ew108[0x2301u] == 0x28u && c108.n == 1u && c108.a[0] == 0x0810F6E4u && c108.b[0] == 0x0868A69Cu);
+
+            ew108[0x2300u] = 0u; ew108[0x2301u] = 0u;
+            memset(&c108, 0, sizeof(c108));
+            RomGbaBgSetupBCb(ew108, sl, 1u, &bc, &c108);
+            assert(ew108[0x2301u] == 0x28u && c108.n == 1u && c108.a[0] == 0x0810F8B4u && c108.b[0] == 0x0868A484u);
+
+            ew108[0x2300u] = 0u; ew108[0x2301u] = 0u;
+            memset(&c108, 0, sizeof(c108));
+            RomGbaBgSetupCCb(ew108, sl, 1u, &sc, &c108);
+            assert(ew108[0x2301u] == 0x08u && c108.n == 1u && c108.b[0] == 0x0868CDC4u && c108.c[0] == 0x1Eu && c108.d[0] == 0x20u);
+        }
+
+        /* 20. RomGbaTextBoxStepDrawCb (0x08110388) */
+        {
+            struct RomGbaTextBoxStepDrawCalls tc = { tc108_draw_char, tc108_filter_dma, tc108_write_tilemap };
+            fakeRom[0x11u] = 0x5Au; /* byte [r3+1] */
+            ew108[0x200Bu] = 0x0Fu; /* wraps mod 16 -> 0 */
+            memset(&c108, 0, sizeof(c108));
+            assert(RomGbaTextBoxStepDrawCb(ew108, fakeRom, sizeof(fakeRom), 0x08000010u, r5, 0u, &tc, &c108) == 0u);
+            assert(c108.n == 3u && c108.log[0] == 24u && c108.log[1] == 25u && c108.log[2] == 26u);
+            assert(c108.a[0] == 0x087EF860u && c108.b[0] == 0x5Au);
+            assert(ew108[0x200Bu] == 0u && ew108[0x2014u] == 0x14u && ew108[0x2017u] == 0x08u);
+        }
+    } /* cprep108 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
