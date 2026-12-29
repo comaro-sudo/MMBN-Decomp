@@ -6421,6 +6421,168 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep92 */
+struct RomGbaActorSetDirectionCalls {
+    u32 (*computeDirection)(void *ctx, u32 arg0, u32 actorAddr); /* 0x0800AF90 */
+}; /* RomGbaActorSetDirectionCalls */
+
+struct RomGbaActorTimedStatusTickCalls {
+    u32  (*isBattlePaused)(void *ctx);       /* 0x08007A12 */
+    u32  (*checkBattleInactive)(void *ctx);  /* 0x08007948 */
+    void (*onExpire)(void *ctx, u32 actorAddr); /* 0x08012DC0 */
+}; /* RomGbaActorTimedStatusTickCalls */
+
+struct RomGbaActorPickAutoDodgeCalls {
+    u32 (*getActorVar)(void *ctx, u32 actorAddr, u32 off);              /* 0x0800D7CA */
+    u32 (*getActorStatusFlags)(void *ctx, u32 actorAddr);               /* 0x08012F96 */
+    u32 (*tryMoveOwnSide)(void *ctx, u32 col, u32 row, u32 actorAddr);  /* 0x0800ADA8 */
+}; /* RomGbaActorPickAutoDodgeCalls */
+
+struct RomGbaActorSpawnEffectAheadCalls {
+    u32  (*getActorFacingDir)(void *ctx, u32 actorAddr); /* 0x0800AB88 */
+    void (*spawnEffectAhead)(void *ctx, u32 col, u32 row, u32 arg3, u32 arg0, u32 arg1, u32 actorAddr); /* 0x080CD45A */
+    u32  (*getSideVar)(void *ctx, u32 side, u32 off);    /* 0x0800D772 */
+    void (*claimPanel)(void *ctx, u32 col, u32 row, u32 val, u32 actorAddr); /* 0x0800B6DC */
+}; /* RomGbaActorSpawnEffectAheadCalls */
+
+struct RomGbaActorDispatchChargeKindCalls {
+    u32 (*getActorVar)(void *ctx, u32 actorAddr, u32 off);       /* 0x0800D7CA */
+    u32 (*sub_080CC614)(void *ctx, u32 arg0, u32 actorAddr);     /* 0x080CC614 */
+    u32 (*indirectFn)(void *ctx, u32 target, u32 arg0, u32 actorAddr); /* indirect */
+}; /* RomGbaActorDispatchChargeKindCalls */
+
+struct RomGbaActorRespawnAuraCalls {
+    void (*deleteObj)(void *ctx, u32 objAddr);                   /* 0x080CC614 */
+    u32  (*getActorVar)(void *ctx, u32 actorAddr, u32 off);      /* 0x0800D7CA */
+    u32  (*spawnCompanion)(void *ctx, u32 compId, u32 actorAddr);/* 0x080CC5F4 */
+}; /* RomGbaActorRespawnAuraCalls */
+
+struct RomGbaActorSpawnStatusObjCalls {
+    u32  (*getActorVar)(void *ctx, u32 actorAddr, u32 off);      /* 0x0800D7CA */
+    u32  (*spawnCompanion)(void *ctx, u32 compId, u32 actorAddr);/* 0x080CC5F4 */
+    void (*indirectFn)(void *ctx, u32 target, u32 actorAddr, u32 outSlotAddr); /* indirect */
+}; /* RomGbaActorSpawnStatusObjCalls */
+
+struct RomGbaActorInputSampleCalls {
+    u32 (*getSideInputRec)(void *ctx, u32 side); /* 0x0800BFF4 */
+    u32 (*isBattlePaused)(void *ctx);            /* 0x08007A12 */
+    u32 (*sub_08007E46)(void *ctx);              /* 0x08007E46 */
+    u32 (*checkBattleInactive)(void *ctx);       /* 0x08007948 */
+}; /* RomGbaActorInputSampleCalls */
+
+struct RomGbaActorStartHitReactionCalls {
+    void (*clearFlags4C)(void *ctx, u32 mask, u32 actorAddr);                     /* 0x0800C1F2 */
+    void (*sub_08015B9E)(void *ctx, u32 flags);                                   /* 0x08015B9E */
+    void (*readNaviAttackRow)(void *ctx, u32 side, u32 *outR0, u32 *outR1, u32 *outR2); /* 0x08022FCC */
+    u32  (*sub_08007EFA)(void *ctx, u32 side);                                    /* 0x08007EFA */
+    void (*sub_080164B4)(void *ctx, u32 id14, u32 v8, u32 v6, u32 arg3);          /* 0x080164B4 */
+    void (*sub_0800C9AC)(void *ctx, u32 state, u32 actorAddr);                    /* 0x0800C9AC */
+}; /* RomGbaActorStartHitReactionCalls */
+
+struct RomGbaActorRecord70EnterCalls {
+    u32 (*getChipRecord)(void *ctx, u32 chipId); /* 0x080190D0 */
+}; /* RomGbaActorRecord70EnterCalls */
+
+struct RomGbaActorEnterFormCalls {
+    void (*sub_0800D8C2)(void *ctx, u32 actorAddr);              /* 0x0800D8C2 */
+    u32  (*getSideSlot)(void *ctx, u32 side);                    /* 0x0800BFEA */
+    void (*zeroFill0918)(void *ctx, u32 dst, u32 len);           /* 0x08000918 */
+    u32  (*getActorVar)(void *ctx, u32 actorAddr, u32 off);      /* 0x0800D7CA */
+    void (*indirectFn)(void *ctx, u32 target, u32 actorAddr);    /* indirect */
+    void (*sub_0800BA3C)(void *ctx, u32 form, u32 actorAddr);    /* 0x0800BA3C */
+    void (*sub_0800BDAA)(void *ctx, u32 actorAddr);              /* 0x0800BDAA */
+    void (*sub_0800BD48)(void *ctx, u32 actorAddr);              /* 0x0800BD48 */
+    void (*sub_0800BCF4)(void *ctx, u32 actorAddr);              /* 0x0800BCF4 */
+    void (*sub_0800C93C)(void *ctx, u32 actorAddr);              /* 0x0800C93C */
+}; /* RomGbaActorEnterFormCalls */
+
+struct RomGbaSideRecordReshuffleCalls {
+    void (*sub_08000CFC)(void *ctx, u32 recAddr, u32 count); /* 0x08000CFC */
+}; /* RomGbaSideRecordReshuffleCalls */
+
+struct RomGbaActorClearQueueBlockCalls {
+    void (*zeroFill0958)(void *ctx, u32 dst, u32 len); /* 0x08000958 */
+}; /* RomGbaActorClearQueueBlockCalls */
+
+struct RomGbaActorLoadChipRec70Calls {
+    u32  (*getChipRecord)(void *ctx, u32 chipId);                 /* 0x080190D0 */
+    u32  (*getChipPower)(void *ctx, u32 chipId, u32 side);        /* 0x08019348 */
+    void (*sub_0800C9AC)(void *ctx, u32 family, u32 actorAddr);   /* 0x0800C9AC */
+}; /* RomGbaActorLoadChipRec70Calls */
+
+struct RomGbaTilemapRowCopyStride4Calls {
+    void (*halfwordFill)(void *ctx, u32 dst, u32 byteLen, u32 fillVal); /* 0x080009C4 */
+}; /* RomGbaTilemapRowCopyStride4Calls */
+
+struct RomGbaPanelSearchAheadCalls {
+    u32 (*getSideDir)(void *ctx, u32 side);                           /* 0x0800AB8A */
+    u32 (*getPanelFlags)(void *ctx, u32 col, u32 row);                /* 0x08009A86 */
+    u32 (*panelTestMasks)(void *ctx, u32 col, u32 row, u32 m0, u32 m1); /* 0x08009EAC */
+    u32 (*isValidPanel)(void *ctx, u32 col, u32 row);                 /* 0x08009E98 */
+    u32 (*getRng)(void *ctx);                                         /* 0x08001B16 */
+    u32 (*biosDivMod)(void *ctx, u32 num, u32 den);                   /* svc #6 remainder */
+}; /* RomGbaPanelSearchAheadCalls */
+
+struct RomGbaPanelCollectCalls {
+    u32 (*collectByPattern)(void *ctx, u32 col, u32 row, u32 m0, u32 m1,
+                            u32 patPtr, u32 side, u32 *outR1, u32 *outR2); /* 0x0800F922 */
+}; /* RomGbaPanelCollectCalls */
+
+u32  RomGbaActorSetDirectionCb(u8 *ewram, u32 arg0, u32 actorAddr,
+                               const struct RomGbaActorSetDirectionCalls *calls, void *ctx);
+void RomGbaActorTimedStatusTickCb(u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaActorTimedStatusTickCalls *calls, void *ctx);
+u32  RomGbaActorPickAutoDodgePanelCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                     u32 dirTableAddr, u32 flipTableAddr, u32 actorAddr,
+                                     const struct RomGbaActorPickAutoDodgeCalls *calls, void *ctx,
+                                     u32 *outR1);
+void RomGbaActorSpawnEffectAheadAndClaimCb(const u8 *ewram, u32 arg0, u32 arg1, u32 arg3,
+                                           u32 actorAddr,
+                                           const struct RomGbaActorSpawnEffectAheadCalls *calls, void *ctx);
+u32  RomGbaActorDispatchChargeKindCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                                     u32 arg0, u32 actorAddr,
+                                     const struct RomGbaActorDispatchChargeKindCalls *calls, void *ctx);
+void RomGbaActorRespawnAuraObjectCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 companionsTableAddr, u32 actorAddr,
+                                    const struct RomGbaActorRespawnAuraCalls *calls, void *ctx);
+void RomGbaActorSpawnStatusObjectCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 companionsTableAddr, u32 handlerTableAddr,
+                                    u32 actorAddr, u32 outSlotAddr,
+                                    const struct RomGbaActorSpawnStatusObjCalls *calls, void *ctx);
+void RomGbaActorInputSampleCb(u8 *ewram, u32 side,
+                              const struct RomGbaActorInputSampleCalls *calls, void *ctx);
+u32  RomGbaActorFlags4CTest(const u8 *ewram, u32 slAddr, u32 mask, u32 side);
+u32  RomGbaActorFlags4CSet(u8 *ewram, u32 mask, u32 actorAddr);
+void RomGbaActorStartHitReactionCb(u8 *ewram, u32 reactionFlags, u32 actorAddr,
+                                   const struct RomGbaActorStartHitReactionCalls *calls, void *ctx);
+u32  RomGbaActorRecord70EnterCb(u8 *ewram, const u8 *rom, u32 romSize, u32 chipId, u32 actorAddr,
+                                const struct RomGbaActorRecord70EnterCalls *calls, void *ctx);
+void RomGbaActorEnterFormCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 formEntersTableAddr,
+                            u32 actorAddr, const struct RomGbaActorEnterFormCalls *calls, void *ctx);
+u32  RomGbaSideSlotAddress(const u8 *ewram, u32 index, u32 actorAddr);
+void RomGbaSideRecordReshuffleCb(u8 *ewram, u32 actorAddr,
+                                 const struct RomGbaSideRecordReshuffleCalls *calls, void *ctx);
+void RomGbaActorClearQueueBlockCb(const u8 *ewram, u32 actorAddr,
+                                  const struct RomGbaActorClearQueueBlockCalls *calls, void *ctx);
+void RomGbaActorLoadChipIntoRecord70Cb(u8 *ewram, const u8 *rom, u32 romSize, u32 chipId, u32 actorAddr,
+                                       const struct RomGbaActorLoadChipRec70Calls *calls, void *ctx);
+void RomGbaTilemapRowCopyStride4Cb(u8 *ewram, u32 dstAddr, s32 count, u32 srcAddr, s32 max,
+                                   const struct RomGbaTilemapRowCopyStride4Calls *calls, void *ctx);
+u32  RomGbaPanelSearchAheadForNthTargetCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                          u32 sideMaskTableAddr, u32 col, u32 row,
+                                          u32 mask0, u32 mask1, s32 nth, u32 actorAddr,
+                                          const struct RomGbaPanelSearchAheadCalls *calls, void *ctx,
+                                          u32 *outR1, u32 *outR2, u32 *outR3);
+u32  RomGbaPanelCollectForSideCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                                 u32 col, u32 row, u32 mask0, u32 mask1, u32 patternIdx, u32 side,
+                                 const struct RomGbaPanelCollectCalls *calls, void *ctx,
+                                 u32 *outR1, u32 *outR2);
+u32  RomGbaPanelCollectForOtherSideCb(const u8 *rom, u32 romSize, u32 tableAddr,
+                                      u32 col, u32 row, u32 mask0, u32 mask1, u32 patternIdx, u32 side,
+                                      const struct RomGbaPanelCollectCalls *calls, void *ctx,
+                                      u32 *outR1, u32 *outR2);
+/* end cprep92 */
+
 #ifdef __cplusplus
 }
 #endif
