@@ -4745,6 +4745,22 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep66Ctx {
+    u32 logOp[16];
+    u32 logA[16];
+    u32 logB[16];
+    u32 n;
+};
+static void tc66_zfw(void *ctx, u32 dst, u32 sz) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 1u; c->logA[c->n] = dst; c->logB[c->n] = sz; c->n++; }
+static void tc66_io16(void *ctx, u32 addr, u16 val) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 2u; c->logA[c->n] = addr; c->logB[c->n] = val; c->n++; }
+static void tc66_iw32(void *ctx, u32 addr, u32 val) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 3u; c->logA[c->n] = addr; c->logB[c->n] = val; c->n++; }
+static void tc66_setirq(void *ctx, u32 off, u32 fn) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 4u; c->logA[c->n] = off; c->logB[c->n] = fn; c->n++; }
+static void tc66_bgpre(void *ctx, u32 pre) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 5u; c->logA[c->n] = pre; c->n++; }
+static void tc66_fade(void *ctx, u32 m, u32 s) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 6u; c->logA[c->n] = m; c->logB[c->n] = s; c->n++; }
+static void tc66_delk(void *ctx, u32 mask) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 7u; c->logA[c->n] = mask; c->n++; }
+static void tc66_stopsnd(void *ctx) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 8u; c->n++; }
+static void tc66_sfx(void *ctx, u32 id) { struct TestCprep66Ctx *c = (struct TestCprep66Ctx *)ctx; c->logOp[c->n] = 9u; c->logA[c->n] = id; c->n++; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11311,71 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep66: core_scene_leaf_rom.c */
+        static u8 ew66[0x40000];
+        struct TestCprep66Ctx c66;
+        struct RomGbaInterruptIoCalls irqCalls;
+        struct RomGbaStartBattleCalls sbCalls;
+        u8 fakeRom[64];
+
+        memset(ew66, 0xAA, sizeof(ew66));
+        memset(&c66, 0, sizeof(c66));
+        RomGbaClearSceneBuf48AE4Cb(ew66, tc66_zfw, &c66);
+        RomGbaClearSceneBuf2D094Cb(ew66, tc66_zfw, &c66);
+        RomGbaClearSceneBuf2D76CCb(ew66, tc66_zfw, &c66);
+        RomGbaTileAnimClearAllCb(ew66, tc66_zfw, &c66);
+        RomGbaPaletteEffectClearFirst18Cb(ew66, tc66_zfw, &c66);
+        RomGbaScreenEffectClearCb(ew66, tc66_zfw, &c66);
+        assert(c66.n == 6u);
+        assert(c66.logA[0] == 0x02010B88u && c66.logB[0] == 8u);
+        assert(c66.logA[1] == 0x0200B138u && c66.logB[1] == 8u);
+        assert(c66.logA[2] == 0x0200B220u && c66.logB[2] == 0x28u && ew66[0xB228] == 0u);
+        assert(c66.logA[3] == 0x02009F50u && c66.logB[3] == 0x1B0u);
+        assert(c66.logA[4] == 0x0200A230u && c66.logB[4] == 0xD8u);
+        assert(c66.logA[5] == 0x0200AAC0u && c66.logB[5] == 0x50u);
+
+        /* SetInterruptCallback & ResetHBlankAndVBlankCallbacks */
+        memset(&c66, 0, sizeof(c66));
+        irqCalls.writeIo16 = tc66_io16; irqCalls.writeIwram32 = tc66_iw32;
+        RomGbaSetInterruptCallbackCb(0x0Cu, 0x0300593Du, &irqCalls, &c66);
+        assert(c66.n == 3u && c66.logA[0] == 0x04000208u && c66.logB[0] == 0u);
+        assert(c66.logA[1] == 0x0300200Cu && c66.logB[1] == 0x0300593Du);
+        assert(c66.logA[2] == 0x04000208u && c66.logB[2] == 1u);
+
+        memset(&c66, 0, sizeof(c66));
+        RomGbaResetHBlankAndVBlankCallbacksCb(ew66, tc66_setirq, &c66);
+        assert((u32)(ew66[0xACF0] | ((u32)ew66[0xACF1] << 8) | ((u32)ew66[0xACF2] << 16) | ((u32)ew66[0xACF3] << 24)) == 0x08001FB5u);
+        assert((u32)(ew66[0xACF4] | ((u32)ew66[0xACF5] << 8) | ((u32)ew66[0xACF6] << 16) | ((u32)ew66[0xACF7] << 24)) == 0x0300593Du);
+        assert((u32)(ew66[0xACF8] | ((u32)ew66[0xACF9] << 8) | ((u32)ew66[0xACFA] << 16) | ((u32)ew66[0xACFB] << 24)) == 0x08001FB5u);
+        assert(c66.n == 1u && c66.logA[0] == 0x0Cu && c66.logB[0] == 0x0300593Du);
+
+        /* SetMapBgPreset (group < 0x80 and >= 0x80) */
+        memset(fakeRom, 0, sizeof(fakeRom));
+        fakeRom[0] = 0x20u; fakeRom[3] = 0x08u; /* tableLo[0] = 0x08000020 */
+        fakeRom[0x10] = 0x30u; fakeRom[0x13] = 0x08u; /* tableHi[0] = 0x08000030 */
+        fakeRom[0x23] = 0x17u; fakeRom[0x32] = 0x42u;
+        memset(&c66, 0, sizeof(c66));
+        RomGbaSetMapBgPresetCb(fakeRom, sizeof(fakeRom), 0, 3u, 0x08000000u, 0x08000010u, tc66_bgpre, &c66);
+        RomGbaSetMapBgPresetCb(fakeRom, sizeof(fakeRom), 0x80, 2u, 0x08000000u, 0x08000010u, tc66_bgpre, &c66);
+        assert(c66.n == 2u && c66.logA[0] == 0x17u && c66.logA[1] == 0x42u);
+
+        /* BN4_START_BATTLE */
+        memset(ew66, 0, sizeof(ew66));
+        ew66[0x1040] = 0x00u; ew66[0x1041] = 0x20u; ew66[0x1043] = 0x02u; /* gs = 0x02002000 */
+        ew66[0x1044] = 0x00u; ew66[0x1045] = 0x22u; ew66[0x1047] = 0x02u; /* prog = 0x02002200 */
+        ew66[0x2028] = 0x00u; ew66[0x2029] = 0x24u; ew66[0x202B] = 0x02u; /* pl = 0x02002400 */
+        ew66[0x2424] = 0x11u; ew66[0x2428] = 0x22u; ew66[0x242C] = 0x33u; ew66[0x2410] = 0x05u;
+        sbCalls.screenFadeStart = tc66_fade; sbCalls.objectDeleteKindsByMask = tc66_delk;
+        sbCalls.stopAllSound = tc66_stopsnd; sbCalls.playSfx = tc66_sfx;
+        memset(&c66, 0, sizeof(c66));
+        RomGbaStartBattleCb(ew66, 0x02001000u, 0x08123456u, 0x81u, 3u, 1u, 0x77u, &sbCalls, &c66);
+        assert(ew66[0x2000] == 8u && ew66[0x200B] == 3u && ew66[0x200F] == 0x77u);
+        assert(ew66[0x202C] == 0x56u && ew66[0x2238] == 0x56u);
+        assert(ew66[0x2038] == 0x11u && ew66[0x203C] == 0x22u && ew66[0x2040] == 0x33u && ew66[0x2044] == 0x05u);
+        assert(c66.n == 4u && c66.logOp[0] == 6u && c66.logA[0] == 0x2Cu && c66.logB[0] == 0x10u);
+        assert(c66.logOp[1] == 7u && c66.logA[1] == 0x25u && c66.logOp[2] == 8u && c66.logOp[3] == 9u && c66.logA[3] == 0x78u);
+    } /* cprep66 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
