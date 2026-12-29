@@ -6421,6 +6421,81 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep74 */
+struct RomGbaCollWorkSetupCalls {
+    u32  (*buildMask12EF6)(void *ctx, u32 side, u32 arg); /* 0x08012EF6 */
+    u32  (*timeStop)(void *ctx);                          /* 0x08007948 */
+    void (*finalize12860)(void *ctx, u32 workAddr);       /* 0x08012860 */
+}; /* RomGbaCollWorkSetupCalls */
+
+struct RomGbaCollWorkStampCalls {
+    s32  (*sideToDir0AB8A)(void *ctx, u32 side);                  /* 0x0800AB8A */
+    u32  (*stamp12980)(void *ctx, u32 x, u32 y, u32 workAddr);    /* 0x08012980 */
+    void (*mark09ADC)(void *ctx, u32 x, u32 y);                   /* 0x08009ADC */
+    void (*panelHit12A98)(void *ctx, u32 x, u32 y, u32 workAddr); /* 0x08012A98 */
+    void (*panelElem13058)(void *ctx, u32 x, u32 y, u32 workAddr);/* 0x08013058 */
+}; /* RomGbaCollWorkStampCalls */
+
+struct RomGbaCollPanelElemCalls {
+    u32  (*panelGetPtr)(void *ctx, u32 x, u32 y);            /* 0x08009ABC */
+    void (*setPanelType)(void *ctx, u32 x, u32 y, u32 type); /* 0x08009DC4 */
+}; /* RomGbaCollPanelElemCalls */
+
+struct RomGbaHitEffectCalls {
+    void (*spawnHit14620)(void *ctx, u32 kind, u32 x, u32 y, u32 z, u32 fx); /* 0x08014620 */
+    void (*postEffectE2140)(void *ctx);                                      /* 0x080E2140 */
+}; /* RomGbaHitEffectCalls */
+
+struct RomGbaNaviValueC208Calls {
+    u32 (*naviByte)(void *ctx, u32 r5, u32 off);   /* 0x0800D7CA */
+    u32 (*isFlat406A4)(void *ctx, u32 r5);         /* 0x080406A4 */
+}; /* RomGbaNaviValueC208Calls */
+
+struct RomGbaDimChipStoreCalls {
+    u32  (*timeFreezeSlotGet)(void *ctx, u32 slot);          /* 0x080090FE */
+    void (*tail90D4)(void *ctx, u32 r0, u32 r1, u32 r2);     /* b _080090D4 */
+}; /* RomGbaDimChipStoreCalls */
+
+u32  RomGbaCollWorkAllocCb(u8 *ewram, u32 slAddr, u32 r5,
+                           void (*zeroFillByWord)(void *ctx, u32 dst, u32 size),
+                           void *ctx);
+void RomGbaCollWorkSetupCb(u8 *ewram, u32 workAddr, u32 r1, u32 r2, u32 r3, u32 r5,
+                           const struct RomGbaCollWorkSetupCalls *calls, void *ctx);
+void RomGbaCollWorkStampCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                           u32 r5, u32 patternTableAddr,
+                           const struct RomGbaCollWorkStampCalls *calls, void *ctx);
+void RomGbaCollPanelHitCb(u8 *ewram, u32 slAddr, u32 x, u32 y, u32 workAddr,
+                          void (*pairCheck12AE0)(void *ctx, u32 a, u32 b), void *ctx);
+void RomGbaCollPanelElementCb(const u8 *ewram, u32 x, u32 y, u32 workAddr,
+                              const struct RomGbaCollPanelElemCalls *calls, void *ctx);
+void RomGbaHitEffectCb(const u8 *ewram, u32 r5,
+                       const struct RomGbaHitEffectCalls *calls, void *ctx);
+void RomGbaCollSetEffect(u8 *ewram, u32 r5, u32 val);
+void RomGbaCollSetEffectFromObj(u8 *ewram, u32 r5);
+u32  RomGbaObjPanelInBoundsCb(const u8 *ewram, u32 r5,
+                              u32 (*panelInBounds)(void *ctx, u32 x, u32 y), void *ctx);
+u32  RomGbaNaviValueC208Cb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                           u32 waitTableAddr, u32 flatTableAddr,
+                           const struct RomGbaNaviValueC208Calls *calls, void *ctx);
+void RomGbaHitboxRowC3FCCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 r5,
+                           u32 tableAddr, u32 out[2],
+                           u32 (*getStatusBits12F96)(void *ctx, u32 r5), void *ctx);
+void RomGbaAiClearRequestBits(u8 *ewram, u32 r5, u32 mask);
+void RomGbaGlobalSetBits4C(u8 *ewram, u32 mask);
+void RomGbaGlobalClearBits4C(u8 *ewram, u32 mask);
+void RomGbaDimChipStoreByteCb(u8 *ewram, u32 r0, u32 r1, u32 r2,
+                              const struct RomGbaDimChipStoreCalls *calls, void *ctx);
+u32  RomGbaXorSideByte(const u8 *ewram, u32 slAddr, u32 r0);
+void RomGbaStoreWordByIndex(u8 *ewram, u32 idx, u32 val);
+u32  RomGbaAiFlagByteGet(const u8 *ewram, u32 r5);
+void RomGbaAiFlagByteSet(u8 *ewram, u32 r5);
+u32  RomGbaAiChargeCountCb(u8 *ewram, u32 r5,
+                           u32 (*battleGetMode)(void *ctx), void *ctx);
+void RomGbaBattleGetFormSprite(const u8 *rom, u32 romSize, u32 formId, u32 r1,
+                               u32 spriteTableAddr, u32 out[2]);
+void RomGbaObjClearByte19(u8 *ewram, u32 r5);
+/* end cprep74 */
+
 #ifdef __cplusplus
 }
 #endif

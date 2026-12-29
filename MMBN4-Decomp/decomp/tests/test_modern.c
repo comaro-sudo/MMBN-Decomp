@@ -4745,6 +4745,33 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep74Ctx {
+    u32 n;
+    u32 last;
+    u32 cnt;
+};
+static void tc74_zfw(void *ctx, u32 d, u32 sz) { (void)d; (void)sz; ((struct TestCprep74Ctx *)ctx)->n++; }
+static u32  tc74_m12ef6(void *ctx, u32 side, u32 arg) { (void)ctx; return (side << 8) | arg; }
+static u32  tc74_ts(void *ctx) { (void)ctx; return 1u; }
+static void tc74_fin(void *ctx, u32 w) { ((struct TestCprep74Ctx *)ctx)->last = w; ((struct TestCprep74Ctx *)ctx)->n++; }
+static s32  tc74_dir(void *ctx, u32 side) { (void)ctx; return side ? -1 : 1; }
+static u32  tc74_st(void *ctx, u32 x, u32 y, u32 w) { (void)x; (void)y; (void)w; ((struct TestCprep74Ctx *)ctx)->cnt++; return 1u; }
+static void tc74_mk(void *ctx, u32 x, u32 y) { (void)x; (void)y; ((struct TestCprep74Ctx *)ctx)->n++; }
+static void tc74_ph(void *ctx, u32 x, u32 y, u32 w) { (void)x; (void)y; (void)w; ((struct TestCprep74Ctx *)ctx)->n++; }
+static void tc74_pe(void *ctx, u32 x, u32 y, u32 w) { (void)x; (void)y; (void)w; ((struct TestCprep74Ctx *)ctx)->n++; }
+static void tc74_pair(void *ctx, u32 a, u32 b) { (void)a; (void)b; ((struct TestCprep74Ctx *)ctx)->n++; }
+static u32  tc74_pptr(void *ctx, u32 x, u32 y) { (void)ctx; (void)x; (void)y; return 0x02006000u; }
+static void tc74_setpt(void *ctx, u32 x, u32 y, u32 t) { (void)x; (void)y; ((struct TestCprep74Ctx *)ctx)->last = t; ((struct TestCprep74Ctx *)ctx)->n++; }
+static void tc74_hit(void *ctx, u32 k, u32 x, u32 y, u32 z, u32 fx) { (void)k; (void)x; (void)y; (void)z; ((struct TestCprep74Ctx *)ctx)->last = fx; ((struct TestCprep74Ctx *)ctx)->n++; }
+static void tc74_post(void *ctx) { ((struct TestCprep74Ctx *)ctx)->n++; }
+static u32  tc74_inb(void *ctx, u32 x, u32 y) { (void)ctx; return (x <= 6u && y <= 3u) ? 1u : 0u; }
+static u32  tc74_nb(void *ctx, u32 r5, u32 off) { (void)ctx; (void)r5; return (off == 0x23u) ? 2u : 1u; }
+static u32  tc74_flat(void *ctx, u32 r5) { (void)ctx; (void)r5; return 0u; }
+static u32  tc74_stbits(void *ctx, u32 r5) { (void)ctx; (void)r5; return 0x10u; }
+static u32  tc74_tfslot(void *ctx, u32 s) { (void)ctx; return 0x02006200u + s * 0x50u; }
+static void tc74_tail(void *ctx, u32 r0, u32 r1, u32 r2) { (void)r0; (void)r1; (void)r2; ((struct TestCprep74Ctx *)ctx)->n++; }
+static u32  tc74_bmode(void *ctx) { (void)ctx; return 0x44u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11322,108 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep74: core_coll_work_rom.c */
+        static u8 ew74[0x40000];
+        struct TestCprep74Ctx c74;
+        struct RomGbaCollWorkSetupCalls su;
+        struct RomGbaCollWorkStampCalls st;
+        struct RomGbaCollPanelElemCalls pe;
+        struct RomGbaHitEffectCalls he;
+        struct RomGbaNaviValueC208Calls nv;
+        struct RomGbaDimChipStoreCalls dc;
+        u8 fakeRom[128];
+        u32 out2[2], slot;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+
+        memset(ew74, 0, sizeof(ew74));
+        memset(fakeRom, 0, sizeof(fakeRom));
+        ew74[0x1018] = 0x00u; ew74[0x1019] = 0x28u; ew74[0x101B] = 0x02u; /* battle = 0x02002800 */
+        ew74[0x1030] = 0x00u; ew74[0x1031] = 0x30u; ew74[0x1033] = 0x02u; /* collPool = 0x02003000 */
+
+        /* CollWorkAlloc: free slot 0, then busy -> slot 1, then full -> 0 */
+        memset(&c74, 0, sizeof(c74));
+        slot = RomGbaCollWorkAllocCb(ew74, sl, r5, tc74_zfw, &c74);
+        assert(slot == 0x02003000u && ew74[0x3000] == 1u && c74.n == 1u);
+        slot = RomGbaCollWorkAllocCb(ew74, sl, r5, tc74_zfw, &c74);
+        assert(slot == 0x02003090u);
+        ew74[0x364AC] = 0xFFu; ew74[0x364AD] = 0xFFu; ew74[0x364AE] = 0xFFu; ew74[0x364AF] = 0xFFu;
+        assert(RomGbaCollWorkAllocCb(ew74, sl, r5, tc74_zfw, &c74) == 0u);
+
+        /* CollWorkSetup */
+        su.buildMask12EF6 = tc74_m12ef6; su.timeStop = tc74_ts; su.finalize12860 = tc74_fin;
+        ew74[0x2016] = 1u; ew74[0x2017] = 2u; ew74[0x2012] = 3u; ew74[0x2013] = 2u;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaCollWorkSetupCb(ew74, 0x02003000u, 0x11u, 0x22u, 5u, r5, &su, &c74);
+        assert(ew74[0x3002] == 2u && ew74[0x3003] == 1u && ew74[0x305A] == 1u && c74.last == 0x02003000u);
+
+        /* CollWorkStamp: offset list (2 cells) and whole field (18 cells) */
+        ew74[0x2054] = 0x00u; ew74[0x2055] = 0x30u; ew74[0x2057] = 0x02u;
+        fakeRom[4] = 0x20u; fakeRom[7] = 0x08u; /* pattern[1] = 0x08000020 */
+        fakeRom[0x20] = 0u; fakeRom[0x21] = 0u; fakeRom[0x22] = 1u; fakeRom[0x23] = 0u; fakeRom[0x24] = 0x7Fu;
+        st.sideToDir0AB8A = tc74_dir; st.stamp12980 = tc74_st; st.mark09ADC = tc74_mk;
+        st.panelHit12A98 = tc74_ph; st.panelElem13058 = tc74_pe;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaCollWorkStampCb(ew74, fakeRom, sizeof(fakeRom), r5, 0x08000000u, &st, &c74);
+        assert(c74.cnt == 2u && c74.n == 6u);
+        ew74[0x3001] = 0x80u;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaCollWorkStampCb(ew74, fakeRom, sizeof(fakeRom), r5, 0x08000000u, &st, &c74);
+        assert(c74.cnt == 18u && c74.n == 54u);
+
+        /* CollPanelHit & CollPanelElement */
+        ew74[0x360C0 + (((2u << 3) + 3u) << 2) + 3u] = 0x80u; /* slot 0 bit */
+        ew74[0x3078] = 1u; ew74[0x3090 + 0x78] = 2u;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaCollPanelHitCb(ew74, sl, 3u, 2u, 0x02003090u, tc74_pair, &c74);
+        assert(c74.n == 2u);
+        ew74[0x6000] = 6u; ew74[0x3002] = 1u;
+        pe.panelGetPtr = tc74_pptr; pe.setPanelType = tc74_setpt;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaCollPanelElementCb(ew74, 3u, 2u, 0x02003000u, &pe, &c74);
+        assert(c74.n == 1u && c74.last == 2u);
+
+        /* HitEffect & CollSetEffect/FromObj & ObjPanelInBounds */
+        ew74[0x3057] = 0x01u; ew74[0x3007] = 4u;
+        he.spawnHit14620 = tc74_hit; he.postEffectE2140 = tc74_post;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaHitEffectCb(ew74, r5, &he, &c74);
+        assert(c74.n == 2u && c74.last == 4u);
+        RomGbaCollSetEffect(ew74, r5, 9u); assert(ew74[0x3007] == 9u);
+        RomGbaCollSetEffectFromObj(ew74, r5); assert(ew74[0x3007] == 2u);
+        assert(RomGbaObjPanelInBoundsCb(ew74, r5, tc74_inb, NULL) == 1u);
+
+        /* NaviValueC208, HitboxRowC3FC, BattleGetFormSprite, remaining leaves */
+        fakeRom[2 * 0x0B + 1] = 0x33u;
+        nv.naviByte = tc74_nb; nv.isFlat406A4 = tc74_flat;
+        assert(RomGbaNaviValueC208Cb(ew74, fakeRom, sizeof(fakeRom), r5, 0x08000000u, 0x08000040u, &nv, NULL) == 0x33u);
+        fakeRom[0x18] = 0xAAu; fakeRom[0x1C] = 0xBBu;
+        RomGbaHitboxRowC3FCCb(ew74, fakeRom, sizeof(fakeRom), r5, 0x08000000u, out2, tc74_stbits, NULL);
+        assert(out2[0] == 0xAAu && out2[1] == 0xBBu);
+
+        ew74[0x2058] = 0x00u; ew74[0x2059] = 0x26u; ew74[0x205B] = 0x02u; /* ai = 0x02002600 */
+        ew74[0x264C] = 0xFFu;
+        RomGbaAiClearRequestBits(ew74, r5, 0x0Fu); assert(ew74[0x264C] == 0xF0u);
+        RomGbaGlobalSetBits4C(ew74, 0x05u); assert(ew74[0x363F0 + 0x4C] == 0x05u);
+        RomGbaGlobalClearBits4C(ew74, 0x01u); assert(ew74[0x363F0 + 0x4C] == 0x04u);
+
+        dc.timeFreezeSlotGet = tc74_tfslot; dc.tail90D4 = tc74_tail;
+        memset(&c74, 0, sizeof(c74));
+        RomGbaDimChipStoreByteCb(ew74, 7u, 1u, 2u, &dc, &c74);
+        assert(ew74[0x6203] == 7u && ew74[0x6253] == 7u && c74.n == 1u);
+
+        ew74[0x280D] = 1u; assert(RomGbaXorSideByte(ew74, sl, 1u) == 0u);
+        RomGbaStoreWordByIndex(ew74, 2u, 0x12345678u); assert(ew74[0xA128] == 0x78u);
+        ew74[0x2650] = 0x00u; ew74[0x2651] = 0x29u; ew74[0x2653] = 0x02u;
+        RomGbaAiFlagByteSet(ew74, r5); assert(RomGbaAiFlagByteGet(ew74, r5) == 1u);
+        ew74[0x2016] = 0u;
+        assert(RomGbaAiChargeCountCb(ew74, r5, tc74_bmode, NULL) == 1u);
+        fakeRom[0x60] = 0x10u; fakeRom[0x61] = 0x20u;
+        RomGbaBattleGetFormSprite(fakeRom, sizeof(fakeRom), 0u, 3u, 0x08000060u, out2);
+        assert(out2[0] == 0x10u && out2[1] == 0x23u);
+        ew74[0x2019] = 0x55u; RomGbaObjClearByte19(ew74, r5); assert(ew74[0x2019] == 0u);
+    } /* cprep74 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
