@@ -4621,6 +4621,130 @@ static void tc62_clear_list(void *ctx, u32 addr) {
     c->logA[c->n++] = addr;
 }
 
+/* cprep65 test helpers */
+struct TestCprep65Ctx {
+    u8 vars[0x40];
+    u32 logOp[16];
+    u32 logA[16];
+    u32 logB[16];
+    u32 n;
+};
+static void tc65_set8(void *ctx, u32 off, u32 val) {
+    struct TestCprep65Ctx *c = (struct TestCprep65Ctx *)ctx;
+    if (off < 0x40u) { c->vars[off] = (u8)val; }
+    if (c->n < 16u) { c->logOp[c->n] = 1u; c->logA[c->n] = off; c->logB[c->n] = val; c->n++; }
+}
+static u32 tc65_get8(void *ctx, u32 off) {
+    struct TestCprep65Ctx *c = (struct TestCprep65Ctx *)ctx;
+    if (c->n < 16u) { c->logOp[c->n] = 2u; c->logA[c->n] = off; c->logB[c->n] = 0u; c->n++; }
+    return (off < 0x40u) ? c->vars[off] : 0u;
+}
+static void tc65_add_bug(void *ctx, u32 bid, u32 amt) {
+    struct TestCprep65Ctx *c = (struct TestCprep65Ctx *)ctx;
+    if (c->n < 16u) { c->logOp[c->n] = 3u; c->logA[c->n] = bid; c->logB[c->n] = amt; c->n++; }
+}
+static void tc65_clr_bug(void *ctx, u32 bid) {
+    struct TestCprep65Ctx *c = (struct TestCprep65Ctx *)ctx;
+    if (c->n < 16u) { c->logOp[c->n] = 4u; c->logA[c->n] = bid; c->logB[c->n] = 0u; c->n++; }
+}
+static void tc65_navi_set(void *ctx, u32 slot, u32 off, u32 val) {
+    struct TestCprep65Ctx *c = (struct TestCprep65Ctx *)ctx;
+    if (c->n < 16u) { c->logOp[c->n] = 5u; c->logA[c->n] = (slot << 8) | off; c->logB[c->n] = val; c->n++; }
+}
+
+/* cprep63 test helpers */
+struct TestCprep63Ctx {
+    u8 *ewram;
+    const u8 *rom;
+    u32 romSize;
+    u32 shapeRet;
+    u32 flagRet;
+    u32 lastArg;
+    u32 log[16];
+    u32 n;
+};
+static u32 tc63_anim_st(void *ctx, u32 pl) { ((struct TestCprep63Ctx *)ctx)->lastArg = pl; return 7u; }
+static void tc63_music(void *ctx, u32 id) { ((struct TestCprep63Ctx *)ctx)->lastArg = id; }
+static void tc63_sfx(void *ctx, u32 id) { ((struct TestCprep63Ctx *)ctx)->lastArg = id; }
+static u16 tc63_cell(void *ctx, u32 cs, u32 pos) {
+    struct TestCprep63Ctx *c = (struct TestCprep63Ctx *)ctx;
+    return RomGbaMapColCellIndex(c->ewram, cs, pos);
+}
+static u32 tc63_bsearch(void *ctx, u32 cs, u16 idx) {
+    struct TestCprep63Ctx *c = (struct TestCprep63Ctx *)ctx;
+    return RomGbaMapColBinSearch(c->ewram, c->rom, c->romSize, cs, idx);
+}
+static u32 tc63_shape(void *ctx, u32 tgt, u32 pos, u32 shp) {
+    struct TestCprep63Ctx *c = (struct TestCprep63Ctx *)ctx;
+    (void)tgt; (void)pos; (void)shp;
+    return c->shapeRet;
+}
+static u32 tc63_flag(void *ctx, u32 f) { (void)f; return ((struct TestCprep63Ctx *)ctx)->flagRet; }
+static u32 tc63_flag_hl(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; return ((struct TestCprep63Ctx *)ctx)->flagRet; }
+static const u8 *tc63_codes(void *ctx, u32 cid) {
+    static const u8 kC[4] = { 1u, 2u, 3u, 0x1Au };
+    (void)ctx; (void)cid;
+    return kC;
+}
+static void tc63_pf_dec(void *ctx, u8 a) { (void)a; ((struct TestCprep63Ctx *)ctx)->log[((struct TestCprep63Ctx *)ctx)->n++] = 1u; }
+static void tc63_pf_load(void *ctx, u8 a) { (void)a; ((struct TestCprep63Ctx *)ctx)->log[((struct TestCprep63Ctx *)ctx)->n++] = 2u; }
+static void tc63_pf_copy(void *ctx, u32 s, u32 d) { (void)s; (void)d; ((struct TestCprep63Ctx *)ctx)->log[((struct TestCprep63Ctx *)ctx)->n++] = 3u; }
+
+/* cprep64 test helpers */
+struct TestCprep64Ctx {
+    u8 *ewram;
+    u32 sl;
+    u8 refusedCard;
+    u32 log[32];
+    u32 n;
+};
+static void tc64_zero_w(void *ctx, u32 dst, u32 sz) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    memset(c->ewram + (dst - 0x02000000u), 0, sz);
+}
+static u32 tc64_get8(void *ctx, u32 off) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    return c->ewram[0x2500u + off];
+}
+static u16 tc64_get16(void *ctx, u32 off) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    return (u16)(c->ewram[0x2500u + off] | ((u16)c->ewram[0x2500u + off + 1u] << 8));
+}
+static void tc64_set8(void *ctx, u32 off, u32 v) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->ewram[0x2500u + off] = (u8)v;
+}
+static void tc64_set16(void *ctx, u32 off, u16 v) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaNaviStatSet16(c->ewram, c->sl, off, v);
+}
+static void tc64_init_def(void *ctx, u32 addr) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaNaviStatsInitDefaultsCb(c->ewram, addr, tc64_zero_w, c);
+}
+static void tc64_init_slot(void *ctx, u32 slot) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    RomGbaSaveNaviStatsInitCb(c->ewram, c->sl, slot, tc64_init_def, c);
+}
+static void tc64_log1(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 1u; }
+static void tc64_log2(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 2u; }
+static void tc64_log3(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 3u; }
+static void tc64_log4(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 4u; }
+static void tc64_log5(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 5u; }
+static void tc64_log6(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 6u; }
+static void tc64_log7(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 7u; }
+static u32  tc64_refuse(void *ctx, u8 card) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->log[c->n++] = 800u + card;
+    return (card == c->refusedCard) ? 1u : 0u;
+}
+static void tc64_apply_card(void *ctx, u8 card) {
+    struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx;
+    c->log[c->n++] = 900u + card;
+}
+static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
+static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -10919,6 +11043,258 @@ int main(void) {
             assert(c62.n == 1u && c62.logA[0] == 0x0802A448u);
         }
     } /* cprep62 */
+
+    { /* cprep63: cutscene/map-script leaves + MapColQuery + preset-folder chain */
+        static u8 ew63[0x40000];
+        static u8 rom63[0x200];
+        struct TestCprep63Ctx c63;
+        struct RomGbaMapColQueryCalls qcalls;
+        struct RomGbaLoadPresetFolderCalls pfcalls;
+        const u32 sl = 0x02001000u;
+        const u32 gs = 0x02002000u;
+        const u32 prog = 0x02002200u;
+        const u32 pl = 0x02002400u;
+        u32 r1 = 0u, r2 = 0u;
+
+        memset(ew63, 0, sizeof(ew63));
+        memset(rom63, 0, sizeof(rom63));
+        ew63[0x1040] = 0x00u; ew63[0x1041] = 0x20u; ew63[0x1043] = 0x02u;
+        ew63[0x1044] = 0x00u; ew63[0x1045] = 0x22u; ew63[0x1047] = 0x02u;
+        ew63[0x104C] = 0x00u; ew63[0x104D] = 0x30u; ew63[0x104F] = 0x02u;
+        ew63[0x1050] = 0x00u; ew63[0x1051] = 0x32u; ew63[0x1053] = 0x02u;
+        ew63[0x2028] = 0x00u; ew63[0x2029] = 0x24u; ew63[0x202B] = 0x02u;
+
+        /* 1. code_06.s leaves */
+        ew63[0xB1F0 + 0x15u] = 1u;
+        RomGbaMoveStepsSetSpeed(ew63, 0x0123u);
+        assert(ew63[0xB1F0 + 0x1Au] == 0x23u && ew63[0xB1F0 + 0x1Bu] == 0x01u);
+        assert(RomGbaSub080A6E38() == 0u);
+        RomGbaPlayerSetFacingByte(ew63, sl, 5u);
+        assert(ew63[0x2410] == 5u);
+        RomGbaPlayerAffineReset(ew63);
+        assert(ew63[0x0890] == 0x40u && ew63[0x0891] == 0x40u && ew63[0x0892] == 0u);
+        RomGbaPlayerAffineAdd(ew63, -2, 3, 1);
+        assert(ew63[0x0890] == 0x3Eu && ew63[0x0891] == 0x43u && ew63[0x0892] == 1u);
+        RomGbaPlayerFlashSet(ew63, 0x0040u);
+        assert(ew63[0x0896] == 0x40u);
+        RomGbaPlayerFlashClear(ew63);
+        assert(ew63[0x0896] == 0u);
+        memset(&c63, 0, sizeof(c63));
+        assert(RomGbaPlayerGetAnimFrameStatusCb(ew63, sl, tc63_anim_st, &c63) == 7u && c63.lastArg == pl);
+        RomGbaMoveStepsSetPtr(ew63, 0x080A58A4u);
+        assert(ew63[0xB210] == 0xA4u && ew63[0xB213] == 0x08u);
+
+        /* 2. code_02.s leaves & MapColQuery (hit, miss, flag-gated) */
+        ew63[0xF778] = 0x05u;
+        assert(RomGbaCam2DA1CTestMask(ew63, 0x01u) == 1u && RomGbaCam2DA1CTestMask(ew63, 0x02u) == 0u);
+        /* MapMusicLookup */
+        rom63[0x10] = 0x20u; rom63[0x13] = 0x08u; /* table[0] = 0x08000020 */
+        rom63[0x20] = 0x02u; rom63[0x24] = 0x30u; rom63[0x27] = 0x08u; /* group 2 -> 0x08000030 */
+        rom63[0x28] = 0xFFu;
+        rom63[0x31] = 0x19u; /* map 1 -> song 0x19 */
+        ew63[0x2004] = 2u; ew63[0x2005] = 1u; ew63[0x2007] = 0u;
+        assert(RomGbaMapMusicLookup(ew63, rom63, sizeof(rom63), sl, 0x08000010u) == 0x19u && ew63[0x2205] == 0x19u);
+        RomGbaMapMusicPlayCb(ew63, sl, tc63_music, &c63);
+        assert(c63.lastArg == 0x19u);
+
+        /* MapColQuery: cell table at 0x08000080 (count 1: key=0, relOff=0x10 -> shape at 0x08000090) */
+        ew63[0xD8A0] = 0x80u; ew63[0xD8A3] = 0x08u; /* colState.base = 0x08000080 */
+        ew63[0xD8A4] = 1u; /* count = 1 */
+        ew63[0xD8A6] = 2u; ew63[0xD8A7] = 2u; /* width/height */
+        rom63[0x80] = 3u; rom63[0x82] = 0x10u; /* cellIdx = 3 (cx=1, cy=1, 1*2+1=3), relOff = 0x10 */
+        rom63[0x90] = 0u; rom63[0x92] = 0x20u; rom63[0x93] = 1u; /* zMin=0, zRange=0x20, shapeType=1 */
+        {
+            static const u32 shTbl[2] = { 0u, 0x08027813u };
+            qcalls.cellIndex = tc63_cell; qcalls.binSearch = tc63_bsearch;
+            qcalls.indirectShapeFn = tc63_shape; qcalls.testEventFlag = tc63_flag;
+            memset(&c63, 0, sizeof(c63)); c63.ewram = ew63; c63.rom = rom63; c63.romSize = sizeof(rom63);
+            /* Hit with result 0x20 (> 0x0E, not flag-gated) */
+            c63.shapeRet = 0x20u;
+            assert(RomGbaMapColQueryCb(ew63, rom63, sizeof(rom63), 0x02002500u, shTbl, 2u, &qcalls, &c63, &r1, &r2) == 0x20u);
+            assert(r1 == 0x20u && r2 == 1u);
+            /* Flag-gated result 0x05 (<= 0x0E): flag=0 -> returns 0; flag=1 -> returns 5 */
+            c63.shapeRet = 0x05u; c63.flagRet = 0u;
+            assert(RomGbaMapColQueryCb(ew63, rom63, sizeof(rom63), 0x02002500u, shTbl, 2u, &qcalls, &c63, &r1, &r2) == 0u);
+            c63.flagRet = 1u;
+            assert(RomGbaMapColQueryCb(ew63, rom63, sizeof(rom63), 0x02002500u, shTbl, 2u, &qcalls, &c63, &r1, &r2) == 5u);
+            /* Miss (posZ out of zRange) */
+            ew63[0x250A] = 0x50u;
+            assert(RomGbaMapColQueryCb(ew63, rom63, sizeof(rom63), 0x02002500u, shTbl, 2u, &qcalls, &c63, &r1, &r2) == 0u);
+        }
+
+        /* 297AC, HealFullHp, ApplyHpMemItem */
+        c63.lastArg = 0u;
+        RomGbaMapHelper297ACCb(ew63, 3u, tc63_sfx, &c63);
+        assert(ew63[0xB124] == 3u && c63.lastArg == 0x9Cu);
+        ew63[0x2022] = 0x64u; ew63[0x2020] = 0x10u;
+        RomGbaHealFullHp(ew63, sl);
+        assert(ew63[0x2020] == 0x64u && ew63[0x2214] == 0x64u);
+        c63.flagRet = 0u;
+        RomGbaApplyHpMemItemCb(ew63, sl, 0u, 1u, 0xA0u, tc63_flag_hl, &c63);
+        assert(ew63[0x2216] == 0x14u && ew63[0x2020] == 0x78u && ew63[0x2022] == 0x78u);
+
+        /* 3. Part B: preset folder chain + chip pack + 0x080431CC */
+        assert(RomGbaChipPackSlotAddrCb(ew63, sl, 2u, 3u, tc63_codes, NULL) == 0x02003200u + 2u * 0x0Cu + 2u);
+        ew63[0x3200] = 98u;
+        assert(RomGbaChipPackSlotAddClamped(ew63, 0x02003200u, 5u) == 2u && ew63[0x3200] == 99u);
+        assert(RomGbaChipPackSlotAddClamped(ew63, 0x02003200u, 1u) == 1u);
+        ew63[0x1E9C] = 0xFFu; ew63[0x1E9D] = 0xFFu; ew63[0x1E9E] = 0xFFu;
+        pfcalls.decPack = tc63_pf_dec; pfcalls.loadSlot = tc63_pf_load; pfcalls.copySlot = tc63_pf_copy;
+        /* Free slot (group 0 -> slot 0) */
+        c63.n = 0u;
+        RomGbaLoadPresetFolderCb(ew63, sl, 0x02u, &pfcalls, &c63);
+        assert(ew63[0x1E9C] == 0x02u && ew63[0x2206] == 1u && c63.n == 1u && c63.log[0] == 2u);
+        /* Slot-1 swap (group 1 -> slot 1) */
+        c63.n = 0u;
+        RomGbaLoadPresetFolderCb(ew63, sl, 0x13u, &pfcalls, &c63);
+        assert(ew63[0x1E9D] == 0x13u && ew63[0x2206] == 2u && c63.n == 1u && c63.log[0] == 2u);
+        /* Already loaded (group 0 -> decPack + loadSlot) */
+        c63.n = 0u;
+        RomGbaLoadPresetFolderCb(ew63, sl, 0x05u, &pfcalls, &c63);
+        assert(ew63[0x1E9C] == 0x05u && c63.n == 2u && c63.log[0] == 1u && c63.log[1] == 2u);
+        /* 0x080431CC */
+        ew63[0x73D0] = 0x0Au;
+        RomGbaSub080431CC(ew63, 0x02004000u, 2u);
+        assert(ew63[0x4006] == 0x0Au && ew63[0x73D0] == 0x09u);
+        (void)gs; (void)prog;
+    } /* cprep63 */
+
+    { /* cprep64: save-stats rebuild 0x08035130 + 0x08036CC0 + defaults + ModCard/NaviCust helpers */
+        static u8 ew64[0x40000];
+        struct TestCprep64Ctx c64;
+        struct RomGbaSaveStatsReset4Calls r4;
+        struct RomGbaSaveStatsRebuildCalls rb;
+        const u32 sl = 0x02001000u;
+
+        memset(ew64, 0, sizeof(ew64));
+        ew64[0x1060] = 0x00u; ew64[0x1061] = 0x21u; ew64[0x1063] = 0x02u; /* sl+60 = placed */
+        ew64[0x1064] = 0x00u; ew64[0x1065] = 0x22u; ew64[0x1067] = 0x02u; /* sl+64 = bugs */
+        ew64[0x1068] = 0x00u; ew64[0x1069] = 0x23u; ew64[0x106B] = 0x02u; /* sl+68 = activeCard */
+        ew64[0x106C] = 0x00u; ew64[0x106D] = 0x24u; ew64[0x106F] = 0x02u; /* sl+6C = hpBonus */
+        ew64[0x1070] = 0x00u; ew64[0x1071] = 0x26u; ew64[0x1073] = 0x02u; /* sl+70 = 7 ModCard slots */
+        ew64[0x1078] = 0x00u; ew64[0x1079] = 0x25u; ew64[0x107B] = 0x02u; /* sl+78 = naviStats */
+
+        /* 1. 0x08036CC0 preserves the 4 vars (0, 0x36, 0x20, 0x29) while resetting defaults */
+        ew64[0x2500] = 0x77u;
+        ew64[0x2536] = 0x34u; ew64[0x2537] = 0x12u;
+        ew64[0x2520] = 0x05u;
+        ew64[0x2529] = 0x09u;
+        ew64[0x250A] = 0xFEu;
+        memset(&c64, 0, sizeof(c64)); c64.ewram = ew64; c64.sl = sl;
+        r4.getVar8 = tc64_get8; r4.getVar16 = tc64_get16; r4.saveNaviStatsInit = tc64_init_slot;
+        r4.setVar8 = tc64_set8; r4.setVar16 = tc64_set16;
+        RomGbaSaveStatsResetPreserve4Cb(&r4, &c64);
+        assert(ew64[0x2500] == 0x77u && ew64[0x2536] == 0x34u && ew64[0x2537] == 0x12u);
+        assert(ew64[0x2520] == 0x05u && ew64[0x2529] == 0x09u);
+        assert(ew64[0x250A] == 1u && ew64[0x2510] == 0x20u && ew64[0x2530] == 100u);
+
+        /* 2. Leaf helpers */
+        ew64[0x2400] = 0x55u; ew64[0x2300] = 0x12u;
+        RomGbaHpBonusClear(ew64, sl);
+        RomGbaModCardClearActive(ew64, sl);
+        assert(ew64[0x2400] == 0u && ew64[0x2300] == 0u);
+        assert(RomGbaNaviCustGetProgramAddr(0x0804563Cu, 3u) == 0x0804566Cu);
+        assert(RomGbaNaviCustGetPlacedProgramAddr(ew64, sl, 4u) == 0x02002120u);
+
+        /* 3. 0x08035130 call order with 0 slots, then 2 slots + 1 refused card */
+        rb.compileBugs = tc64_log1; rb.resetPreserve4 = tc64_log2; rb.hpBonusClear = tc64_log3;
+        rb.clearEventFlagHL = tc64_log4; rb.applyInstalled = tc64_log5; rb.applyPreBugs = tc64_log6;
+        rb.modCardClearActive = tc64_log7; rb.checkCardRefused = tc64_refuse;
+        rb.modCardSetAndApply = tc64_apply_card; rb.applyPostBugs = tc64_log10; rb.setEventFlagPair = tc64_log11;
+        memset(ew64 + 0x2600, 0xFF, 7u);
+        c64.n = 0u;
+        RomGbaSaveStatsRebuildCb(ew64, sl, &rb, &c64);
+        assert(c64.n == 9u && c64.log[0] == 1u && c64.log[6] == 7u && c64.log[7] == 10u && c64.log[8] == 11u);
+
+        /* 2 occupied slots (slot 5 = 0x10 refused, slot 1 = 0x22 accepted) */
+        ew64[0x2605] = 0x10u; ew64[0x2601] = 0x22u;
+        c64.refusedCard = 0x10u; c64.n = 0u;
+        RomGbaSaveStatsRebuildCb(ew64, sl, &rb, &c64);
+        assert(ew64[0x2605] == 0xFFu && ew64[0x2601] == 0x22u);
+        assert(c64.n == 12u && c64.log[7] == 816u && c64.log[8] == 834u && c64.log[9] == 934u && c64.log[10] == 10u);
+    } /* cprep64 */
+
+    { /* cprep65: all 125 dat_08041E8C + 44 dat_08042B18 Mod Card handlers */
+        static u8 ew65[0x40000];
+        static const u32 t1Addrs[125] = {
+            0x08041D38u, 0x08041DE0u, 0x08041DF0u, 0x08041E00u, 0x08041E10u, 0x08041E24u, 0x08041E38u, 0x080420A4u,
+            0x080420B4u, 0x080420C4u, 0x080420D8u, 0x080420ECu, 0x080420F8u, 0x0804210Cu, 0x08042120u, 0x08042134u,
+            0x08042154u, 0x08042170u, 0x08042184u, 0x08042198u, 0x080421ACu, 0x080421C0u, 0x080421D4u, 0x080421E8u,
+            0x080421FCu, 0x08042210u, 0x08042224u, 0x08042228u, 0x0804222Cu, 0x08042230u, 0x08042244u, 0x08042260u,
+            0x0804227Cu, 0x08042298u, 0x080422A4u, 0x080422B0u, 0x080422BCu, 0x080422C8u, 0x080422D4u, 0x080422E0u,
+            0x080422ECu, 0x08042300u, 0x0804230Cu, 0x08042318u, 0x08042334u, 0x08042354u, 0x08042368u, 0x0804237Cu,
+            0x08042390u, 0x080423A4u, 0x080423B8u, 0x080423CCu, 0x080423E0u, 0x080423F4u, 0x08042400u, 0x0804240Cu,
+            0x08042420u, 0x08042434u, 0x08042450u, 0x0804246Cu, 0x08042478u, 0x08042484u, 0x08042490u, 0x0804249Cu,
+            0x080424C8u, 0x080424F4u, 0x0804251Cu, 0x08042544u, 0x08042550u, 0x0804255Cu, 0x08042570u, 0x08042584u,
+            0x080425ACu, 0x080425C0u, 0x080425D4u, 0x080425E8u, 0x080425FCu, 0x08042610u, 0x08042624u, 0x08042628u,
+            0x08042634u, 0x08042640u, 0x0804265Cu, 0x08042670u, 0x0804268Cu, 0x080426A0u, 0x080426BCu, 0x080426D0u,
+            0x080426ECu, 0x08042700u, 0x0804271Cu, 0x08042738u, 0x0804274Cu, 0x08042758u, 0x08042780u, 0x080427A8u,
+            0x080427CCu, 0x080427E0u, 0x080427ECu, 0x080427F8u, 0x08042814u, 0x0804282Cu, 0x08042840u, 0x0804284Cu,
+            0x08042860u, 0x08042874u, 0x08042888u, 0x0804289Cu, 0x080428B8u, 0x080428D4u, 0x080428E8u, 0x080428FCu,
+            0x08042910u, 0x08042924u, 0x08042938u, 0x0804294Cu, 0x08042960u, 0x08042974u, 0x08042988u, 0x0804299Cu,
+            0x080429B0u, 0x080429C4u, 0x080429D8u, 0x080429F8u, 0x08042A04u
+        };
+        static const u32 t2Addrs[44] = {
+            0x08042BD8u, 0x08042BDCu, 0x08042BF8u, 0x08042C14u, 0x08042C30u, 0x08042C34u, 0x08042C50u, 0x08042C6Cu,
+            0x08042C88u, 0x08042C8Cu, 0x08042CA8u, 0x08042CC4u, 0x08042CE0u, 0x08042CE4u, 0x08042D00u, 0x08042D1Cu,
+            0x08042D38u, 0x08042D3Cu, 0x08042D58u, 0x08042D74u, 0x08042D90u, 0x08042D94u, 0x08042DB0u, 0x08042DCCu,
+            0x08042DE8u, 0x08042DECu, 0x08042E08u, 0x08042E24u, 0x08042E40u, 0x08042E44u, 0x08042E60u, 0x08042E7Cu,
+            0x08042E98u, 0x08042E9Cu, 0x08042EB8u, 0x08042ED4u, 0x08042EF0u, 0x08042EF4u, 0x08042F12u, 0x08042F30u,
+            0x08042F4Eu, 0x08042F52u, 0x08042F56u, 0x08042F5Au
+        };
+        struct RomGbaModCardCalls mc;
+        struct TestCprep65Ctx c65;
+        const u32 sl = 0x02001000u;
+        u32 i;
+
+        memset(ew65, 0, sizeof(ew65));
+        ew65[0x1040] = 0x00u; ew65[0x1041] = 0x20u; ew65[0x1043] = 0x02u; /* gs */
+        ew65[0x1044] = 0x00u; ew65[0x1045] = 0x22u; ew65[0x1047] = 0x02u; /* prog */
+        ew65[0x106C] = 0x00u; ew65[0x106D] = 0x24u; ew65[0x106F] = 0x02u; /* hpBonus */
+        ew65[0x1070] = 0x00u; ew65[0x1071] = 0x26u; ew65[0x1073] = 0x02u; /* 7 ModCard slots */
+
+        memset(&mc, 0, sizeof(mc));
+        mc.varSet8 = tc65_set8; mc.varGet8 = tc65_get8;
+        mc.addBug = tc65_add_bug; mc.clearBug = tc65_clr_bug; mc.naviByteSet = tc65_navi_set;
+
+        /* 1. Every single table address resolves in RS and BM (+8); unknown returns 0 */
+        for (i = 0u; i < 125u; i++) {
+            memset(&c65, 0, sizeof(c65));
+            assert(RomGbaModCardApply(ew65, sl, t1Addrs[i], 0u, &mc, &c65) == 1u);
+            assert(RomGbaModCardApply(ew65, sl, t1Addrs[i] + 8u, 1u, &mc, &c65) == 1u);
+        }
+        assert(RomGbaModCardApply(ew65, sl, 0x08040000u, 0u, &mc, &c65) == 0u);
+        for (i = 0u; i < 44u; i++) {
+            memset(&c65, 0, sizeof(c65));
+            assert(RomGbaModCardBugApply(ew65, sl, t2Addrs[i], 0u, 1u, 0u, &mc, &c65) == 1u);
+            assert(RomGbaModCardBugApply(ew65, sl, t2Addrs[i] + 8u, 1u, 1u, 1u, &mc, &c65) == 1u);
+        }
+        assert(RomGbaModCardBugApply(ew65, sl, 0x08040000u, 0u, 0u, 0u, &mc, &c65) == 0u);
+
+        /* 2. Spot checks: HP bonus (+150), varSet8 + clearBug, clamp, combo card, and t2 r2!=0 */
+        ew65[0x2400] = 0u; ew65[0x2401] = 0u;
+        assert(RomGbaModCardApply(ew65, sl, 0x080420A4u, 0u, &mc, &c65) == 1u);
+        assert((u16)(ew65[0x2400] | ((u16)ew65[0x2401] << 8)) == 150u);
+
+        /* 0x08042814: var[0x14] += 1 clamped max 10 */
+        memset(&c65, 0, sizeof(c65)); c65.vars[0x14] = 10u;
+        assert(RomGbaModCardApply(ew65, sl, 0x08042814u, 0u, &mc, &c65) == 1u);
+        assert(c65.vars[0x14] == 10u && c65.n == 2u && c65.logOp[0] == 2u && c65.logOp[1] == 1u);
+
+        /* 0x0804249C combo card: slot 3 == 0x4D -> varGet8(0x28), varSet8(0x28, 1), addBug(2, 3) */
+        ew65[0x2603] = 0x4Du;
+        memset(&c65, 0, sizeof(c65));
+        assert(RomGbaModCardApply(ew65, sl, 0x0804249Cu, 0u, &mc, &c65) == 1u);
+        assert(c65.n == 3u && c65.logOp[0] == 2u && c65.logOp[1] == 1u && c65.logOp[2] == 3u && c65.logB[2] == 3u);
+
+        /* 0x08042BDC (t2): r2==0 -> varSet8(0x0D, 0xFF); r2!=0 -> naviByteSet(slot=2, 0x0D, 0xFF) */
+        memset(&c65, 0, sizeof(c65));
+        assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 0u, &mc, &c65) == 1u);
+        assert(c65.n == 1u && c65.logOp[0] == 1u && c65.logA[0] == 0x0Du && c65.logB[0] == 0xFFu);
+        memset(&c65, 0, sizeof(c65));
+        assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
+        assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
+    } /* cprep65 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
