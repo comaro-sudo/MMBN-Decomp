@@ -50,15 +50,19 @@ Owner decisions marked ⚠ come first.
 Hooks: 563 rows on `main`. Log: [`docs/tests/hle-n15.md`](docs/tests/hle-n15.md).
 
 - [x] **N15 part 6** (`53a38c5`): `ClearEventFlagHL`, `OamAffinePoolFree`, `SpriteObj_FreeAffine`, `ObjectKind5_Delete`, and the `PlaySoundEffect` / `SoundQueue_*` wrappers. 563 rows; gate PASS 22/22.
-- [ ] **N15 part 7** (drafted): `PaletteEffect_Stop`, `ScreenFadeStopChannel`, `ScreenFadeStartCh0` in `scene_flow.c` (adds `core_anim_rom.c` to CMake).
-- [ ] **N15 part 8** (drafted): `ObjectKind0_Delete`, `ObjectKind2_Delete`, `ObjectDeleteKindsByMask` in `objects.c`. Later, ask Gemini for `ObjectKind0_Delete` C.
-- [ ] **NPC spawn:** `NpcSpawnList` `0x08026748` (and `0x08026774`), then `MapSpawnNPCs`. Needs part 8's deletes.
+- [ ] **N15 parts 7–9** (`claude/n15g`, gate running; 573 rows): fades (`PaletteEffect_Stop`, `ScreenFadeStopChannel`, `ScreenFadeStartCh0`), deletes (`ObjectKind0/2_Delete`, `ObjectDeleteKindsByMask`), `ZeroFillByByte`, `ObjectKind2_Spawn`, `NpcSpawnEntry`, `NpcSpawnList`; plus Gemini's cprep62–65 merged. Push when the gate passes.
+- [ ] **Next hooks (part 10+):** `MapSpawnNPCs`, `NpcClearList`; cprep63's cutscene, map and preset-folder C; cprep64's save-stats rebuild; cprep65's Mod Card handlers; `OpenCustomDialogue` / `0x0805393C` (cprep59 callback forms), `Object_SpawnList` / `TileAnim_StartList` (cprep57).
 - [ ] **Scene requests and warp** `0x080054EE`–`0x08005710`. Needs part 7's fades plus `0x08001CB4` and the teardown hooks.
-- [ ] **Not hooked yet:** `TileAnim_StartList` / `TileAnim_Start` `0x08002048`, `Object_SpawnList`, `0x0802A4C8`, `OpenCustomDialogue` (DMA and copies) and `0x0805393C`, the tournament start.
+- [ ] **Waiting on Gemini (cprep66–74, handed out 2026-12-28):** scene teardowns and start-battle, music and screen effects, TileAnim, NaviCust compile, tournament, chip and item gates, cutscene callees, the sprite API (with kind-0/2 delete callback forms), collision and battle-object leaves. See `plan/decomp/09-cprep-queue.md`.
 - [ ] **DarkHoleCleanse:** hook it once Gemini returns **cprep61**, which makes the last step match `SetPanelType`.
 - [ ] **Cutscene frame stepper:** hook it after its 103 op handlers are hooked.
 - [ ] ⚠ **N17 (blocked, owner decision):** its runners call `PlaySoundEffect` and ROM state handlers mid-game, so it needs a re-entrant ROM call in the emulator layer.
 - [ ] **Port hardware:** a real Wii U `bench.log` (G-WU), then a New 3DS hardware test, the 3DS GPU top screen (`3DS-N1`), and a first-run rebuild on a real x64 PC.
+
+## Coverage to 100% (owner, 2026-12-28)
+
+- [ ] **cov100-a (Gemini):** inventory of every `incrom` range, plain tables as source, and the build-time extract pipeline (`mmbn-assets extract`, round-trip check). Plan: [`plan/decomp/10-coverage-100.md`](plan/decomp/10-coverage-100.md); D-100a..d settled (100% = 0 opaque bytes, nothing extracted committed).
+- [ ] Later rounds: the m4a audio tail (44.6 KB), the graphics, the text and unknown blobs, then the three-column coverage report.
 
 ## Definitive ROM work (Claude, updated 2026-12-28)
 
