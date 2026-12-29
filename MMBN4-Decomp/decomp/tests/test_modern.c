@@ -4745,6 +4745,104 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep107 test helpers */
+struct TestCprep107Ctx {
+    u32 log[32];
+    u32 a0[32], a1[32], a2[32], a3[32];
+    u32 n;
+    u32 retNaviByte;
+    u32 retRng;
+    u32 retEventFlag;
+    u32 retSubMask;
+    u8  iwramTab[8];
+};
+
+static void tc107_setStatus(void *ctx, u32 bits) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 1u; c->a0[i] = bits;
+}
+static u32 tc107_naviByte(void *ctx, u32 r0, u32 statOff, u32 r5) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 2u; c->a0[i] = r0; c->a1[i] = statOff; c->a2[i] = r5;
+    return c->retNaviByte;
+}
+static u32 tc107_rng(void *ctx) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 3u; return c->retRng;
+}
+static u32 tc107_divRem(void *ctx, u32 num, u32 den) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 4u; c->a0[i] = num; c->a1[i] = den;
+    return (den != 0u) ? (num % den) : 0u;
+}
+static u32 tc107_filter(void *ctx, u32 item) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 5u; c->a0[i] = item;
+    return (item & 1u);
+}
+static void tc107_menuSpr(void *ctx, u32 spr, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 6u; c->a0[i] = spr; (void)r5; (void)r6; (void)r7;
+}
+static void tc107_packSpr(void *ctx, u32 spr, u32 dst, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 6u; c->a0[i] = spr; c->a1[i] = dst; (void)r5; (void)r7;
+}
+static void tc107_setAnim(void *ctx, u32 a, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 7u; c->a0[i] = a; (void)r5; (void)r7;
+}
+static void tc107_spr632C(void *ctx, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    c->log[c->n++] = 8u; (void)r5; (void)r7;
+}
+static void tc107_flag3b2(void *ctx, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    c->log[c->n++] = 9u; (void)r5; (void)r7;
+}
+static void tc107_allocAff(void *ctx, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    c->log[c->n++] = 10u; (void)r5; (void)r7;
+}
+static void tc107_setPrio(void *ctx, u32 prio, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 11u; c->a0[i] = prio; (void)r5; (void)r7;
+}
+static void tc107_indState(void *ctx, u32 target, u32 r5) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 12u; c->a0[i] = target; c->a1[i] = r5;
+}
+static void tc107_sprUpd(void *ctx, u32 r5) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 13u; c->a0[i] = r5;
+}
+static u32 tc107_testEv(void *ctx, u32 flagId) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 14u; c->a0[i] = flagId; return c->retEventFlag;
+}
+static u32 tc107_getMask(void *ctx, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    c->log[c->n++] = 15u; (void)r5; (void)r7; return c->retSubMask;
+}
+static void tc107_setMask(void *ctx, u32 mask, u32 r5, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 16u; c->a0[i] = mask; (void)r5; (void)r7;
+}
+static u32 tc107_iwRead8(void *ctx, u32 addr) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    return c->iwramTab[(addr - 0x03006584u) & 7u];
+}
+static void tc107_indPage(void *ctx, u32 target, u32 r0, u32 r1, u32 base, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 17u; c->a0[i] = target; c->a1[i] = base; (void)r0; (void)r1; (void)r7;
+}
+static void tc107_drawName(void *ctx, u32 textArc, u32 strIdx, u32 dstEw, u32 dstVram,
+                           u32 r4, u32 r5, u32 fontAddr, u32 r7) {
+    struct TestCprep107Ctx *c = (struct TestCprep107Ctx *)ctx;
+    u32 i = c->n++; c->log[i] = 18u; c->a0[i] = textArc; c->a1[i] = strIdx; c->a2[i] = dstEw; c->a3[i] = dstVram;
+    (void)r4; (void)r5; (void)fontAddr; (void)r7;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11393,157 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep107: Navi chip damage and menu sprite plates (code_09) */
+        static u8 ew107[0x40000];
+        static u8 rom107[0x110000];
+        struct TestCprep107Ctx c107;
+        const u32 sl = 0x02000100u;
+        const u32 r5 = 0x02001000u;
+        const u32 r6 = 0x02001200u;
+        const u32 r7 = 0x02001400u;
+        struct RomGbaNaviWaitFlag40Calls cWait = { tc107_setStatus };
+        struct RomGbaNaviScaledDamageRecordCalls cDmg = { tc107_naviByte };
+        struct RomGbaPickFromListFilteredCalls cPick = { tc107_rng, tc107_divRem, tc107_filter };
+        struct RomGbaRandomRewardNibbleCalls cRew = { tc107_rng };
+        struct RomGbaPlateSpriteSetupCalls cPlate = { tc107_menuSpr, tc107_setAnim, tc107_spr632C, tc107_flag3b2, tc107_allocAff, tc107_setPrio };
+        struct RomGbaPlateStateDispatchCalls cDisp = { tc107_indState, tc107_sprUpd };
+        struct RomGbaListArrowSpriteDrawCalls cArr = { tc107_testEv, tc107_getMask, tc107_setMask };
+        struct RomGbaPackIconSpriteSetupCalls cPack = { tc107_packSpr, tc107_setAnim, tc107_spr632C, tc107_flag3b2, tc107_setPrio };
+        struct RomGbaMenuPageFillCalls cPage = { tc107_iwRead8, tc107_indPage };
+        struct RomGbaFolderRowNameDrawCalls cName = { tc107_drawName };
+        struct RomGbaFolderRowIconSetCalls cIcon = { tc107_setMask };
+
+        memset(ew107, 0, sizeof(ew107));
+        memset(rom107, 0, sizeof(rom107));
+
+        /* 1. RomGbaNaviStoreInWindow */
+        ew107[0x1410] = 5u; ew107[0x1068] = 0u;
+        RomGbaNaviStoreInWindow(ew107, 10u, 0x77u, r5, r7);
+        assert(ew107[0x1068] == 0x77u);
+        ew107[0x1410] = 1u; ew107[0x1068] = 0u;
+        RomGbaNaviStoreInWindow(ew107, 10u, 0x88u, r5, r7);
+        assert(ew107[0x1068] == 0u);
+
+        /* 2. RomGbaNaviWaitFlag40Cb */
+        ew107[0x106C] = 1u;
+        memset(&c107, 0, sizeof(c107));
+        assert(RomGbaNaviWaitFlag40Cb(ew107, 0x14u, r5, r7, &cWait, &c107) == 0u);
+        assert(c107.n == 1u && c107.a0[0] == 0x40u && ew107[0x1400] == 0x14u);
+        ew107[0x106C] = 0u;
+        memset(&c107, 0, sizeof(c107));
+        assert(RomGbaNaviWaitFlag40Cb(ew107, 0x14u, r5, r7, &cWait, &c107) == 1u && c107.n == 0u);
+
+        /* 3, 4, 5. RomGbaNaviScaledDamageRecordCb (0x080F30B0, 0x080F3FE8, 0x080F4400) */
+        ew107[0x1058] = 0x00u; ew107[0x1059] = 0x16u; ew107[0x105A] = 0x00u; ew107[0x105B] = 0x02u;
+        rom107[0xF30D8 + 1] = 0x14u; rom107[0xF30E4 + 1] = 0x14u;
+        rom107[0xF4014 + 2] = 0x1Eu; rom107[0xF4018 + 2] = 0x32u;
+        rom107[0xF442C + 0] = 0x14u; rom107[0xF442F + 0] = 0x1Eu;
+        memset(&c107, 0, sizeof(c107)); c107.retNaviByte = 3u;
+        assert(RomGbaNaviScaledDamageRecordCb(ew107, rom107, sizeof(rom107), 1u, r5, 0x080F30D8u, 0x080F30E4u, &cDmg, &c107) == ((0x14u << 16) | 60u));
+        assert(ew107[0x1678] == 60u && ew107[0x167A] == 0x14u && c107.n == 1u);
+        assert(RomGbaNaviScaledDamageRecordCb(ew107, rom107, sizeof(rom107), 2u, r5, 0x080F4014u, 0x080F4018u, &cDmg, &c107) == ((0x32u << 16) | 90u));
+        assert(RomGbaNaviScaledDamageRecordCb(ew107, rom107, sizeof(rom107), 0u, r5, 0x080F442Cu, 0x080F442Fu, &cDmg, &c107) == ((0x1Eu << 16) | 60u));
+
+        /* 6. RomGbaThirdsIndex */
+        assert(RomGbaThirdsIndex(3) == 0u && RomGbaThirdsIndex(4) == 1u && RomGbaThirdsIndex(6) == 1u && RomGbaThirdsIndex(7) == 2u);
+
+        /* 7. RomGbaPickFromListFilteredCb */
+        ew107[0x1800] = 10u; ew107[0x1801] = 11u; ew107[0x1802] = 12u; ew107[0x1803] = 13u;
+        memset(&c107, 0, sizeof(c107)); c107.retRng = 5u;
+        assert(RomGbaPickFromListFilteredCb(ew107, rom107, sizeof(rom107), 0x02001800u, 4u, 0u, &cPick, &c107) == 11u);
+        assert(c107.n == 2u && c107.log[0] == 3u && c107.log[1] == 4u);
+        memset(&c107, 0, sizeof(c107)); c107.retRng = 1u;
+        assert(RomGbaPickFromListFilteredCb(ew107, rom107, sizeof(rom107), 0x02001800u, 4u, 1u, &cPick, &c107) == 13u);
+        assert(c107.n == 6u && c107.log[4] == 3u && c107.log[5] == 4u);
+
+        /* 8. RomGbaRandomRewardNibbleCb */
+        rom107[0x1881D + (2u << 4) + 5u] = 0x1Cu;
+        memset(&c107, 0, sizeof(c107)); c107.retRng = 0x25u;
+        assert(RomGbaRandomRewardNibbleCb(rom107, sizeof(rom107), 2u, &cRew, &c107) == 7u && c107.n == 1u);
+
+        /* 9. RomGbaPlateSpriteSetupCb */
+        rom107[0x10433F + 2] = 4u; rom107[0x104362 + 1] = 0x10u;
+        rom107[0x10432E + 1] = 9u; rom107[0x104384 + 1] = 2u;
+        rom107[0x10430C + 2] = 0x20u;
+        ew107[0x1004] = 1u; ew107[0x1005] = 0u; ew107[0x1006] = 3u; ew107[0x1007] = 5u;
+        memset(&c107, 0, sizeof(c107));
+        RomGbaPlateSpriteSetupCb(ew107, rom107, sizeof(rom107), r5, 2u, r7, 0u, &cPlate, &c107);
+        assert(c107.n == 6u && c107.log[0] == 6u && c107.log[4] == 10u && c107.log[5] == 11u);
+        assert(ew107[0x1000] == 0x23u && ew107[0x1004] == 9u && ew107[0x1415] == 0x10u && ew107[0x1408] == 0x20u);
+
+        /* 10. RomGbaPlateStateDispatchCb */
+        ew107[0x1009] = 4u;
+        rom107[0x1043C0 + 4] = 0x10u; rom107[0x1043C0 + 5] = 0x46u; rom107[0x1043C0 + 6] = 0x10u; rom107[0x1043C0 + 7] = 0x08u;
+        memset(&c107, 0, sizeof(c107));
+        RomGbaPlateStateDispatchCb(ew107, rom107, sizeof(rom107), r5, 0u, &cDisp, &c107);
+        assert(c107.n == 2u && c107.log[0] == 12u && c107.a0[0] == 0x08104610u && c107.log[1] == 13u);
+
+        /* 11. RomGbaPlateSetFrameByFlags */
+        ew107[0x013C] = 0x00u; ew107[0x013D] = 0x20u; ew107[0x013E] = 0x00u; ew107[0x013F] = 0x02u;
+        ew107[0xACC5] = 0u; ew107[0x1004] = 0u; ew107[0x1011] = 1u; ew107[0x2001] = 0x44u;
+        rom107[0x104590 + 4] = 60u; rom107[0x104590 + 6] = 70u;
+        RomGbaPlateSetFrameByFlags(ew107, rom107, sizeof(rom107), sl, r5, r7, 0u);
+        assert(ew107[0x140C] == 60u && ew107[0x140E] == 70u);
+
+        /* 12. RomGbaBracketPlateSlide */
+        ew107[0x1214] = 1u; ew107[0x1003] = 3u; ew107[0x100B] = 0u; ew107[0x140C] = 0x2Cu;
+        RomGbaBracketPlateSlide(ew107, r5, r6, r7);
+        assert(ew107[0x140C] == 0x2Eu && ew107[0x100B] == 1u);
+
+        /* 13. RomGbaListArrowSpriteDrawCb */
+        ew107[0x0124] = 0x00u; ew107[0x0125] = 0x22u; ew107[0x0126] = 0x00u; ew107[0x0127] = 0x02u;
+        ew107[0x2200] = 5u; /* < 0x10 -> XOR 3<<28 */
+        ew107[0x1212] = 10u; ew107[0x1218] = 2u; ew107[0x1003] = 2u; ew107[0x6EC0 + 7] = 3u;
+        memset(&c107, 0, sizeof(c107)); c107.retEventFlag = 1u; c107.retSubMask = 0u;
+        RomGbaListArrowSpriteDrawCb(ew107, sl, r5, r6, r7, &cArr, &c107);
+        assert(c107.n == 3u && c107.log[0] == 14u && c107.a0[0] == 0x1643u && c107.log[2] == 16u);
+        assert(c107.a0[2] == ((1u << 27) | (1u << 28)));
+
+        /* 14. RomGbaPackIconSpriteSetupCb */
+        rom107[0x105884 + 2] = 0x40u; rom107[0x105884 + 3] = 0x01u;
+        ew107[0x1004] = 1u;
+        memset(&c107, 0, sizeof(c107));
+        RomGbaPackIconSpriteSetupCb(ew107, rom107, sizeof(rom107), r5, r7, 0u, &cPack, &c107);
+        assert(c107.n == 5u && c107.a0[0] == 7u && c107.a1[0] == 0x0202E004u && ew107[0x1408] == 0x40u && ew107[0x1409] == 1u);
+
+        /* 15. RomGbaMenuPageFillCb */
+        rom107[0x105C90] = 0x45u; rom107[0x105C91] = 0x66u; rom107[0x105C92] = 0x00u; rom107[0x105C93] = 0x03u;
+        ew107[0x141A] = 2u; ew107[0x100C + 2] = 0u;
+        memset(&c107, 0, sizeof(c107)); c107.iwramTab[0] = 0x11u; c107.iwramTab[1] = 0x22u;
+        RomGbaMenuPageFillCb(ew107, rom107, sizeof(rom107), 0u, 0u, 0u, r5, r7, 0u, &cPage, &c107);
+        assert(c107.n == 1u && c107.a0[0] == 0x03006645u && ew107[0x100C] == 0x11u && ew107[0x100C + 2] == 4u);
+
+        /* 16. RomGbaRowStoreTypeByte */
+        ew107[0x1014] = 2u; ew107[0x1201] = 3u;
+        RomGbaRowStoreTypeByte(ew107, r5, r6, r7);
+        assert(ew107[0x1404] == 3u);
+
+        /* 17. RomGbaRowVisibleMark */
+        ew107[0x1222] = 1u; ew107[0x122E] = 5u; ew107[0x1003] = 2u;
+        RomGbaRowVisibleMark(ew107, r5, r6);
+        assert(ew107[0x1000] == 0x23u);
+        ew107[0x1003] = 0u;
+        RomGbaRowVisibleMark(ew107, r5, r6);
+        assert(ew107[0x1000] == 1u);
+
+        /* 18. RomGbaFolderRowNameDrawCb */
+        ew107[0x0138] = 0x00u; ew107[0x0139] = 0x24u; ew107[0x013A] = 0x00u; ew107[0x013B] = 0x02u;
+        ew107[0x1222] = 0u; ew107[0x122E] = 5u; ew107[0x1003] = 2u; /* row=0 */
+        ew107[0x1A000] = 0xC8u; ew107[0x1A001] = 0u; ew107[0x1A002] = 3u; ew107[0x1A003] = 0u;
+        rom107[0x107EC0 + 8] = 0x00u; rom107[0x107EC0 + 9] = 0x68u; rom107[0x107EC0 + 10] = 0x01u; rom107[0x107EC0 + 11] = 0x02u;
+        rom107[0x107EE4 + 8] = 0xC0u; rom107[0x107EE4 + 9] = 0x2Bu; rom107[0x107EE4 + 10] = 0x01u; rom107[0x107EE4 + 11] = 0x06u;
+        memset(&c107, 0, sizeof(c107));
+        RomGbaFolderRowNameDrawCb(ew107, rom107, sizeof(rom107), sl, r5, r6, 0x086E7FC8u, 0x0868DF5Cu, 0u, &cName, &c107);
+        assert(c107.n == 1u && c107.a1[0] == 2u && c107.a2[0] == 0x02016800u && c107.a3[0] == 0x06012BC0u);
+        assert(ew107[0x1014] == 0u && ew107[0x2404] == 3u);
+
+        /* 19. RomGbaFolderRowIconSetCb */
+        rom107[0x107F30 + 12] = 0x00u; rom107[0x107F30 + 13] = 0x7Eu; rom107[0x107F30 + 14] = 0x01u;
+        memset(&c107, 0, sizeof(c107));
+        RomGbaFolderRowIconSetCb(ew107, rom107, sizeof(rom107), r5, r6, 0u, &cIcon, &c107);
+        assert(c107.n == 1u && c107.a0[0] == 0x017E00u);
+    } /* cprep107 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

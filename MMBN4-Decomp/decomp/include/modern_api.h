@@ -6421,6 +6421,107 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep107 */
+struct RomGbaNaviWaitFlag40Calls {
+    void (*setStatusBits)(void *ctx, u32 bits); /* 0x08012F82 */
+}; /* RomGbaNaviWaitFlag40Calls */
+
+struct RomGbaNaviScaledDamageRecordCalls {
+    u32 (*getNaviByte)(void *ctx, u32 r0, u32 statOff, u32 r5); /* 0x0800D7CA */
+}; /* RomGbaNaviScaledDamageRecordCalls */
+
+struct RomGbaPickFromListFilteredCalls {
+    u32 (*getPosRng)(void *ctx); /* 0x08001B16 */
+    u32 (*biosDivRem)(void *ctx, u32 num, u32 den); /* svc #6 remainder */
+    u32 (*filterCheck)(void *ctx, u32 item); /* 0x080F5924 */
+}; /* RomGbaPickFromListFilteredCalls */
+
+struct RomGbaRandomRewardNibbleCalls {
+    u32 (*getRng)(void *ctx); /* 0x08001B00 */
+}; /* RomGbaRandomRewardNibbleCalls */
+
+struct RomGbaPlateSpriteSetupCalls {
+    void (*menuSpriteSet)(void *ctx, u32 sprType, u32 r5, u32 r6, u32 r7); /* 0x08002908 */
+    void (*setAnimIndex)(void *ctx, u32 animIdx, u32 r5, u32 r7); /* 0x08002E10 */
+    void (*iwramSprite632C)(void *ctx, u32 r5, u32 r7); /* 0x0800283C */
+    void (*setFlag3Bit2)(void *ctx, u32 r5, u32 r7); /* 0x08002FE2 */
+    void (*allocAffine)(void *ctx, u32 r5, u32 r7); /* 0x08002D80 */
+    void (*setPriority)(void *ctx, u32 prio, u32 r5, u32 r7); /* 0x08002E80 */
+}; /* RomGbaPlateSpriteSetupCalls */
+
+struct RomGbaPlateStateDispatchCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 r5); /* indirect handler */
+    void (*spriteUpdate)(void *ctx, u32 r5); /* 0x0800285C */
+}; /* RomGbaPlateStateDispatchCalls */
+
+struct RomGbaListArrowSpriteDrawCalls {
+    u32  (*testEventFlag)(void *ctx, u32 flagId); /* 0x080250A0 */
+    u32  (*getSubOamMask)(void *ctx, u32 r5, u32 r7); /* 0x08003004 */
+    void (*setSubOamMask)(void *ctx, u32 mask, u32 r5, u32 r7); /* 0x08002FF8 */
+}; /* RomGbaListArrowSpriteDrawCalls */
+
+struct RomGbaPackIconSpriteSetupCalls {
+    void (*menuSpriteSet)(void *ctx, u32 sprType, u32 dstAddr, u32 r5, u32 r7); /* 0x08002908 */
+    void (*setAnimIndex)(void *ctx, u32 animIdx, u32 r5, u32 r7); /* 0x08002E10 */
+    void (*iwramSprite632C)(void *ctx, u32 r5, u32 r7); /* 0x0800283C */
+    void (*setFlag3Bit2)(void *ctx, u32 r5, u32 r7); /* 0x08002FE2 */
+    void (*setPriority)(void *ctx, u32 prio, u32 r5, u32 r7); /* 0x08002E80 */
+}; /* RomGbaPackIconSpriteSetupCalls */
+
+struct RomGbaMenuPageFillCalls {
+    u32  (*iwramRead8)(void *ctx, u32 iwramAddr); /* 0x03006584 + i */
+    void (*indirectFn)(void *ctx, u32 target, u32 r0, u32 r1, u32 base, u32 r7);
+}; /* RomGbaMenuPageFillCalls */
+
+struct RomGbaFolderRowNameDrawCalls {
+    void (*drawName)(void *ctx, u32 textArchive, u32 strIdx, u32 dstEw, u32 dstVram,
+                     u32 r4, u32 r5, u32 fontAddr, u32 r7); /* 0x0805397C */
+}; /* RomGbaFolderRowNameDrawCalls */
+
+struct RomGbaFolderRowIconSetCalls {
+    void (*setSubOamMask)(void *ctx, u32 mask, u32 r5, u32 r6); /* 0x08002FF8 */
+}; /* RomGbaFolderRowIconSetCalls */
+
+void RomGbaNaviStoreInWindow(u8 *ewram, u32 r0, u32 r1, u32 r5, u32 r7);
+u32  RomGbaNaviWaitFlag40Cb(u8 *ewram, u32 r0, u32 r5, u32 r7,
+                            const struct RomGbaNaviWaitFlag40Calls *calls, void *ctx);
+u32  RomGbaNaviScaledDamageRecordCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 r0, u32 r5, u32 mulTabAddr, u32 hiTabAddr,
+                                    const struct RomGbaNaviScaledDamageRecordCalls *calls, void *ctx);
+u32  RomGbaThirdsIndex(s32 r0);
+u32  RomGbaPickFromListFilteredCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                  u32 listAddr, u32 count, u32 filterMode,
+                                  const struct RomGbaPickFromListFilteredCalls *calls, void *ctx);
+u32  RomGbaRandomRewardNibbleCb(const u8 *rom, u32 romSize, u32 row,
+                                const struct RomGbaRandomRewardNibbleCalls *calls, void *ctx);
+void RomGbaPlateSpriteSetupCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 r5, u32 r6, u32 r7, u8 isBlueMoon,
+                              const struct RomGbaPlateSpriteSetupCalls *calls, void *ctx);
+void RomGbaPlateStateDispatchCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 r5, u8 isBlueMoon,
+                                const struct RomGbaPlateStateDispatchCalls *calls, void *ctx);
+void RomGbaPlateSetFrameByFlags(u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 slAddr, u32 r5, u32 r7, u8 isBlueMoon);
+void RomGbaBracketPlateSlide(u8 *ewram, u32 r5, u32 r6, u32 r7);
+void RomGbaListArrowSpriteDrawCb(const u8 *ewram, u32 slAddr, u32 r5, u32 r6, u32 r7,
+                                 const struct RomGbaListArrowSpriteDrawCalls *calls, void *ctx);
+void RomGbaPackIconSpriteSetupCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 r5, u32 r7, u8 isBlueMoon,
+                                 const struct RomGbaPackIconSpriteSetupCalls *calls, void *ctx);
+void RomGbaMenuPageFillCb(u8 *ewram, const u8 *rom, u32 romSize,
+                          u32 r0, u32 r1, u32 pageIdx, u32 r5, u32 r7, u8 isBlueMoon,
+                          const struct RomGbaMenuPageFillCalls *calls, void *ctx);
+void RomGbaRowStoreTypeByte(u8 *ewram, u32 r5, u32 r6, u32 r7);
+void RomGbaRowVisibleMark(u8 *ewram, u32 r5, u32 r6);
+void RomGbaFolderRowNameDrawCb(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 r5, u32 r6,
+                               u32 textArchiveAddr, u32 fontAddr, u8 isBlueMoon,
+                               const struct RomGbaFolderRowNameDrawCalls *calls, void *ctx);
+void RomGbaFolderRowIconSetCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 r5, u32 r6, u8 isBlueMoon,
+                              const struct RomGbaFolderRowIconSetCalls *calls, void *ctx);
+/* end cprep107 */
+
 #ifdef __cplusplus
 }
 #endif
