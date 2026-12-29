@@ -6421,6 +6421,87 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep89 */
+struct RomGbaNaviCustHpTierCalls {
+    s32 (*biosDiv)(void *ctx, s32 num, s32 denom); /* BIOS svc #6 */
+}; /* RomGbaNaviCustHpTierCalls */
+
+struct RomGbaNaviCustDrawGridTilesCalls {
+    u32  (*getPlacedProgram)(void *ctx, u32 slotIdx);    /* 0x08046DAC -> r7 */
+    u32  (*getProgram)(void *ctx, u32 progId);           /* 0x08046D9C -> r7 */
+    void (*iwramWrite16)(void *ctx, u32 addr, u32 val);  /* IWRAM 0x03002B30+ */
+}; /* RomGbaNaviCustDrawGridTilesCalls */
+
+struct RomGbaLinkOpenCustomDialogueCalls {
+    void (*openCustomDialogue)(void *ctx, u32 tableAddr, u32 msgId); /* 0x0804E3B4 */
+}; /* RomGbaLinkOpenCustomDialogueCalls */
+
+struct RomGbaLinkIsBusyCalls {
+    u32 (*check483D4)(void *ctx, u32 linkWord); /* 0x080483D4 */
+}; /* RomGbaLinkIsBusyCalls */
+
+struct RomGbaMailListRenderCalls {
+    void (*bgFillRect)(void *ctx, u32 x, u32 y, u32 bg, u32 tile, u32 w, u32 h); /* 0x08001E18 */
+    void (*step53FA8)(void *ctx);                                                /* 0x08053FA8 */
+    void (*step53FE4)(void *ctx);                                                /* 0x08053FE4 */
+    u32  (*check4A49C)(void *ctx);                                               /* 0x0804A49C */
+    u32  (*rebuildList4ABBC)(void *ctx, u32 arg0);                               /* 0x0804ABBC */
+    void (*update4ACCC)(void *ctx);                                              /* 0x0804ACCC */
+    void (*update4AD04)(void *ctx);                                              /* 0x0804AD04 */
+    void (*drawList4A678)(void *ctx, u32 scrollPos, u32 dstBuf);                 /* 0x0804A678 */
+    void (*update4A914)(void *ctx);                                              /* 0x0804A914 */
+    void (*update4A670)(void *ctx);                                              /* 0x0804A670 */
+    void (*update4A8E0)(void *ctx);                                              /* 0x0804A8E0 */
+    u32  (*drawCursor384E0)(void *ctx, u32 x, u32 y, u32 anim, u32 blink);       /* 0x080384E0 -> r2 */
+    void (*drawArrow4A334)(void *ctx, u32 x, u32 y, u32 dir);                    /* 0x0804A334 */
+}; /* RomGbaMailListRenderCalls */
+
+struct RomGbaDialogueDecompressArchivesCalls {
+    u32  (*getArchive4E4B8)(void *ctx, u32 which);          /* 0x0804E4B8 */
+    u32  (*getArchive4E524)(void *ctx);                     /* 0x0804E524 */
+    void (*lz77UnCompVram)(void *ctx, u32 src, u32 dst);    /* 0x08111894 */
+}; /* RomGbaDialogueDecompressArchivesCalls */
+
+struct RomGbaDialogueOpenWithIconsCalls {
+    void (*openCustomDialogue)(void *ctx, u32 tableAddr, u32 msgId);       /* 0x0804E3B4 */
+    void (*copyHalfwords)(void *ctx, u32 src, u32 dst, u32 byteLen);       /* 0x08000982 */
+}; /* RomGbaDialogueOpenWithIconsCalls */
+
+struct RomGbaTextWindowSelectScriptCalls {
+    void (*init5393C)(void *ctx, u32 arg0);                /* 0x0805393C */
+    void (*clearFlags4E66C)(void *ctx, u32 mask, u32 r5);  /* 0x0804E66C */
+}; /* RomGbaTextWindowSelectScriptCalls */
+
+u32  RomGbaNaviCustHpTierGetCb(const u8 *ewram, u32 slAddr, u32 altTable,
+                               const struct RomGbaNaviCustHpTierCalls *calls, void *ctx);
+void RomGbaNaviCustDrawGridTilesCb(const u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                                   u32 styleIdx, u32 r7Init,
+                                   u32 baseTableAddr, u32 plusTableAddr,
+                                   const struct RomGbaNaviCustDrawGridTilesCalls *calls,
+                                   void *ctx);
+void RomGbaLinkOpenCustomDialogueCb(u32 msgId,
+                                    const struct RomGbaLinkOpenCustomDialogueCalls *calls,
+                                    void *ctx);
+void RomGbaLinkInputMaskCopy(u8 *ewram, u32 slAddr, u32 mask, u32 r5);
+void RomGbaLinkStateSetParams(u8 *ewram, u32 param1C, u32 param0A, u32 param0E);
+void RomGbaLinkStateInitSession(u8 *ewram, u32 transferSize, u32 profileIdx,
+                                u32 modeByte3, u32 modeByte2);
+u32  RomGbaLinkIsBusyCb(const u8 *ewram, const struct RomGbaLinkIsBusyCalls *calls, void *ctx);
+void RomGbaMailListRenderCb(u8 *ewram, u32 slAddr, u32 r5,
+                            const struct RomGbaMailListRenderCalls *calls, void *ctx);
+void RomGbaDialogueDecompressArchivesCb(const struct RomGbaDialogueDecompressArchivesCalls *calls,
+                                        void *ctx);
+void RomGbaDialogueOpenWithIconsCb(const u8 *ewram, u32 slAddr, u32 tableAddr, u32 msgId,
+                                   u32 srcHalfwordsAddr,
+                                   const struct RomGbaDialogueOpenWithIconsCalls *calls,
+                                   void *ctx);
+u32  RomGbaTextWindowSelectScriptCb(u8 *ewram, const u8 *rom, u32 romSize, u32 msgIndex, u32 r5,
+                                    const struct RomGbaTextWindowSelectScriptCalls *calls,
+                                    void *ctx);
+void RomGbaTextWindowClearFlags(u8 *ewram, u32 mask, u32 r5);
+u32  RomGbaTextWindowTestFlags(const u8 *ewram, u32 mask, u32 r5);
+/* end cprep89 */
+
 #ifdef __cplusplus
 }
 #endif

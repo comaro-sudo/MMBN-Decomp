@@ -4745,6 +4745,77 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+struct TestCprep89Ctx {
+    u32 log[96];
+    u32 a[96];
+    u32 b[96];
+    u32 n;
+    u32 placedBase;
+    u32 progBase;
+    u32 busyRet;
+    u32 check4A49CRet;
+    u32 rebuildRet;
+    u32 cursorRet;
+};
+static s32  tc89_div(void *ctx, s32 num, s32 den) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 1u; x->a[k] = (u32)num; x->b[k] = (u32)den;
+    return den ? (num / den) : 0;
+}
+static u32  tc89_getPlaced(void *ctx, u32 idx) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 2u; x->a[k] = idx;
+    return x->placedBase + idx * 8u;
+}
+static u32  tc89_getProg(void *ctx, u32 pid) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 3u; x->a[k] = pid;
+    return x->progBase + pid * 16u;
+}
+static void tc89_iw16(void *ctx, u32 addr, u32 val) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 4u; x->a[k] = addr; x->b[k] = val;
+}
+static void tc89_openDlg(void *ctx, u32 tbl, u32 id) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 5u; x->a[k] = tbl; x->b[k] = id;
+}
+static u32  tc89_busy(void *ctx, u32 w) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 6u; x->a[k] = w;
+    return x->busyRet;
+}
+static void tc89_bgFill(void *ctx, u32 x0, u32 y0, u32 bg, u32 t, u32 w, u32 h) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    (void)x0; (void)y0; (void)bg; (void)t; (void)w; (void)h;
+    x->log[x->n++] = 10u;
+}
+static void tc89_53FA8(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 11u; }
+static void tc89_53FE4(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 12u; }
+static u32  tc89_4A49C(void *ctx) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; x->log[x->n++] = 13u; return x->check4A49CRet; }
+static u32  tc89_4ABBC(void *ctx, u32 a0) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 14u; x->a[k] = a0; return x->rebuildRet; }
+static void tc89_4ACCC(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 15u; }
+static void tc89_4AD04(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 16u; }
+static void tc89_4A678(void *ctx, u32 sc, u32 buf) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 17u; x->a[k] = sc; x->b[k] = buf; }
+static void tc89_4A914(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 18u; }
+static void tc89_4A670(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 19u; }
+static void tc89_4A8E0(void *ctx) { ((struct TestCprep89Ctx *)ctx)->log[((struct TestCprep89Ctx *)ctx)->n++] = 20u; }
+static u32  tc89_cursor(void *ctx, u32 x0, u32 y0, u32 anim, u32 bl) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 21u; x->a[k] = (x0 << 16) | y0; x->b[k] = (anim << 8) | bl;
+    return x->cursorRet;
+}
+static void tc89_arrow(void *ctx, u32 x0, u32 y0, u32 dir) {
+    struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx;
+    u32 k = x->n++; x->log[k] = 22u; x->a[k] = (x0 << 16) | y0; x->b[k] = dir;
+}
+static u32  tc89_4E4B8(void *ctx, u32 w) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 23u; x->a[k] = w; return 0x08100000u + w; }
+static u32  tc89_4E524(void *ctx) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; x->log[x->n++] = 24u; return 0x08200000u; }
+static void tc89_lz77(void *ctx, u32 src, u32 dst) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 25u; x->a[k] = src; x->b[k] = dst; }
+static void tc89_copyH(void *ctx, u32 src, u32 dst, u32 len) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 26u; x->a[k] = src; x->b[k] = dst ^ len; }
+static void tc89_5393C(void *ctx, u32 a0) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 27u; x->a[k] = a0; }
+static void tc89_clrF(void *ctx, u32 m, u32 r5) { struct TestCprep89Ctx *x = (struct TestCprep89Ctx *)ctx; u32 k = x->n++; x->log[k] = 28u; x->a[k] = m; x->b[k] = r5; }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11366,120 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep89: code_03 NaviCust, link, mail-list, and text-window functions */
+        static u8 ew89[0x40000];
+        static u8 rom89[0x200];
+        struct TestCprep89Ctx c89;
+        const u32 sl = 0x02001000u;
+        const u32 r5 = 0x02002000u;
+        struct RomGbaNaviCustHpTierCalls c1 = { tc89_div };
+        struct RomGbaNaviCustDrawGridTilesCalls c2 = { tc89_getPlaced, tc89_getProg, tc89_iw16 };
+        struct RomGbaLinkOpenCustomDialogueCalls c3 = { tc89_openDlg };
+        struct RomGbaLinkIsBusyCalls c4 = { tc89_busy };
+        struct RomGbaMailListRenderCalls c5 = {
+            tc89_bgFill, tc89_53FA8, tc89_53FE4, tc89_4A49C, tc89_4ABBC,
+            tc89_4ACCC, tc89_4AD04, tc89_4A678, tc89_4A914, tc89_4A670,
+            tc89_4A8E0, tc89_cursor, tc89_arrow
+        };
+        struct RomGbaDialogueDecompressArchivesCalls c6 = { tc89_4E4B8, tc89_4E524, tc89_lz77 };
+        struct RomGbaDialogueOpenWithIconsCalls c7 = { tc89_openDlg, tc89_copyH };
+        struct RomGbaTextWindowSelectScriptCalls c8 = { tc89_5393C, tc89_clrF };
+
+        memset(ew89, 0, sizeof(ew89));
+        memset(rom89, 0, sizeof(rom89));
+
+        /* 0x08045068: RomGbaNaviCustHpTierGetCb */
+        ew89[0x1044] = 0x00u; ew89[0x1045] = 0x30u; ew89[0x1046] = 0x00u; ew89[0x1047] = 0x02u;
+        ew89[0x3016] = 0x90u; ew89[0x3017] = 0x01u; /* 400 HP -> (400-100)/100 = 3 */
+        memset(&c89, 0, sizeof(c89));
+        assert(RomGbaNaviCustHpTierGetCb(ew89, sl, 0u, &c1, &c89) == 0u && c89.n == 1u);
+        assert(RomGbaNaviCustHpTierGetCb(ew89, sl, 1u, &c1, &c89) == 1u && c89.n == 2u);
+
+        /* 0x08046DDC: RomGbaNaviCustDrawGridTilesCb */
+        ew89[0x105C] = 0x00u; ew89[0x105D] = 0x40u; ew89[0x105E] = 0x00u; ew89[0x105F] = 0x02u;
+        ew89[0x4000] = 1u; /* cell 0 has placed slot 0 */
+        ew89[0x4100] = 2u; /* placed slot 0 -> progId 2 */
+        rom89[0x20 + 1u] = 1u; rom89[0x20 + 3u] = 4u; /* progId 2: isPlus=1, color=4 */
+        rom89[0x100 + 8u] = 0x34u; rom89[0x100 + 9u] = 0x12u; /* base tile for color 4 */
+        rom89[0x140 + 8u] = 0x78u; rom89[0x140 + 9u] = 0x56u; /* plus tile for color 4 */
+        memset(&c89, 0, sizeof(c89));
+        c89.placedBase = 0x02004100u; c89.progBase = 0x08000000u;
+        RomGbaNaviCustDrawGridTilesCb(ew89, sl, rom89, sizeof(rom89), 0u, 0x02004200u,
+                                      0x08000100u, 0x08000140u, &c2, &c89);
+        assert(c89.log[0] == 2u && c89.a[0] == 0u && c89.log[1] == 3u && c89.a[1] == 2u);
+        assert(c89.log[2] == 4u && c89.b[2] == 0x1234u && c89.log[4] == 4u && c89.b[4] == 0x5678u);
+
+        /* 0x08048034: RomGbaLinkOpenCustomDialogueCb */
+        memset(&c89, 0, sizeof(c89));
+        RomGbaLinkOpenCustomDialogueCb(12u, &c3, &c89);
+        assert(c89.n == 1u && c89.log[0] == 5u && c89.a[0] == 0x02028000u && c89.b[0] == 12u);
+
+        /* 0x080480F8: RomGbaLinkInputMaskCopy */
+        ew89[0x1004] = 0x00u; ew89[0x1005] = 0x50u; ew89[0x1006] = 0x00u; ew89[0x1007] = 0x02u;
+        ew89[0x2008] = 0xFFu; ew89[0x200A] = 0xAAu; ew89[0x200C] = 0x55u;
+        RomGbaLinkInputMaskCopy(ew89, sl, 0x0Fu, r5);
+        assert(ew89[0x5000] == 0x0Fu && ew89[0x5002] == 0x0Au && ew89[0x5004] == 0x05u);
+
+        /* 0x080481A8: RomGbaLinkStateSetParams */
+        RomGbaLinkStateSetParams(ew89, 0x11223344u, 0x0506u, 0x0708u);
+        assert(ew89[0xA3D0 + 0x1C] == 0x44u && ew89[0xA3D0 + 0x0A] == 0x06u && ew89[0xA3D0 + 0x0E] == 0x08u);
+
+        /* 0x080481B8: RomGbaLinkStateInitSession */
+        RomGbaLinkStateInitSession(ew89, 0x80u, 3u, 1u, 2u);
+        assert(ew89[0xA3D0 + 0x20] == 0x80u && ew89[0xA3D0 + 0x24] == 0x80u);
+        assert(ew89[0xA3D0 + 0] == 4u && ew89[0xA3D0 + 1] == 4u && ew89[0xA3D0 + 2] == 2u && ew89[0xA3D0 + 3] == 1u);
+        assert(ew89[0xA3D0 + 0x10] == 0xFFu && ew89[0xA3D0 + 0x17] == 0xFFu);
+
+        /* 0x08048268: RomGbaLinkIsBusyCb */
+        memset(&c89, 0, sizeof(c89));
+        ew89[0xA3D0 + 0] = 8u; ew89[0xA3D0 + 1] = 8u; ew89[0xA3D0 + 0x0C] = 4u;
+        c89.busyRet = 1u;
+        assert(RomGbaLinkIsBusyCb(ew89, &c4, &c89) == 0u && c89.n == 1u);
+        c89.busyRet = 0u;
+        assert(RomGbaLinkIsBusyCb(ew89, &c4, &c89) == 1u && c89.n == 2u);
+
+        /* 0x0804A234: RomGbaMailListRenderCb */
+        memset(&c89, 0, sizeof(c89));
+        c89.check4A49CRet = 0u; c89.rebuildRet = 10u; c89.cursorRet = 7u;
+        ew89[0x1008] = 0x00u; ew89[0x1009] = 0x60u; ew89[0x100A] = 0x00u; ew89[0x100B] = 0x02u;
+        ew89[0x6010] = 5u; ew89[0x6012] = 9u;
+        ew89[0x2000] = 8u; ew89[0x200D] = 1u; ew89[0x200E] = 0u; ew89[0x2014] = 2u; ew89[0x2018] = 1u;
+        RomGbaMailListRenderCb(ew89, sl, r5, &c5, &c89);
+        assert(c89.n == 14u && c89.log[0] == 10u && c89.log[4] == 14u &&
+               c89.log[11] == 21u && c89.log[12] == 22u && c89.log[13] == 22u);
+        assert(ew89[0x200B] == 7u && ew89[0x2012] == 10u && ew89[0x6010] == 4u && ew89[0x6012] == 8u);
+
+        /* 0x0804E06C: RomGbaDialogueDecompressArchivesCb */
+        memset(&c89, 0, sizeof(c89));
+        RomGbaDialogueDecompressArchivesCb(&c6, &c89);
+        assert(c89.n == 6u && c89.log[0] == 23u && c89.log[1] == 25u && c89.b[1] == 0x02030000u &&
+               c89.log[2] == 24u && c89.log[3] == 25u && c89.b[3] == 0x02033800u &&
+               c89.log[4] == 23u && c89.log[5] == 25u && c89.b[5] == 0x02034800u);
+
+        /* 0x0804E0B0: RomGbaDialogueOpenWithIconsCb */
+        ew89[0x102C] = 0x00u; ew89[0x102D] = 0x70u; ew89[0x102E] = 0x00u; ew89[0x102F] = 0x02u;
+        memset(&c89, 0, sizeof(c89));
+        RomGbaDialogueOpenWithIconsCb(ew89, sl, 0x02030000u, 3u, 0x0804E0CCu, &c7, &c89);
+        assert(c89.n == 2u && c89.log[0] == 5u && c89.a[0] == 0x02030000u && c89.b[0] == 3u &&
+               c89.log[1] == 26u && c89.a[1] == 0x0804E0CCu && c89.b[1] == (0x02007068u ^ 8u));
+
+        /* 0x0804E610: RomGbaTextWindowSelectScriptCb */
+        ew89[0x2030] = 0x00u; ew89[0x2031] = 0x80u; ew89[0x2032] = 0x00u; ew89[0x2033] = 0x02u;
+        ew89[0x8004] = 0x20u; ew89[0x8005] = 0x00u; /* script 2 offset = 0x20 */
+        ew89[0x2008] = 0x11u; ew89[0x2018] = 0x22u;
+        memset(&c89, 0, sizeof(c89));
+        assert(RomGbaTextWindowSelectScriptCb(ew89, rom89, sizeof(rom89), 2u, r5, &c8, &c89) == 0x02008020u);
+        assert(c89.n == 2u && c89.log[0] == 27u && c89.a[0] == 0x22u &&
+               c89.log[1] == 28u && c89.a[1] == 0x0C00u && c89.b[1] == r5);
+        assert(ew89[0x2011] == 0x11u && ew89[0x2094] == 0x22u && ew89[0x2074] == 1u);
+
+        /* 0x0804E66C & 0x0804E678: RomGbaTextWindowClearFlags / TestFlags */
+        ew89[0x203E] = 0x0Fu; ew89[0x203F] = 0x0Cu;
+        assert(RomGbaTextWindowTestFlags(ew89, 0x0804u, r5) == 0x0804u);
+        RomGbaTextWindowClearFlags(ew89, 0x0C00u, r5);
+        assert(RomGbaTextWindowTestFlags(ew89, 0x0FFFu, r5) == 0x000Fu);
+    } /* cprep89 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
