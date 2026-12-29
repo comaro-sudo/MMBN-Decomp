@@ -15,6 +15,8 @@ A byte of the code region (RS `0x08000000..0x08120000`, 1,179,456 B) counts as c
 
 ## Decisions for the owner
 
+**Settled 2026-12-28: the owner took all four recommendations** (D-100a yes, D-100b code region first, D-100c Gemini plus Rust `mmbn-assets`, D-100d alongside the hooks). The 2026-12-26 headline (99.1% excluding audio) stays in use until phase 7 lands.
+
 | # | Decision | Recommendation |
 |---|---|---|
 | D-100a | Count build-time extracted bytes as covered (the definition above) | **Yes.** It is how the sm64/oot decomps reach 100%, and it fits AGENTS.md: the bytes still come from the player's ROM at build time and never enter git |
@@ -28,7 +30,7 @@ A byte of the code region (RS `0x08000000..0x08120000`, 1,179,456 B) counts as c
 |---|---|---|---|---|
 | 1 | **Inventory** | Classify every `incrom` range (about 2,100 lines in 11 files), including the blocks under 64 B that batch 12 never classified. Write `decomp/assets/manifest.txt`: RS and BM address, size, kind, name. No bytes | 55 KB | Every range has a kind; the unknowns are listed |
 | 2 | **Plain data first** | Ranges that turn out to be ordinary tables (structs, pointers, numbers) are emitted as source with the existing emitters. That is allowed today | a few KB (guess) | They leave the opaque column |
-| 3 | **Extract stage** | `mmbn-assets extract --manifest … baserom.gba` writes `build/<ver>/assets/`. A Makefile rule runs it before `as`, and the asm swaps `incrom` for `.include` / `.incbin` of the typed files. Each kind has a decoder and an encoder, and a self-check, `encode(decode(x)) == x` for every block, fails the build on any mismatch | — | The pipeline works on one block of each kind |
+| 3 | **Extract stage** | Extend `mmbn-assets` (it already has a TOML manifest and `unpack`): `mmbn-assets extract --manifest … baserom.gba` writes `build/<ver>/assets/`. A Makefile rule runs it before `as`, and the asm swaps `incrom` for `.include` / `.incbin` of the typed files. Each kind has a decoder and an encoder, and a self-check, `encode(decode(x)) == x` for every block, fails the build on any mismatch | — | The pipeline works on one block of each kind |
 | 4 | **m4a audio tail** | 44,596 B in `code_10` (`wave_08113CD0..0x08120000` plus 160 B before it). Song headers and voicegroups get labels in the committed asm (pointers only). Track streams are decoded into our own sound-macro `.s` (notes, waits, `GOTO`/`PATT`/`PEND`, running status kept so the bytes match). Wave samples become raw sample files with their header fields | 44.6 KB | `code_10` has 0 opaque bytes; RS and BM match |
 | 5 | **Graphics** | 35 BG tilemaps (5,181 B), three 4bpp tile blocks (212 B), one palette (64 B): decoded to `.bin` / `.png` / `.pal` and re-encoded | 5.5 KB | — |
 | 6 | **Text and the unknown blob** | The two debug strings (208 B) go through `mmbn-text`. Identify the 232-byte blob at `0x0802C2E0`, plus whatever phase 1 leaves unknown | < 1 KB + unknowns | — |
