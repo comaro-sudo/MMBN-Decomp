@@ -4745,6 +4745,102 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep82 test helpers */
+struct TestCprep82Ctx {
+    u8 *ewram;
+    u32 slAddr;
+    u32 log[400];
+    u32 arg0[400];
+    u32 arg1[400];
+    u32 n;
+    u32 checkRet;
+    u32 gateRet;
+    u32 rngVal;
+    u32 slotAddr;
+    u32 codeIdx;
+    u32 flags[20];
+    u32 flagCount;
+};
+static u32 tc82_inv_add(void *ctx, u32 itemId, u32 count) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 1u; c->arg0[c->n] = itemId; c->arg1[c->n] = count; c->n++;
+    c->ewram[(c->ewram[c->slAddr - 0x02000000u + 0x54u] | ((u32)c->ewram[c->slAddr - 0x02000000u + 0x55u] << 8) | ((u32)c->ewram[c->slAddr - 0x02000000u + 0x56u] << 16) | ((u32)c->ewram[c->slAddr - 0x02000000u + 0x57u] << 24)) - 0x02000000u + itemId] = (u8)count;
+    return 0u;
+}
+static u32 tc82_check_zenny(void *ctx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n++] = 2u;
+    return c->checkRet;
+}
+static void tc82_write_zenny(void *ctx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n++] = 3u;
+    RomGbaSaveWriteZennyShadow(c->ewram, c->slAddr);
+}
+static u32 tc82_check_bf(void *ctx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n++] = 4u;
+    return c->checkRet;
+}
+static void tc82_write_bf(void *ctx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n++] = 5u;
+    RomGbaSaveWriteBugFragShadow(c->ewram, c->slAddr);
+}
+static u32 tc82_pack_slot(void *ctx, u32 chipId, u32 code, u32 *outCodeIdx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 6u; c->arg0[c->n] = chipId; c->arg1[c->n] = code; c->n++;
+    if (outCodeIdx) *outCodeIdx = c->codeIdx;
+    return c->slotAddr;
+}
+static void tc82_clear_tag(void *ctx, u32 slotAddr, u32 codeIdx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 7u; c->arg0[c->n] = slotAddr; c->arg1[c->n] = codeIdx; c->n++;
+}
+static u32 tc82_test_flag(void *ctx, u32 flagId) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    u32 i;
+    if (c->n < 400u) { c->log[c->n] = 8u; c->arg0[c->n] = flagId; c->n++; }
+    for (i = 0u; i < c->flagCount; i++) {
+        if (c->flags[i] == flagId) return 1u;
+    }
+    return 0u;
+}
+static u32 tc82_get_chip(void *ctx, u32 chipId) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    if (c->n < 400u) { c->log[c->n] = 9u; c->arg0[c->n] = chipId; c->n++; }
+    return 0x08000000u + chipId * 0x20u;
+}
+static u32 tc82_chip_gate(void *ctx, u32 chipId) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 10u; c->arg0[c->n] = chipId; c->n++;
+    return c->gateRet;
+}
+static u32 tc82_rng(void *ctx) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n++] = 11u;
+    return c->rngVal;
+}
+static void tc82_indirect(void *ctx, u32 target, u32 src, u32 dst, u32 size) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 12u; c->arg0[c->n] = target; c->arg1[c->n] = size; c->n++;
+    memmove(&c->ewram[dst - 0x02000000u], &c->ewram[src - 0x02000000u], size);
+}
+static void tc82_set_flag(void *ctx, u32 flagId) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 13u; c->arg0[c->n] = flagId; c->n++;
+}
+static void tc82_copy_hw(void *ctx, u32 src, u32 dst, u32 size) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 14u; c->arg0[c->n] = src; c->arg1[c->n] = dst; c->n++;
+    memcpy(&c->ewram[dst - 0x02000000u], &c->ewram[src - 0x02000000u], size);
+}
+static void tc82_copy8w(void *ctx, u32 src, u32 dst, u32 size) {
+    struct TestCprep82Ctx *c = (struct TestCprep82Ctx *)ctx;
+    c->log[c->n] = 15u; c->arg0[c->n] = src; c->arg1[c->n] = dst; c->n++;
+    memcpy(&c->ewram[dst - 0x02000000u], &c->ewram[src - 0x02000000u], size);
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11391,182 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep82: core_pet_save_ewram_rom.c */
+        static u8 ew82[0x40000];
+        static u8 rom82[0x4000];
+        struct TestCprep82Ctx c82;
+        const u32 sl = 0x02001000u;
+        const u32 saveBase = 0x02002130u;
+        const u32 metaPtr = 0x02002200u;
+        const u32 folderPtr = 0x02002400u;
+        const u32 packPtr = 0x02003000u;
+        const u32 invPtr = 0x02004000u;
+        const u32 libShadow = 0x02005000u;
+        const u32 zennyShadow = 0x02005400u;
+        const u32 bfShadow = 0x02005404u;
+        struct RomGbaInventorySetItemCalls invCalls = { tc82_inv_add };
+        struct RomGbaWalletAddZennyCalls wzAddCalls = { tc82_check_zenny, tc82_write_zenny };
+        struct RomGbaWalletGetZennyCalls wzGetCalls = { tc82_check_zenny };
+        struct RomGbaWalletAddBugFragsCalls bfAddCalls = { tc82_check_bf, tc82_write_bf };
+        struct RomGbaWalletGetBugFragsCalls bfGetCalls = { tc82_check_bf };
+        struct RomGbaChipPackTakeCalls packCalls = { tc82_pack_slot, tc82_clear_tag };
+        struct RomGbaLibraryCountCalls libCalls = { tc82_test_flag, tc82_get_chip };
+        struct RomGbaLibraryCountPACalls paCalls = { tc82_test_flag };
+        struct RomGbaSaveCheckChipGateCodeCalls cgCalls = { tc82_chip_gate, tc82_get_chip };
+        struct RomGbaSaveCheckChipOrLibGateCalls clCalls = { tc82_chip_gate };
+        struct RomGbaToolkitRelocateSaveBlockCalls relocCalls = { tc82_rng, tc82_indirect };
+        struct RomGbaEventFlagSetLogged15C0Calls efCalls = { tc82_set_flag };
+        struct RomGbaFolderCopyHalfwordsCalls fhwCalls = { tc82_copy_hw };
+        struct RomGbaFolderBackupAndDeductPackCalls fbCalls = { tc82_copy8w, tc82_get_chip };
+
+        memset(ew82, 0, sizeof(ew82));
+        memset(rom82, 0, sizeof(rom82));
+        memset(&c82, 0, sizeof(c82));
+        c82.ewram = ew82;
+        c82.slAddr = sl;
+        /* Wire sl pointer table */
+        ew82[0x1040] = (u8)saveBase; ew82[0x1041] = (u8)(saveBase >> 8); ew82[0x1042] = (u8)(saveBase >> 16); ew82[0x1043] = (u8)(saveBase >> 24);
+        ew82[0x1044] = (u8)metaPtr; ew82[0x1045] = (u8)(metaPtr >> 8); ew82[0x1046] = (u8)(metaPtr >> 16); ew82[0x1047] = (u8)(metaPtr >> 24);
+        ew82[0x104C] = (u8)folderPtr; ew82[0x104D] = (u8)(folderPtr >> 8); ew82[0x104E] = (u8)(folderPtr >> 16); ew82[0x104F] = (u8)(folderPtr >> 24);
+        ew82[0x1050] = (u8)packPtr; ew82[0x1051] = (u8)(packPtr >> 8); ew82[0x1052] = (u8)(packPtr >> 16); ew82[0x1053] = (u8)(packPtr >> 24);
+        ew82[0x1054] = (u8)invPtr; ew82[0x1055] = (u8)(invPtr >> 8); ew82[0x1056] = (u8)(invPtr >> 16); ew82[0x1057] = (u8)(invPtr >> 24);
+        ew82[0x1088] = (u8)libShadow; ew82[0x1089] = (u8)(libShadow >> 8); ew82[0x108A] = (u8)(libShadow >> 16); ew82[0x108B] = (u8)(libShadow >> 24);
+        ew82[0x108C] = (u8)zennyShadow; ew82[0x108D] = (u8)(zennyShadow >> 8); ew82[0x108E] = (u8)(zennyShadow >> 16); ew82[0x108F] = (u8)(zennyShadow >> 24);
+        ew82[0x1090] = (u8)bfShadow; ew82[0x1091] = (u8)(bfShadow >> 8); ew82[0x1092] = (u8)(bfShadow >> 16); ew82[0x1093] = (u8)(bfShadow >> 24);
+
+        /* 1-2. InventorySetItemCb & InventorySubItem */
+        ew82[0x4005] = 9u;
+        c82.n = 0u;
+        assert(RomGbaInventorySetItemCb(ew82, sl, 5u, 4u, &invCalls, &c82) == 0u);
+        assert(c82.n == 1u && c82.log[0] == 1u && c82.arg0[0] == 5u && c82.arg1[0] == 4u && ew82[0x4005] == 4u);
+        assert(RomGbaInventorySubItem(ew82, sl, 5u, 5u) == 2u && ew82[0x4005] == 4u);
+        assert(RomGbaInventorySubItem(ew82, sl, 5u, 4u) == 0u && ew82[0x4005] == 0u);
+        assert(RomGbaInventorySubItem(ew82, sl, 5u, 1u) == 1u);
+
+        /* 3-6, 14-17. Zenny & BugFrag shadows + wallet ops */
+        ew82[0x0180] = 0x5Au; ew82[0x0181] = 0xA5u;
+        ew82[0x1E94] = 0x33u; ew82[0x1E95] = 0xCCu;
+        RomGbaSaveWriteZennyShadow(ew82, sl);
+        assert(RomGbaSaveCheckZennyShadow(ew82, sl) == 0u);
+        ew82[0x5400] ^= 1u;
+        assert(RomGbaSaveCheckZennyShadow(ew82, sl) == 1u);
+        RomGbaSaveWriteZennyShadow(ew82, sl);
+
+        c82.n = 0u; c82.checkRet = 0u;
+        assert(RomGbaWalletAddZennyCb(ew82, sl, 500u, &wzAddCalls, &c82) == 0u);
+        assert(c82.n == 2u && c82.log[0] == 2u && c82.log[1] == 3u);
+        assert(RomGbaSaveCheckZennyShadow(ew82, sl) == 0u);
+        assert(RomGbaWalletGetZennyCb(ew82, sl, &wzGetCalls, &c82) == 500u);
+        assert(RomGbaWalletAddZennyCb(ew82, sl, 999999u, &wzAddCalls, &c82) == 2u);
+        assert(RomGbaWalletGetZennyCb(ew82, sl, &wzGetCalls, &c82) == 999999u);
+        c82.checkRet = 1u;
+        assert(RomGbaWalletGetZennyCb(ew82, sl, &wzGetCalls, &c82) == 0u);
+        assert(RomGbaWalletAddZennyCb(ew82, sl, 1u, &wzAddCalls, &c82) == 1u);
+
+        RomGbaSaveWriteBugFragShadow(ew82, sl);
+        assert(RomGbaSaveCheckBugFragShadow(ew82, sl) == 0u);
+        ew82[0x5404] ^= 1u;
+        assert(RomGbaSaveCheckBugFragShadow(ew82, sl) == 1u);
+        RomGbaSaveWriteBugFragShadow(ew82, sl);
+
+        c82.n = 0u; c82.checkRet = 0u;
+        assert(RomGbaWalletAddBugFragsCb(ew82, sl, 25u, &bfAddCalls, &c82) == 0u);
+        assert(c82.n == 2u && c82.log[0] == 4u && c82.log[1] == 5u);
+        assert(RomGbaWalletGetBugFragsCb(ew82, sl, &bfGetCalls, &c82) == 25u);
+        assert(RomGbaWalletAddBugFragsCb(ew82, sl, 10000u, &bfAddCalls, &c82) == 2u);
+        assert(RomGbaWalletGetBugFragsCb(ew82, sl, &bfGetCalls, &c82) == 9999u);
+
+        /* 7. ChipPackTakeCb */
+        c82.slotAddr = 0x02003010u; c82.codeIdx = 2u;
+        ew82[0x3010] = 3u;
+        c82.n = 0u;
+        assert(RomGbaChipPackTakeCb(ew82, 1u, 2u, 2u, &packCalls, &c82) == 0u);
+        assert(c82.n == 1u && c82.log[0] == 6u && ew82[0x3010] == 1u);
+        c82.n = 0u;
+        assert(RomGbaChipPackTakeCb(ew82, 1u, 2u, 2u, &packCalls, &c82) == 2u);
+        assert(c82.n == 1u && ew82[0x3010] == 1u);
+        c82.n = 0u;
+        assert(RomGbaChipPackTakeCb(ew82, 1u, 2u, 1u, &packCalls, &c82) == 0u);
+        assert(c82.n == 2u && c82.log[0] == 6u && c82.log[1] == 7u && c82.arg1[1] == 2u && ew82[0x3010] == 0u);
+
+        /* 8-11. LibraryCount Standard / Mega (RS+BM) / Giga (RS+BM) / PA */
+        /* chip 1: std; chip 2: mega RS-only (f16=4); chip 3: mega BM-only (f16=8); chip 4: giga RS-only; chip 5: giga BM-only */
+        rom82[1 * 0x20 + 8] = 0u; rom82[1 * 0x20 + 9] = 0x40u; rom82[1 * 0x20 + 0x16] = 0u;
+        rom82[2 * 0x20 + 8] = 1u; rom82[2 * 0x20 + 9] = 0x40u; rom82[2 * 0x20 + 0x16] = 4u;
+        rom82[3 * 0x20 + 8] = 1u; rom82[3 * 0x20 + 9] = 0x40u; rom82[3 * 0x20 + 0x16] = 8u;
+        rom82[4 * 0x20 + 8] = 2u; rom82[4 * 0x20 + 9] = 0x40u; rom82[4 * 0x20 + 0x16] = 4u;
+        rom82[5 * 0x20 + 8] = 2u; rom82[5 * 0x20 + 9] = 0x40u; rom82[5 * 0x20 + 0x16] = 8u;
+        c82.flags[0] = 0x16C1u; c82.flags[1] = 0x16C2u; c82.flags[2] = 0x16C3u;
+        c82.flags[3] = 0x16C4u; c82.flags[4] = 0x16C5u; c82.flags[5] = 0x1800u; c82.flags[6] = 0x181Du;
+        c82.flagCount = 7u;
+        assert(RomGbaLibraryCountStandardCb(rom82, sizeof(rom82), &libCalls, &c82) == 1u);
+        assert(RomGbaLibraryCountMegaCb(rom82, sizeof(rom82), 0u, &libCalls, &c82) == 1u);
+        assert(RomGbaLibraryCountMegaCb(rom82, sizeof(rom82), 1u, &libCalls, &c82) == 1u);
+        assert(RomGbaLibraryCountGigaCb(rom82, sizeof(rom82), 0u, &libCalls, &c82) == 1u);
+        assert(RomGbaLibraryCountGigaCb(rom82, sizeof(rom82), 1u, &libCalls, &c82) == 1u);
+        c82.n = 0u;
+        assert(RomGbaLibraryCountPACb(&paCalls, &c82) == 2u && c82.n == 30u);
+
+        /* 12-13. SaveCheckChipGateCodeCb & SaveCheckChipOrLibGateCb (RS+BM) */
+        rom82[1 * 0x20 + 0] = 0x05u; rom82[1 * 0x20 + 1] = 0x0Au;
+        c82.n = 0u; c82.gateRet = 0u;
+        assert(RomGbaSaveCheckChipGateCodeCb(rom82, sizeof(rom82), 1u, 0x0Au, &cgCalls, &c82) == 0u);
+        assert(c82.n == 2u && c82.log[0] == 10u && c82.log[1] == 9u);
+        assert(RomGbaSaveCheckChipGateCodeCb(rom82, sizeof(rom82), 1u, 0x0Bu, &cgCalls, &c82) == 1u);
+        assert(RomGbaSaveCheckChipGateCodeCb(rom82, sizeof(rom82), 1u, 0xFFu, &cgCalls, &c82) == 0u);
+        c82.gateRet = 1u;
+        assert(RomGbaSaveCheckChipGateCodeCb(rom82, sizeof(rom82), 1u, 0xFFu, &cgCalls, &c82) == 1u);
+
+        ew82[0x19A0 + 3] = 0x12u;
+        ew82[0x5000 + 3] = (u8)(0x12u ^ 0x38u); /* RS key2 */
+        c82.gateRet = 1u;
+        assert(RomGbaSaveCheckChipOrLibGateCb(ew82, sl, 3u, 0u, &clCalls, &c82) == 0u);
+        assert(RomGbaSaveCheckChipOrLibGateCb(ew82, sl, 3u, 1u, &clCalls, &c82) == 1u);
+        ew82[0x5000 + 3] = (u8)(0x12u ^ 0x8Eu); /* BM key2 */
+        assert(RomGbaSaveCheckChipOrLibGateCb(ew82, sl, 3u, 1u, &clCalls, &c82) == 0u);
+        c82.gateRet = 0u;
+        assert(RomGbaSaveCheckChipOrLibGateCb(ew82, sl, 3u, 0u, &clCalls, &c82) == 0u);
+
+        /* 18. ToolkitRelocateSaveBlockCb */
+        ew82[0x2130] = 0xABu;
+        c82.n = 0u; c82.rngVal = 0x1234567Fu; /* & 0x1FC = 0x7C */
+        RomGbaToolkitRelocateSaveBlockCb(ew82, sl, &relocCalls, &c82);
+        assert(c82.n == 2u && c82.log[0] == 11u && c82.log[1] == 12u && c82.arg0[1] == 0x03006FA9u && c82.arg1[1] == 0x3CF0u);
+        assert(ew82[0x2130 + 0x7C] == 0xABu);
+        assert((u32)(ew82[0x1040] | ((u32)ew82[0x1041] << 8) | ((u32)ew82[0x1042] << 16) | ((u32)ew82[0x1043] << 24)) == 0x02002130u + 0x7Cu);
+
+        /* 19. EventFlagSetLogged15C0Cb */
+        c82.n = 0u;
+        assert(RomGbaEventFlagSetLogged15C0Cb(ew82, 0x15C5u, &efCalls, &c82) == 1u);
+        assert(c82.n == 2u && c82.log[0] == 13u && c82.arg0[0] == 0x15C5u && c82.arg0[1] == 0x1645u);
+        assert(ew82[0x6EC0] == 5u && ew82[0x1600] == 1u);
+
+        /* 20-21. FolderPromoteRegularToTopCb & FolderRestoreRegularFromTopCb */
+        ew82[0x104C] = (u8)folderPtr; ew82[0x104D] = (u8)(folderPtr >> 8); ew82[0x104E] = (u8)(folderPtr >> 16); ew82[0x104F] = (u8)(folderPtr >> 24);
+        ew82[0x2400] = 0x11u; ew82[0x2401] = 0x00u;
+        ew82[0x2402] = 0x22u; ew82[0x2403] = 0x00u;
+        ew82[0x2404] = 0x33u; ew82[0x2405] = 0x00u;
+        c82.n = 0u;
+        RomGbaFolderPromoteRegularToTopCb(ew82, sl, 2u, 0u, &fhwCalls, &c82);
+        assert(c82.n == 2u && ew82[0x2400] == 0x33u && ew82[0x2402] == 0x11u && ew82[0x2404] == 0x22u);
+        c82.n = 0u;
+        RomGbaFolderRestoreRegularFromTopCb(ew82, sl, 2u, 0u, &fhwCalls, &c82);
+        assert(c82.n == 2u && ew82[0x2400] == 0x11u && ew82[0x2402] == 0x22u && ew82[0x2404] == 0x33u);
+
+        /* 22. FolderBackupAndDeductPackCb */
+        ew82[0x1044] = (u8)metaPtr; ew82[0x1045] = (u8)(metaPtr >> 8); ew82[0x1046] = (u8)(metaPtr >> 16); ew82[0x1047] = (u8)(metaPtr >> 24);
+        ew82[0x1050] = (u8)packPtr; ew82[0x1051] = (u8)(packPtr >> 8); ew82[0x1052] = (u8)(packPtr >> 16); ew82[0x1053] = (u8)(packPtr >> 24);
+        ew82[0x2206] = 1u; /* 1 folder = 30 slots */
+        memset(&ew82[0x2400], 0, 60u);
+        /* slot 0: chipId=1, code=0x0A -> (0x0A << 9) | 1 = 0x1401 */
+        ew82[0x2400] = 0x01u; ew82[0x2401] = 0x14u;
+        ew82[0x3000 + 1 * 12 + 1] = 5u;
+        c82.n = 0u;
+        RomGbaFolderBackupAndDeductPackCb(ew82, sl, rom82, sizeof(rom82), &fbCalls, &c82);
+        assert(c82.n == 31u && c82.log[0] == 15u && c82.arg1[0] == 0x02026400u && c82.log[1] == 9u);
+        assert(ew82[0x26400 + 1 * 12 + 1] == 5u && ew82[0x3000 + 1 * 12 + 1] == 4u);
+    } /* cprep82 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

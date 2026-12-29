@@ -6421,6 +6421,110 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep82 */
+struct RomGbaInventorySetItemCalls {
+    u32 (*inventoryAddItem)(void *ctx, u32 itemId, u32 count); /* 0x0802D42C */
+}; /* RomGbaInventorySetItemCalls */
+
+struct RomGbaWalletAddZennyCalls {
+    u32  (*checkZennyShadow)(void *ctx); /* 0x080064B0 */
+    void (*writeZennyShadow)(void *ctx); /* 0x08006498 */
+}; /* RomGbaWalletAddZennyCalls */
+
+struct RomGbaWalletGetZennyCalls {
+    u32 (*checkZennyShadow)(void *ctx); /* 0x080064B0 */
+}; /* RomGbaWalletGetZennyCalls */
+
+struct RomGbaWalletAddBugFragsCalls {
+    u32  (*checkBugFragShadow)(void *ctx); /* 0x080064EC */
+    void (*writeBugFragShadow)(void *ctx); /* 0x080064D4 */
+}; /* RomGbaWalletAddBugFragsCalls */
+
+struct RomGbaWalletGetBugFragsCalls {
+    u32 (*checkBugFragShadow)(void *ctx); /* 0x080064EC */
+}; /* RomGbaWalletGetBugFragsCalls */
+
+struct RomGbaChipPackTakeCalls {
+    u32  (*chipPackSlotAddr)(void *ctx, u32 chipId, u32 code, u32 *outCodeIdx); /* 0x080192BC */
+    void (*clearPackSlotTag)(void *ctx, u32 slotAddr, u32 codeIdx);             /* 0x080431F0 */
+}; /* RomGbaChipPackTakeCalls */
+
+struct RomGbaLibraryCountCalls {
+    u32 (*testEventFlag)(void *ctx, u32 flagId); /* 0x080250A0 */
+    u32 (*getChip)(void *ctx, u32 chipId);       /* 0x080190D0 */
+}; /* RomGbaLibraryCountCalls */
+
+struct RomGbaLibraryCountPACalls {
+    u32 (*testEventFlag)(void *ctx, u32 flagId); /* 0x080250A0 */
+}; /* RomGbaLibraryCountPACalls */
+
+struct RomGbaSaveCheckChipGateCodeCalls {
+    u32 (*chipGate)(void *ctx, u32 chipId); /* 0x080063C8 */
+    u32 (*getChip)(void *ctx, u32 chipId);  /* 0x080190D0 */
+}; /* RomGbaSaveCheckChipGateCodeCalls */
+
+struct RomGbaSaveCheckChipOrLibGateCalls {
+    u32 (*chipGate)(void *ctx, u32 chipId); /* 0x080063C8 */
+}; /* RomGbaSaveCheckChipOrLibGateCalls */
+
+struct RomGbaToolkitRelocateSaveBlockCalls {
+    u32  (*rngNext)(void *ctx);                                            /* 0x08001B00 */
+    void (*indirectFn)(void *ctx, u32 target, u32 src, u32 dst, u32 size); /* 0x03006FA9 */
+}; /* RomGbaToolkitRelocateSaveBlockCalls */
+
+struct RomGbaEventFlagSetLogged15C0Calls {
+    void (*setEventFlag)(void *ctx, u32 flagId); /* 0x0802504C */
+}; /* RomGbaEventFlagSetLogged15C0Calls */
+
+struct RomGbaFolderCopyHalfwordsCalls {
+    void (*copyHalfwords)(void *ctx, u32 srcAddr, u32 dstAddr, u32 size); /* 0x08000982 */
+}; /* RomGbaFolderCopyHalfwordsCalls */
+
+struct RomGbaFolderBackupAndDeductPackCalls {
+    void (*copyByEightWords)(void *ctx, u32 srcAddr, u32 dstAddr, u32 size); /* 0x080009A8 */
+    u32  (*getChip)(void *ctx, u32 chipId);                                  /* 0x080190D0 */
+}; /* RomGbaFolderBackupAndDeductPackCalls */
+
+u32  RomGbaInventorySetItemCb(u8 *ewram, u32 slAddr, u32 itemId, u32 count,
+                              const struct RomGbaInventorySetItemCalls *calls, void *ctx);
+u32  RomGbaInventorySubItem(u8 *ewram, u32 slAddr, u32 itemId, u32 count);
+u32  RomGbaWalletAddZennyCb(u8 *ewram, u32 slAddr, u32 amount,
+                            const struct RomGbaWalletAddZennyCalls *calls, void *ctx);
+u32  RomGbaWalletGetZennyCb(const u8 *ewram, u32 slAddr,
+                            const struct RomGbaWalletGetZennyCalls *calls, void *ctx);
+u32  RomGbaWalletAddBugFragsCb(u8 *ewram, u32 slAddr, u32 amount,
+                               const struct RomGbaWalletAddBugFragsCalls *calls, void *ctx);
+u32  RomGbaWalletGetBugFragsCb(const u8 *ewram, u32 slAddr,
+                               const struct RomGbaWalletGetBugFragsCalls *calls, void *ctx);
+u32  RomGbaChipPackTakeCb(u8 *ewram, u32 chipId, u32 code, u32 qty,
+                          const struct RomGbaChipPackTakeCalls *calls, void *ctx);
+u32  RomGbaLibraryCountStandardCb(const u8 *rom, u32 romSize,
+                                  const struct RomGbaLibraryCountCalls *calls, void *ctx);
+u32  RomGbaLibraryCountMegaCb(const u8 *rom, u32 romSize, u8 isBlueMoon,
+                              const struct RomGbaLibraryCountCalls *calls, void *ctx);
+u32  RomGbaLibraryCountGigaCb(const u8 *rom, u32 romSize, u8 isBlueMoon,
+                              const struct RomGbaLibraryCountCalls *calls, void *ctx);
+u32  RomGbaLibraryCountPACb(const struct RomGbaLibraryCountPACalls *calls, void *ctx);
+u32  RomGbaSaveCheckChipGateCodeCb(const u8 *rom, u32 romSize, u32 chipId, u32 code,
+                                   const struct RomGbaSaveCheckChipGateCodeCalls *calls, void *ctx);
+u32  RomGbaSaveCheckChipOrLibGateCb(const u8 *ewram, u32 slAddr, u32 chipId, u8 isBlueMoon,
+                                    const struct RomGbaSaveCheckChipOrLibGateCalls *calls, void *ctx);
+void RomGbaSaveWriteZennyShadow(u8 *ewram, u32 slAddr);
+u32  RomGbaSaveCheckZennyShadow(const u8 *ewram, u32 slAddr);
+void RomGbaSaveWriteBugFragShadow(u8 *ewram, u32 slAddr);
+u32  RomGbaSaveCheckBugFragShadow(const u8 *ewram, u32 slAddr);
+void RomGbaToolkitRelocateSaveBlockCb(u8 *ewram, u32 slAddr,
+                                      const struct RomGbaToolkitRelocateSaveBlockCalls *calls, void *ctx);
+u32  RomGbaEventFlagSetLogged15C0Cb(u8 *ewram, u32 flagId,
+                                    const struct RomGbaEventFlagSetLogged15C0Calls *calls, void *ctx);
+void RomGbaFolderPromoteRegularToTopCb(u8 *ewram, u32 slAddr, u32 regIdx, u32 folderIdx,
+                                       const struct RomGbaFolderCopyHalfwordsCalls *calls, void *ctx);
+void RomGbaFolderRestoreRegularFromTopCb(u8 *ewram, u32 slAddr, u32 regIdx, u32 folderIdx,
+                                         const struct RomGbaFolderCopyHalfwordsCalls *calls, void *ctx);
+void RomGbaFolderBackupAndDeductPackCb(u8 *ewram, u32 slAddr, const u8 *rom, u32 romSize,
+                                       const struct RomGbaFolderBackupAndDeductPackCalls *calls, void *ctx);
+/* end cprep82 */
+
 #ifdef __cplusplus
 }
 #endif
