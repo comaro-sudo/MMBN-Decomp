@@ -4745,6 +4745,44 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep76 test helpers */
+struct TestCprep76Ctx {
+    const u8 *code;
+    u32 logOp[64];
+    u32 logA[64];
+    u32 logB[64];
+    u32 logC[64];
+    u32 n;
+};
+static u32 tc76_ru8(void *ctx, u32 pc, u32 off) {
+    struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; (void)pc;
+    if (c->n < 64u) { c->logOp[c->n] = 1u; c->logA[c->n] = off; c->n++; }
+    return c->code ? (u32)c->code[off] : 0u;
+}
+static u32 tc76_ru16(void *ctx, u32 pc, u32 off) {
+    struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; (void)pc;
+    if (c->n < 64u) { c->logOp[c->n] = 2u; c->logA[c->n] = off; c->n++; }
+    return c->code ? ((u32)c->code[off] | ((u32)c->code[off + 1u] << 8)) : 0u;
+}
+static s32 tc76_rs16(void *ctx, u32 pc, u32 off) {
+    struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; (void)pc;
+    if (c->n < 64u) { c->logOp[c->n] = 3u; c->logA[c->n] = off; c->n++; }
+    return c->code ? (s32)(s16)((u32)c->code[off] | ((u32)c->code[off + 1u] << 8)) : 0;
+}
+static u32 tc76_ru32(void *ctx, u32 pc, u32 off) {
+    struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; (void)pc;
+    if (c->n < 64u) { c->logOp[c->n] = 4u; c->logA[c->n] = off; c->n++; }
+    return c->code ? ((u32)c->code[off] | ((u32)c->code[off + 1u] << 8) |
+                      ((u32)c->code[off + 2u] << 16) | ((u32)c->code[off + 3u] << 24)) : 0u;
+}
+static void tc76_v0a(void *ctx) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) c->logOp[c->n++] = 10u; }
+static void tc76_v0b(void *ctx) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) c->logOp[c->n++] = 11u; }
+static void tc76_v1a(void *ctx, u32 a) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) { c->logOp[c->n] = 20u; c->logA[c->n] = a; c->n++; } }
+static void tc76_v1b(void *ctx, u32 a) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) { c->logOp[c->n] = 21u; c->logA[c->n] = a; c->n++; } }
+static void tc76_v2a(void *ctx, u32 a, u32 b) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) { c->logOp[c->n] = 30u; c->logA[c->n] = a; c->logB[c->n] = b; c->n++; } }
+static void tc76_v2b(void *ctx, u32 a, u32 b) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) { c->logOp[c->n] = 31u; c->logA[c->n] = a; c->logB[c->n] = b; c->n++; } }
+static void tc76_v3(void *ctx, u32 a, u32 b, u32 d) { struct TestCprep76Ctx *c = (struct TestCprep76Ctx *)ctx; if (c->n < 64u) { c->logOp[c->n] = 40u; c->logA[c->n] = a; c->logB[c->n] = b; c->logC[c->n] = d; c->n++; } }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11333,175 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep76: map-script effect ops (21 functions) */
+        static u8 ew76[0x40000];
+        struct TestCprep76Ctx c76;
+        u32 pc;
+        u32 sl = 0x02001000u;
+
+        memset(ew76, 0, sizeof(ew76));
+        ew76[0x1040] = 0x00u; ew76[0x1041] = 0x20u; ew76[0x1043] = 0x02u; /* gs = 0x02002000 */
+        ew76[0x3005] = 0x77u;
+
+        /* 29 & 2A: TileAnimStart / StartList */
+        {
+            const u8 c5[5] = { 0x29u, 0x10u, 0x20u, 0x30u, 0x08u };
+            struct RomGbaMsOp29Calls cb29 = { tc76_ru32, tc76_v1a };
+            struct RomGbaMsOp2ACalls cb2A = { tc76_ru32, tc76_v1a };
+            memset(&c76, 0, sizeof(c76)); c76.code = c5; pc = 0x08070000u;
+            assert(RomGbaMsOp29_TileAnimStartCb(c5, &pc, &cb29, &c76) == 1u && pc == 0x08070005u);
+            assert(c76.n == 2u && c76.logA[1] == 0x08302010u);
+            memset(&c76, 0, sizeof(c76)); c76.code = c5; pc = 0x08070000u;
+            assert(RomGbaMsOp2A_TileAnimStartListCb(c5, &pc, &cb2A, &c76) == 1u && pc == 0x08070005u);
+            assert(c76.n == 2u && c76.logA[1] == 0x08302010u);
+        }
+
+        /* 2B: TileAnimStop single & 0xFF all 18 slots */
+        {
+            const u8 c2a[2] = { 0x2Bu, 0xFFu };
+            const u8 c2b[2] = { 0x2Bu, 4u };
+            struct RomGbaMsOp2BCalls cb2B = { tc76_ru8, tc76_v1a };
+            memset(&c76, 0, sizeof(c76)); c76.code = c2a; pc = 0x08070100u;
+            assert(RomGbaMsOp2B_TileAnimStopCb(c2a, &pc, &cb2B, &c76) == 1u && pc == 0x08070102u);
+            assert(c76.n == 19u && c76.logA[1] == 0u && c76.logA[18] == 17u);
+            memset(&c76, 0, sizeof(c76)); c76.code = c2b; pc = 0x08070100u;
+            assert(RomGbaMsOp2B_TileAnimStopCb(c2b, &pc, &cb2B, &c76) == 1u && pc == 0x08070102u);
+            assert(c76.n == 2u && c76.logA[1] == 4u);
+        }
+
+        /* 32: MapHelper297AC vm vs imm */
+        {
+            const u8 c3a[3] = { 0x32u, 5u, 0u };
+            const u8 c3b[3] = { 0x32u, 0xFFu, 0x42u };
+            struct RomGbaMsOp32Calls cb32 = { tc76_ru8, tc76_v1a };
+            memset(&c76, 0, sizeof(c76)); c76.code = c3a; pc = 0x08070200u;
+            assert(RomGbaMsOp32_MapHelper297ACCb(ew76, 0x02003000u, c3a, &pc, &cb32, &c76) == 1u && pc == 0x08070203u);
+            assert(c76.n == 2u && c76.logA[1] == 0x77u);
+            memset(&c76, 0, sizeof(c76)); c76.code = c3b; pc = 0x08070200u;
+            assert(RomGbaMsOp32_MapHelper297ACCb(ew76, 0x02003000u, c3b, &pc, &cb32, &c76) == 1u && pc == 0x08070203u);
+            assert(c76.n == 3u && c76.logA[2] == 0x42u);
+        }
+
+        /* 3D: ObjectSpawnOrDelete */
+        {
+            const u8 c6[6] = { 0x3Du, 0u, 0x11u, 0x22u, 0x33u, 0x08u };
+            const u8 c3[3] = { 0x3Du, 1u, 0x0Fu };
+            struct RomGbaMsOp3DCalls cb3D = { tc76_ru8, tc76_ru32, tc76_v1a, tc76_v1b };
+            memset(&c76, 0, sizeof(c76)); c76.code = c6; pc = 0x08070300u;
+            assert(RomGbaMsOp3D_ObjectSpawnOrDeleteCb(c6, &pc, &cb3D, &c76) == 1u && pc == 0x08070306u);
+            assert(c76.n == 3u && c76.logOp[2] == 20u && c76.logA[2] == 0x08332211u);
+            memset(&c76, 0, sizeof(c76)); c76.code = c3; pc = 0x08070300u;
+            assert(RomGbaMsOp3D_ObjectSpawnOrDeleteCb(c3, &pc, &cb3D, &c76) == 1u && pc == 0x08070303u);
+            assert(c76.n == 3u && c76.logOp[2] == 21u && c76.logA[2] == 0x0Fu);
+        }
+
+        /* 2C, 2D (neg & pos), 2E, 2F, 30 */
+        {
+            const u8 c2C[3] = { 0x2Cu, 0x34u, 0x01u };
+            const u8 c2Dn[3] = { 0x2Du, 0xFFu, 0xFFu };
+            const u8 c2Dp[3] = { 0x2Du, 0x12u, 0x00u };
+            const u8 c2E[5] = { 0x2Eu, 0x05u, 0x00u, 3u, 7u };
+            const u8 c2F[3] = { 0x2Fu, 0x0Au, 0x0Bu };
+            struct RomGbaMsOp2CCalls cb2C = { tc76_ru16, tc76_v1a };
+            struct RomGbaMsOp2DCalls cb2D = { tc76_rs16, tc76_v0a, tc76_v0b, tc76_v1a };
+            struct RomGbaMsOp2ECalls cb2E = { tc76_ru16, tc76_ru8, tc76_v3 };
+            struct RomGbaMsOp2FCalls cb2F = { tc76_ru8, tc76_v2a };
+            struct RomGbaMsOp30Calls cb30 = { tc76_v0a };
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c2C; pc = 0x08070400u;
+            assert(RomGbaMsOp2C_PlaySfxCb(c2C, &pc, &cb2C, &c76) == 1u && pc == 0x08070403u && c76.logA[1] == 0x0134u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c2Dn; pc = 0x08070400u;
+            assert(RomGbaMsOp2D_PlayMusicCb(c2Dn, &pc, &cb2D, &c76) == 1u && pc == 0x08070403u);
+            assert(c76.n == 3u && c76.logOp[1] == 10u && c76.logOp[2] == 11u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c2Dp; pc = 0x08070400u;
+            assert(RomGbaMsOp2D_PlayMusicCb(c2Dp, &pc, &cb2D, &c76) == 1u && pc == 0x08070403u);
+            assert(c76.n == 2u && c76.logOp[1] == 20u && c76.logA[1] == 0x12u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c2E; pc = 0x08070400u;
+            assert(RomGbaMsOp2E_PlayMusicFadedCb(c2E, &pc, &cb2E, &c76) == 1u && pc == 0x08070405u);
+            assert(c76.n == 4u && c76.logA[3] == 5u && c76.logB[3] == 3u && c76.logC[3] == 7u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c2F; pc = 0x08070400u;
+            assert(RomGbaMsOp2F_MusicFadeOutCb(ew76, sl, c2F, &pc, &cb2F, &c76) == 1u && pc == 0x08070403u);
+            assert(c76.n == 3u && c76.logA[2] == 0x0Bu && c76.logB[2] == 0x0Au && ew76[0x2019] == 0xFFu);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070400u;
+            assert(RomGbaMsOp30_StopAllSoundCb(&pc, &cb30, &c76) == 1u && pc == 0x08070401u && c76.n == 1u);
+        }
+
+        /* 31: ItemAddOrRemove */
+        {
+            const u8 c4a[4] = { 0x31u, 0u, 9u, 2u };
+            const u8 c4b[4] = { 0x31u, 1u, 9u, 2u };
+            struct RomGbaMsOp31Calls cb31 = { tc76_ru8, tc76_v2a, tc76_v2b };
+            memset(&c76, 0, sizeof(c76)); c76.code = c4a; pc = 0x08070500u;
+            assert(RomGbaMsOp31_ItemAddOrRemoveCb(c4a, &pc, &cb31, &c76) == 1u && pc == 0x08070504u);
+            assert(c76.n == 4u && c76.logA[0] == 2u && c76.logA[1] == 3u && c76.logA[2] == 1u && c76.logOp[3] == 30u);
+            memset(&c76, 0, sizeof(c76)); c76.code = c4b; pc = 0x08070500u;
+            assert(RomGbaMsOp31_ItemAddOrRemoveCb(c4b, &pc, &cb31, &c76) == 1u && pc == 0x08070504u);
+            assert(c76.n == 4u && c76.logOp[3] == 31u && c76.logA[3] == 9u && c76.logB[3] == 2u);
+        }
+
+        /* 34, 35, 37, 38, 39, 3A, 3B, 3C, 3E, 3F */
+        {
+            const u8 c34[13] = { 0x34u, 1u,0,0,0, 2u,0,0,0, 3u,0,0,0 };
+            const u8 c37[2] = { 0x37u, 6u };
+            const u8 c3E[4] = { 0x3Eu, 0x10u, 0x01u, 3u };
+            const u8 c3E0[4] = { 0x3Eu, 0x10u, 0x01u, 0u };
+            const u8 c3F[3] = { 0x3Fu, 0x22u, 0x00u };
+            struct RomGbaMsOp34Calls cb34 = { tc76_ru32, tc76_v3 };
+            struct RomGbaMsOp35Calls cb35 = { tc76_v0a };
+            struct RomGbaMsOp37Calls cb37 = { tc76_ru8, tc76_v1a };
+            struct RomGbaMsOp38Calls cb38 = { tc76_v0a };
+            struct RomGbaMsOp39Calls cb39 = { tc76_v0a };
+            struct RomGbaMsOp3ACalls cb3A = { tc76_v0a, tc76_v0b };
+            struct RomGbaMsOp3BCalls cb3B = { tc76_v1a };
+            struct RomGbaMsOp3CCalls cb3C = { tc76_v0a, tc76_v0b };
+            struct RomGbaMsOp3ECalls cb3E = { tc76_ru16, tc76_ru8, tc76_v1a };
+            struct RomGbaMsOp3FCalls cb3F = { tc76_ru16, tc76_v1a };
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c34; pc = 0x08070600u;
+            assert(RomGbaMsOp34_ScreenEffectStartCb(c34, &pc, &cb34, &c76) == 1u && pc == 0x0807060Du);
+            assert(c76.n == 4u && c76.logA[3] == 1u && c76.logB[3] == 2u && c76.logC[3] == 3u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp35_ScreenEffectStopCb(&pc, &cb35, &c76) == 1u && pc == 0x08070601u && c76.n == 1u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c37; pc = 0x08070600u;
+            assert(RomGbaMsOp37_OverlayTaskStartCb(c37, &pc, &cb37, &c76) == 1u && pc == 0x08070602u && c76.logA[1] == 6u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp38_OverlayTaskStopCb(&pc, &cb38, &c76) == 1u && pc == 0x08070601u && c76.n == 1u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp39_Call0800F59CCb(&pc, &cb39, &c76) == 1u && pc == 0x08070601u && c76.n == 1u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp3A_Call08035130And2D4C4Cb(&pc, &cb3A, &c76) == 1u && pc == 0x08070601u);
+            assert(c76.n == 2u && c76.logOp[0] == 10u && c76.logOp[1] == 11u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp3B_Call0800D67ECb(&pc, &cb3B, &c76) == 1u && pc == 0x08070601u && c76.n == 1u && c76.logA[0] == 0u);
+
+            memset(&c76, 0, sizeof(c76)); pc = 0x08070600u;
+            assert(RomGbaMsOp3C_Call08036CC0And0F59CCb(&pc, &cb3C, &c76) == 1u && pc == 0x08070601u);
+            assert(c76.n == 2u && c76.logOp[0] == 10u && c76.logOp[1] == 11u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c3E; pc = 0x08070600u;
+            assert(RomGbaMsOp3E_SetFlagLoggedRangeCb(c3E, &pc, &cb3E, &c76) == 1u && pc == 0x08070604u);
+            assert(c76.n == 5u && c76.logA[2] == 0x110u && c76.logA[3] == 0x111u && c76.logA[4] == 0x112u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c3E0; pc = 0x08070600u;
+            assert(RomGbaMsOp3E_SetFlagLoggedRangeCb(c3E0, &pc, &cb3E, &c76) == 1u && pc == 0x08070604u);
+            assert(c76.n == 3u && c76.logA[2] == 0x110u);
+
+            memset(&c76, 0, sizeof(c76)); c76.code = c3F; pc = 0x08070600u;
+            assert(RomGbaMsOp3F_WriteChipKeyCb(c3F, &pc, &cb3F, &c76) == 1u && pc == 0x08070603u && c76.logA[1] == 0x22u);
+        }
+    } /* cprep76 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

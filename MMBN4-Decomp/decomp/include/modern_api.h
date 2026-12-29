@@ -6421,6 +6421,158 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep76 */
+struct RomGbaMsOp29Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);     /* 0x0802AFB4 */
+    void (*tileAnimStart)(void *ctx, u32 arg0);      /* 0x08002048 */
+}; /* RomGbaMsOp29Calls */
+
+struct RomGbaMsOp2ACalls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);     /* 0x0802AFB4 */
+    void (*tileAnimStartList)(void *ctx, u32 arg0);  /* 0x08002500 */
+}; /* RomGbaMsOp2ACalls */
+
+struct RomGbaMsOp2BCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);      /* 0x0802AF80 */
+    void (*tileAnimStop)(void *ctx, u32 slot);       /* 0x08002098 */
+}; /* RomGbaMsOp2BCalls */
+
+struct RomGbaMsOp32Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);      /* 0x0802AF80 */
+    void (*mapHelper297AC)(void *ctx, u32 val);      /* 0x080297AC */
+}; /* RomGbaMsOp32Calls */
+
+struct RomGbaMsOp3DCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);             /* 0x0802AF80 */
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);            /* 0x0802AFB4 */
+    void (*objectSpawnList)(void *ctx, u32 listAddr);       /* 0x080034E4 */
+    void (*objectDeleteKindsByMask)(void *ctx, u32 mask);   /* 0x08003516 */
+}; /* RomGbaMsOp3DCalls */
+
+struct RomGbaMsOp2CCalls {
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);     /* 0x0802AF94 */
+    void (*playSfx)(void *ctx, u32 sfxId);           /* 0x08000560 */
+}; /* RomGbaMsOp2CCalls */
+
+struct RomGbaMsOp2DCalls {
+    s32  (*readS16)(void *ctx, u32 pc, u32 off);     /* 0x0802AFA2 */
+    void (*sub2BCCC)(void *ctx);                     /* 0x0802BCCC */
+    void (*sub2BD00)(void *ctx);                     /* 0x0802BD00 */
+    void (*playMusic)(void *ctx, u32 song);          /* 0x08000568 */
+}; /* RomGbaMsOp2DCalls */
+
+struct RomGbaMsOp2ECalls {
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);                     /* 0x0802AF94 */
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);                      /* 0x0802AF80 */
+    void (*playMusicFaded)(void *ctx, u32 song, u32 arg1, u32 arg2); /* 0x080005F2 */
+}; /* RomGbaMsOp2ECalls */
+
+struct RomGbaMsOp2FCalls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);            /* 0x0802AF80 */
+    void (*musicFadeOut)(void *ctx, u32 arg0, u32 arg1);   /* 0x080005DA */
+}; /* RomGbaMsOp2FCalls */
+
+struct RomGbaMsOp30Calls {
+    void (*stopAllSound)(void *ctx);                 /* 0x080006D4 */
+}; /* RomGbaMsOp30Calls */
+
+struct RomGbaMsOp31Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);           /* 0x0802AF80 */
+    void (*itemAdd)(void *ctx, u32 itemId, u32 qty);      /* 0x0802D42C */
+    void (*itemRemove)(void *ctx, u32 itemId, u32 qty);   /* 0x0802D488 */
+}; /* RomGbaMsOp31Calls */
+
+struct RomGbaMsOp34Calls {
+    u32  (*readU32)(void *ctx, u32 pc, u32 off);                        /* 0x0802AFB4 */
+    void (*screenEffectStart)(void *ctx, u32 arg0, u32 arg1, u32 arg2); /* 0x08002614 */
+}; /* RomGbaMsOp34Calls */
+
+struct RomGbaMsOp35Calls {
+    void (*screenEffectStop)(void *ctx);             /* 0x08002630 */
+}; /* RomGbaMsOp35Calls */
+
+struct RomGbaMsOp37Calls {
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);      /* 0x0802AF80 */
+    void (*overlayTaskStart)(void *ctx, u32 taskId); /* 0x08003808 */
+}; /* RomGbaMsOp37Calls */
+
+struct RomGbaMsOp38Calls {
+    void (*overlayTaskStop)(void *ctx);              /* 0x08003834 */
+}; /* RomGbaMsOp38Calls */
+
+struct RomGbaMsOp39Calls {
+    void (*fn0800F59C)(void *ctx);                   /* 0x0800F59C */
+}; /* RomGbaMsOp39Calls */
+
+struct RomGbaMsOp3ACalls {
+    void (*saveStatsRebuild)(void *ctx);             /* 0x08035130 */
+    void (*sub2D4C4)(void *ctx);                     /* 0x0802D4C4 */
+}; /* RomGbaMsOp3ACalls */
+
+struct RomGbaMsOp3BCalls {
+    void (*sub0800D67E)(void *ctx, u32 arg0);        /* 0x0800D67E */
+}; /* RomGbaMsOp3BCalls */
+
+struct RomGbaMsOp3CCalls {
+    void (*resetPreserve4)(void *ctx);               /* 0x08036CC0 */
+    void (*fn0800F59C)(void *ctx);                   /* 0x0800F59C */
+}; /* RomGbaMsOp3CCalls */
+
+struct RomGbaMsOp3ECalls {
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);        /* 0x0802AF94 */
+    u32  (*readU8)(void *ctx, u32 pc, u32 off);         /* 0x0802AF80 */
+    void (*setFlagLogged1200)(void *ctx, u32 flagId);   /* 0x0802519C */
+}; /* RomGbaMsOp3ECalls */
+
+struct RomGbaMsOp3FCalls {
+    u32  (*readU16)(void *ctx, u32 pc, u32 off);     /* 0x0802AF94 */
+    void (*writeChipKey)(void *ctx, u32 keyId);      /* 0x080063B4 */
+}; /* RomGbaMsOp3FCalls */
+
+u32 RomGbaMsOp29_TileAnimStartCb(const u8 *code, u32 *ioPc,
+                                 const struct RomGbaMsOp29Calls *calls, void *ctx);
+u32 RomGbaMsOp2A_TileAnimStartListCb(const u8 *code, u32 *ioPc,
+                                     const struct RomGbaMsOp2ACalls *calls, void *ctx);
+u32 RomGbaMsOp2B_TileAnimStopCb(const u8 *code, u32 *ioPc,
+                                const struct RomGbaMsOp2BCalls *calls, void *ctx);
+u32 RomGbaMsOp32_MapHelper297ACCb(const u8 *ewram, u32 vmAddr, const u8 *code, u32 *ioPc,
+                                  const struct RomGbaMsOp32Calls *calls, void *ctx);
+u32 RomGbaMsOp3D_ObjectSpawnOrDeleteCb(const u8 *code, u32 *ioPc,
+                                       const struct RomGbaMsOp3DCalls *calls, void *ctx);
+u32 RomGbaMsOp2C_PlaySfxCb(const u8 *code, u32 *ioPc,
+                           const struct RomGbaMsOp2CCalls *calls, void *ctx);
+u32 RomGbaMsOp2D_PlayMusicCb(const u8 *code, u32 *ioPc,
+                             const struct RomGbaMsOp2DCalls *calls, void *ctx);
+u32 RomGbaMsOp2E_PlayMusicFadedCb(const u8 *code, u32 *ioPc,
+                                  const struct RomGbaMsOp2ECalls *calls, void *ctx);
+u32 RomGbaMsOp2F_MusicFadeOutCb(u8 *ewram, u32 slAddr, const u8 *code, u32 *ioPc,
+                                const struct RomGbaMsOp2FCalls *calls, void *ctx);
+u32 RomGbaMsOp30_StopAllSoundCb(u32 *ioPc,
+                                const struct RomGbaMsOp30Calls *calls, void *ctx);
+u32 RomGbaMsOp31_ItemAddOrRemoveCb(const u8 *code, u32 *ioPc,
+                                   const struct RomGbaMsOp31Calls *calls, void *ctx);
+u32 RomGbaMsOp34_ScreenEffectStartCb(const u8 *code, u32 *ioPc,
+                                     const struct RomGbaMsOp34Calls *calls, void *ctx);
+u32 RomGbaMsOp35_ScreenEffectStopCb(u32 *ioPc,
+                                    const struct RomGbaMsOp35Calls *calls, void *ctx);
+u32 RomGbaMsOp37_OverlayTaskStartCb(const u8 *code, u32 *ioPc,
+                                    const struct RomGbaMsOp37Calls *calls, void *ctx);
+u32 RomGbaMsOp38_OverlayTaskStopCb(u32 *ioPc,
+                                   const struct RomGbaMsOp38Calls *calls, void *ctx);
+u32 RomGbaMsOp39_Call0800F59CCb(u32 *ioPc,
+                                const struct RomGbaMsOp39Calls *calls, void *ctx);
+u32 RomGbaMsOp3A_Call08035130And2D4C4Cb(u32 *ioPc,
+                                        const struct RomGbaMsOp3ACalls *calls, void *ctx);
+u32 RomGbaMsOp3B_Call0800D67ECb(u32 *ioPc,
+                                const struct RomGbaMsOp3BCalls *calls, void *ctx);
+u32 RomGbaMsOp3C_Call08036CC0And0F59CCb(u32 *ioPc,
+                                        const struct RomGbaMsOp3CCalls *calls, void *ctx);
+u32 RomGbaMsOp3E_SetFlagLoggedRangeCb(const u8 *code, u32 *ioPc,
+                                      const struct RomGbaMsOp3ECalls *calls, void *ctx);
+u32 RomGbaMsOp3F_WriteChipKeyCb(const u8 *code, u32 *ioPc,
+                                const struct RomGbaMsOp3FCalls *calls, void *ctx);
+/* end cprep76 */
+
 #ifdef __cplusplus
 }
 #endif
