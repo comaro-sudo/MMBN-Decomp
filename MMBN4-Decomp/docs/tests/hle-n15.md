@@ -163,3 +163,5 @@ Branch `claude/n15f`, from main `fab6513`. No decomp changes.
 - Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 7 have 0 bad, and every mutation is caught. `OamAffinePoolFree` declines 44 (a slot of 32 or more: `lsrs` takes r0's low byte, the C refuses it). The BM quick run reaches `SpriteObj_FreeAffine` and `OamAffinePoolFree` 449 times, beyond the fuzz.
 - `SpriteObj_FreeAffine`'s C makes the stores and the free before the hooked call; the free's hook then clears the same bit again (idempotent).
 - **What this unblocks:** every composite whose only unhooked callee was `PlaySoundEffect`, `ClearEventFlagHL` or `SpriteObj_FreeAffine`. Among cprep58's C, `MapSpawnNPCs` still waits on `0x08026748`, and the scene requests wait on `ScreenFadeStart` `0x08005AFC`.
+
+**Gate (`mmbn-qa gate` on `claude/n15f`, with part 6): PASS, 22 of 22, 27m57s.** Fuzz and PET RS and BM: 563 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 26 files, 0 fails. Decomp: modern-check OK (165 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,748,838 calls of 563 functions match the asm (183 required reached).
