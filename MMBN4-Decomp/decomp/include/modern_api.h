@@ -6421,6 +6421,91 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep86 */
+struct RomGbaMenuThemeGetAssetCalls {
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 bytes);  /* 0x08000994 */
+    u32  (*testEventFlag)(void *ctx, u32 hi, u32 lo);           /* 0x0802509C */
+}; /* RomGbaMenuThemeGetAssetCalls */
+
+struct RomGbaMenuSpriteSpawnCalls {
+    void (*menuSpriteSpawn)(void *ctx, u32 r0, u32 r1, u32 r2); /* 0x08054056 */
+}; /* RomGbaMenuSpriteSpawnCalls */
+
+struct RomGbaObjVramZeroFillCalls {
+    void (*zeroFillByEightWords)(void *ctx, u32 dst, u32 bytes);/* 0x08000958 */
+}; /* RomGbaObjVramZeroFillCalls */
+
+struct RomGbaMenuPlaySfx11BCalls {
+    void (*playSoundEffect)(void *ctx, u32 sfxId);              /* 0x08000560 */
+}; /* RomGbaMenuPlaySfx11BCalls */
+
+struct RomGbaMenuDrawHpBoxCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg,
+                           u32 srcAddr, u32 w, u32 h);          /* 0x08001DFC */
+    void (*formatHpTiles)(void *ctx, u32 hp, u32 pal, u32 dst); /* 0x08032534 */
+}; /* RomGbaMenuDrawHpBoxCalls */
+
+struct RomGbaBgCopyTilemap1Calls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg,
+                           u32 srcAddr, u32 w, u32 h);          /* 0x08001DFC */
+}; /* RomGbaBgCopyTilemap1Calls */
+
+struct RomGbaMenuRenderVisibleLabelsCalls {
+    void (*renderLabel)(void *ctx, u32 labelId, u32 vramOff,
+                        u32 vramBase, u32 archiveAddr, u32 stagingAddr); /* 0x08034234 */
+}; /* RomGbaMenuRenderVisibleLabelsCalls */
+
+struct RomGbaMenuOpenAreaDialogWrapperCalls {
+    void (*openAreaDialog)(void *ctx, u32 slAddr, u32 msgIdx);  /* 0x08034878 */
+}; /* RomGbaMenuOpenAreaDialogWrapperCalls */
+
+struct RomGbaMenuOpenAreaDialogCalls {
+    u32  (*testEventFlag)(void *ctx, u32 hi, u32 lo);           /* 0x0802509C */
+    void (*openDialog)(void *ctx, u32 archiveAddr, u32 msgIdx); /* 0x0804E0B0 */
+}; /* RomGbaMenuOpenAreaDialogCalls */
+
+struct RomGbaMenuLoadThemePaletteCalls {
+    u32  (*getThemeAsset)(void *ctx, u32 assetKind);            /* 0x0802F714 */
+    void (*copyWords)(void *ctx, u32 src, u32 dst, u32 bytes);  /* 0x08000994 */
+    void (*initMenuState)(void *ctx, u32 flag, u32 r5);         /* 0x08035894 */
+}; /* RomGbaMenuLoadThemePaletteCalls */
+
+u32  RomGbaMenuThemeGetAssetCb(u8 *ewram, const u8 *rom, u32 romSize, u32 assetKind,
+                               u32 assetTableAddr, u32 colorTableAAddr, u32 colorTableBAddr,
+                               const struct RomGbaMenuThemeGetAssetCalls *calls, void *ctx);
+void RomGbaMenuSpriteSpawnListCb(const u8 *ewram, const u8 *rom, u32 romSize, u32 listAddr,
+                                 const struct RomGbaMenuSpriteSpawnCalls *calls, void *ctx);
+void RomGbaObjVramZeroFillCb(u32 vramOff, u32 byteSize,
+                             const struct RomGbaObjVramZeroFillCalls *calls, void *ctx);
+void RomGbaMenuPlaySfx11BCb(const struct RomGbaMenuPlaySfx11BCalls *calls, void *ctx);
+void RomGbaMenuDrawHpBoxCb(const u8 *ewram, u32 slAddr, u32 baseX,
+                           u32 frameTilemapAddr, u32 slashNormalAddr, u32 slashLowAddr,
+                           u32 scratchBufAddr,
+                           const struct RomGbaMenuDrawHpBoxCalls *calls, void *ctx);
+void RomGbaMenuSpawnTabSpriteCb(u8 *ewram, u32 arg0, u32 r5,
+                                const struct RomGbaMenuSpriteSpawnCalls *calls, void *ctx);
+void RomGbaMenuDrawDescBoxBg3Cb(u32 tilemapAddr,
+                                const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaMenuDrawPanelACb(const u8 *ewram, u32 r5, u32 tilemapAddr,
+                            const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaMenuDrawPanelBCb(const u8 *ewram, u32 r5, u32 tilemapAddr,
+                            const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaMenuDrawPanelCCb(const u8 *ewram, u32 r5, u32 tilemapAddr,
+                            const struct RomGbaBgCopyTilemap1Calls *calls, void *ctx);
+void RomGbaMenuRenderVisibleLabelsCb(const u8 *ewram, u32 r5, u32 textArchiveAddr,
+                                     const struct RomGbaMenuRenderVisibleLabelsCalls *calls,
+                                     void *ctx);
+void RomGbaMenuOpenAreaDialogWrapperCb(u32 slAddr, u32 msgIdx,
+                                       const struct RomGbaMenuOpenAreaDialogWrapperCalls *calls,
+                                       void *ctx);
+void RomGbaMenuOpenAreaDialogCb(const u8 *ewram, u32 slAddr, u32 msgIdx,
+                                u32 archiveAAddr, u32 archiveBAddr,
+                                const struct RomGbaMenuOpenAreaDialogCalls *calls, void *ctx);
+void RomGbaMenuLoadThemePaletteAndInitCb(u32 mode, u32 r5,
+                                         const struct RomGbaMenuLoadThemePaletteCalls *calls,
+                                         void *ctx);
+/* end cprep86 */
+
 #ifdef __cplusplus
 }
 #endif

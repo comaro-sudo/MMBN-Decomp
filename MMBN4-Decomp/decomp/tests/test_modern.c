@@ -4745,6 +4745,42 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep86 test helpers */
+struct TestCprep86Ctx {
+    u32 n;
+    u32 op[32];
+    u32 a[32];
+    u32 b[32];
+    u32 c[32];
+    u32 d[32];
+    u32 retFlag;
+    u32 retAsset;
+};
+static void tc86_log(struct TestCprep86Ctx *t, u32 op, u32 a, u32 b, u32 c, u32 d) {
+    if (t->n < 32u) { t->op[t->n] = op; t->a[t->n] = a; t->b[t->n] = b; t->c[t->n] = c; t->d[t->n] = d; t->n++; }
+}
+static void tc86_copyw(void *ctx, u32 s, u32 d, u32 sz) { tc86_log((struct TestCprep86Ctx *)ctx, 1u, s, d, sz, 0u); }
+static u32  tc86_tst_flg(void *ctx, u32 hi, u32 lo) { struct TestCprep86Ctx *t = (struct TestCprep86Ctx *)ctx; tc86_log(t, 2u, hi, lo, 0u, 0u); return t->retFlag; }
+static void tc86_spawn(void *ctx, u32 r0, u32 r1, u32 r2) { tc86_log((struct TestCprep86Ctx *)ctx, 3u, r0, r1, r2, 0u); }
+static void tc86_zero8(void *ctx, u32 d, u32 sz) { tc86_log((struct TestCprep86Ctx *)ctx, 4u, d, sz, 0u, 0u); }
+static void tc86_sfx(void *ctx, u32 id) { tc86_log((struct TestCprep86Ctx *)ctx, 5u, id, 0u, 0u, 0u); }
+static void tc86_bg1(void *ctx, u32 x, u32 y, u32 bg, u32 src, u32 w, u32 h) {
+    (void)y; (void)bg;
+    tc86_log((struct TestCprep86Ctx *)ctx, 6u, x, src, w, h);
+}
+static void tc86_fmt_hp(void *ctx, u32 hp, u32 pal, u32 dst) { tc86_log((struct TestCprep86Ctx *)ctx, 7u, hp, pal, dst, 0u); }
+static void tc86_render_lbl(void *ctx, u32 id, u32 off, u32 vb, u32 arc, u32 stg) {
+    (void)vb; (void)stg;
+    tc86_log((struct TestCprep86Ctx *)ctx, 8u, id, off, arc, 0u);
+}
+static void tc86_open_wrap(void *ctx, u32 sl, u32 msg) { tc86_log((struct TestCprep86Ctx *)ctx, 9u, sl, msg, 0u, 0u); }
+static void tc86_open_dlg(void *ctx, u32 arc, u32 msg) { tc86_log((struct TestCprep86Ctx *)ctx, 10u, arc, msg, 0u, 0u); }
+static u32  tc86_get_asset(void *ctx, u32 k) { struct TestCprep86Ctx *t = (struct TestCprep86Ctx *)ctx; tc86_log(t, 11u, k, 0u, 0u, 0u); return t->retAsset; }
+static void tc86_init_menu(void *ctx, u32 f, u32 r5) { tc86_log((struct TestCprep86Ctx *)ctx, 12u, f, r5, 0u, 0u); }
+static void tc86_w16(u8 *buf, u32 off, u32 v) { buf[off] = (u8)v; buf[off + 1u] = (u8)(v >> 8); }
+static void tc86_w32(u8 *buf, u32 off, u32 v) { tc86_w16(buf, off, v); tc86_w16(buf, off + 2u, v >> 16); }
+static u32  tc86_r16(const u8 *buf, u32 off) { return (u32)buf[off] | ((u32)buf[off + 1u] << 8); }
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11331,140 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep86: core_screen02_rom.c (14 functions) */
+        static u8 ew86[0x40000];
+        static u8 rom86[0x1000];
+        struct TestCprep86Ctx c86;
+        memset(ew86, 0, sizeof(ew86));
+        memset(rom86, 0, sizeof(rom86));
+
+        /* 1. RomGbaMenuThemeGetAssetCb (0x0802F714) */
+        tc86_w32(ew86, 0xA448u, 1u); /* themeIdx = 1 */
+        tc86_w32(rom86, 0x10Cu, 0x08000200u); /* assetKind 3 -> subTbl */
+        tc86_w32(rom86, 0x204u, 0x086F9000u); /* subTbl[1] */
+        tc86_w32(rom86, 0x304u, 0x1234u);     /* colA[1] */
+        tc86_w32(rom86, 0x344u, 0x5678u);     /* colB[1] */
+        {
+            struct RomGbaMenuThemeGetAssetCalls calls = { tc86_copyw, tc86_tst_flg };
+            memset(&c86, 0, sizeof(c86)); c86.retFlag = 1u;
+            assert(RomGbaMenuThemeGetAssetCb(ew86, rom86, sizeof(rom86), 3u,
+                                             0x08000100u, 0x08000300u, 0x08000340u,
+                                             &calls, &c86) == 0x086F9000u);
+            assert(c86.n == 2u && c86.op[0] == 1u && c86.b[0] == 0x0200A1A0u && c86.c[0] == 0x80u);
+            assert(c86.op[1] == 2u && c86.b[1] == 0x6Eu);
+            assert(tc86_r16(ew86, 0xA1A0u + 0x0Cu) == 0x1234u);
+            assert(tc86_r16(ew86, 0xA1A0u + 0x7Eu) == 0x5678u);
+        }
+
+        /* 2. RomGbaMenuSpriteSpawnListCb (0x08031710) */
+        rom86[0x400u] = 2u; rom86[0x401u] = 3u; tc86_w32(rom86, 0x404u, 0xAABBCCDDu);
+        rom86[0x408u] = 4u; rom86[0x409u] = 5u; tc86_w32(rom86, 0x40Cu, 0x11223344u);
+        rom86[0x410u] = 0xFFu;
+        {
+            struct RomGbaMenuSpriteSpawnCalls calls = { tc86_spawn };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuSpriteSpawnListCb(ew86, rom86, sizeof(rom86), 0x08000400u, &calls, &c86);
+            assert(c86.n == 2u && c86.a[0] == 2u && c86.b[0] == 3u && c86.c[0] == 0xAABBCCDDu);
+            assert(c86.a[1] == 4u && c86.b[1] == 5u && c86.c[1] == 0x11223344u);
+        }
+
+        /* 3. RomGbaObjVramZeroFillCb (0x0803172C) */
+        {
+            struct RomGbaObjVramZeroFillCalls calls = { tc86_zero8 };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaObjVramZeroFillCb(0x400u, 0x200u, &calls, &c86);
+            assert(c86.n == 1u && c86.op[0] == 4u && c86.a[0] == 0x06010400u && c86.b[0] == 0x200u);
+        }
+
+        /* 4. RomGbaMenuPlaySfx11BCb (0x0803173C) */
+        {
+            struct RomGbaMenuPlaySfx11BCalls calls = { tc86_sfx };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuPlaySfx11BCb(&calls, &c86);
+            assert(c86.n == 1u && c86.op[0] == 5u && c86.a[0] == 0x11Bu);
+        }
+
+        /* 5. RomGbaMenuDrawHpBoxCb (0x08032468) */
+        tc86_w32(ew86, 0x1040u, 0x02002000u);
+        tc86_w16(ew86, 0x2020u, 20u);  /* curHp = 20 */
+        tc86_w16(ew86, 0x2022u, 100u); /* maxHp = 100 -> 20 <= 25 -> pal 10 */
+        {
+            struct RomGbaMenuDrawHpBoxCalls calls = { tc86_bg1, tc86_fmt_hp };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuDrawHpBoxCb(ew86, 0x02001000u, 10u, 0x080324F8u, 0x08032528u, 0x08032530u,
+                                  0x03007F00u, &calls, &c86);
+            assert(c86.n == 6u);
+            assert(c86.op[0] == 6u && c86.a[0] == 12u && c86.b[0] == 0x080324F8u);
+            assert(c86.op[1] == 7u && c86.a[1] == 20u && c86.b[1] == 10u);
+            assert(c86.op[2] == 6u && c86.a[2] == 13u);
+            assert(c86.op[3] == 6u && c86.a[3] == 17u && c86.b[3] == 0x08032530u);
+            assert(c86.op[4] == 7u && c86.a[4] == 100u && c86.b[4] == 10u);
+            assert(c86.op[5] == 6u && c86.a[5] == 18u);
+        }
+
+        /* 6. RomGbaMenuSpawnTabSpriteCb (0x08032730) */
+        {
+            struct RomGbaMenuSpriteSpawnCalls calls = { tc86_spawn };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuSpawnTabSpriteCb(ew86, 3u, 0x02003000u, &calls, &c86);
+            assert(c86.n == 1u && c86.a[0] == 9u && c86.b[0] == 6u && c86.c[0] == 0x300u);
+            assert((ew86[0x3018u] & 1u) == 1u);
+        }
+
+        /* 7..10. RomGbaMenuDrawDescBoxBg3Cb & Panel A/B/C */
+        {
+            struct RomGbaBgCopyTilemap1Calls calls = { tc86_bg1 };
+            ew86[0x300Cu] = (u8)(s8)-2;
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuDrawDescBoxBg3Cb(0x086D7A24u, &calls, &c86);
+            RomGbaMenuDrawPanelACb(ew86, 0x02003000u, 0x08032F98u, &calls, &c86);
+            RomGbaMenuDrawPanelBCb(ew86, 0x02003000u, 0x08033048u, &calls, &c86);
+            RomGbaMenuDrawPanelCCb(ew86, 0x02003000u, 0x080330CCu, &calls, &c86);
+            assert(c86.n == 4u);
+            assert(c86.a[0] == 1u && c86.c[0] == 0x1Cu && c86.d[0] == 9u);
+            assert(c86.a[1] == 0x0Eu && c86.c[1] == 0x0Bu && c86.d[1] == 8u);
+            assert(c86.a[2] == 0x21u && c86.c[2] == 0x0Bu && c86.d[2] == 6u);
+            assert(c86.a[3] == 0x2Fu && c86.c[3] == 8u && c86.d[3] == 8u);
+        }
+
+        /* 11. RomGbaMenuRenderVisibleLabelsCb (0x0803442C) */
+        ew86[0x300Fu] = 2u; ew86[0x3010u] = 5u;
+        ew86[0x1A002u] = 0x10u; ew86[0x1A003u] = 0x11u; ew86[0x1A004u] = 0x12u; ew86[0x1A005u] = 0x13u;
+        {
+            struct RomGbaMenuRenderVisibleLabelsCalls calls = { tc86_render_lbl };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuRenderVisibleLabelsCb(ew86, 0x02003000u, 0x086E7FC8u, &calls, &c86);
+            assert(c86.n == 4u && c86.a[0] == 0x10u && c86.b[0] == 0u && c86.a[3] == 0x13u && c86.b[3] == 0x600u);
+        }
+
+        /* 12. RomGbaMenuOpenAreaDialogWrapperCb (0x080347E0) */
+        {
+            struct RomGbaMenuOpenAreaDialogWrapperCalls calls = { tc86_open_wrap };
+            memset(&c86, 0, sizeof(c86));
+            RomGbaMenuOpenAreaDialogWrapperCb(0x02001000u, 7u, &calls, &c86);
+            assert(c86.n == 1u && c86.op[0] == 9u && c86.a[0] == 0x02001000u && c86.b[0] == 7u);
+        }
+
+        /* 13. RomGbaMenuOpenAreaDialogCb (0x08034878) */
+        ew86[0x2004u] = 0x01u; /* RW area */
+        {
+            struct RomGbaMenuOpenAreaDialogCalls calls = { tc86_tst_flg, tc86_open_dlg };
+            memset(&c86, 0, sizeof(c86)); c86.retFlag = 0u;
+            RomGbaMenuOpenAreaDialogCb(ew86, 0x02001000u, 9u, 0x086DEFFCu, 0x086E16BCu, &calls, &c86);
+            assert(c86.n == 2u && c86.op[0] == 2u && c86.op[1] == 10u && c86.a[1] == 0x086E16BCu && c86.b[1] == 9u);
+        }
+
+        /* 14. RomGbaMenuLoadThemePaletteAndInitCb (0x08035848) */
+        {
+            struct RomGbaMenuLoadThemePaletteCalls calls = { tc86_get_asset, tc86_copyw, tc86_init_menu };
+            memset(&c86, 0, sizeof(c86)); c86.retAsset = 0x086F81CCu;
+            RomGbaMenuLoadThemePaletteAndInitCb(0u, 0x02003000u, &calls, &c86);
+            assert(c86.n == 3u && c86.op[0] == 11u && c86.a[0] == 5u);
+            assert(c86.op[1] == 1u && c86.a[1] == 0x086F82CCu && c86.b[1] == 0x03002B30u && c86.c[1] == 0x100u);
+            assert(c86.op[2] == 12u && c86.a[2] == 1u && c86.b[2] == 0x02003000u);
+        }
+    } /* cprep86 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
