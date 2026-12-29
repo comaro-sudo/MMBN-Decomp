@@ -6421,6 +6421,107 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep106 */
+struct RomGbaSoundAndMoodOnHitCalls {
+    void (*appearBitsSet)(void *ctx, u32 bits); /* 0x080019A8 */
+    u32  (*isLinkBattle)(void *ctx); /* 0x080406A4 (non-zero when Z==0) */
+    void (*setMoodFlag)(void *ctx, u32 flag); /* 0x08015B9E */
+}; /* RomGbaSoundAndMoodOnHitCalls */
+
+struct RomGbaSpawnObj4Calls {
+    u32 (*spawnObj4)(void *ctx, u32 type, u32 r4); /* 0x08003344 */
+}; /* RomGbaSpawnObj4Calls */
+
+struct RomGbaAttackObjTeardownCalls {
+    void (*clearByte0C)(void *ctx, u32 obj); /* 0x080E2650 */
+    u32  (*checkSide7EFA)(void *ctx, u32 side); /* 0x08007EFA */
+    void (*setMoodFlag)(void *ctx, u32 flag); /* 0x08015B9E */
+    void (*cleanupE22AC)(void *ctx, u32 obj); /* 0x080E22AC */
+    void (*cleanupCD29C)(void *ctx, u32 obj); /* 0x080CD29C */
+}; /* RomGbaAttackObjTeardownCalls */
+
+struct RomGbaBlastsSpawnCalls {
+    u32 (*spawnObj4)(void *ctx, u32 type, u32 r4); /* 0x08003344 */
+    u32 (*buildPanelList)(void *ctx, u32 obj, u32 mask0, u32 mask1, u32 outListAddr); /* 0x08009FC4 */
+}; /* RomGbaBlastsSpawnCalls */
+
+struct RomGbaWindSpawnCalls {
+    void (*getWindSlot)(void *ctx, u32 side, u32 *outObj, u32 *outPrio); /* 0x080E69E8 */
+    u32  (*spawnObj4)(void *ctx, u32 type, u32 r4); /* 0x08003344 */
+    void (*setWindSlot)(void *ctx, u32 obj, u32 side, u32 prio); /* 0x080E69C6 */
+}; /* RomGbaWindSpawnCalls */
+
+struct RomGbaSpawnEffectWithOffsetCalls {
+    u32 (*spawnEffect70D6)(void *ctx, u32 r0, u32 r5); /* 0x080E70D6 */
+}; /* RomGbaSpawnEffectWithOffsetCalls */
+
+struct RomGbaPanelTestBySideCalls {
+    u32 (*panelTest)(void *ctx, u32 col, u32 row, u32 mask0, u32 mask1); /* 0x08009EAC */
+}; /* RomGbaPanelTestBySideCalls */
+
+struct RomGbaFindActorOnPanelRowCalls {
+    u32 (*getPanelFlags)(void *ctx, u32 col, u32 row); /* 0x08009A86 */
+}; /* RomGbaFindActorOnPanelRowCalls */
+
+struct RomGbaSideRecordByte11Calls {
+    u32 (*getSideRecord)(void *ctx, u32 side); /* 0x08022D8A */
+}; /* RomGbaSideRecordByte11Calls */
+
+struct RomGbaStepTowardColumnCalls {
+    u32  (*canMove)(void *ctx, u32 r5); /* 0x0800AD2A */
+    void (*getPanelMasks)(void *ctx, u32 col, u32 row, u32 *outM2, u32 *outM3); /* 0x0800C3FC */
+    u32  (*panelTest)(void *ctx, u32 col, u32 row, u32 mask0, u32 mask1); /* 0x08009EAC */
+}; /* RomGbaStepTowardColumnCalls */
+
+struct RomGbaNaviScaledDamageACalls {
+    u32 (*getNaviByte)(void *ctx, u32 r0, u32 statOff, u32 r5); /* 0x0800D7CA */
+}; /* RomGbaNaviScaledDamageACalls */
+
+void RomGbaSoundAndMoodOnHitCb(const u8 *ewram, u32 slAddr, u32 r5,
+                               const struct RomGbaSoundAndMoodOnHitCalls *calls, void *ctx);
+u32  RomGbaSideKeyMaskTest(const u8 *ewram, u32 r5);
+u32  RomGbaSpawnEffect02Flag4Cb(u8 *ewram, u32 r4,
+                                const struct RomGbaSpawnObj4Calls *calls, void *ctx);
+u32  RomGbaSpawnEffect07LinkedCb(u8 *ewram, u32 r4, u32 r5, u32 r7,
+                                 const struct RomGbaSpawnObj4Calls *calls, void *ctx);
+void RomGbaObjSetState8C(u8 *ewram, u32 objAddr);
+void RomGbaAttackObjTeardownCb(u8 *ewram, u32 objAddr, u32 skipMask,
+                               const struct RomGbaAttackObjTeardownCalls *calls, void *ctx);
+u32  RomGbaSpawnEffect1DCb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4,
+                           u32 r5, u32 r6, u32 r7,
+                           const struct RomGbaSpawnObj4Calls *calls, void *ctx);
+u32  RomGbaBlastsSpawnCb(u8 *ewram, const u8 *rom, u32 romSize,
+                         u32 r0, u32 r1, u32 r4,
+                         const struct RomGbaBlastsSpawnCalls *calls, void *ctx);
+u32  RomGbaSpawnEffect38Cb(u32 r4, const struct RomGbaSpawnObj4Calls *calls, void *ctx);
+u32  RomGbaWindSpawnCb(u8 *ewram, u32 r4, u32 r5,
+                       const struct RomGbaWindSpawnCalls *calls, void *ctx);
+void RomGbaBattleSlotsRelease(u8 *ewram, u32 slAddr, u32 objAddr);
+u32  RomGbaActorRecordMaskAll(const u8 *ewram, u32 mask, u32 r5);
+u32  RomGbaSpawnEffectWithOffsetCb(u8 *ewram, u32 r0, u32 r5,
+                                   const struct RomGbaSpawnEffectWithOffsetCalls *calls, void *ctx);
+u32  RomGbaPanelTestBySideCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                             u32 col, u32 row, u32 r5, u8 isBlueMoon,
+                             const struct RomGbaPanelTestBySideCalls *calls, void *ctx);
+u32  RomGbaFindActorOnPanelRowCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 slAddr, u32 col, u32 row, u32 maskOff, u8 isBlueMoon,
+                                 const struct RomGbaFindActorOnPanelRowCalls *calls, void *ctx);
+u32  RomGbaFirstPassingColumnCb(const u8 *rom, u32 romSize,
+                                u32 side, u32 row, u32 maskIdx, u8 isBlueMoon,
+                                const struct RomGbaPanelTestBySideCalls *calls, void *ctx);
+u32  RomGbaSpawnEffect74Cb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4,
+                           u32 r5, u32 r6, u32 r7,
+                           const struct RomGbaSpawnObj4Calls *calls, void *ctx);
+u32  RomGbaSideRecordByte11Cb(const u8 *ewram, u32 r5,
+                              const struct RomGbaSideRecordByte11Calls *calls, void *ctx);
+u32  RomGbaStepTowardColumnCb(const u8 *ewram, u32 targetCol, u32 r5,
+                              const struct RomGbaStepTowardColumnCalls *calls, void *ctx);
+u32  RomGbaNaviIdMatchByte1C(const u8 *ewram, u32 r0, u32 r1, u32 r7);
+u32  RomGbaNaviScaledDamageACb(u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 r0, u32 r5, u32 r7, u8 isBlueMoon,
+                               const struct RomGbaNaviScaledDamageACalls *calls, void *ctx);
+/* end cprep106 */
+
 #ifdef __cplusplus
 }
 #endif
