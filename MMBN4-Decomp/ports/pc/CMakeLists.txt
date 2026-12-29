@@ -75,6 +75,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_kind2_spawn_rom.c
     ../../decomp/src/modern/core_npc_list_rom.c
     ../../decomp/src/modern/core_map_npc_spawn_rom.c
+    ../../decomp/src/modern/core_tile_anim_calls_rom.c
     ../../decomp/src/modern/core_dialogue_open_rom.c
     ../../decomp/src/modern/core_turn_transition_rom.c
     ../../decomp/src/modern/core_form_rom.c
