@@ -6421,6 +6421,94 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep100 */
+struct RomGbaBoardScreenDrawBgCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaBoardScreenDrawBgCalls */
+
+struct RomGbaNaviSelectRunKeepingFieldsCalls {
+    void (*run080405C8)(void *ctx); /* 0x080405C8 */
+}; /* RomGbaNaviSelectRunKeepingFieldsCalls */
+
+struct RomGbaMenuBoardInputCalls {
+    void (*playSoundEffect)(void *ctx, u32 sfxId); /* 0x08000560 */
+}; /* RomGbaMenuBoardInputCalls */
+
+struct RomGbaMenuDrawTextRectH2Calls {
+    void (*drawTextRect)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 w, u32 h, u32 fontAddr, u32 r7); /* 0x0805397C */
+}; /* RomGbaMenuDrawTextRectH2Calls */
+
+struct RomGbaMenuTextRefreshIfRowChangedCalls {
+    void (*refreshText)(void *ctx, u32 r0, u32 r5); /* 0x08041304 */
+}; /* RomGbaMenuTextRefreshIfRowChangedCalls */
+
+struct RomGbaMenuQuerySelectionCalls {
+    void (*query08048764)(void *ctx, u32 arg0, u32 *outR0, u32 *outR1, u32 *outR2); /* 0x08048764 */
+}; /* RomGbaMenuQuerySelectionCalls */
+
+struct RomGbaLinkScanMagicCalls {
+    void (*scan08034F74)(void *ctx); /* 0x08034F74 */
+}; /* RomGbaLinkScanMagicCalls */
+
+struct RomGbaHpClampToMaxCalls {
+    u32 (*testEventFlagHL)(void *ctx, u32 hi, u32 lo); /* 0x0802509C */
+}; /* RomGbaHpClampToMaxCalls */
+
+struct RomGbaFolderCountClassCalls {
+    u32 (*getChip)(void *ctx, u32 chipId); /* 0x080190D0 */
+}; /* RomGbaFolderCountClassCalls */
+
+struct RomGbaTextSystemResetCalls {
+    void (*zeroFillByWord)(void *ctx, u32 dstAddr, u32 size); /* 0x08000938 */
+    void (*sub0804E558)(void *ctx);                           /* 0x0804E558 */
+    void (*sub08053908)(void *ctx, u32 arg0);                 /* 0x08053908 */
+    void (*sub08025D88)(void *ctx);                           /* 0x08025D88 */
+}; /* RomGbaTextSystemResetCalls */
+
+struct RomGbaMenuDrawBannerCalls {
+    void (*bgCopyTilemap1)(void *ctx, u32 x, u32 y, u32 bg, u32 srcAddr, u32 w, u32 h); /* 0x08001DFC */
+}; /* RomGbaMenuDrawBannerCalls */
+
+struct RomGbaHBlankWaveTableFillCalls {
+    void (*indirectFn)(void *ctx, u32 target, u32 r5); /* indirect via RS 0x08043C64 / BM 0x08043C6C */
+}; /* RomGbaHBlankWaveTableFillCalls */
+
+void RomGbaBoardScreenDrawBgCb(u8 isBlueMoon,
+                               const struct RomGbaBoardScreenDrawBgCalls *calls, void *ctx);
+void RomGbaNaviSelectRunKeepingFieldsCb(u8 *ewram, u32 slAddr,
+                                        const struct RomGbaNaviSelectRunKeepingFieldsCalls *calls, void *ctx);
+void RomGbaMenuBoardInputCb(u8 *ewram, u32 slAddr, u32 r5,
+                            const struct RomGbaMenuBoardInputCalls *calls, void *ctx);
+void RomGbaMenuDrawTextRectH2Cb(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u8 isBlueMoon,
+                                const struct RomGbaMenuDrawTextRectH2Calls *calls, void *ctx);
+void RomGbaMenuTextRefreshIfRowChangedCb(u8 *ewram, u32 r0, u32 r5,
+                                         const struct RomGbaMenuTextRefreshIfRowChangedCalls *calls, void *ctx);
+void RomGbaMenuQuerySelectionCb(u8 *ewram, u32 r5,
+                                const struct RomGbaMenuQuerySelectionCalls *calls, void *ctx);
+void RomGbaMenuChipSelectionApply(u8 *ewram, const u8 *rom, u32 romSize, u32 r5, u8 isBlueMoon);
+void RomGbaMenuFlagNoSelection(u8 *ewram, u32 r5);
+u32  RomGbaMenuHasSelection(const u8 *ewram, u32 r5);
+void RomGbaLinkScanMagicCb(const struct RomGbaLinkScanMagicCalls *calls, void *ctx);
+void RomGbaHpClampToMaxCb(u8 *ewram, u32 slAddr,
+                          const struct RomGbaHpClampToMaxCalls *calls, void *ctx);
+u32  RomGbaChipPackHistoryRead(const u8 *ewram, u32 r0, u32 r1);
+u32  RomGbaFolderCountClassCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 slAddr, u32 folder, u8 targetClass,
+                              const struct RomGbaFolderCountClassCalls *calls, void *ctx);
+u32  RomGbaFolderCountClass1Cb(const u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 folder,
+                               const struct RomGbaFolderCountClassCalls *calls, void *ctx);
+u32  RomGbaFolderCountClass2Cb(const u8 *ewram, const u8 *rom, u32 romSize,
+                               u32 slAddr, u32 folder,
+                               const struct RomGbaFolderCountClassCalls *calls, void *ctx);
+void RomGbaTextSystemResetCb(const struct RomGbaTextSystemResetCalls *calls, void *ctx);
+void RomGbaMenuDrawBannerCb(u8 isBlueMoon,
+                            const struct RomGbaMenuDrawBannerCalls *calls, void *ctx);
+void RomGbaHBlankWaveTableFillCb(u8 *ewram, const u8 *rom, u32 romSize,
+                                 u32 r5, u8 isBlueMoon,
+                                 const struct RomGbaHBlankWaveTableFillCalls *calls, void *ctx);
+/* end cprep100 */
+
 #ifdef __cplusplus
 }
 #endif
