@@ -17890,7 +17890,7 @@ sub_08113CB4:
     @ m4a sound data (tools/emit_m4a_song_ptrs.py)
     @ RS 0x08113CB8-0x08120000, BM +SEG_BM_DELTA. Build date, waveform samples, song tracks and headers;
     @ the bytes stay incrom, pointers are labels. Song headers song_NNN are named by the song number.
-    incrom 0x113CB8, 0x18
+    .incbin "code_10_08113CB8.txt.bin"   @ asset text 0x18
     .global wave_08113CD0
 wave_08113CD0:
     incrom 0x113CD0, 0x42C

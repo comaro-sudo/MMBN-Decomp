@@ -7217,54 +7217,54 @@ dat_08076F1C:
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x77064, 0x2E
+    .incbin "code_05_08077064.tilemap.bin"   @ asset bg_tilemap 0x2e
     @ cutscene script 0x08077092..0x08077098
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_op 0x0B
     csc_end
-    incrom 0x77098, 0x10
+    .incbin "code_05_08077098.tilemap.bin"   @ asset bg_tilemap 0x10
     .4byte 0x08070407
     .4byte 0x080F0808
-    incrom 0x770B0, 0x4E
+    .incbin "code_05_080770B0.tilemap.bin"   @ asset bg_tilemap 0x4e
     @ cutscene script 0x080770FE..0x08077106
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x77106, 0xE
+    .incbin "code_05_08077106.tilemap.bin"   @ asset bg_tilemap 0xe
     .4byte 0x08070407
     .4byte 0x080F0808
-    incrom 0x7711C, 0x18
+    .incbin "code_05_0807711C.tilemap.bin"   @ asset bg_tilemap 0x18
     @ cutscene script 0x08077134..0x0807713C
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x7713C, 0x2E
+    .incbin "code_05_0807713C.tilemap.bin"   @ asset bg_tilemap 0x2e
     @ cutscene script 0x0807716A..0x08077172
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x77172, 0xE
+    .incbin "code_05_08077172.tilemap.bin"   @ asset bg_tilemap 0xe
     .4byte 0x08070407
     .4byte 0x080F0808
-    incrom 0x77188, 0x18
+    .incbin "code_05_08077188.tilemap.bin"   @ asset bg_tilemap 0x18
     @ cutscene script 0x080771A0..0x080771A8
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x771A8, 0x2E
+    .incbin "code_05_080771A8.tilemap.bin"   @ asset bg_tilemap 0x2e
     @ cutscene script 0x080771D6..0x080771DE
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x771DE, 0xE
+    .incbin "code_05_080771DE.tilemap.bin"   @ asset bg_tilemap 0xe
     .4byte 0x08070407
     .4byte 0x080E080D
-    incrom 0x771F4, 0x18
+    .incbin "code_05_080771F4.tilemap.bin"   @ asset bg_tilemap 0x18
 
     .global sub_0807720C
     .thumb_func
@@ -17547,19 +17547,19 @@ dat_0807F43C:
     anim_frame 0x00000004, dat_0807F5D8
     anim_frame 0x00000004, dat_080771D6
     anim_end 0x4, 1
-    incrom 0x7F56C, 0x36
+    .incbin "code_05_0807F56C.tilemap.bin"   @ asset bg_tilemap 0x36
     @ cutscene script 0x0807F5A2..0x0807F5AA
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x7F5AA, 0x2E
+    .incbin "code_05_0807F5AA.tilemap.bin"   @ asset bg_tilemap 0x2e
     @ cutscene script 0x0807F5D8..0x0807F5E0
     csc_b3 0x03, 0x00, 0x03, 0x04
     csc_b1 0x05, 0x00
     csc_op 0x06
     csc_end
-    incrom 0x7F5E0, 0x30
+    .incbin "code_05_0807F5E0.tilemap.bin"   @ asset bg_tilemap 0x30
     anim_hdr 0x03002BD0, 0x20
     anim_frame 0xFFFF0000, dat_085E35E0
     anim_frame 0x0000000C, dat_0860D63C
@@ -20880,7 +20880,12 @@ dat_080823D0:
     csc_op 0x06
     csc_end
     @ b10-04 0x080823DC..0x08082420
-    incrom 0x823DC, 0x4
+    @ gap-filled script (unreferenced) 0x080823DC, cutscene
+    csc_op 0x07
+    csc_end
+    @ gap-filled script (unreferenced) 0x080823DE
+    csc_op 0x08
+    csc_end
     @ tile anim 0x080823E0..0x08082420
     pal_anim dat_0861B518, 0x0600CF20, 0x04, 2, 0x06, 0x12
     pal_frame dat_08082420, 0x00000010
@@ -20890,7 +20895,7 @@ dat_080823D0:
     pal_frame dat_08082438, 0x00000010
     pal_frame dat_0808242C, 0x00000010
     pal_loop
-    incrom 0x82420, 0xC
+    .incbin "code_05_08082420.tilemap.bin"   @ asset bg_tilemap 0xc
     @ cutscene script 0x0808242C..0x0808242E
     csc_op 0x07
     csc_end
@@ -20909,7 +20914,7 @@ dat_080823D0:
     @ cutscene script 0x08082438..0x0808243C
     csc_b2 0x0D, 0x00, 0x0E
     csc_end
-    incrom 0x8243C, 0x8
+    .incbin "code_05_0808243C.tilemap.bin"   @ asset bg_tilemap 0x8
     @ cutscene script 0x08082444..0x0808244A
     csc_ptr 0x13, 0x15001400
     csc_end
@@ -35089,10 +35094,18 @@ _0808D1C4:
     csc_b2 0x38, 0x00, 0x40
     csc_jump dat_0808D255
     .fill 3, 1, 0x00   @ alignment padding
-    anim_frame 0x2002E000, dat_080000FC
-    anim_frame 0x40FEC000, dat_08000002
-    anim_frame 0x20F2E000, dat_08000000
-    anim_frame 0x20100000, dat_08000008
+    @ camera script 0x0808D268..0x0808D270 (cutscene op 0x50 target)
+    cam_set 736, -992, 0
+    cam_end
+    @ camera script 0x0808D270..0x0808D278 (cutscene op 0x50 target)
+    cam_set -320, 576, 0
+    cam_end
+    @ camera script 0x0808D278..0x0808D280 (cutscene op 0x50 target)
+    cam_set -3360, 32, 0
+    cam_end
+    @ camera script 0x0808D280..0x0808D288 (cutscene op 0x50 target)
+    cam_set 4096, 2080, 0
+    cam_end
     @ camera script 0x0808D288..0x0808D290 (cutscene op 0x50 target)
     cam_set 2016, 800, 0
     cam_end
@@ -35108,11 +35121,21 @@ _0808D1C4:
     @ camera script 0x0808D2A8..0x0808D2B0 (cutscene op 0x50 target)
     cam_set -256, 320, 0
     cam_end
-    anim_frame 0xA00A6000, dat_08000003
-    anim_frame 0xA0FA6000, dat_080000F7
-    anim_frame 0xA0066000, dat_0800000D
-    anim_frame 0xA0086000, dat_080000F7
-    anim_frame 0xC0178000, dat_08000003
+    @ camera script 0x0808D2B0..0x0808D2B8 (cutscene op 0x50 target)
+    cam_set 2656, 928, 0
+    cam_end
+    @ camera script 0x0808D2B8..0x0808D2C0 (cutscene op 0x50 target)
+    cam_set -1440, -2144, 0
+    cam_end
+    @ camera script 0x0808D2C0..0x0808D2C8 (cutscene op 0x50 target)
+    cam_set 1632, 3488, 0
+    cam_end
+    @ camera script 0x0808D2C8..0x0808D2D0 (cutscene op 0x50 target)
+    cam_set 2144, -2144, 0
+    cam_end
+    @ camera script 0x0808D2D0..0x0808D2D8 (cutscene op 0x50 target)
+    cam_set 6016, 960, 0
+    cam_end
     @ camera script 0x0808D2D8..0x0808D2E0 (cutscene op 0x50 target)
     cam_set 2752, 2624, 0
     cam_end

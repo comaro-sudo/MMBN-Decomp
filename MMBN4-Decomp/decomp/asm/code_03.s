@@ -260,10 +260,10 @@ dat_08035280:
     menu_sprite4_end
     .global dat_08035288
 dat_08035288:
-    incrom 0x35288, 0x28
+    .incbin "code_03_08035288.tilemap.bin"   @ asset bg_tilemap 0x28
     .global dat_080352B0
 dat_080352B0:
-    incrom 0x352B0, 0x50
+    .incbin "code_03_080352B0.tilemap.bin"   @ asset bg_tilemap 0x50
 
     .global sub_08035300
     .thumb_func
@@ -3369,7 +3369,7 @@ _08036B14:
     .word dat_08036B18
     .global dat_08036B18
 dat_08036B18:
-    incrom 0x36B18, 0x28
+    .incbin "code_03_08036B18.tilemap.bin"   @ asset bg_tilemap 0x28
 
     .global sub_08036B40
     .thumb_func
@@ -3635,28 +3635,28 @@ dat_08036D64:
     incrom 0x36D64, 0x38
     .global dat_08036D9C
 dat_08036D9C:
-    incrom 0x36D9C, 0x38
+    .incbin "code_03_08036D9C.tilemap.bin"   @ asset bg_tilemap 0x38
     .global dat_08036DD4
 dat_08036DD4:
-    incrom 0x36DD4, 0x38
+    .incbin "code_03_08036DD4.tilemap.bin"   @ asset bg_tilemap 0x38
     .global dat_08036E0C
 dat_08036E0C:
     incrom 0x36E0C, 0x38
     .global dat_08036E44
 dat_08036E44:
-    incrom 0x36E44, 0x24
+    .incbin "code_03_08036E44.tilemap.bin"   @ asset bg_tilemap 0x24
     .global dat_08036E68
 dat_08036E68:
-    incrom 0x36E68, 0x24
+    .incbin "code_03_08036E68.tilemap.bin"   @ asset bg_tilemap 0x24
     .global dat_08036E8C
 dat_08036E8C:
-    incrom 0x36E8C, 0x24
+    .incbin "code_03_08036E8C.tilemap.bin"   @ asset bg_tilemap 0x24
     .global dat_08036EB0
 dat_08036EB0:
-    incrom 0x36EB0, 0x24
+    .incbin "code_03_08036EB0.tilemap.bin"   @ asset bg_tilemap 0x24
     .global dat_08036ED4
 dat_08036ED4:
-    incrom 0x36ED4, 0x24
+    .incbin "code_03_08036ED4.tilemap.bin"   @ asset bg_tilemap 0x24
     .global dat_08036EF8
 dat_08036EF8:
     menu_sprite4 34, 0, 0xFF00
@@ -6538,16 +6538,16 @@ _08038530:
     .word dat_080385D4
 _08038534:
     .word dat_08038562
-    incrom 0x38538, 0x2A
+    .incbin "code_03_08038538.tilemap.bin"   @ asset bg_tilemap 0x2a
     .global dat_08038562
 dat_08038562:
-    incrom 0x38562, 0x26
+    .incbin "code_03_08038562.tilemap.bin"   @ asset bg_tilemap 0x26
     .global dat_08038588
 dat_08038588:
-    incrom 0x38588, 0x4C
+    .incbin "code_03_08038588.tilemap.bin"   @ asset bg_tilemap 0x4c
     .global dat_080385D4
 dat_080385D4:
-    incrom 0x385D4, 0x28
+    .incbin "code_03_080385D4.tilemap.bin"   @ asset bg_tilemap 0x28
 
     .global sub_080385FC
     .thumb_func
@@ -6621,7 +6621,7 @@ _08038674:
     .word dat_080386BC
     .global dat_0803867C
 dat_0803867C:
-    incrom 0x3867C, 0x80
+    .incbin "code_03_0803867C.tilemap.bin"   @ asset bg_tilemap 0x80
 
     .global sub_080386FC
     .thumb_func
@@ -6653,7 +6653,7 @@ _0803872C:
     .word dat_08038730
     .global dat_08038730
 dat_08038730:
-    incrom 0x38730, 0x40
+    .incbin "code_03_08038730.tilemap.bin"   @ asset bg_tilemap 0x40
 
     .global sub_08038770
     .thumb_func
@@ -7306,10 +7306,10 @@ dat_0803934C:
     menu_sprite8_end
     .global dat_0803937C
 dat_0803937C:
-    incrom 0x3937C, 0x58
+    .incbin "code_03_0803937C.tilemap.bin"   @ asset bg_tilemap 0x58
     .global dat_080393D4
 dat_080393D4:
-    incrom 0x393D4, 0x58
+    .incbin "code_03_080393D4.tilemap.bin"   @ asset bg_tilemap 0x58
 
     .global sub_0803942C
     .thumb_func
@@ -13764,7 +13764,7 @@ _0803C558:
     .word dat_0803C55C
     .global dat_0803C55C
 dat_0803C55C:
-    incrom 0x3C55C, 0x22
+    .incbin "code_03_0803C55C.tilemap.bin"   @ asset bg_tilemap 0x22
 
     .global sub_0803C57E
     .thumb_func
@@ -13816,10 +13816,10 @@ dat_0803C5D8:
     menu_sprite4_end
     .global dat_0803C5F0
 dat_0803C5F0:
-    incrom 0x3C5F0, 0x20
+    .incbin "code_03_0803C5F0.tilemap.bin"   @ asset bg_tilemap 0x20
     .global dat_0803C610
 dat_0803C610:
-    incrom 0x3C610, 0x20
+    .incbin "code_03_0803C610.tilemap.bin"   @ asset bg_tilemap 0x20
 
     .global sub_0803C630
     .thumb_func
@@ -16182,16 +16182,16 @@ dat_0803D87C:
     menu_sprite4_end
     .global dat_0803D884
 dat_0803D884:
-    incrom 0x3D884, 0x78
+    .incbin "code_03_0803D884.tilemap.bin"   @ asset bg_tilemap 0x78
     .global dat_0803D8FC
 dat_0803D8FC:
-    incrom 0x3D8FC, 0x78
+    .incbin "code_03_0803D8FC.txt.bin"   @ asset text 0x78
     .global dat_0803D974
 dat_0803D974:
-    incrom 0x3D974, 0x20
+    .incbin "code_03_0803D974.tilemap.bin"   @ asset bg_tilemap 0x20
     .global dat_0803D994
 dat_0803D994:
-    incrom 0x3D994, 0x20
+    .incbin "code_03_0803D994.tilemap.bin"   @ asset bg_tilemap 0x20
 
     .global sub_0803D9B4
     .thumb_func
@@ -17987,7 +17987,7 @@ _0803E7E0:
     .word dat_0803E7E4
     .global dat_0803E7E4
 dat_0803E7E4:
-    incrom 0x3E7E4, 0x34
+    .incbin "code_03_0803E7E4.tilemap.bin"   @ asset bg_tilemap 0x34
 
     .global sub_0803E818
     .thumb_func
@@ -20231,7 +20231,7 @@ _0803F86C:
     .4byte dat_0803F938
     .global dat_0803F878
 dat_0803F878:
-    incrom 0x3F878, 0x28
+    .incbin "code_03_0803F878.tilemap.bin"   @ asset bg_tilemap 0x28
 
     .global sub_0803F8A0
     .thumb_func
@@ -21855,7 +21855,7 @@ _0804048C:
     .4byte dat_0804054C
     .global dat_08040498
 dat_08040498:
-    incrom 0x40498, 0x28
+    .incbin "code_03_08040498.tilemap.bin"   @ asset bg_tilemap 0x28
 
     .global sub_080404C0
     .thumb_func
@@ -21939,7 +21939,7 @@ dat_08040550:
     byte_row 0x84, 0x90, 0x9C, 0xA8, 0x80, 0x88, 0xA0, 0xAC, 0x94, 0x8C, 0x98, 0xA4
     .global dat_0804055C
 dat_0804055C:
-    incrom 0x4055C, 0x60
+    .incbin "code_03_0804055C.tilemap.bin"   @ asset bg_tilemap 0x60
     .global dat_080405BC
 dat_080405BC:
     menu_sprite4 72, 0, 0xFFFF
@@ -23916,7 +23916,7 @@ _080414F0:
     .word dat_080414F4
     .global dat_080414F4
 dat_080414F4:
-    incrom 0x414F4, 0x34
+    .incbin "code_03_080414F4.tilemap.bin"   @ asset bg_tilemap 0x34
 
     .global sub_08041528
     .thumb_func
@@ -28676,7 +28676,7 @@ sub_08043714:
     .4byte dat_08043730
     .4byte dat_08043738
     .4byte dat_08043749
-    incrom 0x43738, 0x24
+    .incbin "code_03_08043738.txt.bin"   @ asset text 0x24
 
     .global sub_0804375C
     .thumb_func
@@ -36814,7 +36814,7 @@ _08048660:
     .4byte dat_08048708
     .4byte dat_08048712
     .4byte dat_0804871C
-    incrom 0x4869C, 0x8C
+    .incbin "code_03_0804869C.txt.bin"   @ asset text 0x8c
 
     .global sub_08048728
     .thumb_func
@@ -37232,7 +37232,7 @@ _080489E0:
     .word dat_080489E4   @ BN4_SAVE_MAGIC
     .global dat_080489E4
 dat_080489E4:   @ BN4_SAVE_MAGIC
-    incrom 0x489E4, 0x18
+    .incbin "code_03_080489E4.txt.bin"   @ asset text 0x18
 
     .global sub_080489FC
     .thumb_func
@@ -37595,10 +37595,10 @@ dat_08048CA4:
     menu_sprite4_end
     .global dat_08048CAC
 dat_08048CAC:
-    incrom 0x48CAC, 0x2E0
+    .incbin "code_03_08048CAC.tilemap.bin"   @ asset bg_tilemap 0x2e0
     .global dat_08048F8C
 dat_08048F8C:
-    incrom 0x48F8C, 0x80
+    .incbin "code_03_08048F8C.tilemap.bin"   @ asset bg_tilemap 0x80
     .global dat_0804900C
 dat_0804900C:
     @ b10-05 0x0804900C
@@ -38584,17 +38584,17 @@ _080497E6:
     .hword 0x0000
 _08049800:
     .word 0x02018000
-    incrom 0x49804, 0x8
+    .incbin "code_03_08049804.tilemap.bin"   @ asset bg_tilemap 0x8
 _0804980C:
     .word dat_08049814
 _08049810:
     .word dat_08049894
     .global dat_08049814
 dat_08049814:
-    incrom 0x49814, 0x80
+    .incbin "code_03_08049814.txt.bin"   @ asset text 0x80
     .global dat_08049894
 dat_08049894:
-    incrom 0x49894, 0x80
+    .incbin "code_03_08049894.txt.bin"   @ asset text 0x80
 
     .global sub_08049914
     .thumb_func
@@ -38622,7 +38622,7 @@ _0804993C:
     .word dat_08049940
     .global dat_08049940
 dat_08049940:
-    incrom 0x49940, 0x40
+    .incbin "code_03_08049940.tilemap.bin"   @ asset bg_tilemap 0x40
 
     .global sub_08049980
     .thumb_func
@@ -38854,7 +38854,7 @@ dat_08049B08:   @ BN4_SHOP_ROW_MAPS
     shop_row_map 7, 0xA0   @ row 4
     .global dat_08049C70
 dat_08049C70:
-    incrom 0x49C70, 0x1C
+    .incbin "code_03_08049C70.tilemap.bin"   @ asset bg_tilemap 0x1c
     .global dat_08049C8C
 dat_08049C8C:
     menu_sprite4 39, 1, 0xFF00
@@ -39650,7 +39650,7 @@ _0804A368:
     .word dat_0804A36C
     .global dat_0804A36C
 dat_0804A36C:
-    incrom 0x4A36C, 0x80
+    .incbin "code_03_0804A36C.tilemap.bin"   @ asset bg_tilemap 0x80
 
     .global sub_0804A3EC
     .thumb_func

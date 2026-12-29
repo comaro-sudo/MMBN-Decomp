@@ -22,7 +22,7 @@ PY=${PY:-~/.venvs/mmbn4-decomp/bin/python}
 # uses the Rust binary for the names in RS_EMITTERS when it is built; MMBN_PY_TOOLS=1 forces the
 # Python reference tools, and a missing binary falls back to Python.
 EMIT_RS=${EMIT_RS:-tools/rust/target/release/mmbn-emit}
-RS_EMITTERS=" emit_spawn_lists emit_cutscenes emit_map_scripts emit_cutscene_scripts emit_ptr_tables emit_npc_scripts emit_desc_tables emit_versioned_npcs emit_script_gaps "
+RS_EMITTERS=" emit_spawn_lists emit_cutscenes emit_map_scripts emit_cutscene_scripts emit_ptr_tables emit_npc_scripts emit_desc_tables emit_versioned_npcs emit_script_gaps emit_assets "
 run_emit() {  # run_emit <tool>
     if [ -z "${MMBN_PY_TOOLS:-}" ] && [ -x "$EMIT_RS" ] && [[ "$RS_EMITTERS" == *" $1 "* ]]; then
         "$EMIT_RS" "$1"
@@ -109,6 +109,8 @@ if [ $EMIT -eq 1 ]; then
         echo "== $t"
         run_emit "$t" || echo "   ($t: table not in its incrom form, skipped)"
     done
+    echo "== emit_assets"
+    run_emit emit_assets
 fi
 
 make -B compare VERSION=rs 2>&1 | tail -1

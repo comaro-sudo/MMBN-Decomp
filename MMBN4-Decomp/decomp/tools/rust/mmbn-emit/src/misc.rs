@@ -898,12 +898,29 @@ fn active_lines(text: &str, version: &str) -> Vec<String> {
     out
 }
 
+fn coverage_asset(line: &str) -> Option<i64> {
+    let t = line.trim_start();
+    if !t.starts_with(".incbin") {
+        return None;
+    }
+    let idx = t.find("@ asset ")?;
+    let rest = &t[idx + 8..];
+    let mut parts = rest.split_whitespace();
+    let kind = parts.next()?;
+    if !matches!(kind, "bg_tilemap" | "tiles_4bpp" | "palette" | "text") {
+        return None;
+    }
+    let sz_tok = parts.next()?;
+    let hex = sz_tok.strip_prefix("0x").or_else(|| sz_tok.strip_prefix("0X"))?;
+    i64::from_str_radix(hex, 16).ok()
+}
+
 pub fn run_coverage(ctx: &Ctx, version: &str) {
     if version != "rs" && version != "bm" {
         die("usage: coverage.py [rs|bm]");
     }
     let segs = parse_segments(&read_text(&ctx.decomp.join(format!("config/segments_{version}.toml"))));
-    let mut rows: Vec<(String, i64, i64, i64)> = Vec::new();
+    let mut rows: Vec<(String, i64, i64, i64, i64)> = Vec::new();
     for (name, start, end, kind) in segs {
         if kind != "code" {
             continue;
@@ -914,38 +931,148 @@ pub fn run_coverage(ctx: &Ctx, version: &str) {
             die(&format!("missing generated source: asm/{}", path.strip_prefix(ctx.decomp.join("asm")).unwrap().display()));
         }
         let total = end - start;
-        let mut raw = 0;
+        let mut opaque = 0;
+        let mut extracted = 0;
         for l in active_lines(&read_text(&path), version) {
             if let Some(n) = coverage_incrom(&l) {
-                raw += n;
+                opaque += n;
+            } else if let Some(n) = coverage_asset(&l) {
+                extracted += n;
             }
         }
-        if raw > total {
-            die(&format!("incrom ranges exceed {name} by {:#x} bytes", raw - total));
+        if extracted + opaque > total {
+            die(&format!("incrom+asset ranges exceed {name} by {:#x} bytes", extracted + opaque - total));
         }
-        rows.push((name, total, total - raw, raw));
+        let source = total - extracted - opaque;
+        rows.push((name, total, source, extracted, opaque));
     }
-    println!("{} code ownership (generated source vs. incrom)", version.to_uppercase());
-    println!("{:<12} {:>10} {:>10} {:>10} {:>9}", "segment", "total", "source", "incrom", "source %");
-    for (name, total, owned, raw) in &rows {
+    println!("{} code ownership (source / extracted / opaque)", version.to_uppercase());
+    println!("{:<12} {:>10} {:>10} {:>10} {:>10} {:>8}", "segment", "total", "source", "extracted", "opaque", "cov %");
+    for (name, total, source, extracted, opaque) in &rows {
+        let cov = (*source + *extracted) as f64 / *total as f64 * 100.0;
         println!(
-            "{:<12} {:10} {:10} {:10} {:8.1}%",
-            name,
-            total,
-            owned,
-            raw,
-            *owned as f64 / *total as f64 * 100.0
+            "{:<12} {:10} {:10} {:10} {:10} {:7.1}%",
+            name, total, source, extracted, opaque, cov
         );
     }
     let total: i64 = rows.iter().map(|r| r.1).sum();
-    let owned: i64 = rows.iter().map(|r| r.2).sum();
-    let raw: i64 = rows.iter().map(|r| r.3).sum();
+    let source: i64 = rows.iter().map(|r| r.2).sum();
+    let extracted: i64 = rows.iter().map(|r| r.3).sum();
+    let opaque: i64 = rows.iter().map(|r| r.4).sum();
+    let cov = (source + extracted) as f64 / total as f64 * 100.0;
     println!(
-        "{:<12} {:10} {:10} {:10} {:8.1}%",
-        "TOTAL",
-        total,
-        owned,
-        raw,
-        owned as f64 / total as f64 * 100.0
+        "{:<12} {:10} {:10} {:10} {:10} {:7.1}%",
+        "TOTAL", total, source, extracted, opaque, cov
     );
+}
+
+pub fn run_emit_assets(ctx: &Ctx) {
+    let man_path = ctx.decomp.join("assets/manifest.toml");
+    if !man_path.exists() {
+        return;
+    }
+    let text = read_text(&man_path);
+    // Map (segment, offset, size) -> (name, kind) for shared round-trip entries
+    let mut by_seg: HashMap<String, HashMap<(u32, u32), (String, String)>> = HashMap::new();
+    let mut name = String::new();
+    let mut kind = String::new();
+    let mut seg = String::new();
+    let mut off: Option<u32> = None;
+    let mut size: Option<u32> = None;
+    let mut ver: Option<String> = None;
+
+    let flush = |by_seg: &mut HashMap<String, HashMap<(u32, u32), (String, String)>>,
+                 name: &str, kind: &str, seg: &str, off: Option<u32>, size: Option<u32>, ver: &Option<String>| {
+        if !name.is_empty()
+            && !seg.is_empty()
+            && ver.is_none()
+            && matches!(kind, "bg_tilemap" | "tiles_4bpp" | "palette" | "text")
+        {
+            if let (Some(o), Some(sz)) = (off, size) {
+                by_seg
+                    .entry(seg.to_string())
+                    .or_default()
+                    .insert((o, sz), (name.to_string(), kind.to_string()));
+            }
+        }
+    };
+
+    for raw in text.lines() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line == "[[asset]]" {
+            flush(&mut by_seg, &name, &kind, &seg, off, size, &ver);
+            name.clear();
+            kind.clear();
+            seg.clear();
+            off = None;
+            size = None;
+            ver = None;
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            let k = k.trim();
+            let v = v.trim().trim_matches('"');
+            match k {
+                "name" => name = v.to_string(),
+                "kind" => kind = v.to_string(),
+                "segment" => seg = v.to_string(),
+                "version" => ver = Some(v.to_string()),
+                "offset" => {
+                    let h = v.strip_prefix("0x").or_else(|| v.strip_prefix("0X"));
+                    off = h.and_then(|s| u32::from_str_radix(s, 16).ok()).or_else(|| v.parse().ok());
+                }
+                "size" => {
+                    let h = v.strip_prefix("0x").or_else(|| v.strip_prefix("0X"));
+                    size = h.and_then(|s| u32::from_str_radix(s, 16).ok()).or_else(|| v.parse().ok());
+                }
+                _ => {}
+            }
+        }
+    }
+    flush(&mut by_seg, &name, &kind, &seg, off, size, &ver);
+
+    let mut total_replaced = 0usize;
+    let mut segs: Vec<String> = by_seg.keys().cloned().collect();
+    segs.sort();
+    for s in segs {
+        let map = &by_seg[&s];
+        let path = ctx.asm_path(&s);
+        if !path.exists() {
+            continue;
+        }
+        let orig = read_text(&path);
+        let mut changed = false;
+        let mut out_lines: Vec<String> = Vec::new();
+        for line in orig.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix("incrom ") {
+                let indent = &line[..line.len() - t.len()];
+                let mut parts = rest.split(',');
+                if let (Some(a), Some(b)) = (parts.next(), parts.next()) {
+                    let a_tok = a.trim().strip_prefix("0x").or_else(|| a.trim().strip_prefix("0X"));
+                    let b_tok = b.trim().split_whitespace().next().and_then(|x| x.strip_prefix("0x").or_else(|| x.strip_prefix("0X")));
+                    if let (Some(ah), Some(bh)) = (a_tok, b_tok) {
+                        if let (Ok(o), Ok(sz)) = (u32::from_str_radix(ah, 16), u32::from_str_radix(bh, 16)) {
+                            if let Some((aname, akind)) = map.get(&(o, sz)) {
+                                out_lines.push(format!("{indent}.incbin \"{aname}.bin\"   @ asset {akind} 0x{sz:x}"));
+                                changed = true;
+                                total_replaced += 1;
+                                continue;
+                            }
+                        }
+                    }
+                }
+            }
+            out_lines.push(line.to_string());
+        }
+        if changed {
+            let mut joined = out_lines.join("\n");
+            joined.push('\n');
+            std::fs::write(&path, joined).unwrap();
+        }
+    }
+    println!("emit_assets: replaced {total_replaced} incrom line(s) with extracted .incbin");
 }

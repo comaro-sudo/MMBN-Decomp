@@ -31,7 +31,7 @@ ELF     := $(BUILD)/bn4_$(VERSION).elf
 OBJ     := $(BUILD)/rom.o
 SRC     := $(BUILD)/rom.s
 
-ASFLAGS := -mcpu=arm7tdmi -mthumb-interwork -I $(BUILD) -I include -I . \
+ASFLAGS := -mcpu=arm7tdmi -mthumb-interwork -I $(BUILD) -I $(BUILD)/assets -I include -I . \
            --defsym VERSION_RS=$(if $(filter rs,$(VERSION)),1,0) \
            --defsym VERSION_BM=$(if $(filter bm,$(VERSION)),1,0)
 
@@ -47,6 +47,9 @@ CARGO         := $(shell command -v cargo 2>/dev/null)
 RS_SPLIT      := tools/rust/target/release/mmbn-split
 RS_SPLIT_SRCS := tools/rust/Cargo.toml tools/rust/mmbn-split/Cargo.toml \
                  $(wildcard tools/rust/mmbn-split/src/*.rs)
+RS_ASSETS      := tools/rust/target/release/mmbn-assets
+RS_ASSETS_SRCS := tools/rust/Cargo.toml tools/rust/mmbn-assets/Cargo.toml \
+                  $(wildcard tools/rust/mmbn-assets/src/*.rs)
 
 USE_RS :=
 ifeq ($(MMBN_PY_TOOLS),)
@@ -78,7 +81,18 @@ $(RS_SPLIT): $(RS_SPLIT_SRCS)
 	  echo "cargo build --release -p mmbn-split"; \
 	  (cd tools/rust && $(CARGO) build --release -p mmbn-split) && touch $@; \
 	fi
+
+$(RS_ASSETS): $(RS_ASSETS_SRCS)
+	@if [ ! -x $@ ] || [ -n "$$(find $(RS_ASSETS_SRCS) -newer $@)" ]; then \
+	  echo "cargo build --release -p mmbn-assets"; \
+	  (cd tools/rust && $(CARGO) build --release -p mmbn-assets) && touch $@; \
+	fi
 endif
+
+$(BUILD)/assets/.extracted: $(BUILD)/baserom.gba assets/manifest.toml $(RS_ASSETS)
+	@mkdir -p $(BUILD)/assets
+	$(RS_ASSETS) extract $(BUILD)/baserom.gba assets/manifest.toml $(BUILD)/assets --version $(VERSION)
+	@touch $@
 
 # baserom.gba inside the build dir, so .incbin "baserom.gba" finds it via -I.
 $(BUILD)/baserom.gba: $(BASEROM)
@@ -143,7 +157,7 @@ $(BUILD)/c/%.s: src/%.c $(C2INC_DEPS)
 	@mkdir -p $(BUILD)/c
 	$(C2INC) $< $@
 
-$(OBJ): $(SRC) $(BUILD)/externs.inc $(BUILD)/baserom.gba $(C_INCS)
+$(OBJ): $(SRC) $(BUILD)/externs.inc $(BUILD)/baserom.gba $(BUILD)/assets/.extracted $(C_INCS)
 	$(AS) $(ASFLAGS) -o $@ $(SRC)
 
 $(ELF): $(OBJ) ld_script.ld

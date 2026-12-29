@@ -141,7 +141,7 @@ sub_080D0170:
     strb r0, [r5, #0x17]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -196,7 +196,7 @@ sub_080D0234:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D024E
     ldr r7, [r5, #0x54]
@@ -345,7 +345,7 @@ sub_080D031C:
     movs r1, #1
     ands r0, r1
     adds r0, #1
-    bl sub_080B6BA4
+    bl sub_080B6BA4   @ TopMan_SetSpinVelocity
     ldrb r0, [r5, #4]
     ldr r1, _080D03D0
     ldrb r0, [r1, r0]
@@ -354,7 +354,7 @@ sub_080D031C:
     strb r1, [r5, #6]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x3c
     strh r0, [r5, #0x20]
@@ -427,7 +427,7 @@ sub_080D03FA:
     push {r4, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D0484
     movs r0, #0
@@ -535,7 +535,7 @@ sub_080D04BE:
     movs r0, #3
     strh r0, [r5, #0x22]
 _080D04DA:
-    bl sub_080B6C2C
+    bl sub_080B6C2C   @ TopMan_BounceBounds
     ldrb r0, [r5, #0x12]
     cmp r0, #7
     beq _080D0506
@@ -555,7 +555,7 @@ _080D04DA:
     bl sub_080E18EE
     b _080D050E
 _080D0506:
-    bl sub_080B6C7C
+    bl sub_080B6C7C   @ TopMan_CheckPastRightEdge
     cmp r0, #0
     beq _080D051A
 _080D050E:
@@ -1036,7 +1036,7 @@ dat_080D088C:
 
     .global sub_080D0894
     .thumb_func
-sub_080D0894:
+sub_080D0894:   @ GutsMan_SpawnHammer
     push {lr}
     push {r0, r1, r2, r5}
     movs r0, #0x1c
@@ -1081,7 +1081,7 @@ dat_080D08D0:
     .thumb_func
 sub_080D08DC:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     bne _080D0934
     bl sub_08009E8C
     tst r0, r0
@@ -1107,7 +1107,7 @@ sub_080D08DC:
     strb r0, [r5, #0x10]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     str r0, [r5, #0x48]
@@ -1312,7 +1312,7 @@ sub_080D0A94:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     bl sub_08002E96   @ SpriteObj_PauseAnim
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     ldrb r0, [r5, #5]
@@ -1356,7 +1356,7 @@ sub_080D0B28:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D0B80
     ldr r1, [r5, #0x54]
@@ -1408,7 +1408,7 @@ _080D0B8C:
 
     .global sub_080D0B9E
     .thumb_func
-sub_080D0B9E:
+sub_080D0B9E:   @ GutsMan_SpawnPunch
     push {lr}
     push {r0, r1, r2, r5}
     movs r0, #0x1e
@@ -1499,7 +1499,7 @@ sub_080D0C50:
     push {r4, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D0C7A
     ldr r1, [r5, #0x54]
@@ -1619,7 +1619,7 @@ sub_080D0D24:
 
     .global sub_080D0D42
     .thumb_func
-sub_080D0D42:
+sub_080D0D42:   @ FireMan_SpawnFireArm
     push {lr}
     push {r5}
     movs r0, #0x1f
@@ -1685,7 +1685,7 @@ sub_080D0D88:
     str r0, [r5, #0x40]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     ldr r0, [r5, #0x34]
@@ -1729,7 +1729,7 @@ sub_080D0E20:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D0E7C
     movs r0, #0
@@ -1959,7 +1959,7 @@ sub_080D0FB8:
     ldr r4, _080D0FF4
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r1, #0xc
     strh r1, [r0, #0x20]
     pop {r0, r1}
@@ -2078,7 +2078,7 @@ dat_080D10A0:
 
     .global sub_080D10B0
     .thumb_func
-sub_080D10B0:
+sub_080D10B0:   @ FireMan_SpawnSuperFlame
     push {lr}
     push {r0, r1, r2, r5}
     movs r0, #0x21
@@ -2162,7 +2162,7 @@ _080D1122:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -2213,7 +2213,7 @@ sub_080D11B4:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D11F0
     ldr r7, [r5, #0x54]
@@ -2539,7 +2539,7 @@ sub_080D1414:
 
     .global sub_080D1420
     .thumb_func
-sub_080D1420:
+sub_080D1420:   @ AquaMan_SpawnAquaShot
     push {lr}
     push {r5}
     movs r0, #0x23
@@ -2625,7 +2625,7 @@ sub_080D14C4:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D14EE
     ldr r1, [r5, #0x54]
@@ -2795,7 +2795,7 @@ _080D1600:
     movs r3, #0
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     adds r3, r4, #0
     lsls r3, r3, #0x18
     lsrs r3, r3, #0x18
@@ -2820,7 +2820,7 @@ dat_080D1648:
 
     .global sub_080D1658
     .thumb_func
-sub_080D1658:
+sub_080D1658:   @ AquaMan_SpawnWaterBomb
     push {lr}
     push {r5}
     movs r0, #0x24
@@ -2891,7 +2891,7 @@ sub_080D16D4:
     push {r4, r6, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D1710
     ldr r7, [r5, #0x54]
@@ -2984,7 +2984,7 @@ sub_080D1760:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #1
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     movs r1, #1
     eors r0, r1
     bl sub_08002FAE   @ SpriteObj_SetFlip
@@ -3031,7 +3031,7 @@ sub_080D17EE:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D182C
     ldr r7, [r5, #0x54]
@@ -3121,7 +3121,7 @@ _080D1888:
     movs r7, #3
     movs r3, #0x10
     lsls r3, r3, #0x10
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     bl sub_0800AB88
     movs r1, #0
     subs r1, #1
@@ -3151,7 +3151,7 @@ _080D18D8:
     strh r0, [r5, #0x20]
     bge _080D1902
     ldr r0, [r5, #0x4c]
-    bl sub_080CD708
+    bl sub_080CD708   @ DuoArmDismiss
     ldrb r0, [r5, #4]
     cmp r0, #3
     bne _080D18FA
@@ -3245,7 +3245,7 @@ sub_080D196C:
     strh r0, [r5, #0x24]
     strh r0, [r5, #0x26]
     bl sub_0800AB64
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -3274,7 +3274,7 @@ sub_080D19D8:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D1A0A
     movs r0, #0
@@ -3449,7 +3449,7 @@ sub_080D1B08:
     ldr r4, _080D1B84
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     tst r0, r0
     beq _080D1B3A
     movs r1, #0x3c
@@ -3476,7 +3476,7 @@ _080D1B44:
     ldr r4, _080D1B84
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     tst r0, r0
     beq _080D1B72
     movs r1, #0x34
@@ -3562,7 +3562,7 @@ _080D1BF2:
 
     .global sub_080D1BF4
     .thumb_func
-sub_080D1BF4:
+sub_080D1BF4:   @ AquaMan_SpawnPipe
     push {lr}
     push {r0, r1, r2, r5}
     movs r0, #0x27
@@ -3655,7 +3655,7 @@ sub_080D1CA0:
     ldr r0, [r7, #0x54]
     tst r0, r0
     bne _080D1CD2
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     bne _080D1D28
     ldr r1, [r5, #0x40]
     ldrb r0, [r5, #0x12]
@@ -3702,7 +3702,7 @@ _080D1CD2:
     ldr r4, _080D1D3C
     movs r6, #0x32
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r6}
 _080D1D22:
     movs r0, #8
@@ -3862,7 +3862,7 @@ sub_080D1DF4:
     bl sub_080D1FA0
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -3900,7 +3900,7 @@ sub_080D1E94:
     push {r4, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D1EF8
     ldr r7, [r5, #0x54]
@@ -3994,7 +3994,7 @@ sub_080D1F26:
     bl sub_080E18EE
     b _080D1F5C
 _080D1F54:
-    bl sub_080B6C7C
+    bl sub_080B6C7C   @ TopMan_CheckPastRightEdge
     cmp r0, #0
     beq _080D1F68
 _080D1F5C:
@@ -4147,7 +4147,7 @@ sub_080D2040:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -4191,7 +4191,7 @@ sub_080D20C8:
     push {r4, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D2100
     ldr r1, _080D2114
@@ -4423,7 +4423,7 @@ sub_080D2248:
     movs r0, #0xff
     strb r0, [r5, #0x11]
     bl sub_0800AB74
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0xc1
     bl sub_08000560   @ PlaySoundEffect
@@ -4606,7 +4606,7 @@ sub_080D2380:
     ldrb r0, [r5, #4]
     adds r0, r0, r0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -4633,7 +4633,7 @@ sub_080D23FE:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D2428
     ldr r1, [r5, #0x54]
@@ -4858,7 +4858,7 @@ sub_080D258C:
     ldrb r0, [r5, #4]
     adds r0, r0, r0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB74
     movs r0, #0
@@ -4928,7 +4928,7 @@ _080D2638:
     ldrh r0, [r5, #0x20]
     cmp r0, #0xd
     bne _080D264C
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D269E
     ldrb r0, [r5, #7]
@@ -5003,7 +5003,7 @@ sub_080D26B6:
     movs r3, #0x10
     lsls r3, r3, #0x10
     movs r7, #1
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     bl sub_08009ECC   @ BN4_ON_FLOOR
     beq _080D2700
     movs r0, #3
@@ -5154,7 +5154,7 @@ sub_080D27AC:
     movs r0, #0
     strb r0, [r5, #7]
     strb r0, [r5, #6]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -5185,7 +5185,7 @@ sub_080D2840:
     push {r4, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D28AA
     ldr r4, [r5, #0x54]
@@ -5528,7 +5528,7 @@ sub_080D2AC8:
     ands r0, r1
     cmp r0, #3
     bne _080D2AF8
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #0x18
     ldr r0, _080D2B04
@@ -5640,7 +5640,7 @@ sub_080D2B6A:
     strh r0, [r5, #0x20]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -5687,7 +5687,7 @@ sub_080D2C1E:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D2C92
     ldr r7, [r5, #0x54]
@@ -5873,7 +5873,7 @@ sub_080D2D78:
     ldr r4, _080D2DC0
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r1, #0x16
     strh r1, [r0, #0x20]
     pop {r0, r1}
@@ -5967,7 +5967,7 @@ sub_080D2E14:
     str r0, [r5, #0x40]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -6006,7 +6006,7 @@ sub_080D2EB6:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D2F2A
     ldr r7, [r5, #0x54]
@@ -6134,7 +6134,7 @@ sub_080D2F8E:
     ldr r4, _080D2FD4
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r1, #0x16
     strh r1, [r0, #0x20]
     pop {r0, r1}
@@ -6194,7 +6194,7 @@ sub_080D2FFC:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #1
     str r0, [r5, #0x60]
@@ -6256,7 +6256,7 @@ sub_080D30AA:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     bne _080D30D4
     ldr r7, [r5, #0x54]
     ldr r0, [r7, #0x54]
@@ -6500,7 +6500,7 @@ _080D32AA:
     strh r0, [r5, #0x20]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -6539,7 +6539,7 @@ sub_080D3304:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D335A
     ldr r7, [r5, #0x54]
@@ -6760,7 +6760,7 @@ sub_080D348C:
     movs r0, #0
     strb r0, [r5, #4]
     bl sub_0800AB64
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -7172,7 +7172,7 @@ sub_080D376C:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     ldrb r0, [r5, #4]
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x3c
     strh r0, [r5, #0x20]
@@ -7198,7 +7198,7 @@ sub_080D376C:
     .thumb_func
 sub_080D37CE:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D37F8
     ldrh r0, [r5, #0x20]
@@ -7342,7 +7342,7 @@ sub_080D38DE:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D3908
     ldr r1, [r5, #0x54]
@@ -7600,7 +7600,7 @@ _080D3AD0:
     .thumb_func
 sub_080D3AD4:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D3B38
     bl sub_080D3C48
@@ -7723,7 +7723,7 @@ _080D3BB0:
     ldr r2, _080D3C08
     ldrb r2, [r2, r3]
     ldr r3, [r5, #0x3c]
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     cmp r0, #0
     beq _080D3BD8
     movs r1, #0x28
@@ -8230,7 +8230,7 @@ sub_080D3F20:
     strh r0, [r5, #0x20]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB74
     ldr r0, [r5, #0x4c]
@@ -8246,7 +8246,7 @@ sub_080D3F6A:
     push {r7, lr}
     bl sub_08007948   @ BN4_TIME_STOP
     bne _080D3F82
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D3F98
     ldr r0, [r5, #0x4c]
@@ -8427,7 +8427,7 @@ sub_080D40A8:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D4106
     ldr r3, [r5, #0x4c]
@@ -8571,7 +8571,7 @@ sub_080D418A:
     movs r0, #2
 _080D41C4:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x64
     strh r0, [r5, #0x24]
@@ -8651,7 +8651,7 @@ sub_080D4264:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D42AE
     movs r0, #0
@@ -9340,7 +9340,7 @@ _080D4748:
     movs r0, #4
 _080D474E:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -9385,7 +9385,7 @@ sub_080D47A8:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D47EA
     ldr r7, [r5, #0x54]
@@ -9645,7 +9645,7 @@ sub_080D494C:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     ldr r1, _080D49E4
@@ -9710,7 +9710,7 @@ sub_080D4A0C:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D4A68
     ldr r1, [r5, #0x54]
@@ -9874,7 +9874,7 @@ sub_080D4B28:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #1
     strh r0, [r5, #0x24]
@@ -9942,7 +9942,7 @@ sub_080D4BE4:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D4C40
     movs r0, #0
@@ -10157,7 +10157,7 @@ sub_080D4D68:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #1
     strh r0, [r5, #0x24]
@@ -10207,7 +10207,7 @@ sub_080D4DFA:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D4E54
     movs r0, #0
@@ -10434,7 +10434,7 @@ sub_080D4F72:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x64
     ldrb r1, [r5, #4]
@@ -10510,7 +10510,7 @@ _080D503C:
     ldrb r0, [r5, #5]
     cmp r0, #1
     beq _080D504A
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080D504E
 _080D504A:
@@ -10641,7 +10641,7 @@ sub_080D50FE:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r4}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4}
     adds r0, r4, #0
     movs r1, #2
@@ -10660,7 +10660,7 @@ _080D5164:
     movs r2, #0
     movs r3, #0
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     ldrb r0, [r5, #0x12]
     ldrb r1, [r5, #0x13]
     movs r2, #0
@@ -11027,7 +11027,7 @@ sub_080D53E4:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -11066,7 +11066,7 @@ sub_080D547E:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D54D6
     ldr r7, [r5, #0x54]
@@ -11288,7 +11288,7 @@ sub_080D55FC:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -11317,7 +11317,7 @@ sub_080D5678:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D56BE
     ldr r7, [r5, #0x54]
@@ -11470,7 +11470,7 @@ sub_080D5774:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -11740,7 +11740,7 @@ _080D59B4:
 sub_080D59B8:
     push {lr}
     bl sub_080129FC
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080D59D8
     bl sub_08012DC0
@@ -11779,7 +11779,7 @@ dat_080D59F8:
     .thumb_func
 sub_080D5A08:
     push {r4, r6, r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D5A92
     ldrh r0, [r5, #0x20]
@@ -11852,7 +11852,7 @@ _080D5A92:
     ldr r7, [r5, #0x64]
     adds r6, r6, r7
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r0, #0x34
     adds r0, r0, r5
     ldm r0!, {r1, r2, r3}
@@ -12031,7 +12031,7 @@ _080D5BB6:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r0, r1}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1}
     bl sub_0800AB3E
     adds r2, r1, #0
@@ -12126,7 +12126,7 @@ sub_080D5C74:
     ldrb r0, [r5, #4]
     adds r0, r0, r0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strh r0, [r5, #0x20]
@@ -12139,7 +12139,7 @@ sub_080D5C74:
     .thumb_func
 sub_080D5CC6:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D5CDC
     ldr r1, _080D5CF0
@@ -12233,7 +12233,7 @@ _080D5D5C:
     movs r3, #0
     ldr r4, _080D5D84
     movs r7, #1
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     cmp r0, #0
     beq _080D5D74
     movs r1, #0x14
@@ -12347,7 +12347,7 @@ sub_080D5E14:
     movs r2, #0x26
     bl sub_0800287C   @ BN4_SPRITE_LOAD
     bl sub_08002FE2   @ SpriteObj_SetFlag3Bit2
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strb r0, [r5, #0x10]
@@ -12379,7 +12379,7 @@ _080D5E68:
     .thumb_func
 sub_080D5E6C:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D5E86
     ldr r1, _080D5E94
@@ -12899,7 +12899,7 @@ sub_080D6224:
     bl sub_0800B28E
 _080D6244:
     ldr r0, _080D6254
-    bl sub_0801416C
+    bl sub_0801416C   @ BattleEnemyHitAndRunStopAll
     bl sub_080143FC
     bl sub_08012D62
     pop {pc}
@@ -12908,7 +12908,7 @@ _080D6254:
     .global dat_080D6258
 dat_080D6258:
     .word sub_080D6278
-    .word sub_0801013A
+    .word sub_0801013A   @ BattleActorState1Idle
     .word sub_080D6320
     .word sub_08010276
     .word sub_080104AC
@@ -13097,7 +13097,7 @@ sub_080D63A8:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r4}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4}
     adds r0, r4, #0
     movs r1, #2
@@ -13233,7 +13233,7 @@ sub_080D64A8:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -13294,7 +13294,7 @@ _080D6558:
     .global dat_080D655C
 dat_080D655C:
     .word sub_080D657C
-    .word sub_0801013A
+    .word sub_0801013A   @ BattleActorState1Idle
     .word sub_080D664C
     .word sub_08010276
     .word sub_080104AC
@@ -13585,7 +13585,7 @@ _080D6758:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     ldrb r1, [r5, #4]
     eors r0, r1
     bl sub_08002FAE   @ SpriteObj_SetFlip
@@ -13649,7 +13649,7 @@ _080D67F4:
     ldrb r1, [r0]
     tst r1, r1
     beq _080D680A
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080D681C
     ldr r1, [r5, #0x64]
@@ -13802,7 +13802,7 @@ _080D6912:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0xa
     ldrb r1, [r5, #4]
@@ -13851,7 +13851,7 @@ _080D6988:
     .global dat_080D698C
 dat_080D698C:   @ BN4_HAMMER_STATES
     .word sub_080D69AC
-    .word sub_0801013A
+    .word sub_0801013A   @ BattleActorState1Idle
     .word sub_080D6B42
     .word sub_08010276
     .word sub_080104AC
@@ -14036,7 +14036,7 @@ _080D6AB6:
     ldr r4, _080D6B18
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
 _080D6ADA:
     pop {r0, r1}
 _080D6ADC:
@@ -14048,7 +14048,7 @@ _080D6ADC:
     movs r3, #0
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     b _080D6B0C
 _080D6AF2:
     push {r0, r1}
@@ -14060,7 +14060,7 @@ _080D6AF2:
     movs r3, #0
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     b _080D6B0C
 _080D6B0C:
     movs r0, #0xc
@@ -14275,7 +14275,7 @@ dat_080D6C9A:
 sub_080D6CA0:   @ timebomb_code_actors.update
     push {lr}
     bl sub_08002E44   @ SpriteObj_ClearPaletteBank
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080D6CB2
     movs r0, #0
@@ -14470,7 +14470,7 @@ sub_080D6DE8:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r4}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4}
     adds r0, r4, #0
     movs r1, #2
@@ -14755,7 +14755,7 @@ sub_080D7044:
     bl sub_08009ECC   @ BN4_ON_FLOOR
     tst r0, r0
     beq _080D7066
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D7066
     pop {pc}
@@ -14779,7 +14779,7 @@ sub_080D7074:
     movs r4, #0x47
     bl sub_080E18EE
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -14904,7 +14904,7 @@ sub_080D716E:
     ldrb r0, [r5, #5]
     tst r0, r0
     bne _080D7198
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D7192
     ldr r1, _080D71A8
@@ -14920,7 +14920,7 @@ _080D7192:
 _080D7198:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 _080D71A8:
@@ -15266,7 +15266,7 @@ sub_080D73F8:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_08002E96   @ SpriteObj_PauseAnim
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     movs r1, #1
     eors r0, r1
     bl sub_08002FAE   @ SpriteObj_SetFlip
@@ -15491,7 +15491,7 @@ sub_080D7590:
     bl sub_0800BFFE
     pop {r5}
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     str r0, [r5, #0x40]
@@ -16068,7 +16068,7 @@ dat_080D79D0:
     .thumb_func
 sub_080D79DC:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D7A3A
     movs r1, #0x10
@@ -16088,7 +16088,7 @@ sub_080D79DC:
     bl sub_0800AB64
     movs r0, #0
     str r0, [r5, #0x3c]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     ldr r1, _080D7B5C
@@ -16130,7 +16130,7 @@ sub_080D7A64:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D7A86
     ldr r1, _080D7AA0
@@ -16299,7 +16299,7 @@ sub_080D7B88:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -16335,7 +16335,7 @@ sub_080D7BFE:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D7C3E
     movs r0, #0
@@ -16510,7 +16510,7 @@ sub_080D7D38:
     ldr r4, _080D7D6C
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r0, #0x70
     bl sub_08000560   @ PlaySoundEffect
     movs r0, #8
@@ -17350,7 +17350,7 @@ sub_080D8318:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0xa0
@@ -17506,7 +17506,7 @@ _080D8490:
     .thumb_func
 sub_080D8494:
     push {r4, r6, r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     bne _080D84EC
     ldr r0, [r5, #0x64]
     subs r0, #1
@@ -17543,7 +17543,7 @@ _080D84C0:
     lsls r6, r6, #0x10
     adds r6, #1
     movs r7, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
 _080D84EA:
     pop {r4, r6, r7, pc}
 _080D84EC:
@@ -17565,7 +17565,7 @@ dat_080D84FC:
 sub_080D8504:
     push {lr}
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -17680,7 +17680,7 @@ sub_080D85C8:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     bl sub_08002FE2   @ SpriteObj_SetFlag3Bit2
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -17981,7 +17981,7 @@ sub_080D8814:
 _080D8844:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -18030,7 +18030,7 @@ dat_080D888C:
     .thumb_func
 sub_080D8898:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D891E
     ldrb r0, [r5]
@@ -18047,7 +18047,7 @@ sub_080D8898:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #9
     ldrb r1, [r5, #5]
@@ -18097,7 +18097,7 @@ dat_080D8928:
 sub_080D8930:
     push {r4, lr}
     bl sub_080129FC
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D896A
     ldr r2, [r5, #0x54]
@@ -18506,7 +18506,7 @@ sub_080D8C58:
     push {lr}
     bl sub_080129FC
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -18656,7 +18656,7 @@ _080D8D5C:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #1
     strh r0, [r5, #0x24]
@@ -18701,7 +18701,7 @@ _080D8DC8:
     .thumb_func
 sub_080D8DCE:
     push {r7, lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080D8DEE
@@ -18717,7 +18717,7 @@ sub_080D8DCE:
 _080D8DEE:
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D8E22
     movs r0, #0
@@ -18882,7 +18882,7 @@ dat_080D8F10:
     .thumb_func
 sub_080D8F1C:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D8F94
     bl sub_08009E8C
@@ -18911,7 +18911,7 @@ sub_080D8F1C:
     muls r1, r2, r1
     adds r1, r1, r0
     str r1, [r5, #0x34]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -18942,7 +18942,7 @@ sub_080D8F9A:
     beq _080D8FAC
     bl sub_08012DC0
 _080D8FAC:
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080D8FBE
     bl sub_08012DC0
@@ -19159,7 +19159,7 @@ _080D9100:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -19201,7 +19201,7 @@ _080D9188:
     .thumb_func
 sub_080D918C:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D91A2
     ldr r1, _080D91A8
@@ -19335,7 +19335,7 @@ sub_080D926A:
     cmp r7, #0
     bne _080D9282
     movs r7, #1
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     b _080D9288
 _080D9282:
     movs r7, #3
@@ -19425,7 +19425,7 @@ sub_080D92F8:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -19467,7 +19467,7 @@ sub_080D9380:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D93B0
     ldr r7, [r5, #0x54]
@@ -19649,7 +19649,7 @@ sub_080D94A4:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -19680,7 +19680,7 @@ sub_080D951A:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D954A
     ldr r7, [r5, #0x54]
@@ -19811,7 +19811,7 @@ sub_080D95F0:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -20147,7 +20147,7 @@ sub_080D984C:
     movs r0, #0xa
 _080D9886:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -20403,7 +20403,7 @@ _080D9A6E:
 
     .global sub_080D9A70
     .thumb_func
-sub_080D9A70:
+sub_080D9A70:   @ DuoHandRetract
     push {lr}
     movs r1, #0x10
     strh r1, [r0, #0x20]
@@ -20423,7 +20423,7 @@ _080D9A8C:
 
     .global sub_080D9A90
     .thumb_func
-sub_080D9A90:
+sub_080D9A90:   @ DuoHandReturnObj
     push {lr}
     ldrb r1, [r0]
     movs r2, #2
@@ -20447,7 +20447,7 @@ _080D9AB4:
 
     .global sub_080D9AB8
     .thumb_func
-sub_080D9AB8:
+sub_080D9AB8:   @ DuoHandSetAnim3
     push {lr}
     movs r1, #3
     strb r1, [r0, #0x10]
@@ -20516,7 +20516,7 @@ sub_080D9AEC:
     movs r0, #0xa
 _080D9B3A:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -20532,7 +20532,7 @@ _080D9B54:
     .thumb_func
 sub_080D9B58:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D9B6E
     ldr r1, _080D9B74
@@ -20558,7 +20558,7 @@ sub_080D9B80:
     push {r4, r6, lr}
     ldrb r0, [r5, #0x12]
     ldrb r1, [r5, #0x13]
-    bl sub_080C0748
+    bl sub_080C0748   @ DuoHighlight2x2
     ldr r0, [r5, #0x48]
     ldr r1, _080D9BEC
     adds r0, r0, r1
@@ -20663,7 +20663,7 @@ sub_080D9C40:
     movs r7, #3
     ldrb r2, [r5, #0x17]
     ldr r3, [r5, #0x3c]
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080D9C54:
@@ -20727,7 +20727,7 @@ sub_080D9C80:
     lsls r1, r1, #0xc
     muls r1, r0, r1
     str r1, [r5, #0x40]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -20753,7 +20753,7 @@ sub_080D9D06:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080D9D42
     ldr r0, [r5, #0x54]
@@ -20915,7 +20915,7 @@ sub_080D9E00:
     movs r0, #0xa
 _080D9E46:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x55
     adds r0, #0xff
@@ -20999,7 +20999,7 @@ sub_080D9EBA:
     movs r7, #3
     ldrb r2, [r5, #0x17]
     ldr r3, [r5, #0x3c]
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r5, r6, r7, pc}
     .hword 0x0000
 _080D9EE4:
@@ -21158,7 +21158,7 @@ sub_080D9FC8:
     rsbs r1, r1, #0
 _080DA00A:
     str r1, [r5, #0x44]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -21184,7 +21184,7 @@ sub_080DA040:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA07C
     ldr r0, [r5, #0x54]
@@ -21496,7 +21496,7 @@ sub_080DA244:
     movs r0, #0xa
 _080DA2AA:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x47
     adds r0, #0xff
@@ -21525,7 +21525,7 @@ dat_080DA2DC:
     .thumb_func
 sub_080DA2E4:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA2FA
     ldr r1, _080DA300
@@ -21697,7 +21697,7 @@ sub_080DA40A:
     movs r7, #3
     ldrb r2, [r5, #0x17]
     ldr r3, [r5, #0x3c]
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     cmp r0, #0
     beq _080DA42A
     ldrb r1, [r5]
@@ -21735,7 +21735,7 @@ dat_080DA448:
     .thumb_func
 sub_080DA454:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA4CC
     ldrb r0, [r5]
@@ -21752,7 +21752,7 @@ sub_080DA454:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -21790,7 +21790,7 @@ sub_080DA4D2:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA504
     ldr r2, [r5, #0x54]
@@ -22094,7 +22094,7 @@ sub_080DA6D8:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x28
     strh r0, [r5, #0x24]
@@ -22128,7 +22128,7 @@ sub_080DA768:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA7C4
     movs r0, #0
@@ -22306,7 +22306,7 @@ sub_080DA888:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #4
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0x28
     strh r0, [r5, #0x24]
@@ -22374,7 +22374,7 @@ sub_080DA952:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DA9AE
     movs r0, #0
@@ -22562,7 +22562,7 @@ sub_080DAAB4:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     str r0, [r5, #0x3c]
@@ -22600,7 +22600,7 @@ _080DAAF0:
     .thumb_func
 sub_080DAB24:
     push {lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080DAB36
@@ -22613,7 +22613,7 @@ _080DAB36:
     strb r0, [r5]
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DABA4
     bl sub_08007948   @ BN4_TIME_STOP
@@ -22658,7 +22658,7 @@ _080DABA2:
 _080DABA4:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -22774,7 +22774,7 @@ dat_080DAC6C:
     .thumb_func
 sub_080DAC78:
     push {r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DACF6
     ldrb r0, [r5]
@@ -22791,7 +22791,7 @@ sub_080DAC78:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -23310,7 +23310,7 @@ sub_080DB06C:
 _080DB08E:
     b _080DB0BA
 _080DB090:
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DB0BA
     ldr r1, [r5, #0x40]
@@ -23434,7 +23434,7 @@ sub_080DB178:
     bl sub_08002E44   @ SpriteObj_ClearPaletteBank
     bl sub_080139A0
     ldr r0, _080DB19C
-    bl sub_08014058
+    bl sub_08014058   @ BattleEnemyHitAndRunNormal
     bl sub_08012D62
     bl sub_08014446   @ BN4_T3_SPRITE_STEP
     pop {pc}
@@ -23456,7 +23456,7 @@ dat_080DB1A0:
     .thumb_func
 sub_080DB1BC:
     push {lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080DB1CE
@@ -23597,7 +23597,7 @@ sub_080DB2A8:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -23647,7 +23647,7 @@ sub_080DB32E:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DB36C
     ldr r3, [r5, #0x54]
@@ -23786,7 +23786,7 @@ sub_080DB41C:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -23806,7 +23806,7 @@ sub_080DB41C:
     .thumb_func
 sub_080DB464:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DB484
     bl sub_08007948   @ BN4_TIME_STOP
@@ -23901,7 +23901,7 @@ _080DB500:
     ldr r4, _080DB520
     ldr r6, [r5, #0x2c]
     movs r7, #3
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r1, #0xc
     strh r1, [r0, #0x20]
     pop {r0, r1}
@@ -24000,7 +24000,7 @@ sub_080DB5CE:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DB5FE
     ldr r3, [r5, #0x54]
@@ -24246,7 +24246,7 @@ _080DB776:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     movs r3, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     ldrb r1, [r5]
     movs r3, #0x10
     ands r1, r3
@@ -24370,7 +24370,7 @@ sub_080DB81E:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -24416,7 +24416,7 @@ sub_080DB8D0:
     bl sub_08012F44   @ BN4_HIT_EFFECT
     bl sub_08007948   @ BN4_TIME_STOP
     bne _080DB8E8
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DB92E
 _080DB8E8:
@@ -24643,7 +24643,7 @@ sub_080DBA7A:
     beq _080DBB3A
     cmp r0, #1
     beq _080DBAD2
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080DBAA4
     ldrb r0, [r5, #0x12]
@@ -24877,7 +24877,7 @@ sub_080DBC48:
     push {r4, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DBC6C
     ldr r0, [r5, #0x60]
@@ -24979,7 +24979,7 @@ sub_080DBCFE:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DBD2A
     ldr r2, [r5, #0x54]
@@ -25170,7 +25170,7 @@ _080DBE68:
 sub_080DBE6A:
     push {r4, lr}
     bl sub_080139A0
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DBEB2
     ldrb r0, [r5, #4]
@@ -25179,7 +25179,7 @@ sub_080DBE6A:
     bl sub_0800B28E
 _080DBE82:
     ldr r0, _080DBED8
-    bl sub_0801427A
+    bl sub_0801427A   @ BattleEnemyHitAndRunBoss
     ldr r0, [r5, #0x60]
     tst r0, r0
     beq _080DBE94
@@ -25237,7 +25237,7 @@ dat_080DBEDC:
     .thumb_func
 sub_080DBEF8:
     push {lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080DBF0A
@@ -25534,7 +25534,7 @@ dat_080DC134:
 sub_080DC13A:
     push {r4, lr}
     bl sub_080129FC
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DC17E
     movs r0, #0
@@ -25733,7 +25733,7 @@ sub_080DC29C:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r4}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4}
     adds r0, r4, #0
     movs r1, #2
@@ -25832,7 +25832,7 @@ sub_080DC35C:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -25902,7 +25902,7 @@ _080DC418:
     .global dat_080DC41C
 dat_080DC41C:
     .word sub_080DC43C
-    .word sub_0801013A
+    .word sub_0801013A   @ BattleActorState1Idle
     .word sub_080DC58C
     .word sub_08010276
     .word sub_080104AC
@@ -26022,7 +26022,7 @@ sub_080DC4CC:
     .thumb_func
 sub_080DC4E6:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DC52C
     ldr r0, [r5, #0x68]
@@ -26101,7 +26101,7 @@ dat_080DC56C:
     .thumb_func
 sub_080DC570:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DC58A
     ldrh r0, [r5, #0x22]
@@ -26171,7 +26171,7 @@ sub_080DC5D8:
     movs r7, #0x23
     lsls r7, r7, #8
     adds r7, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r6, r7, pc}
 _080DC5F8:
     .word dat_080DC5FC
@@ -26193,7 +26193,7 @@ sub_080DC604:
     movs r7, #0x43
     lsls r7, r7, #8
     adds r7, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r0, #2
     movs r1, #4
     bl sub_0802608C   @ BN4_CAMERA_SHAKE_SET
@@ -26215,7 +26215,7 @@ sub_080DC62C:
     movs r7, #0x33
     lsls r7, r7, #8
     adds r7, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r6, r7, pc}
     .hword 0x0000
 _080DC648:
@@ -26290,7 +26290,7 @@ sub_080DC69C:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     ldrb r0, [r5, #4]
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     adds r7, r0, #0
@@ -26318,7 +26318,7 @@ sub_080DC70A:
     push {r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DC73A
     ldr r7, [r5, #0x54]
@@ -26436,7 +26436,7 @@ sub_080DC7CC:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB74
     movs r0, #0x32
@@ -26636,7 +26636,7 @@ _080DC982:
     bne _080DCA0A
     bl sub_08007948   @ BN4_TIME_STOP
     bne _080DCA26
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DC9F8
     ldr r0, [r5, #0x60]
@@ -26812,7 +26812,7 @@ sub_080DCAC8:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -27214,7 +27214,7 @@ sub_080DCDC8:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -27276,7 +27276,7 @@ _080DCE74:
     .global dat_080DCE78
 dat_080DCE78:
     .word sub_080DCE98
-    .word sub_0801013A
+    .word sub_0801013A   @ BattleActorState1Idle
     .word sub_080DD024
     .word sub_08010276
     .word sub_080104AC
@@ -27354,7 +27354,7 @@ sub_080DCF00:
     bne _080DCF5E
     movs r0, #0
     strb r0, [r5, #0x18]
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DCF60
     ldr r0, [r5, #0x60]
@@ -27847,7 +27847,7 @@ sub_080DD274:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     ldr r0, _080DD2E4
@@ -28011,7 +28011,7 @@ sub_080DD3C0:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0x34
@@ -28229,7 +28229,7 @@ sub_080DD558:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -28571,7 +28571,7 @@ _080DD7F2:
     bl sub_0800BFFE
     pop {r5}
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     str r0, [r5, #0x40]
@@ -28864,7 +28864,7 @@ sub_080DDA10:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strb r0, [r5, #0x17]
@@ -29034,7 +29034,7 @@ sub_080DDB58:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strb r0, [r5, #0x17]
@@ -29428,7 +29428,7 @@ sub_080DDE0C:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     bl sub_08002FE2   @ SpriteObj_SetFlag3Bit2
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -29678,7 +29678,7 @@ sub_080DE010:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strb r0, [r5, #0x17]
@@ -29896,7 +29896,7 @@ sub_080DE180:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     bl sub_08002FE2   @ SpriteObj_SetFlag3Bit2
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -30105,7 +30105,7 @@ _080DE322:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
     ldr r0, _080DE378
     bl sub_08002F22   @ SpriteObj_SetFlashColor
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     ldrb r0, [r5, #0x12]
@@ -30156,7 +30156,7 @@ sub_080DE392:
     bics r0, r1
     strb r0, [r5]
 _080DE3B0:
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DE3DC
     ldr r1, _080DE3C4
@@ -30272,7 +30272,7 @@ _080DE458:
     movs r7, #3
     movs r3, #0x10
     lsls r3, r3, #0x10
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     bl sub_0800AB88
     ldrb r1, [r5, #0x12]
     adds r0, r0, r1
@@ -30294,7 +30294,7 @@ _080DE4A8:
     strh r0, [r5, #0x20]
     bge _080DE4BE
     ldr r0, [r5, #0x4c]
-    bl sub_080CD708
+    bl sub_080CD708   @ DuoArmDismiss
     movs r0, #4
     strb r0, [r5, #9]
     movs r0, #0
@@ -30351,7 +30351,7 @@ _080DE512:
     strh r0, [r5, #0x20]
     bge _080DE52C
     ldr r0, [r5, #0x4c]
-    bl sub_080CD708
+    bl sub_080CD708   @ DuoArmDismiss
     movs r0, #0
     strb r0, [r5, #0x10]
     movs r0, #4
@@ -30536,7 +30536,7 @@ sub_080DE638:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_0800AB88
@@ -30866,7 +30866,7 @@ sub_080DE8AC:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0
@@ -31135,7 +31135,7 @@ _080DEAC4:
     movs r7, #1
     movs r3, #0x10
     lsls r3, r3, #0x10
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r0, #4
     strb r0, [r5, #0x10]
     ldr r0, _080DEB6C
@@ -31262,7 +31262,7 @@ sub_080DEB98:
     muls r0, r1, r0
     str r0, [r5, #0x40]
     ldrb r0, [r5, #4]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08012496
     tst r0, r0
@@ -31294,7 +31294,7 @@ sub_080DEC16:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DEC52
     ldr r0, [r5, #0x54]
@@ -31420,7 +31420,7 @@ sub_080DECF6:
     ldr r6, [r5, #0x2c]
     movs r7, #3
     push {r0, r1}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1}
     movs r2, #0
     movs r3, #0x11
@@ -31530,7 +31530,7 @@ sub_080DEDE8:
     push {r4, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DEE12
     ldr r1, [r5, #0x54]
@@ -31998,7 +31998,7 @@ sub_080DF14C:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0x10
@@ -32040,7 +32040,7 @@ sub_080DF1C8:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DF204
     bl sub_080DF332
@@ -32061,7 +32061,7 @@ sub_080DF1C8:
 _080DF204:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 _080DF214:
@@ -32330,7 +32330,7 @@ sub_080DF38C:
     .thumb_func
 sub_080DF3EE:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DF408
     ldr r1, _080DF410
@@ -33169,7 +33169,7 @@ sub_080DF9D4:
     .thumb_func
 sub_080DFA08:
     push {r4, r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DFA32
     ldrh r0, [r5, #0x20]
@@ -33280,7 +33280,7 @@ _080DFACE:
     strh r1, [r5, #0x26]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     bl sub_08012496
@@ -33341,7 +33341,7 @@ sub_080DFB58:
     push {r4, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DFC02
     movs r0, #0
@@ -33678,7 +33678,7 @@ sub_080DFDF2:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080DFE96
     movs r0, #0
@@ -33749,7 +33749,7 @@ _080DFE96:
     strb r1, [r0]
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 _080DFEAC:
@@ -33915,7 +33915,7 @@ sub_080DFFAC:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0x12
@@ -33959,7 +33959,7 @@ sub_080E0030:
     push {lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080E008A
     bl sub_080DF332
@@ -33994,7 +33994,7 @@ _080E0084:
 _080E008A:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
     .hword 0x0000
@@ -34177,7 +34177,7 @@ sub_080E01AC:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     str r0, [r5, #0x3c]
@@ -34314,7 +34314,7 @@ sub_080E02D2:
     ldr r4, _080E02E4
     ldr r6, [r5, #0x2c]
     movs r7, #0xb
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r4, r6, r7, pc}
 _080E02E4:
     .word 0x06050A01
@@ -34391,7 +34391,7 @@ sub_080E033C:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     ldrb r1, [r5, #4]
     eors r0, r1
     bl sub_08002FAE   @ SpriteObj_SetFlip
@@ -34615,7 +34615,7 @@ sub_080E04C8:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     ldrb r1, [r5, #4]
     eors r0, r1
     bl sub_08002FAE   @ SpriteObj_SetFlip
@@ -34823,7 +34823,7 @@ sub_080E0660:
 _080E067E:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 
@@ -34891,7 +34891,7 @@ sub_080E06CC:
     strb r0, [r5, #0x17]
     movs r0, #0xfd
     strb r0, [r5, #0xf]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     movs r1, #0
@@ -34919,7 +34919,7 @@ _080E073E:
     .thumb_func
 sub_080E0740:
     push {lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080E0752
@@ -34935,7 +34935,7 @@ _080E0752:
     orrs r0, r1
     strb r0, [r5]
     bl sub_080129FC
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     bne _080E0776
     movs r0, #0
     bl sub_080E07CE
@@ -35126,7 +35126,7 @@ sub_080E0892:
     str r0, [r5, #0x40]
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     ldrb r0, [r5, #4]
@@ -35177,7 +35177,7 @@ sub_080E093C:
     push {r4, r7, lr}
     bl sub_080129FC
     bl sub_08012F44   @ BN4_HIT_EFFECT
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080E098E
     ldrh r0, [r5, #0x20]
@@ -35521,7 +35521,7 @@ sub_080E0BA8:
     movs r0, #0
     strh r0, [r5, #0xa]
 _080E0BC8:
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     beq _080E0BE2
@@ -35609,7 +35609,7 @@ _080E0C58:
     ldr r6, [r5, #0x2c]
     movs r7, #0
     push {r4}
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r3}
     movs r2, #0xff
     ands r3, r2
@@ -35710,7 +35710,7 @@ sub_080E0CF8:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldrb r0, [r5, #6]
     ldrb r1, [r5, #7]
@@ -35879,7 +35879,7 @@ sub_080E0E30:
     movs r0, #0xa
 _080E0E68:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldrb r0, [r5, #4]
     lsls r0, r0, #2
@@ -36122,7 +36122,7 @@ _080E105C:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800B990
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB64
     movs r0, #0xf
@@ -36361,7 +36361,7 @@ _080E1238:
     strh r0, [r5, #0x20]
     bge _080E1252
     ldr r0, [r5, #0x4c]
-    bl sub_080CD708
+    bl sub_080CD708   @ DuoArmDismiss
     movs r0, #0
     strb r0, [r5, #0x10]
     movs r0, #8
@@ -36440,7 +36440,7 @@ sub_080E12B0:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     ldr r1, _080E1324
@@ -36628,7 +36628,7 @@ sub_080E1420:
     strb r0, [r5, #0x11]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     ldr r1, _080E1494
@@ -36884,7 +36884,7 @@ sub_080E161A:
     strb r0, [r3]
     b _080E1658
 _080E164A:
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080E1658
     bl sub_08012D62
@@ -36892,7 +36892,7 @@ _080E164A:
 _080E1658:
     bl sub_08012DC0
     ldr r0, [r5, #0x54]
-    bl sub_080124C8
+    bl sub_080124C8   @ BattleCollFreeRecord
     bl sub_080033D4   @ Object_Delete
     pop {pc}
 _080E1668:
@@ -37537,7 +37537,7 @@ dat_080E1BD8:
     .4byte 0x00000000
     .global dat_080E1C30
 dat_080E1C30:
-    incrom 0xE1C30, 0x20
+    .incbin "code_08_080E1C30.pal.bin"   @ asset palette 0x20
 _080E1C50:
     .word 0x00A200A2
 _080E1C54:
@@ -37666,7 +37666,7 @@ _080E1D38:
     subs r0, #1
     strh r0, [r5, #0x20]
     bgt _080E1D66
-    bl sub_080060BC
+    bl sub_080060BC   @ BN4_HBLANK_DMA_STOP
     mov r0, sl
     ldr r0, [r0, #8]
     ldr r1, _080E1D90
@@ -38449,7 +38449,7 @@ sub_080E22E8:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -38664,7 +38664,7 @@ _080E24C2:
     strb r0, [r5]
 _080E24D8:
     bl sub_0801466A   @ BN4_PAUSED_BLINK
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     beq _080E24EE
@@ -38930,7 +38930,7 @@ sub_080E268C:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -38940,7 +38940,7 @@ sub_080E268C:
     movs r1, #4
     bics r0, r1
     strb r0, [r5]
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r2, #8
     movs r1, #1
     tst r0, r1
@@ -39044,7 +39044,7 @@ sub_080E2790:
     mov r0, r8
     push {r0}
     mov r8, r5
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r6, r0, #0
     ldr r0, [r5, #0x4c]
     adds r0, #0x34
@@ -39086,7 +39086,7 @@ _080E27E6:
     ldr r1, [r6, #4]
     movs r2, #2
     movs r3, #0
-    bl sub_080078A8
+    bl sub_080078A8   @ OamQueue_Push
     adds r6, #8
     b _080E27E6
 _080E27FA:
@@ -39114,7 +39114,7 @@ _080E2816:
     ldr r1, [r6, #4]
     movs r2, #2
     movs r3, #0
-    bl sub_080078A8
+    bl sub_080078A8   @ OamQueue_Push
     adds r6, #8
     b _080E2816
 _080E282A:
@@ -39303,7 +39303,7 @@ sub_080E2934:   @ BN4_DEBRIS_INIT
     bl sub_08002E80   @ SpriteObj_SetPriority
     movs r0, #0xa
     strh r0, [r5, #0x20]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -39761,7 +39761,7 @@ _080E2C56:
     bl sub_0800BFFE
     pop {r5}
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #3
     ldrb r1, [r5, #7]
@@ -41214,7 +41214,7 @@ sub_080E363C:
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldrb r0, [r5, #4]
     ldr r4, _080E36A8
@@ -41377,7 +41377,7 @@ _080E3784:
     ldr r0, [r5, #0x60]
     tst r0, r0
     beq _080E37A2
-    bl sub_080CD708
+    bl sub_080CD708   @ DuoArmDismiss
 _080E37A2:
     movs r0, #8
     str r0, [r5, #8]
@@ -41506,7 +41506,7 @@ sub_080E3872:
 
     .global sub_080E387A
     .thumb_func
-sub_080E387A:
+sub_080E387A:   @ BattleSpawnPanelCrackFx
     push {r5, lr}
     movs r0, #0x14
     bl sub_08003344   @ BN4_SPAWN_4
@@ -45320,7 +45320,7 @@ dat_080E53C0:
 
     .global sub_080E53D0
     .thumb_func
-sub_080E53D0:
+sub_080E53D0:   @ BattlePanelDamageApplyStep
     push {r4, r6, lr}
     ldrb r0, [r5, #0xb]
     tst r0, r0
@@ -46318,7 +46318,7 @@ _080E5AC6:
     .thumb_func
 sub_080E5AC8:
     push {lr}
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     bne _080E5ADA
@@ -46884,7 +46884,7 @@ sub_080E5E98:
     bl sub_08007948   @ BN4_TIME_STOP
     tst r0, r0
     bne _080E5EAA
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080E5EB2
 _080E5EAA:
@@ -47537,7 +47537,7 @@ sub_080E62E0:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     ldrb r0, [r5, #4]
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_0800AB88
     ldr r1, _080E6330
@@ -47940,7 +47940,7 @@ _080E65D8:
 
     .global sub_080E65DA
     .thumb_func
-sub_080E65DA:
+sub_080E65DA:   @ BattleDeleteHideFx
     movs r1, #8
     str r1, [r0, #8]
     mov pc, lr
@@ -48165,7 +48165,7 @@ sub_080E673C:
     ldr r0, [r5, #0x4c]
     ldrb r1, [r0, #0x16]
     strb r1, [r5, #0x16]
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -49527,7 +49527,7 @@ sub_080E707C:
     bics r0, r1
     strb r0, [r5]
 _080E709A:
-    bl sub_080C4A44
+    bl sub_080C4A44   @ Bass_EaseStep
     adds r7, r1, #0
     ldrb r0, [r5, #0x12]
     ldrb r1, [r5, #0x13]
@@ -49660,7 +49660,7 @@ sub_080E7154:
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldrb r0, [r5, #5]
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
@@ -50035,7 +50035,7 @@ sub_080E7400:
     bl sub_0800285C   @ BN4_SPRITE_UPDATE
     movs r0, #0
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldr r0, [r4, #4]
     bl sub_08002FF8   @ SpriteObj_SetSubOamMask
@@ -50052,7 +50052,7 @@ sub_080E744C:
     movs r1, #2
     orrs r0, r1
     strb r0, [r5]
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r1, #1
     tst r0, r1
     beq _080E7468
@@ -50171,7 +50171,7 @@ sub_080E7508:
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
     ldrb r0, [r5, #4]
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #4
     str r0, [r5, #8]
@@ -50179,7 +50179,7 @@ sub_080E7508:
     movs r1, #4
     bics r0, r1
     strb r0, [r5]
-    bl sub_08007A8C
+    bl sub_08007A8C   @ BattleGetState32
     movs r2, #8
     movs r1, #1
     tst r0, r1
@@ -50285,7 +50285,7 @@ sub_080E7608:
     mov r0, r8
     push {r0}
     mov r8, r5
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r6, r0, #0
     ldr r0, [r5, #0x4c]
     adds r0, #0x34
@@ -50327,7 +50327,7 @@ _080E765E:
     ldr r1, [r6, #4]
     movs r2, #2
     movs r3, #0
-    bl sub_080078A8
+    bl sub_080078A8   @ OamQueue_Push
     adds r6, #8
     b _080E765E
 _080E7672:
@@ -50355,7 +50355,7 @@ _080E768E:
     ldr r1, [r6, #4]
     movs r2, #2
     movs r3, #0
-    bl sub_080078A8
+    bl sub_080078A8   @ OamQueue_Push
     adds r6, #8
     b _080E768E
 _080E76A2:
@@ -53925,7 +53925,7 @@ sub_080E8E9C:
     movs r0, #3
 _080E8EE0:
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strh r0, [r5, #0x20]
@@ -54531,10 +54531,10 @@ sub_080E92CC:
 _080E92EC:
     push {r5}
     ldr r5, [r5, #0x4c]
-    bl sub_080C7C58
+    bl sub_080C7C58   @ MetalMan_ToggleGearLane
     tst r0, r0
     beq _080E9334
-    bl sub_080C7C68
+    bl sub_080C7C68   @ MetalMan_ToggleGearSide
     adds r6, r0, #0
     ldrb r0, [r5, #0x16]
     eors r0, r6
@@ -55772,7 +55772,7 @@ sub_080E9B34:
     .thumb_func
 sub_080E9B48:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080E9B88
     ldrh r0, [r5, #0x24]
@@ -57577,7 +57577,7 @@ _080EA758:
     bl sub_0800BFFE
     pop {r5}
     bl sub_08002DEC   @ BN4_SPRITE_PALETTE_SET
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     movs r0, #0
     strb r0, [r5, #0x10]
@@ -58711,11 +58711,11 @@ dat_080EAEFC:   @ BN4_PLAYER_STATES
     .word sub_080ED02A
     .word sub_080ED0FE
     .word sub_080ED1D2
-    .word sub_080EF87C
-    .word sub_080EFA9A
-    .word sub_080EFB60
-    .word sub_080EFD06
-    .word sub_080EFEC8
+    .word sub_080EF87C   @ Roll_ExecWhip
+    .word sub_080EFA9A   @ Roll_ExecArrow
+    .word sub_080EFB60   @ Roll_ExecWaitDodge
+    .word sub_080EFD06   @ Roll_ExecSummon
+    .word sub_080EFEC8   @ Roll_ExecMove
     .word sub_080ED25C
     .word sub_080ED330
     .word sub_080ED412
@@ -58725,60 +58725,60 @@ dat_080EAEFC:   @ BN4_PLAYER_STATES
     .word sub_080ED7E6
     .word sub_080ED972
     .word sub_080EDA68
-    .word sub_080F0F64
-    .word sub_080F1030
-    .word sub_080F12E6
-    .word sub_080F1448
+    .word sub_080F0F64   @ SearchMan_ExecMove
+    .word sub_080F1030   @ SearchMan_ExecGrenade
+    .word sub_080F12E6   @ SearchMan_ExecScopeGun
+    .word sub_080F1448   @ SearchMan_ExecSearchEye
     .word sub_080EDB5C
-    .word sub_080F0AF8
-    .word sub_080F0BCE
-    .word sub_080F0C9E
-    .word sub_080F0DC4
-    .word sub_080F0434
-    .word sub_080F050A
-    .word sub_080F05BA
-    .word sub_080F069A
+    .word sub_080F0AF8   @ WindMan_ExecMove
+    .word sub_080F0BCE   @ WindMan_ExecTornado
+    .word sub_080F0C9E   @ WindMan_ExecPropeller
+    .word sub_080F0DC4   @ WindMan_ExecWindRacket
+    .word sub_080F0434   @ GutsMan_ExecMove
+    .word sub_080F050A   @ GutsMan_ExecHammer
+    .word sub_080F05BA   @ GutsMan_ExecPunch
+    .word sub_080F069A   @ GutsMan_ExecMachineGun
     .word sub_080EDC5A   @ BN4_RING_STATE
-    .word sub_080EDD2E
-    .word sub_080F1810
-    .word sub_080F19D6
-    .word sub_080F18F4
-    .word sub_080F1AAC
-    .word sub_080EE752
-    .word sub_080F30EC
-    .word sub_080F31E6
-    .word sub_080F32B0
-    .word sub_080F4434
-    .word sub_080F450E
-    .word sub_080F45EC
-    .word sub_080F46A0
-    .word sub_080F20FC
-    .word sub_080F21B0
-    .word sub_080F22FC
+    .word sub_080EDD2E   @ Navi_MoveChipEnd
+    .word sub_080F1810   @ FireMan_ExecFireArm
+    .word sub_080F19D6   @ FireMan_ExecFireStorm
+    .word sub_080F18F4   @ FireMan_ExecFlameTower
+    .word sub_080F1AAC   @ FireMan_ExecSuperFlame
+    .word sub_080EE752   @ Navi_WaitChipEnd
+    .word sub_080F30EC   @ NumberMan_ExecTimeBomb
+    .word sub_080F31E6   @ NumberMan_ExecNumberBall
+    .word sub_080F32B0   @ NumberMan_ExecDice
+    .word sub_080F4434   @ AquaMan_ExecMove
+    .word sub_080F450E   @ AquaMan_ExecAquaShot
+    .word sub_080F45EC   @ AquaMan_ExecWaterBomb
+    .word sub_080F46A0   @ AquaMan_ExecPipe
+    .word sub_080F20FC   @ ThunderMan_ExecMove
+    .word sub_080F21B0   @ ThunderMan_ExecBolt
+    .word sub_080F22FC   @ ThunderMan_ExecShockwave
     .word sub_080EDE0E
     .word sub_080EE012   @ BN4_MAGBOLT_STATE
     .word sub_080EE1A2
-    .word sub_080F250C
-    .word sub_080F2670
-    .word sub_080F2A40
-    .word sub_080F2B74
-    .word sub_080F2D42
+    .word sub_080F250C   @ ProtoMan_ExecMoveGuard
+    .word sub_080F2670   @ ProtoMan_ExecWideSword
+    .word sub_080F2A40   @ ProtoMan_ExecStepSword
+    .word sub_080F2B74   @ ProtoMan_ExecStepCross
+    .word sub_080F2D42   @ ProtoMan_ExecDeltaRay
     .word sub_080EE2AE
     .word sub_080EE426
     .word sub_080EE532   @ BN4_PROPBOM_STATE
     .word sub_080EE5EA
     .word sub_080EE688
-    .word sub_080F3A04
-    .word sub_080F3AB4
-    .word sub_080F3BAA
-    .word sub_080F3CE0
-    .word sub_080F3EB6
-    .word sub_080F4C00
-    .word sub_080F4DA0
-    .word sub_080F5024
-    .word sub_080F401C
-    .word sub_080F40CC
-    .word sub_080F4200
+    .word sub_080F3A04   @ MetalMan_ExecMove
+    .word sub_080F3AB4   @ MetalMan_ExecBlade
+    .word sub_080F3BAA   @ MetalMan_ExecMissile
+    .word sub_080F3CE0   @ MetalMan_ExecMetalFist
+    .word sub_080F3EB6   @ MetalMan_ExecGearSpawn
+    .word sub_080F4C00   @ WoodMan_ExecJumpSlam
+    .word sub_080F4DA0   @ WoodMan_ExecWoodTower
+    .word sub_080F5024   @ WoodMan_ExecWoodShot
+    .word sub_080F401C   @ JunkMan_ExecMove
+    .word sub_080F40CC   @ JunkMan_ExecCubeThrow
+    .word sub_080F4200   @ JunkMan_ExecPoltergeist
     .word sub_080EE774
     .word sub_080EE93A
     .word sub_080EE9EE
@@ -58788,7 +58788,7 @@ dat_080EAEFC:   @ BN4_PLAYER_STATES
     .thumb_func
 sub_080EB0CC:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080EB112
     movs r1, #0x26
@@ -59361,7 +59361,7 @@ sub_080EB548:
     pop {r0, r1}
     beq _080EB5CA
     push {r0, r1, r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     adds r4, #0
@@ -59478,7 +59478,7 @@ _080EB65C:
     tst r0, r0
     beq _080EB6DE
     push {r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     adds r4, #5
@@ -59501,7 +59501,7 @@ _080EB65C:
     bl sub_080E5020
     pop {r7}
     push {r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     movs r1, #0x24
@@ -59561,7 +59561,7 @@ _080EB6F4:
     push {r0, r1, r3, r6, r7}
     mov r7, r8
     movs r3, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1, r3, r6, r7}
     ldrb r2, [r7, #3]
     cmp r2, #0xa
@@ -59571,11 +59571,11 @@ _080EB6F4:
     ldrb r2, [r7, #2]
     mov r7, r8
     movs r3, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1, r2, r3, r7}
 _080EB73C:
     push {r0, r1, r3}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     lsls r4, r0, #8
     ldr r2, _080EB790
     ldrb r0, [r2, r3]
@@ -59748,7 +59748,7 @@ _080EB8B2:
     cmp r0, #4
     blt _080EB962
     push {r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     adds r4, #9
@@ -59771,7 +59771,7 @@ _080EB8B2:
     bl sub_080E5020
     pop {r7}
     push {r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     movs r1, #0x23
@@ -59793,7 +59793,7 @@ _080EB8B2:
     bl sub_080E5020
     pop {r7}
     push {r7}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     adds r4, r0, #0
     lsls r4, r4, #8
     adds r4, #9
@@ -60107,7 +60107,7 @@ sub_080EBB6C:
     strb r0, [r5, #0x10]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     ldr r0, [r4, #0x48]
     tst r0, r0
@@ -60179,7 +60179,7 @@ _080EBC4A:
     adds r0, r1, #0
     bl sub_08015E78
     bl sub_0800E05C   @ BN4_FORM_STATE
-    bl sub_0800C5EA
+    bl sub_0800C5EA   @ BattleCalmAnger
     movs r0, #0x10
     strh r0, [r7]
 _080EBC5C:
@@ -60569,7 +60569,7 @@ sub_080EBEAC:
     strb r0, [r5, #0x10]
     bl sub_08002E10   @ SpriteObj_SetAnimIndex_Alt
     bl sub_0800283C   @ IwramSpriteCall_632C_Obj
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     bl sub_08002FAE   @ SpriteObj_SetFlip
     bl sub_08002E1C   @ SpriteObj_SetPaletteBankMax
     ldr r0, [r4, #0x48]
@@ -60579,7 +60579,7 @@ sub_080EBEAC:
 _080EBF34:
     bl sub_0800B7E8
     bl sub_0800E05C   @ BN4_FORM_STATE
-    bl sub_0800C5EA
+    bl sub_0800C5EA   @ BattleCalmAnger
     movs r0, #0
     str r0, [r5, #0x4c]
     bl sub_0800B93C   @ BattleSetSoulDuration
@@ -60662,7 +60662,7 @@ _080EBFBC:
     movs r3, #0x10
     lsls r3, r3, #0x10
     movs r7, #0x21
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     b _080EBFEE
 _080EBFE8:
@@ -60833,7 +60833,7 @@ _080EC0EA:
     movs r3, #0x10
     lsls r3, r3, #0x10
     movs r7, #0x23
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1, r7}
     push {r0, r1}
     bl sub_08009ED8
@@ -61495,7 +61495,7 @@ _080EC5B8:
     lsls r3, r3, #0x10
     ldr r4, [r7, #0xc]
     ldr r6, [r7, #8]
-    bl sub_080CE80E
+    bl sub_080CE80E   @ GutsMan_SpawnMachineGun
     movs r0, #0x33
     adds r0, #0xff
     bl sub_08000560   @ PlaySoundEffect
@@ -61617,7 +61617,7 @@ _080EC69A:
     ldr r4, [r4, r6]
     ldr r6, [r7, #8]
     movs r7, #1
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     ldrb r0, [r5, #5]
     adds r0, #1
@@ -62957,7 +62957,7 @@ _080ED068:
     ldr r6, [r7, #8]
     ldr r4, _080ED0B4
     movs r7, #1
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     push {r7}
     movs r4, #0x16
@@ -63372,7 +63372,7 @@ sub_080ED350:
     movs r0, #1
     lsls r0, r0, #0x16
     bl sub_08012F82   @ BattleSetStatusBits
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     lsls r4, r0, #8
     adds r4, #0x40
     ldrb r0, [r5, #0x12]
@@ -63406,7 +63406,7 @@ _080ED3AC:
     pop {r0, r1}
     push {r0, r1, r7}
     movs r7, #9
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     movs r1, #0xa
     strh r1, [r0, #0x20]
     pop {r0, r1, r7}
@@ -63775,10 +63775,10 @@ _080ED64A:
     movs r7, #3
     movs r3, #0x10
     lsls r3, r3, #0x10
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1, r7}
     push {r0, r1}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     lsls r4, r0, #8
     adds r4, #0x17
     pop {r0, r1}
@@ -64534,7 +64534,7 @@ _080EDBFC:
     ldr r6, [r7, #8]
     adds r7, r3, #0
     movs r3, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     movs r0, #0xbb
     bl sub_08000560   @ PlaySoundEffect
@@ -64701,7 +64701,7 @@ _080EDD2C:
 
     .global sub_080EDD2E
     .thumb_func
-sub_080EDD2E:
+sub_080EDD2E:   @ Navi_MoveChipEnd
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -64987,7 +64987,7 @@ _080EDF40:
     push {r0, r1}
     push {r7}
     movs r7, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     pop {r0, r1}
     push {r0, r7}
@@ -65234,7 +65234,7 @@ _080EE11C:
     movs r3, #0
     push {r7}
     movs r7, #4
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     pop {r4, r6, pc}
 _080EE138:
@@ -65718,7 +65718,7 @@ sub_080EE4A6:
     ldr r6, [r7, #8]
     adds r6, r6, r0
     movs r4, #0xe
-    bl sub_080CE80E
+    bl sub_080CE80E   @ GutsMan_SpawnMachineGun
     movs r0, #2
     movs r1, #0x14
     bl sub_0802608C   @ BN4_CAMERA_SHAKE_SET
@@ -66078,7 +66078,7 @@ _080EE750:
 
     .global sub_080EE752
     .thumb_func
-sub_080EE752:
+sub_080EE752:   @ Navi_WaitChipEnd
     push {r7, lr}
     ldr r7, [r5, #0x58]
     adds r7, #0x70
@@ -66243,10 +66243,10 @@ _080EE864:
     push {r0, r1, r3, r6, r7}
     movs r7, #1
     movs r3, #0
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r0, r1, r3, r6, r7}
     push {r0, r1, r3}
-    bl sub_0800ACA6
+    bl sub_0800ACA6   @ BattleActorGetSide
     lsls r4, r0, #8
     ldr r2, _080EE904
     ldrb r0, [r2, r3]
@@ -66631,7 +66631,7 @@ sub_080EEB2C:
 sub_080EEB38:
     push {r4, r6, r7, lr}
     ldr r6, [r5, #0x58]
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     beq _080EEB54
     bl sub_0800BDAA   @ BN4_ATTACK_END_CLEAR
@@ -66861,7 +66861,7 @@ _080EED44:
     .thumb_func
 sub_080EED48:
     push {lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080EED68
     bl sub_0800EB86
@@ -66886,7 +66886,7 @@ _080EED78:
     .thumb_func
 sub_080EED7C:
     push {r6, r7, lr}
-    bl sub_08007A12
+    bl sub_08007A12   @ BattleIsNotActive
     tst r0, r0
     bne _080EEDCE
     movs r0, #0x10
@@ -68305,7 +68305,7 @@ _080EF878:
 
     .global sub_080EF87C
     .thumb_func
-sub_080EF87C:
+sub_080EF87C:   @ Roll_ExecWhip
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -68503,7 +68503,7 @@ _080EF9C6:
     movs r3, #0x10
     lsls r3, r3, #0x10
     ldr r4, _080EFA08
-    bl sub_080CD7E2
+    bl sub_080CD7E2   @ Battle_SpawnCollisionRegion
     pop {r7}
     ldrh r0, [r7, #0x12]
     adds r0, #1
@@ -68605,7 +68605,7 @@ _080EFA98:
 
     .global sub_080EFA9A
     .thumb_func
-sub_080EFA9A:
+sub_080EFA9A:   @ Roll_ExecArrow
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -68679,7 +68679,7 @@ sub_080EFAF0:
     lsls r3, r3, #0x10
     ldr r4, [r7, #0xc]
     ldr r6, [r7, #8]
-    bl sub_080CE80E
+    bl sub_080CE80E   @ GutsMan_SpawnMachineGun
     movs r0, #0x33
     adds r0, #0xff
     bl sub_08000560   @ PlaySoundEffect
@@ -68719,7 +68719,7 @@ _080EFB5E:
 
     .global sub_080EFB60
     .thumb_func
-sub_080EFB60:
+sub_080EFB60:   @ Roll_ExecWaitDodge
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -68751,7 +68751,7 @@ sub_080EFB90:
     bne _080EFBBE
     bl sub_0800AD2A   @ BN4_CAN_MOVE
     beq _080EFBCC
-    bl sub_080F0012
+    bl sub_080F0012   @ Roll_PickDodgePanel
     strb r0, [r5, #0x14]
     strb r1, [r5, #0x15]
     bl sub_080143A8   @ BN4_RESERVE_PANEL
@@ -68814,7 +68814,7 @@ _080EFC0E:
     .thumb_func
 sub_080EFC10:
     push {lr}
-    bl sub_080F0078
+    bl sub_080F0078   @ Roll_CheckPlayerSameRow
     tst r0, r0
     beq _080EFC20
     movs r0, #0xc
@@ -68849,7 +68849,7 @@ sub_080EFC42:
     bne _080EFC8A
     bl sub_0800AD2A   @ BN4_CAN_MOVE
     beq _080EFC98
-    bl sub_080F0012
+    bl sub_080F0012   @ Roll_PickDodgePanel
     strb r0, [r5, #0x14]
     strb r1, [r5, #0x15]
     bl sub_080143A8   @ BN4_RESERVE_PANEL
@@ -68945,7 +68945,7 @@ _080EFD04:
 
     .global sub_080EFD06
     .thumb_func
-sub_080EFD06:
+sub_080EFD06:   @ Roll_ExecSummon
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -69196,7 +69196,7 @@ _080EFEC6:
 
     .global sub_080EFEC8
     .thumb_func
-sub_080EFEC8:
+sub_080EFEC8:   @ Roll_ExecMove
     push {r6, r7, lr}
     ldr r6, [r5, #0x58]
     movs r7, #0x70
@@ -69314,7 +69314,7 @@ _080EFF96:
 
     .global sub_080EFF98
     .thumb_func
-sub_080EFF98:
+sub_080EFF98:   @ Roll_PickWhipPanel
     push {r4, r7, lr}
     sub sp, #0x20
     ldrb r0, [r5, #0x16]

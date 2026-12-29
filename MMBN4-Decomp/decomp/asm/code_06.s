@@ -12018,7 +12018,7 @@ sub_0809DB10:   @ MysteryDataLoadScriptVars
     pop {r4, r5, r6, r7, pc}
     .global dat_0809DB30
 dat_0809DB30:
-    incrom 0x9DB30, 0x1C
+    .incbin "code_06_0809DB30.tilemap.bin"   @ asset bg_tilemap 0x1c
     .global dat_0809DB4C
 dat_0809DB4C:
     menu_sprite4 44, 0, 0xFF00
