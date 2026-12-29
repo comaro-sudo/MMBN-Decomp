@@ -106,6 +106,83 @@ HLE_BODY(hle_story_battle, b_story_battle, 12, false)
 HLE_BODY(hle_story_battle_alt, b_story_battle_alt, 12, false)
 HLE_BODY(hle_dialogue_sub_flags, b_dialogue_sub_flags, 16, false)
 
+/* ---- N15 part 7: screen fade start (channel 0) ---- */
+#define PALFX 0x0200A230u      /* 22 palette-effect slots of 12 bytes */
+#define FADE_CH 0x0200A7A0u    /* two fade channels, 0x20 apart */
+#define FADE_DESC 0x0800597Cu  /* descriptors, 4 apart, 16 bytes read */
+
+/* 0x08002546 PaletteEffect_Stop(r0 = slot): [0x0200A230 + 12 r0] = 0.
+ * r1 = 12, r2 = the slot, r0 = 0 (movs: N, Z; C and V of the adds). */
+static void b_palfx_stop(HleNest* n) {
+    uint32_t slot = n->c.r[0];
+    if (!need(n, slot < 22u)) return;
+    RomPalFxStop((struct RomPalFxTable*) (void*) ram_ptr(n->emu, PALFX, 22u * 12u), (u8) slot);
+    n->c.r[1] = 12;
+    n->c.r[2] = PALFX + slot * 12u;
+    hle_adds(n, PALFX, slot * 12u);
+    n->c.r[0] = 0;
+    hle_nz(n, 0);
+}
+
+/* 0x08005BB4 ScreenFadeStopChannel(r0 = 0 or 0x20): push {r5, lr}; ch = the
+ * channel; +0xC = r0 >> 4, +3 = +0 = +2 = +0xD = 0; PaletteEffect_Stop(+0xC +
+ * 0x12) and (+0xC + 0x13). Stores of its own, made here. */
+static void b_fade_stop(HleNest* n) {
+    uint32_t off = n->c.r[0];
+    if (!need(n, off == 0 || off == 0x20u)) return;
+    uint32_t ch = FADE_CH + off, idx = off >> 4;
+    hle_push(n, 1u << 5, true);
+    n->c.r[5] = ch;
+    n->c.r[2] = idx;
+    emu_write8(n->emu, ch + 0xCu, (uint8_t) idx);
+    emu_write8(n->emu, ch + 3u, 0);
+    emu_write8(n->emu, ch, 0);
+    emu_write8(n->emu, ch + 2u, 0);
+    emu_write8(n->emu, ch + 0xDu, 0);
+    for (uint32_t k = 0; k < 2; ++k) {
+        n->c.r[0] = idx + 0x12u + k;
+        hle_adds(n, idx, 0x12u + k);
+        hle_call(n, "PaletteEffect_Stop", k ? 0x08005BD8u : 0x08005BD0u);
+        if (n->fail) return;
+    }
+    hle_pop(n, 1u << 5, true);
+}
+
+/* 0x08005AFC ScreenFadeStartCh0(r0 = mode, r1 = speed): r3 = 0; push {r5, lr};
+ * mode 0xFF: nothing. Else ScreenFadeStopChannel(0), then the channel's mode,
+ * the descriptor's words and bytes, +0 = +3 = 1, +2 = 0, +4 = speed (0xFF:
+ * 0x100). cprep37b's RomGbaScreenFadeStartCh0 makes the stores (its stop
+ * stores repeat the call's). r0 = 0, r2 = the descriptor, flags of cmp r1, #0xFF (or of
+ * adds r1, #1 for 0xFF). */
+static void b_fade_start0(HleNest* n) {
+    static uint8_t rom[0x6000];
+    uint32_t mode = n->c.r[0], speed = n->c.r[1];
+    n->c.r[3] = 0;
+    hle_push(n, 1u << 5, true);
+    hle_cmp(n, mode, 0xFF);
+    if (mode != 0xFFu) {
+        if (!need(n, mode < 0x100u)) return;
+        uint32_t desc = FADE_DESC + (mode << 2), off = desc - 0x08000000u;
+        for (uint32_t k = 0; k < 0x10; ++k) rom[off + k] = (uint8_t) emu_read8(n->emu, desc + k);
+        n->c.r[5] = FADE_CH;
+        hle_push(n, 0x3u, false);
+        n->c.r[0] = 0;
+        hle_adds(n, 0, 0);
+        hle_call(n, "ScreenFadeStopChannel", 0x08005B10u);
+        if (n->fail) return;
+        hle_pop(n, 0x3u, false);
+        RomGbaScreenFadeStartCh0(ewram(n->emu), rom, sizeof rom, mode, speed);
+        n->c.r[2] = desc;
+        n->c.r[0] = 0;
+        hle_cmp(n, speed, 0xFF);
+        if (speed == 0xFFu) n->c.r[1] = 0x100u, hle_adds(n, 0xFF, 1);  /* adds r1, #1 */
+    }
+    hle_pop(n, 1u << 5, true);
+}
+HLE_BODY(hle_palfx_stop, b_palfx_stop, 12, false)  /* estimates */
+HLE_BODY(hle_fade_stop, b_fade_stop, 40, false)
+HLE_BODY(hle_fade_start0, b_fade_start0, 60, false)
+
 const HleDef hle_defs_scene_flow[] = {
     { "SceneWarpRequest", 0x08005664u, 0, 0x695B4653u, hle_warp_request, { 0x08005672u }, false, false },
     { "SceneWarpIsPending", 0x08005674u, 0, 0x69404650u, hle_warp_pending, { 0x0800567Cu }, false, false },
@@ -114,6 +191,9 @@ const HleDef hle_defs_scene_flow[] = {
     { "StoryBattleRecord", 0x08007BECu, 0, 0x4341210Cu, hle_story_battle, { 0x08007BF4u }, false, false },
     { "StoryBattleRecordAlt", 0x08007BF6u, 0, 0x4341210Cu, hle_story_battle_alt, { 0x08007BFEu }, false, false },
     { "DialogueSetSubFlags", 0x0804E660u, 8, 0x8FE9B402u, hle_dialogue_sub_flags, { 0x0804E66Au }, false, false },
+    { "PaletteEffect_Stop", 0x08002546u, 0, 0x210C4A32u, hle_palfx_stop, { 0x08002552u }, false, false },
+    { "ScreenFadeStopChannel", 0x08005BB4u, 0, 0x4D1EB520u, hle_fade_stop, { 0x08005BDCu }, false, false },
+    { "ScreenFadeStartCh0", 0x08005AFCu, 0, 0xE0002300u, hle_fade_start0, { 0x08005B4Cu }, false, false },
 };
 const int hle_n_scene_flow = (int) (sizeof hle_defs_scene_flow / sizeof hle_defs_scene_flow[0]);
 
@@ -130,6 +210,13 @@ void hle_fuzz_scene_flow(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         for (uint32_t k = 0; k < 0x60; k += 4) emu_write32(emu, FUZZ_SCRATCH + k, frand());
     } else if (!strncmp(n, "StoryBattle", 11)) {
         c->r[0] = frand() % 4 ? frand() % 64 : frand();
+    } else if (!strcmp(n, "PaletteEffect_Stop")) {
+        c->r[0] = frand() % 8 ? frand() % 22 : frand();
+    } else if (!strncmp(n, "ScreenFade", 10)) {
+        for (uint32_t k = 0; k < 0x40; k += 4) emu_write32(emu, FADE_CH + k, frand());
+        c->r[0] = !strcmp(n, "ScreenFadeStopChannel") ? (frand() % 8 ? (frand() % 2) * 0x20u : frand())
+                : frand() % 8 ? frand() % 0x20 : frand() % 2 ? 0xFF : frand();
+        c->r[1] = frand() % 4 ? frand() % 0x100 : frand() % 2 ? 0xFF : frand();
     } else if (!strcmp(n, "DialogueSetSubFlags")) {
         emu_write16(emu, FUZZ_SCRATCH + 0x3E, (uint16_t) frand());
         c->r[5] = FUZZ_SCRATCH;

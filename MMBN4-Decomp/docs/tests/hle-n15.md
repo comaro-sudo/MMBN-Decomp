@@ -165,3 +165,22 @@ Branch `claude/n15f`, from main `fab6513`. No decomp changes.
 - **What this unblocks:** every composite whose only unhooked callee was `PlaySoundEffect`, `ClearEventFlagHL` or `SpriteObj_FreeAffine`. Among cprep58's C, `MapSpawnNPCs` still waits on `0x08026748`, and the scene requests wait on `ScreenFadeStart` `0x08005AFC`.
 
 **Gate (`mmbn-qa gate` on `claude/n15f`, with part 6): PASS, 22 of 22, 27m57s.** Fuzz and PET RS and BM: 563 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 26 files, 0 fails. Decomp: modern-check OK (165 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,748,838 calls of 563 functions match the asm (183 required reached).
+
+## Parts 7 and 8: hooked (6), fades and object deletes (2026-12-28)
+
+Branch `claude/n15g`, from main `82dfa08`. No decomp changes. CMake adds `core_anim_rom.c`.
+
+| Hook | RS | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `PaletteEffect_Stop` | `0x08002546` | `scene_flow.c` | leaf, `RomPalFxStop` | 12 (estimate) |
+| `ScreenFadeStopChannel` | `0x08005BB4` | `scene_flow.c` | composite (two calls, at `0x08005BD0` and `0x08005BD8`), its stores made directly | 40 (estimate) |
+| `ScreenFadeStartCh0` | `0x08005AFC` | `scene_flow.c` | composite (call at `0x08005B10`), `RomGbaScreenFadeStartCh0` | 60 (estimate) |
+| `ObjectKind0_Delete` | `0x0800390E` | `objects.c` | composite (`SpriteObj_FreeAffine`), its two stores made directly (no C yet) | 24 (estimate) |
+| `ObjectKind2_Delete` | `0x0800427A` | `objects.c` | composite (`SpriteObj_FreeAffine`), its two stores made directly | 24 (estimate) |
+| `ObjectDeleteKindsByMask` | `0x08003516` | `objects.c` | composite, transcribed loop; each kind's delete is called through the table (`mov lr, pc; bx r7`, lr `0x08003546`) | 30 (estimate) |
+
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 6 have 0 bad, and every mutation is caught. Declines: `PaletteEffect_Stop` 37, `ScreenFadeStopChannel` 33, `ScreenFadeStartCh0` 19, `ObjectDeleteKindsByMask` 181 (a mask of 0x40 or more, or a kind whose delete `0x080033D5`, for kinds 1, 3 and 4, isn't hooked).
+- **Two fixes before the pass:**
+  - `ObjectKind2_Delete` first ran its C, `RomGbaObjectKind2Delete`. That C frees the affine slot itself, so the hooked free after it saw a freed slot and returned another r0 (0x84 for 5). The hook now makes the two stores directly. Hooking the C needs a callback form, like kind 5's.
+  - `ObjectDeleteKindsByMask` called the kind deletes with r15 still at its own address. The deletes find their `bl` from r15, so lr came out as `0x08003531`. r15 is now set to the target first.
+- **What this unblocks:** `NpcSpawnList` `0x08026748`, which calls `ObjectDeleteKindsByMask` (it still needs cprep62's callback form), and the fade half of the scene requests.

@@ -74,6 +74,7 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_dialogue_open_rom.c
     ../../decomp/src/modern/core_turn_transition_rom.c
     ../../decomp/src/modern/core_form_rom.c
+    ../../decomp/src/modern/core_anim_rom.c
     ../../decomp/src/modern/core_battle_fx_rom.c
     ../../decomp/src/modern/core_tilemap_rom.c
     ../../decomp/src/modern/core_tilemap_iwram_rom.c

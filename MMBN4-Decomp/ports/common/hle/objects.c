@@ -403,6 +403,112 @@ static void b_kind5_delete(HleNest* n) {
 HLE_BODY(hle_free_affine, b_free_affine, 30, true)    /* estimate */
 HLE_BODY(hle_kind5_delete, b_kind5_delete, 24, true)  /* estimate */
 
+/* ---- N15 part 8: the kind-0/2 deletes and Object_DeleteKindsByMask ---- */
+#define KIND0_MASK 0x0200A5FCu
+#define KIND2_MASK 0x020015D0u
+
+/* 0x0800390E ObjectKind0_Delete / 0x0800427A ObjectKind2_Delete (r5 = object):
+ * the same code as ObjectKind5_Delete with another mask word. Both make their
+ * two stores here: kind 0 has no C yet, and kind 2's C (RomGbaObjectKind2Delete)
+ * frees the affine slot itself, so the hooked free after it would see a freed
+ * slot and return another r0. It needs a callback form like kind 5's. */
+static void kind_delete(HleNest* n, uint32_t mask_addr) {
+    uint8_t* ew = ewram_base(n->emu);
+    uint32_t obj = n->c.r[5];
+    if (!ew || obj < 0x02000000u || obj + 4u > 0x02040000u) { n->fail = true; return; }
+    uint32_t idx = emu_read8(n->emu, obj + 3u), bit = idx < 32u ? 0x80000000u >> idx : 0u;
+    hle_push(n, 0, true);
+    emu_write32(n->emu, mask_addr, emu_read32(n->emu, mask_addr) & ~bit);
+    emu_write8(n->emu, obj, 0);
+    n->c.r[0] = bit;
+    n->c.r[1] = 0;
+    n->c.r[2] = emu_read32(n->emu, mask_addr);
+    hle_nz(n, 0);
+    hle_call(n, "SpriteObj_FreeAffine", (n->c.r[15] & ~1u) + 0x16u);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+static void b_kind0_delete(HleNest* n) { kind_delete(n, KIND0_MASK); }
+static void b_kind2_delete(HleNest* n) { kind_delete(n, KIND2_MASK); }
+
+/* a hooked function by its address (RS == BM here) */
+static EmuHleFn hle_at(uint32_t addr) {
+    for (int a = 0; a < hle_n_areas; ++a)
+        for (int j = 0; j < *hle_areas[a].n; ++j)
+            if (hle_areas[a].defs[j].addr == addr && !hle_areas[a].defs[j].bm_delta) return hle_areas[a].defs[j].fn;
+    return NULL;
+}
+
+/* 0x08003516 Object_DeleteKindsByMask(r0 = kind mask): for each set bit k (kind
+ * 0-5), the kind's mask word as it is then, and for each set bit of it, the
+ * kind's delete (gObjectDeleteTable) with r5 = the object, called by mov lr, pc;
+ * bx r7 (lr = the even 0x08003546). Transcribed: it has no stores of its own,
+ * only the pushes. Exit: r0 = 0, r1-r3 the table pointers past the last kind,
+ * r4-r7 restored, flags of cmp r0, #0. A mask of 0x40 or more would read past
+ * the tables: declined. */
+#define DEL_TABLE 0x080030CCu
+#define POOL_TABLE 0x080030E4u
+#define MASKP_TABLE 0x080030FCu
+#define STRIDE_TABLE 0x08003114u
+static void b_delete_kinds(HleNest* n) {
+    uint32_t mask = n->c.r[0];
+    if (mask >= 0x40u) { n->fail = true; return; }
+    hle_push(n, 0xF0u, true);
+    uint32_t t1 = DEL_TABLE, t2 = POOL_TABLE, t3 = MASKP_TABLE, t4 = STRIDE_TABLE;
+    n->c.r[1] = t1, n->c.r[2] = t2, n->c.r[3] = t3, n->c.r[4] = t4;
+    for (;;) {
+        n->c.r[5] = 0;
+        hle_cmp(n, mask, 0);
+        if (!mask) break;
+        if (mask & 1u) {
+            n->c.r[0] = mask;
+            hle_push(n, 1u, false);
+            uint32_t obj = emu_read32(n->emu, t2), bit = 0x80000000u;
+            uint32_t rem = emu_read32(n->emu, emu_read32(n->emu, t3));
+            for (;;) {
+                n->c.r[0] = obj, n->c.r[5] = bit, n->c.r[6] = rem;
+                hle_nz(n, rem & bit);
+                if (rem & bit) {
+                    hle_push(n, 0x7Fu, false);
+                    uint32_t target = emu_read32(n->emu, t1);
+                    EmuHleFn fn = hle_at(target & ~1u);
+                    n->c.r[7] = target;
+                    n->c.r[5] = obj;
+                    hle_adds(n, obj, 0);
+                    uint32_t pc = n->c.r[15];
+                    n->c.r[14] = 0x08003546u;
+                    n->c.r[15] = target;  /* the callee finds its own bl addresses from r15 */
+                    int cyc = fn ? fn(n->emu, &n->c, NULL) : -1;
+                    n->c.r[15] = pc;
+                    if (cyc < 0) { n->fail = true; return; }
+                    n->cyc += cyc + 8;
+                    hle_pop(n, 0x7Fu, false);
+                }
+                n->c.r[7] = 0;
+                rem &= ~bit;
+                bit >>= 1;
+                n->c.r[5] = bit, n->c.r[6] = rem;
+                hle_cmp(n, rem, 0);
+                if (!rem) break;
+                n->c.r[7] = emu_read32(n->emu, t4);
+                obj += n->c.r[7];
+                n->c.r[0] = obj;
+                n->cyc += 10;
+            }
+            hle_pop(n, 1u, false);
+        }
+        mask >>= 1;
+        t1 += 4, t2 += 4, t3 += 4, t4 += 4;
+        n->c.r[0] = mask, n->c.r[1] = t1, n->c.r[2] = t2, n->c.r[3] = t3, n->c.r[4] = t4;
+        n->cyc += 12;
+    }
+    n->c.r[0] = 0;
+    hle_pop(n, 0xF0u, true);
+}
+HLE_BODY(hle_kind0_delete, b_kind0_delete, 24, true)   /* estimates */
+HLE_BODY(hle_kind2_delete, b_kind2_delete, 24, true)
+HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
+
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
     { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, true },
@@ -419,6 +525,9 @@ const HleDef hle_defs_objects[] = {
     { "ObjectSpawn_1_Last2", 0x08003360u, 0, 0xB085B580u, hle_spawn_1_last2, { 0x0800337Au }, true, false },
     { "ObjectKind5_Spawn", 0x08004460u, 0, 0x4854B51Fu, hle_kind5_spawn, { 0x08004494u, 0x08004498u }, false, false },
     { "ObjectKind5_Delete", 0x0800449Au, 0, 0x2080B500u, hle_kind5_delete, { 0x080044B4u }, false, false },
+    { "ObjectKind0_Delete", 0x0800390Eu, 0, 0x2080B500u, hle_kind0_delete, { 0x08003928u }, false, false },
+    { "ObjectKind2_Delete", 0x0800427Au, 0, 0x2080B500u, hle_kind2_delete, { 0x08004294u }, false, false },
+    { "ObjectDeleteKindsByMask", 0x08003516u, 0, 0x4913B5F0u, hle_delete_kinds, { 0x08003566u }, false, false },
     { "OamAffinePoolFree", 0x08025CC6u, 4, 0x68194B36u, hle_affine_free, { 0x08025CD4u }, false, false },
     { "SpriteObj_FreeAffine", 0x08002DBEu, 0, 0x78ABB520u, hle_free_affine, { 0x08002DEAu }, false, false },
     { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
@@ -497,8 +606,18 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         c->r[0] = frand() % 8 ? frand() % 32 : frand();
         return;
     }
-    if (!strcmp(n, "SpriteObj_FreeAffine") || !strcmp(n, "ObjectKind5_Delete")) {
-        uint32_t obj = !strcmp(n, "ObjectKind5_Delete") ? KIND5_POOL + 0xB8u * (frand() % 32) : FUZZ_OBJ_NODES;
+    if (!strcmp(n, "ObjectDeleteKindsByMask")) {
+        /* few live objects: the kinds' mask words sparse, the deletes may decline */
+        static const uint32_t MASKS[6] = { KIND0_MASK, 0x02035800u, KIND2_MASK, 0x020360B0u, 0x02037A60u, KIND5_MASK };
+        for (uint32_t k = 0; k < 6; ++k)
+            emu_write32(emu, MASKS[k], frand() % 2 ? 0 : 0x80000000u >> (frand() % 32) | (frand() % 2 ? 0x80000000u >> (frand() % 32) : 0));
+        c->r[0] = frand() % 8 ? frand() % 0x40 : frand();
+        return;
+    }
+    if (!strcmp(n, "SpriteObj_FreeAffine") || (!strncmp(n, "ObjectKind", 10) && strstr(n, "_Delete"))) {
+        uint32_t obj = !strcmp(n, "ObjectKind5_Delete") ? KIND5_POOL + 0xB8u * (frand() % 32)
+                     : !strcmp(n, "ObjectKind0_Delete") ? 0x0200A610u + 0xA8u * (frand() % 32)
+                     : !strcmp(n, "ObjectKind2_Delete") ? 0x02006140u + 0xD8u * (frand() % 32) : FUZZ_OBJ_NODES;
         for (uint32_t k = 0; k < 0x100; k += 4) emu_write32(emu, obj + k, frand());
         emu_write8(emu, obj + 2, (uint8_t) (frand() % 4 ? 0x10 * (frand() % 8) : frand()));
         emu_write8(emu, obj + 3, (uint8_t) (frand() % 8 ? frand() % 32 : frand()));
