@@ -581,6 +581,54 @@ static int hle_dmaq_list0(Emu* e, EmuCpu* c, void* u) { return dmaq_push_list(e,
 static int hle_dmaq_list1(Emu* e, EmuCpu* c, void* u) { return dmaq_push_list(e, c, u, 1, 0x080008EFu); }
 static int hle_dmaq_list2(Emu* e, EmuCpu* c, void* u) { return dmaq_push_list(e, c, u, 2, 0x08000907u); }
 
+/* ---- N15 part 6: sound wrappers over SoundQueue_Enqueue ----
+ * 0x0800059E SoundQueue_SongNumStart(r0 = song): push {lr}; push {sl}; r3 =
+ * m4aSongNumStart (the literal at 0x08000760; RS and BM values differ);
+ * Enqueue; pop {r1}; sl = r1. */
+static void b_song_start(HleNest* n) {
+    hle_push(n, 0, true);
+    n->c.r[1] = n->c.r[10];
+    hle_push(n, 1u << 1, false);
+    n->c.r[3] = emu_read32(n->emu, 0x08000760u);
+    hle_call(n, "SoundQueue_Enqueue", 0x080005A6u);
+    if (n->fail) return;
+    hle_pop(n, 1u << 1, false);
+    n->c.r[10] = n->c.r[1];
+    hle_pop(n, 0, true);
+}
+
+/* 0x08000560 PlaySoundEffect(r0 = sound): push {r1-r7, lr}; SongNumStart; pop */
+static void b_play_sound(HleNest* n) {
+    hle_push(n, 0xFEu, true);
+    hle_call(n, "SoundQueue_SongNumStart", 0x08000562u);
+    if (n->fail) return;
+    hle_pop(n, 0xFEu, true);
+}
+
+/* 0x080006D4 SoundQueue_StopAllAndClearBgm: push {r7, lr}; push {sl}; r3 =
+ * m4aSongNumStop (0x08000784); Enqueue; pop sl; [[sl+0x40]+0x19] = 0xFF
+ * (the BGM id; a store of its own). r0 = 0xFF (movs), r7 restored. */
+static void b_stop_all(HleNest* n) {
+    uint32_t gs = emu_read32(n->emu, n->c.r[10] + 0x40u);
+    if (gs < 0x02000000u || gs + 0x1Au > 0x02040000u) { n->fail = true; return; }
+    hle_push(n, 1u << 7, true);
+    n->c.r[1] = n->c.r[10];
+    hle_push(n, 1u << 1, false);
+    n->c.r[3] = emu_read32(n->emu, 0x08000784u);
+    hle_call(n, "SoundQueue_Enqueue", 0x080006DCu);
+    if (n->fail) return;
+    hle_pop(n, 1u << 1, false);
+    n->c.r[10] = n->c.r[1];
+    n->c.r[7] = gs;
+    n->c.r[0] = 0xFF;
+    hle_nz(n, 0xFF);
+    emu_write8(n->emu, gs + 0x19u, 0xFF);
+    hle_pop(n, 1u << 7, true);
+}
+HLE_BODY(hle_song_start, b_song_start, 14, false)  /* estimates */
+HLE_BODY(hle_play_sound, b_play_sound, 22, false)
+HLE_BODY(hle_stop_all, b_stop_all, 24, false)
+
 const HleDef hle_defs_sprite_loader[] = {
     { "SpriteCache_LoadList", 0x08002A4Au, 0, 0x4641B5F0u, hle_load_list, { 0x08002ABEu, 0x08002AC8u }, true, true },
     { "SpriteCache_Preload", 0x08002AECu, 0, 0x4641B5F0u, hle_preload, { 0x08002B98u, 0x08002BA4u }, true, true },
@@ -593,6 +641,9 @@ const HleDef hle_defs_sprite_loader[] = {
     { "SoundQueue_Clear", 0x08000702u, 0, 0x4814B500u, hle_soundq_clear, { 0x0800070Cu }, true, true },
     { "SoundQueue_Process", 0x0800070Eu, 0, 0x4D11B5F0u, hle_soundq_process, { 0x08000734u }, false, true },
     { "SoundQueue_Enqueue", 0x0800073Cu, 0, 0x4D06B5F0u, hle_soundq_enqueue, { 0x08000754u }, false, true },
+    { "SoundQueue_SongNumStart", 0x0800059Eu, 0, 0x4651B500u, hle_song_start, { 0x080005AEu }, false, false },
+    { "PlaySoundEffect", 0x08000560u, 0, 0xF000B5FEu, hle_play_sound, { 0x08000566u }, false, false },
+    { "SoundQueue_StopAllAndClearBgm", 0x080006D4u, 0, 0x4651B580u, hle_stop_all, { 0x080006ECu }, false, false },
     { "DmaQueue_Clear", 0x08000800u, 0, 0x2100482Eu, hle_dmaq_clear, { 0x08000806u }, false, false },
     { "DmaQueue_Process", 0x08000808u, 0, 0x4640B500u, hle_dmaq_process, { 0x08000870u }, false, true },
     { "DmaQueue_PushDma3", 0x08000874u, 0, 0xE0022300u, hle_dmaq_push0, { 0x080008AAu }, false, false },
@@ -735,7 +786,7 @@ void hle_fuzz_sprite_loader(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         c->r[10] = tk;
         return;
     }
-    if (!strncmp(n, "SoundQueue_", 11)) {
+    if (!strncmp(n, "SoundQueue_", 11) || !strcmp(n, "PlaySoundEffect")) {
         for (uint32_t a = 4; a < SOUNDQ_SIZE; a += 4) emu_write32(emu, SOUNDQ_ADDR + a, frand());
         uint32_t count = frand() % 4 ? frand() % 34 : 0x1F + frand() % 3;
         if (!strcmp(n, "SoundQueue_Process")) {

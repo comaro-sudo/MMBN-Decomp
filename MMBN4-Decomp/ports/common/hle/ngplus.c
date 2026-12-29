@@ -265,10 +265,13 @@ static int ng_core(Emu* emu, EmuCpu* c, void* user, bool restore) {
 static int hle_core_backup(Emu* emu, EmuCpu* c, void* user) { return ng_core(emu, c, user, false); }
 static int hle_core_restore(Emu* emu, EmuCpu* c, void* user) { return ng_core(emu, c, user, true); }
 
-/* ---- 0x08025048 SetEventFlagHL, 0x0802509C TestEventFlagHL: lsls r0, #8;
- * orrs r0, r1; then into SetEventFlag / TestEventFlag (rng_flags.c) ---- */
+/* ---- 0x08025048 SetEventFlagHL, 0x08025064 ClearEventFlagHL, 0x0802509C
+ * TestEventFlagHL: lsls r0, #8; orrs r0, r1; then into SetEventFlag /
+ * ClearEventFlag / TestEventFlag (rng_flags.c) ---- */
 
-static int flag_pair(Emu* emu, EmuCpu* c, void* user, bool set) {
+enum { FLAG_TEST, FLAG_SET, FLAG_CLEAR };
+static int flag_pair(Emu* emu, EmuCpu* c, void* user, int op) {
+    bool set = op != FLAG_TEST;
     uint32_t id = (c->r[0] << 8) | c->r[1];
     if (id > 0xFFFF) return -1;
     uint32_t base = emu_read32(emu, c->r[10] + 0x48), addr = base + (id >> 3), mask = 0x80u >> (id & 7);
@@ -280,7 +283,8 @@ static int flag_pair(Emu* emu, EmuCpu* c, void* user, bool set) {
     uint32_t cpsr = flags_add(c->cpsr, base, id >> 3);  /* C is cleared by the shifts that follow */
     cpsr = set_cv(cpsr, 0, !!(cpsr & EMU_CPSR_V));
     if (set) {
-        EventFlagSet(&tk, (u16) (MUTATE(user) ? id + 1 : id));
+        if (op == FLAG_SET) EventFlagSet(&tk, (u16) (MUTATE(user) ? id + 1 : id));
+        else EventFlagClear(&tk, (u16) (MUTATE(user) ? id + 1 : id));
         uint32_t byte = emu_read8(emu, addr);
         c->r[0] = byte;
         c->cpsr = nz(cpsr, byte);
@@ -295,8 +299,9 @@ static int flag_pair(Emu* emu, EmuCpu* c, void* user, bool set) {
     c->r[15] = c->r[14];
     return set ? HLE_CYCLES_SET_EVENT_FLAG + 4 : HLE_CYCLES_TEST_EVENT_FLAG + 4;  /* --hle probe: 27 and 25 */
 }
-static int hle_set_flag_pair(Emu* emu, EmuCpu* c, void* user) { return flag_pair(emu, c, user, true); }
-static int hle_test_flag_pair(Emu* emu, EmuCpu* c, void* user) { return flag_pair(emu, c, user, false); }
+static int hle_set_flag_pair(Emu* emu, EmuCpu* c, void* user) { return flag_pair(emu, c, user, FLAG_SET); }
+static int hle_clear_flag_pair(Emu* emu, EmuCpu* c, void* user) { return flag_pair(emu, c, user, FLAG_CLEAR); }
+static int hle_test_flag_pair(Emu* emu, EmuCpu* c, void* user) { return flag_pair(emu, c, user, FLAG_TEST); }
 
 #define ROW(name, addr, first, fn, exit) { name, addr##u, 0, first##u, fn, { exit##u }, false, false }
 const HleDef hle_defs_ngplus[] = {
@@ -332,6 +337,7 @@ const HleDef hle_defs_ngplus[] = {
     ROW("NgPlusRestoreCoreStats", 0x080016F0, 0x4654B570, hle_core_restore, 0x0800175E),
     /* the returns are those of SetEventFlag / TestEventFlag */
     { "SetEventFlagHL", 0x08025048u, 4, 0x43080200u, hle_set_flag_pair, { 0x08025062u }, false, true },
+    { "ClearEventFlagHL", 0x08025064u, 4, 0x43080200u, hle_clear_flag_pair, { 0x0802507Eu }, false, false },
     { "TestEventFlagHL", 0x0802509Cu, 4, 0x43080200u, hle_test_flag_pair, { 0x080250B4u }, false, true },
 };
 const int hle_n_ngplus = (int) (sizeof hle_defs_ngplus / sizeof hle_defs_ngplus[0]);

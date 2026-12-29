@@ -329,6 +329,80 @@ HLE_BODY(hle_kind5_spawn, b_kind5_spawn, 40, false)      /* estimate */
 HLE_BODY(hle_spawn_effect, b_spawn_effect, 12, false)    /* estimate */
 HLE_BODY(hle_spawn_parent6b, b_spawn_parent6b, 16, false) /* estimate */
 
+/* 0x08025CC6 (BM +4) OamAffinePoolFree(r0 = slot): [0x0200A42C] &= ~(0x80000000
+ * >> r0). r3 = the word's address, r1 = the new word, r2 = the bit; C = 0 (the
+ * shifts), N and Z of the bics. A slot of 32 or more (lsrs takes r0's low byte)
+ * is declined: the C refuses it. */
+#define AFFINE_POOL 0x0200A42Cu
+static int hle_affine_free(Emu* emu, EmuCpu* c, void* user) {
+    uint8_t* ew = ewram_base(emu);
+    if (!ew || c->r[0] >= 32u) return -1;
+    uint32_t bit = 0x80000000u >> c->r[0];
+    RomGbaOamAffinePoolFree(ew, c->r[0]);
+    uint32_t w = emu_read32(emu, AFFINE_POOL);
+    if (MUTATE(user)) w ^= 1u, emu_write32(emu, AFFINE_POOL, w);
+    c->r[1] = w, c->r[2] = bit, c->r[3] = AFFINE_POOL;
+    c->cpsr = set_cv(nz(c->cpsr, w), 0, !!(c->cpsr & EMU_CPSR_V));
+    c->r[15] = c->r[14];
+    return 14;
+}
+
+/* 0x08002DBE SpriteObj_FreeAffine(r5 = object): push {r5, lr}; r5 += [+2] & 0xF0
+ * (the sprite); if its +0x11 has bits 0-1: clear them, +0x13 &= ~0x3E and free
+ * slot (+0x13 & 0x3E) >> 1. The C makes the stores and the free first (they
+ * repeat: the free's hook clears the same bit again). */
+static void b_free_affine(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    uint32_t obj = n->c.r[5];
+    if (!ew || obj < 0x02000000u || obj + 3u > 0x02040000u) { n->fail = true; return; }
+    uint32_t off = emu_read8(n->emu, obj + 2u) & 0xF0u, spr = obj + off;
+    if (spr + 0x14u > 0x02040000u) { n->fail = true; return; }
+    uint32_t b11 = emu_read8(n->emu, spr + 0x11u), b13 = emu_read8(n->emu, spr + 0x13u);
+    hle_push(n, 1u << 5, true);
+    n->c.r[3] = off;
+    hle_adds(n, obj, off);
+    n->c.r[5] = spr;
+    RomGbaSpriteObjFreeAffine(ew, obj);
+    n->c.r[0] = b11, n->c.r[1] = 3;
+    hle_nz(n, b11 & 3u);
+    if (b11 & 3u) {
+        n->c.r[2] = b13 & ~0x3Eu;
+        n->c.r[0] = (b13 & 0x3Eu) >> 1;
+        hle_nz(n, n->c.r[2]);
+        n->c.r[1] = 0x3E;
+        hle_call(n, "OamAffinePoolFree", 0x08002DE6u);
+        if (n->fail) return;
+    }
+    hle_pop(n, 1u << 5, true);
+}
+
+/* 0x0800449A ObjectKind5_Delete(r5 = object): push {lr}; [0x0200B140] &=
+ * ~(0x80000000 >> [+3]), [+0] = 0 (cprep57's callback form makes both), then
+ * SpriteObj_FreeAffine. */
+typedef struct { HleNest* n; } K5DelCtx;
+static void k5del_free(void* x, u32 obj) {
+    K5DelCtx* k = x;
+    HleNest* n = k->n;
+    uint32_t idx = emu_read8(n->emu, obj + 3u), bit = idx < 32u ? 0x80000000u >> idx : 0u;
+    n->c.r[0] = bit;
+    n->c.r[1] = 0;
+    n->c.r[2] = emu_read32(n->emu, KIND5_MASK);
+    hle_nz(n, 0);
+    hle_call(n, "SpriteObj_FreeAffine", 0x080044B0u);
+}
+static void b_kind5_delete(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    uint32_t obj = n->c.r[5];
+    if (!ew || obj < 0x02000000u || obj + 4u > 0x02040000u) { n->fail = true; return; }
+    hle_push(n, 0, true);
+    K5DelCtx k = { n };
+    RomGbaObjKind5DeleteCb(ew, obj, k5del_free, &k);
+    if (n->fail) return;
+    hle_pop(n, 0, true);
+}
+HLE_BODY(hle_free_affine, b_free_affine, 30, true)    /* estimate */
+HLE_BODY(hle_kind5_delete, b_kind5_delete, 24, true)  /* estimate */
+
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
     { "ObjectList_InsertAfterCurrent", 0x0800337Cu, 0, 0x2010B500u, hle_objlist_after, { 0x0800339Eu }, false, true },
@@ -344,6 +418,9 @@ const HleDef hle_defs_objects[] = {
     { "ObjectSpawn_4", 0x08003344u, 0, 0xB085B580u, hle_spawn_4, { 0x0800335Eu }, true, true },
     { "ObjectSpawn_1_Last2", 0x08003360u, 0, 0xB085B580u, hle_spawn_1_last2, { 0x0800337Au }, true, false },
     { "ObjectKind5_Spawn", 0x08004460u, 0, 0x4854B51Fu, hle_kind5_spawn, { 0x08004494u, 0x08004498u }, false, false },
+    { "ObjectKind5_Delete", 0x0800449Au, 0, 0x2080B500u, hle_kind5_delete, { 0x080044B4u }, false, false },
+    { "OamAffinePoolFree", 0x08025CC6u, 4, 0x68194B36u, hle_affine_free, { 0x08025CD4u }, false, false },
+    { "SpriteObj_FreeAffine", 0x08002DBEu, 0, 0x78ABB520u, hle_free_affine, { 0x08002DEAu }, false, false },
     { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
     { "ObjectSpawn_4_Parent6B", 0x080E9988u, 0xC, 0xB420B500u, hle_spawn_parent6b, { 0x080E999Au }, true, false },
     { "SpriteCache_Init", 0x08002A18u, 0, 0x4D97B520u, hle_cache_init, { 0x08002A48u }, true, true },
@@ -413,6 +490,21 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
      * kind-3 pool, which ends at 0x0203DB70); the real list, pools and cache */
     if (!strncmp(n, "ObjectList_", 11) || !strncmp(n, "Object_", 7) || !strncmp(n, "ObjectSpawn_", 12)) {
         fuzz_objlist(emu, n, c);
+        return;
+    }
+    if (!strcmp(n, "OamAffinePoolFree")) {
+        emu_write32(emu, AFFINE_POOL, frand());
+        c->r[0] = frand() % 8 ? frand() % 32 : frand();
+        return;
+    }
+    if (!strcmp(n, "SpriteObj_FreeAffine") || !strcmp(n, "ObjectKind5_Delete")) {
+        uint32_t obj = !strcmp(n, "ObjectKind5_Delete") ? KIND5_POOL + 0xB8u * (frand() % 32) : FUZZ_OBJ_NODES;
+        for (uint32_t k = 0; k < 0x100; k += 4) emu_write32(emu, obj + k, frand());
+        emu_write8(emu, obj + 2, (uint8_t) (frand() % 4 ? 0x10 * (frand() % 8) : frand()));
+        emu_write8(emu, obj + 3, (uint8_t) (frand() % 8 ? frand() % 32 : frand()));
+        emu_write32(emu, AFFINE_POOL, frand());
+        emu_write32(emu, KIND5_MASK, frand());
+        c->r[5] = obj;
         return;
     }
     if (!strcmp(n, "ObjectKind5_Spawn")) {

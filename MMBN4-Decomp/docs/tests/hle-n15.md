@@ -145,3 +145,21 @@ Branch `claude/merge9`: Gemini's cprep57 (`1415c5a`), 58 (`00380d8`), 59 (`987a5
 - **Not hooked yet, callees without hooks:** `ObjectKind5_Delete` (`SpriteObj_FreeAffine` `0x08002DBE`), `TileAnim_StartList` (`TileAnim_Start` `0x08002048`), `Object_SpawnList` and `Object_DeleteKindsByMask` (indirect calls through ROM tables), the scene requests `0x080054EE`–`0x08005710` and `warp` (fade, sound, event-flag and teardown callees), `MapSpawnNPCs`, `0x0802A4C8`, `OpenCustomDialogue` (DMA, copies, VRAM), `0x0805393C`, and the tournament start and its callees (RNG, copies).
 
 **Gate (`mmbn-qa gate` on `claude/merge9`, with part 5 and Gemini's cprep57–60): PASS, 22 of 22, 27m03s.** Fuzz, corpus and PET RS and BM: 556 rows each, 0 bad. Diffs and PET converged on the reference ranges. GCC: 26 files, 0 fails. Decomp: modern-check OK (165 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,739,584 calls of 556 functions match the asm (183 required reached).
+
+## Part 6: hooked (7), the callees that block the most composites (2026-12-28)
+
+Branch `claude/n15f`, from main `fab6513`. No decomp changes.
+
+| Hook | RS (BM) | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `ClearEventFlagHL` | `0x08025064` (`+4`) | `ngplus.c` | leaf, a third mode of `SetEventFlagHL`'s code (`EventFlagClear`) | as `SetEventFlagHL` |
+| `OamAffinePoolFree` | `0x08025CC6` (`+4`) | `objects.c` | leaf, `RomGbaOamAffinePoolFree` | 14 (estimate) |
+| `SpriteObj_FreeAffine` | `0x08002DBE` | `objects.c` | composite (`OamAffinePoolFree`), `RomGbaSpriteObjFreeAffine` | 30 (estimate) |
+| `ObjectKind5_Delete` | `0x0800449A` | `objects.c` | composite (`SpriteObj_FreeAffine`), cprep57's `RomGbaObjKind5DeleteCb` | 24 (estimate) |
+| `SoundQueue_SongNumStart` | `0x0800059E` | `sprite_loader.c` | composite (`SoundQueue_Enqueue`; `m4aSongNumStart` from the literal at `0x08000760`, RS and BM values differ) | 14 (estimate) |
+| `PlaySoundEffect` | `0x08000560` | `sprite_loader.c` | composite (`SoundQueue_SongNumStart`); 872 callers | 22 (estimate) |
+| `SoundQueue_StopAllAndClearBgm` | `0x080006D4` | `sprite_loader.c` | composite (`SoundQueue_Enqueue`), plus its `[[sl+0x40]+0x19] = 0xFF` store | 24 (estimate) |
+
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 7 have 0 bad, and every mutation is caught. `OamAffinePoolFree` declines 44 (a slot of 32 or more: `lsrs` takes r0's low byte, the C refuses it). The BM quick run reaches `SpriteObj_FreeAffine` and `OamAffinePoolFree` 449 times, beyond the fuzz.
+- `SpriteObj_FreeAffine`'s C makes the stores and the free before the hooked call; the free's hook then clears the same bit again (idempotent).
+- **What this unblocks:** every composite whose only unhooked callee was `PlaySoundEffect`, `ClearEventFlagHL` or `SpriteObj_FreeAffine`. Among cprep58's C, `MapSpawnNPCs` still waits on `0x08026748`, and the scene requests wait on `ScreenFadeStart` `0x08005AFC`.
