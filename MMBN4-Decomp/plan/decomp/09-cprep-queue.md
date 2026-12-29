@@ -162,6 +162,29 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **88** | **`code_03` screen functions, part 2** | `0x0803D344`–`0x0804131C` | screen hooks. Handoff 2026-12-29 |
 | **89** | **`code_03` functions, part 3** | `0x08045068`–`0x0804E678` | screen and text-window hooks. Handoff 2026-12-29 |
 | **90** | **Object and effect helpers** (no C) | `0x0809DE74`–`0x0810CD98` (15) | object hooks. Handoff 2026-12-29 |
+| **91** | **Engine start-up and low `code_00` helpers** | `0x080019D0`–`0x0800ADA8` (17) (first to last row, not contiguous) | new-game, battle set-up, actor hooks. Handoff 2026-12-29 |
+| **92** | **Battle actor helpers** | `0x0800AFB0`–`0x0800F910` (21) (first to last row, not contiguous) | actor state hooks, chip-attack callers. Handoff 2026-12-29 |
+| **93** | **Battle HUD, navi attack records** | `0x080159B0`–`0x08023106` (22) (first to last row, not contiguous) | HUD and navi attack hooks. Handoff 2026-12-29 |
+| **94** | **Graphics loads and collision geometry** | `0x08025318`–`0x080275F8` (23) (first to last row, not contiguous) | field physics, sprite-load hooks. Handoff 2026-12-29 |
+| **95** | **HUD, inventory, PET menu drawing** | `0x08029342`–`0x080300B4` (28) (first to last row, not contiguous) | PET menu and folder hooks. Handoff 2026-12-29 |
+| **96** | **Library, list, link-session helpers** | `0x0803036C`–`0x08035000` (23) (first to last row, not contiguous) | menu and link screen hooks. Handoff 2026-12-29 |
+| **97** | **Mod Card screen, chip detail panels** | `0x08035A94`–`0x080389B8` (14) (first to last row, not contiguous) | Mod Card and chip info hooks. Handoff 2026-12-29 |
+| **98** | **Link and trade helpers** | `0x0803A894`–`0x0803D384` (18) (first to last row, not contiguous) | link and trade hooks. Handoff 2026-12-29 |
+| **99** | **Trade, shop, chip trader screens** | `0x0803D4F4`–`0x0803FBF0` (22) (first to last row, not contiguous) | shop and trader hooks. Handoff 2026-12-29 |
+| **100** | **Menu input, folder counts, text reset** | `0x08040134`–`0x08043BFC` (17) (first to last row, not contiguous) | menu and folder hooks. Handoff 2026-12-29 |
+| **101** | **NaviCust tests, shop and pack lists, text drawing** | `0x08047000`–`0x08053B74` (26) (first to last row, not contiguous) | NaviCust and list screen hooks. Handoff 2026-12-29 |
+| **102** | **Field and overworld helpers** | `0x0809EE90`–`0x080A90F4` (32) (first to last row, not contiguous) | roam script, player field hooks. Handoff 2026-12-29 |
+| **103** | **Virus and object helpers, part 1** | `0x080B1B26`–`0x080BFDD4` (25) (first to last row, not contiguous) | virus object hooks. Handoff 2026-12-29 |
+| **104** | **Virus and object helpers, part 2** | `0x080C04C0`–`0x080CFD2A` (23) (first to last row, not contiguous) | virus and panel effect hooks. Handoff 2026-12-29 |
+| **105** | **Attack-object spawns, part 1** | `0x080D3130`–`0x080DCC2A` (26) (first to last row, not contiguous) | attack hooks. Handoff 2026-12-29 |
+| **106** | **Attack-object spawns, part 2** | `0x080DD73C`–`0x080F17E4` (21) (first to last row, not contiguous) | attack and effect hooks. Handoff 2026-12-29 |
+| **107** | **Navi chip damage, menu sprite plates** | `0x080F2758`–`0x08107F00` (19) (first to last row, not contiguous) | Navi chip and menu sprite hooks. Handoff 2026-12-29 |
+| **108** | **Menu screen helpers** | `0x081082A4`–`0x08110388` (20) (first to last row, not contiguous) | PET sub-screen hooks. Handoff 2026-12-29 |
+| **109** | **Text-window commands, part 1 (flow and skip forms)** | `0x0804E9D8`–`0x08051570` (49) (first to last row, not contiguous) | dialogue interpreter hook. Handoff 2026-12-29 |
+| **110** | **Text-window commands, part 2** | `0x0804FAD0`–`0x080514CC` (69) (first to last row, not contiguous) | dialogue interpreter hook. Handoff 2026-12-29 |
+| **111** | **NaviCust run-screen states (table `0x080478C8`)** | `0x0804795C`–`0x08048028` (37) (first to last row, not contiguous) | NaviCust run hook. Handoff 2026-12-29 |
+| **112** | **Chip-routine spawn wrappers (table `0x080220E0`)** | `0x080E206C`–`0x080EADD2` (71) (first to last row, not contiguous) | chip-use hooks. Handoff 2026-12-29 |
+| **113** | **Power-attack and form handlers (95 power, 25 form, 77 empty)** | `0x0800B63E`–`0x0800E17E` (197) (first to last row, not contiguous) | charge-shot and form-change hooks. Handoff 2026-12-29 |
 
 ## Totals and order
 
