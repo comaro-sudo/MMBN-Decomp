@@ -6421,6 +6421,38 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep112 */
+struct RomGbaChipRoutineSpawnCalls {
+    u32 (*spawnKind4)(void *ctx, u32 typeId);                       /* 0x08003344 -> r5 obj addr */
+}; /* RomGbaChipRoutineSpawnCalls */
+
+struct RomGbaChipRoutineSpawnDarkCheckCalls {
+    u32  (*isTimeStop)(void *ctx);                                  /* 0x08007948 */
+    u32  (*getSideChip)(void *ctx, u32 side);                       /* 0x08022FCC */
+    u32  (*spawnKind4)(void *ctx, u32 typeId);                      /* 0x08003344 -> r5 obj addr */
+    void (*panelAction)(void *ctx, u32 col, u32 row);               /* 0x0800815C */
+    void (*clearSideChip)(void *ctx, u32 side);                     /* 0x08022FFA */
+    u32  (*spawnDarkAlt)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7); /* 0x080E5436 */
+    void (*registerTimeFreeze)(void *ctx, u32 side, u32 arg1, u32 objAddr); /* 0x080090B8 */
+}; /* RomGbaChipRoutineSpawnDarkCheckCalls */
+
+u32 RomGbaChipRoutineSpawnLookupType(u32 addr, u8 isBlueMoon, u8 *outType);
+u32 RomGbaChipRoutineSpawnCb(u8 *ewram, u8 type,
+                             u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7,
+                             const struct RomGbaChipRoutineSpawnCalls *calls, void *ctx);
+u32 RomGbaChipRoutineSpawnByAddrCb(u8 *ewram, u32 addr, u8 isBlueMoon,
+                                   u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7,
+                                   const struct RomGbaChipRoutineSpawnCalls *calls, void *ctx,
+                                   u32 *outObj);
+u32 RomGbaChipRoutineSpawnDarkCheckCb(u8 *ewram,
+                                      u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7,
+                                      const struct RomGbaChipRoutineSpawnDarkCheckCalls *calls,
+                                      void *ctx);
+u32 RomGbaChipRoutineSpawnNoPanelCb(u8 *ewram,
+                                    u32 r2, u32 r5, u32 r6, u32 r7,
+                                    const struct RomGbaChipRoutineSpawnCalls *calls, void *ctx);
+/* end cprep112 */
+
 #ifdef __cplusplus
 }
 #endif

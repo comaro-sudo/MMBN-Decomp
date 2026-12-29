@@ -4745,6 +4745,53 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep112 test helpers */
+struct TestCprep112Ctx {
+    u32 log[16];
+    u32 arg[16];
+    u32 n;
+    u32 spawnObj;
+    u32 timeStop;
+    u32 sideChip;
+    u32 altObj;
+    u32 altR6;
+    u32 altR7;
+};
+static u32 tc112_spawn4(void *ctx, u32 typeId) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 1u; c->arg[c->n] = typeId; c->n++; }
+    return c->spawnObj;
+}
+static u32 tc112_tstop(void *ctx) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 2u; c->arg[c->n] = 0u; c->n++; }
+    return c->timeStop;
+}
+static u32 tc112_get_chip(void *ctx, u32 side) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 3u; c->arg[c->n] = side; c->n++; }
+    return c->sideChip;
+}
+static void tc112_panel(void *ctx, u32 col, u32 row) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 4u; c->arg[c->n] = (col << 8) | row; c->n++; }
+}
+static void tc112_clr_chip(void *ctx, u32 side) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 5u; c->arg[c->n] = side; c->n++; }
+}
+static u32 tc112_dark_alt(void *ctx, u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    (void)r0; (void)r1; (void)r5;
+    c->altR6 = r6; c->altR7 = r7;
+    if (c->n < 16u) { c->log[c->n] = 6u; c->arg[c->n] = r2; c->n++; }
+    return c->altObj;
+}
+static void tc112_reg_tf(void *ctx, u32 side, u32 a1, u32 obj) {
+    struct TestCprep112Ctx *c = (struct TestCprep112Ctx *)ctx;
+    if (c->n < 16u) { c->log[c->n] = 7u; c->arg[c->n] = (side << 24) | (a1 << 16) | (obj & 0xFFFFu); c->n++; }
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11342,73 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep112: chip-routine kind-4 spawn wrappers (table 0x080220E0, 71 addresses) */
+        static u8 ew112[0x40000];
+        static const u32 rsAddrs[69] = {
+            0x080E206Cu, 0x080E2C02u, 0x080E2FC8u, 0x080E309Au, 0x080E31C4u, 0x080E3304u,
+            0x080E3936u, 0x080E3A74u, 0x080E3B96u, 0x080E3FE4u, 0x080E45F6u, 0x080E4728u,
+            0x080E4814u, 0x080E49DCu, 0x080E4B60u, 0x080E4C16u, 0x080E4CA6u, 0x080E50AEu,
+            0x080E514Eu, 0x080E5878u, 0x080E5BD2u, 0x080E5C6Cu, 0x080E5D78u, 0x080E5FBAu,
+            0x080E612Cu, 0x080E629Cu, 0x080E63FCu, 0x080E64DAu, 0x080E666Cu, 0x080E6B22u,
+            0x080E6F70u, 0x080E72ECu, 0x080E73B8u, 0x080E77C4u, 0x080E7A58u, 0x080E7C58u,
+            0x080E7F5Eu, 0x080E80CAu, 0x080E825Eu, 0x080E8472u, 0x080E8510u, 0x080E863Au,
+            0x080E8760u, 0x080E8998u, 0x080E8ADAu, 0x080E8B84u, 0x080E8C56u, 0x080E90AAu,
+            0x080E91DCu, 0x080E94AAu, 0x080E954Au, 0x080E96EAu, 0x080E9816u, 0x080E98BCu,
+            0x080E9ABCu, 0x080E9CD4u, 0x080E9E8Au, 0x080EA118u, 0x080EA4A6u, 0x080EA576u,
+            0x080EA646u, 0x080EA722u, 0x080EA876u, 0x080EAA64u, 0x080EAB36u, 0x080EABD6u,
+            0x080EAC76u, 0x080EAD2Eu, 0x080EADD2u
+        };
+        const u32 r5 = 0x02003000u;
+        const u32 obj = 0x02003100u;
+        struct RomGbaChipRoutineSpawnCalls sc = { tc112_spawn4 };
+        struct RomGbaChipRoutineSpawnDarkCheckCalls dc = {
+            tc112_tstop, tc112_get_chip, tc112_spawn4, tc112_panel,
+            tc112_clr_chip, tc112_dark_alt, tc112_reg_tf
+        };
+        struct TestCprep112Ctx c112;
+        u32 i, outObj = 0u;
+        u8 ty = 0u;
+
+        memset(ew112, 0, sizeof(ew112));
+        ew112[0x3012] = 2u; ew112[0x3013] = 3u; ew112[0x3016] = 1u;
+
+        /* All 69 RS & BM (+0xC) addresses resolve and spawn */
+        for (i = 0u; i < 69u; i++) {
+            assert(RomGbaChipRoutineSpawnLookupType(rsAddrs[i], 0u, &ty) == 1u);
+            assert(RomGbaChipRoutineSpawnLookupType(rsAddrs[i] + 0xCu, 1u, &ty) == 1u);
+        }
+        assert(RomGbaChipRoutineSpawnLookupType(0x080E0000u, 0u, &ty) == 0u);
+
+        memset(&c112, 0, sizeof(c112)); c112.spawnObj = obj;
+        assert(RomGbaChipRoutineSpawnByAddrCb(ew112, 0x080E206Cu, 0u, 4u, 2u, 9u, r5, 0x64u, 0x12345678u, &sc, &c112, &outObj) == 1u);
+        assert(outObj == obj && c112.n == 1u && c112.log[0] == 1u && c112.arg[0] == 3u);
+        assert(ew112[0x3112] == 4u && ew112[0x3113] == 2u && ew112[0x3117] == 9u && ew112[0x3116] == 1u);
+        assert(t_r32(ew112, obj + 0x4Cu) == r5 && t_r32(ew112, obj + 0x2Cu) == 0x64u && t_r32(ew112, obj + 0x30u) == 0x12345678u);
+
+        /* Spawn failure returns 0 and leaves object untouched */
+        memset(&c112, 0, sizeof(c112)); c112.spawnObj = 0u;
+        assert(RomGbaChipRoutineSpawnCb(ew112, 0x80u, 1u, 1u, 1u, r5, 0u, 0u, &sc, &c112) == 0u);
+        assert(c112.n == 1u && c112.arg[0] == 0x80u);
+
+        /* DarkCheckCb (0x080E5516): normal path (timeStop==0, sideChip!=0x93 -> type 0x2D) */
+        memset(&c112, 0, sizeof(c112)); c112.spawnObj = obj; c112.timeStop = 0u; c112.sideChip = 0x10u;
+        assert(RomGbaChipRoutineSpawnDarkCheckCb(ew112, 5u, 1u, 7u, r5, 100u, 0x22u, &dc, &c112) == obj);
+        assert(c112.n == 3u && c112.log[0] == 2u && c112.log[1] == 3u && c112.arg[1] == 0u && c112.log[2] == 1u && c112.arg[2] == 0x2Du);
+
+        /* DarkCheckCb: dark-alt path (timeStop==0, sideChip==0x93) */
+        memset(&c112, 0, sizeof(c112)); c112.timeStop = 0u; c112.sideChip = 0x93u; c112.altObj = 0x02003200u;
+        assert(RomGbaChipRoutineSpawnDarkCheckCb(ew112, 5u, 1u, 7u, r5, 100u, 0x22u, &dc, &c112) == 0x02003200u);
+        assert(c112.n == 6u && c112.log[0] == 2u && c112.log[1] == 3u && c112.log[2] == 4u && c112.arg[2] == 0x0203u &&
+               c112.log[3] == 5u && c112.arg[3] == 0u && c112.log[4] == 6u && c112.arg[4] == 0u &&
+               c112.altR6 == 150u && c112.altR7 == 0x93u && c112.log[5] == 7u && c112.arg[5] == 0x01013200u);
+
+        /* NoPanelCb (0x080E57D8): type 0x2F, does not overwrite +0x12/+0x13 */
+        ew112[0x3112] = 0xAAu; ew112[0x3113] = 0xBBu;
+        memset(&c112, 0, sizeof(c112)); c112.spawnObj = obj;
+        assert(RomGbaChipRoutineSpawnNoPanelCb(ew112, 0x33u, r5, 80u, 0x55u, &sc, &c112) == obj);
+        assert(c112.n == 1u && c112.arg[0] == 0x2Fu && ew112[0x3112] == 0xAAu && ew112[0x3113] == 0xBBu && ew112[0x3117] == 0x33u);
+    } /* cprep112 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
