@@ -715,8 +715,8 @@ HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
 HLE_BODY(hle_kind2_spawn, b_kind2_spawn, 60, true)     /* estimates */
 HLE_BODY(hle_npc_spawn_entry, b_npc_spawn_entry, 20, true)
 HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 20, true)  /* the same list: 20 (--hle probe) */
-HLE_BODY(hle_npc_clear_list, b_npc_clear_list, 16, true)  /* estimates */
-HLE_BODY(hle_map_spawn_npcs, b_map_spawn_npcs, 20, true)
+HLE_BODY(hle_npc_clear_list, b_npc_clear_list, 16, true)  /* estimate: no calls in the corpus */
+HLE_BODY(hle_map_spawn_npcs, b_map_spawn_npcs, 83, true)  /* --hle probe 195 = 83 + the flag test, lookup, same-list spawn and clear */
 
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },

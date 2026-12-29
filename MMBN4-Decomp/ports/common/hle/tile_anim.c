@@ -80,7 +80,7 @@ static int hle_palfx_set(Emu* emu, EmuCpu* c, void* user) {
     c->cpsr = nz(cpsr, active);
     c->r[3] = active;
     c->r[15] = c->r[14];
-    return active ? 34 : 26;  /* estimates */
+    return active ? 41 : 33;  /* --hle probe: 41 and 33 */
 }
 
 /* ---- the handlers: r0 = the frame, r7 = the slot ---- */
@@ -187,7 +187,6 @@ static void b_ta_start(HleNest* n) {
     RomGbaTileAnimStartCb(ta_ew(n->emu), hle_rom(n->emu), HLE_ROM_SIZE, desc, TA_HANDLERS, ta_start_handler, &t);
     hle_pop(n, 0xEu, false);
     hle_pop(n, 0xF0u, true);
-    n->cyc += 40;  /* the stores; estimate */
 }
 
 /* ---- 0x08002098 TileAnim_Stop(r0 = slot): push {r4-r7, lr}; push {r0}; active
@@ -222,7 +221,7 @@ static void ta_list_cb(void* x, u32 desc) {
     hle_cmp(n, desc, 0);
     call_at_fn(n, "TileAnim_Start", 0x0800250Au, 0x08002048u);
     n->c.r[5] += 4u;
-    n->cyc += 8;
+    n->cyc += 39;  /* 43 per entry with hle_call's 4 (--hle probe, RS forced: 2188 = 25 + 2120 + 43) */
 }
 static void b_ta_start_list(HleNest* n) {
     uint32_t list = n->c.r[0];
@@ -300,17 +299,23 @@ static void b_ta_update_all(HleNest* n) {
     hle_cmp(n, TA_NSLOTS, TA_NSLOTS);
     hle_pop(n, 0xEu, false);
     hle_pop(n, 0xF0u, true);
-    n->cyc += 12 * (int) TA_NSLOTS + 14 * (int) counted + 40 * (int) fired;  /* estimates */
+    n->cyc += 22 * (int) TA_NSLOTS + 22 * (int) counted + 60 * (int) fired;  /* a fired slot's 60: estimate */
 }
 
-HLE_BODY(hle_ta_dma, b_ta_dma, 14, true)  /* estimates */
-HLE_BODY(hle_ta_palfx, b_ta_palfx, 30, true)
-HLE_BODY(hle_ta_sfx, b_ta_sfx, 14, true)
-HLE_BODY(hle_ta_flag, b_ta_flag, 16, true)
-HLE_BODY(hle_ta_start, b_ta_start, 30, true)
-HLE_BODY(hle_ta_stop, b_ta_stop, 24, true)
-HLE_BODY(hle_ta_start_list, b_ta_start_list, 14, true)
-HLE_BODY(hle_ta_update_all, b_ta_update_all, 30, true)
+/* Own cycles, on top of the nested calls: from --hle probe medians (RS walk, BM
+ * battle, RS forced): DmaCopy 127 = 33 + DmaQueue_PushMode2 90 + 4; PaletteEffect
+ * 89 = 44 + PaletteEffect_Set 41 + 4; Start 246 / 284 = 151 + its handler + 6;
+ * StartList 25 with an empty list, + 43 per entry around its Start (1006 = 25
+ * + 3 x (284 + 43)); UpdateAll 425 / 447 / 469 = 29 + 22 per slot,
+ * + 22 per active slot. PlaySound, EventFlag and Stop had no calls: estimated. */
+HLE_BODY(hle_ta_dma, b_ta_dma, 33, true)
+HLE_BODY(hle_ta_palfx, b_ta_palfx, 44, true)
+HLE_BODY(hle_ta_sfx, b_ta_sfx, 30, true)
+HLE_BODY(hle_ta_flag, b_ta_flag, 34, true)
+HLE_BODY(hle_ta_start, b_ta_start, 151, true)
+HLE_BODY(hle_ta_stop, b_ta_stop, 40, true)
+HLE_BODY(hle_ta_start_list, b_ta_start_list, 25, true)
+HLE_BODY(hle_ta_update_all, b_ta_update_all, 29, true)
 
 const HleDef hle_defs_tile_anim[] = {
     { "PaletteEffect_Set", 0x08002524u, 0, 0x4F3AB5E0u, hle_palfx_set, { 0x08002544u }, false, false },
