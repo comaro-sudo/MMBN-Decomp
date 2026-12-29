@@ -4745,6 +4745,107 @@ static void tc64_apply_card(void *ctx, u8 card) {
 static void tc64_log10(void *ctx) { struct TestCprep64Ctx *c = (struct TestCprep64Ctx *)ctx; c->log[c->n++] = 10u; }
 static void tc64_log11(void *ctx, u32 hi, u32 lo) { (void)hi; (void)lo; ((struct TestCprep64Ctx *)ctx)->log[((struct TestCprep64Ctx *)ctx)->n++] = 11u; }
 
+/* cprep105 test helpers */
+struct TestCprep105Ctx {
+    u32 log[32];
+    u32 a0[32], a1[32], a2[32], a3[32], a4[32], a5[32], a6[32];
+    u32 n;
+    u32 retSpawnObj;
+    u32 retFxObj;
+    u32 retShotObj;
+    u32 retPanelTest;
+    u32 panelTestPassRow;
+    u32 retFacingDir;
+    u32 retPanelFlags;
+    u8  listPanelsData[8];
+    u32 listPanelsCount;
+};
+
+static u32 tc105_spawnObj3(void *ctx, u32 type, u32 r4) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 1u; c->a0[i] = type; c->a1[i] = r4;
+    return c->retSpawnObj;
+}
+static u32 tc105_panelTest(void *ctx, u32 col, u32 row, u32 r2, u32 r3) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 2u; c->a0[i] = col; c->a1[i] = row; c->a2[i] = r2; c->a3[i] = r3;
+    if (c->panelTestPassRow != 0u) return (row == c->panelTestPassRow) ? 1u : 0u;
+    return c->retPanelTest;
+}
+static void tc105_panelToWorld(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 3u; c->a0[i] = col; c->a1[i] = row;
+    *outX = col * 0x100u; *outY = row * 0x200u;
+}
+static u32 tc105_spawnFxClr4(void *ctx, u32 wx, u32 wy, u32 wz, u32 fxId) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 4u; c->a0[i] = wx; c->a1[i] = wy; c->a2[i] = wz; c->a3[i] = fxId;
+    return c->retFxObj;
+}
+static u32 tc105_spawnShot(void *ctx, u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 5u; c->a0[i] = a0; c->a1[i] = a1; c->a2[i] = a2; c->a3[i] = a3;
+    c->a4[i] = a4; c->a5[i] = a5; c->a6[i] = a6;
+    return c->retShotObj;
+}
+static u32 tc105_spawnShotFrozen(void *ctx, u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 6u; c->a0[i] = a0; c->a1[i] = a1; c->a2[i] = a2; c->a3[i] = a3;
+    c->a4[i] = a4; c->a5[i] = a5; c->a6[i] = a6;
+    return c->retShotObj;
+}
+static void tc105_setPanelType(void *ctx, u32 col, u32 row, u32 ptype) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 7u; c->a0[i] = col; c->a1[i] = row; c->a2[i] = ptype;
+}
+static void tc105_panelBreak(void *ctx, u32 col, u32 row, u32 r5) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 8u; c->a0[i] = col; c->a1[i] = row; c->a2[i] = r5;
+}
+static u32 tc105_getFacingDir(void *ctx, u32 r5) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 9u; c->a0[i] = r5;
+    return c->retFacingDir;
+}
+static u32 tc105_listPanels(void *ctx, u32 mode, u32 m0, u32 m1, u8 *outBuf) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++, k;
+    c->log[i] = 10u; c->a0[i] = mode; c->a1[i] = m0; c->a2[i] = m1;
+    for (k = 0u; k < c->listPanelsCount; k++) outBuf[k] = c->listPanelsData[k];
+    return c->listPanelsCount;
+}
+static void tc105_spawnOnPanel(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 11u; c->a0[i] = col; c->a1[i] = row; c->a2[i] = r2; c->a3[i] = r3;
+    c->a4[i] = r4; c->a5[i] = r5; c->a6[i] = r7;
+}
+static void tc105_obstacleAdd(void *ctx, u32 obj, u32 side, u32 param) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 12u; c->a0[i] = obj; c->a1[i] = side; c->a2[i] = param;
+}
+static u32 tc105_getPanelFlags(void *ctx, u32 col, u32 row) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 13u; c->a0[i] = col; c->a1[i] = row;
+    return c->retPanelFlags;
+}
+static void tc105_spawnTrail(void *ctx, u32 x, u32 y, u32 z, u32 r4, u32 r6, u32 r7) {
+    struct TestCprep105Ctx *c = (struct TestCprep105Ctx *)ctx;
+    u32 i = c->n++;
+    c->log[i] = 14u; c->a0[i] = x; c->a1[i] = y; c->a2[i] = z; c->a3[i] = r4; c->a4[i] = r6; c->a5[i] = r7;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -11295,6 +11396,202 @@ int main(void) {
         assert(RomGbaModCardBugApply(ew65, sl, 0x08042BDCu, 0u, 2u, 1u, &mc, &c65) == 1u);
         assert(c65.n == 1u && c65.logOp[0] == 5u && c65.logA[0] == 0x020Du && c65.logB[0] == 0xFFu);
     } /* cprep65 */
+
+    { /* cprep105: attack-object spawns part 1 (code_08) */
+        static u8 ew105[0x40000];
+        static u8 rom105[0xE0000];
+        struct TestCprep105Ctx c105;
+        const u32 actor = 0x02001000u;
+        const u32 obj   = 0x02001200u;
+        const u32 fx    = 0x02001400u;
+        const u32 shot  = 0x02001600u;
+        const u32 slot  = 0x02001800u;
+        struct RomGbaSpawnObj31Calls cSpawn3 = { tc105_spawnObj3 };
+        struct RomGbaGustSpawnCalls cGust = { tc105_spawnObj3 };
+        struct RomGbaSpawnObj59Calls cObj59 = { tc105_spawnObj3, tc105_obstacleAdd };
+        struct RomGbaShockwaveSpawnAtCalls cSw = { tc105_panelTest, tc105_panelToWorld, tc105_spawnFxClr4, tc105_spawnShot };
+        struct RomGbaShockwaveSpawnEffectCalls cSwFx = { tc105_panelToWorld, tc105_spawnFxClr4 };
+        struct RomGbaPanelBreakWithDustCalls cDust = { tc105_panelToWorld, tc105_spawnFxClr4, tc105_setPanelType };
+        struct RomGbaShockwavePanelsStepCalls cStep = { tc105_panelBreak, tc105_getFacingDir };
+        struct RomGbaSpawnEffectClearBit4Calls cClr4 = { tc105_spawnFxClr4 };
+        struct RomGbaShockShotSpawnCalls cShShot = { tc105_spawnShot };
+        struct RomGbaSpawnOnEachListedPanelCalls cList = { tc105_listPanels, tc105_spawnOnPanel };
+        struct RomGbaPanelAnyOfThreeTestsCalls cAny3 = { tc105_panelTest };
+        struct RomGbaSpawnShotByByte6Calls cBy6 = { tc105_spawnShot, tc105_spawnShotFrozen };
+        struct RomGbaSpawnShot21Calls cSh21 = { tc105_spawnShot };
+        struct RomGbaPanelCheckHoleStateCalls cHole = { tc105_getPanelFlags };
+        struct RomGbaObjTrailEvery6Calls cTrail = { tc105_spawnTrail };
+
+        memset(ew105, 0, sizeof(ew105));
+        memset(rom105, 0, sizeof(rom105));
+
+        /* 1. RomGbaSpawnObj31Cb */
+        ew105[0x1000 + 0x16] = 1u;
+        ew105[0x1200 + 6] = 0x34u; ew105[0x1200 + 7] = 0x12u;
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj31Cb(ew105, 2u, 3u, 7u, 9u, actor, 0x11223344u, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.log[0] == 1u && c105.a0[0] == 0x31u && c105.a1[0] == 9u);
+        assert(ew105[0x1212] == 2u && ew105[0x1213] == 3u && ew105[0x1217] == 7u && ew105[0x1216] == 1u);
+        assert(ew105[0x1220] == 0x34u && ew105[0x1221] == 0x12u && ew105[0x122C] == 0x44u);
+
+        /* 2. RomGbaShockwaveSpawnAtCb (RS & BM) */
+        rom105[0xD3BF8 + 0] = 0x38u; rom105[0xD3BE4 + 0] = 0x01u; rom105[0xD3BE4 + 3] = 0x0Au;
+        rom105[0xD3C00 + 0] = 0x03u; rom105[0xD3C0C + 0] = 0x01u;
+        rom105[0xD3C04 + 1] = 0x3Au; rom105[0xD3BF0 + 4] = 0x02u;
+        rom105[0xD3C0C + 2] = 0x05u; rom105[0xD3C18 + 1] = 0x02u;
+        ew105[0x1004] = 0u; ew105[0x102C] = 0x55u; ew105[0x103C] = 0x77u;
+        memset(&c105, 0, sizeof(c105)); c105.retPanelTest = 1u; c105.retFxObj = fx; c105.retShotObj = shot;
+        assert(RomGbaShockwaveSpawnAtCb(ew105, rom105, sizeof(rom105), 3u, 2u, actor, 0u, &cSw, &c105) == 1u);
+        assert(c105.n == 4u && c105.log[0] == 2u && c105.log[1] == 3u && c105.log[2] == 4u && c105.log[3] == 5u);
+        assert(c105.a3[2] == 0x138u && ew105[0x1420] == 0x28u && ew105[0x1620] == 0x28u);
+        ew105[0x1004] = 1u; ew105[0x1420] = 0u;
+        memset(&c105, 0, sizeof(c105)); c105.retPanelTest = 1u; c105.retFxObj = fx; c105.retShotObj = shot;
+        assert(RomGbaShockwaveSpawnAtCb(ew105, rom105, sizeof(rom105), 3u, 2u, actor, 1u, &cSw, &c105) == 1u);
+        assert(c105.a3[2] == 0x13Au && ew105[0x1420] == 0u && ew105[0x1620] == 0x28u);
+
+        /* 3 & 4. RomGbaShockwaveSpawnEffect3BCb & 3DCb */
+        memset(&c105, 0, sizeof(c105)); c105.retFxObj = fx;
+        assert(RomGbaShockwaveSpawnEffect3BCb(ew105, 4u, 2u, &cSwFx, &c105) == fx);
+        assert(c105.n == 2u && c105.log[0] == 3u && c105.log[1] == 4u && c105.a3[1] == 0x13Bu && ew105[0x1420] == 0x23u);
+        memset(&c105, 0, sizeof(c105)); c105.retFxObj = fx;
+        assert(RomGbaShockwaveSpawnEffect3DCb(4u, 2u, &cSwFx, &c105) == fx);
+        assert(c105.n == 2u && c105.log[0] == 3u && c105.log[1] == 4u && c105.a3[1] == 0x13Du);
+
+        /* 5. RomGbaPanelBreakWithDustCb */
+        rom105[0xD3DEC + 0] = 0x39u; rom105[0xD3DF4 + 0] = 0x08u; rom105[0xD3DF4 + 2] = 0x06u;
+        ew105[0x1004] = 0u;
+        memset(&c105, 0, sizeof(c105));
+        RomGbaPanelBreakWithDustCb(ew105, rom105, sizeof(rom105), 2u, 1u, actor, 0u, &cDust, &c105);
+        assert(c105.n == 3u && c105.log[0] == 3u && c105.log[1] == 4u && c105.log[2] == 7u && c105.a3[1] == 0x139u && c105.a2[2] == 8u);
+        ew105[0x1004] = 2u;
+        memset(&c105, 0, sizeof(c105));
+        RomGbaPanelBreakWithDustCb(ew105, rom105, sizeof(rom105), 2u, 1u, actor, 0u, &cDust, &c105);
+        assert(c105.n == 1u && c105.log[0] == 7u && c105.a2[0] == 6u);
+
+        /* 6. RomGbaShockwavePanelsStepCb */
+        ew105[0x1012] = 3u; ew105[0x1013] = 2u; ew105[0x1020] = 0x0Fu; ew105[0x1060] = 1u;
+        memset(&c105, 0, sizeof(c105));
+        RomGbaShockwavePanelsStepCb(ew105, actor, &cStep, &c105);
+        assert(c105.n == 1u && c105.log[0] == 8u && c105.a0[0] == 3u && c105.a1[0] == 2u);
+        ew105[0x1020] = 1u; ew105[0x1064] = 1u; ew105[0x1068] = 1u; ew105[0x106C] = 1u;
+        memset(&c105, 0, sizeof(c105)); c105.retFacingDir = 1u;
+        RomGbaShockwavePanelsStepCb(ew105, actor, &cStep, &c105);
+        assert(c105.n == 4u && c105.log[0] == 9u && c105.log[1] == 8u && c105.log[2] == 8u && c105.log[3] == 8u);
+        assert(c105.a0[1] == 4u && c105.a1[1] == 2u && c105.a1[2] == 1u && c105.a1[3] == 3u);
+
+        /* 7. RomGbaSpawnEffectClearBit4Cb */
+        ew105[0x1400] = 0x15u;
+        memset(&c105, 0, sizeof(c105)); c105.retFxObj = fx;
+        assert(RomGbaSpawnEffectClearBit4Cb(ew105, 10u, 20u, 0u, 0x13Bu, &cClr4, &c105) == fx);
+        assert(c105.n == 1u && ew105[0x1400] == 0x05u);
+
+        /* 8. RomGbaShockShotSpawnCb */
+        ew105[0x1000] = 0x10u; ew105[0x1600] = 0x02u;
+        memset(&c105, 0, sizeof(c105)); c105.retShotObj = shot;
+        assert(RomGbaShockShotSpawnCb(ew105, 1u, 2u, 3u, 0x3Cu, actor, &cShShot, &c105) == shot);
+        assert(c105.n == 1u && c105.a3[0] == 0x00100000u && c105.a4[0] == 0x04050101u && c105.a6[0] == 3u);
+        assert(ew105[0x1620] == 0x3Cu && ew105[0x1617] == 1u && ew105[0x1600] == 0x12u);
+
+        /* 9 & 11. RomGbaSetByte10ByPhase (0x080D4660 & 0x080D48E2) */
+        ew105[0x1005] = 4u;
+        assert(RomGbaSetByte10ByPhase(ew105, 2u, actor) == 14u && ew105[0x1010] == 14u);
+
+        /* 10. RomGbaPanelRowSigned2Bit */
+        ew105[0x1013] = 0xFDu; assert(RomGbaPanelRowSigned2Bit(ew105, actor) == 1);
+        ew105[0x1013] = 0xFEu; assert(RomGbaPanelRowSigned2Bit(ew105, actor) == -2);
+        ew105[0x1013] = 0xFFu; assert(RomGbaPanelRowSigned2Bit(ew105, actor) == -1);
+
+        /* 12. RomGbaSpawnOnEachListedPanelCb */
+        ew105[0x1016] = 0u;
+        rom105[0xD4F10] = 0x20u; rom105[0xD4F14] = 0x00u;
+        memset(&c105, 0, sizeof(c105));
+        c105.listPanelsCount = 2u; c105.listPanelsData[0] = 0x12u; c105.listPanelsData[1] = 0x34u;
+        RomGbaSpawnOnEachListedPanelCb(ew105, rom105, sizeof(rom105), 1u, 2u, 3u, 4u, actor, 0u, &cList, &c105);
+        assert(c105.n == 3u && c105.log[0] == 10u && c105.log[1] == 11u && c105.log[2] == 11u);
+        assert(c105.a0[1] == 4u && c105.a1[1] == 3u && c105.a0[2] == 2u && c105.a1[2] == 1u);
+
+        /* 13. RomGbaGustSpawnCb */
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaGustSpawnCb(ew105, 2u, 3u, 1u, 5u, 0xAABBCCDDu, slot, &cGust, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x49u && ew105[0x1216] == 1u && ew105[0x1800] == 1u);
+
+        /* 14 & 16. RomGbaSpawnObj4FCb & RomGbaSpawnObj56Cb */
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj4FCb(ew105, 5u, 1u, 2u, 3u, actor, 0x1234u, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x4Fu && ew105[0x1212] == 5u && ew105[0x1217] == 2u);
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj56Cb(ew105, 6u, 2u, 4u, 3u, actor, 0x5678u, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x56u && ew105[0x1212] == 6u && ew105[0x1217] == 4u);
+
+        /* 15. RomGbaPanelAnyOfThreeTestsCb */
+        memset(&c105, 0, sizeof(c105)); c105.panelTestPassRow = 2u;
+        assert(RomGbaPanelAnyOfThreeTestsCb(4u, 0x10u, 0u, &cAny3, &c105) == 1u);
+        assert(c105.n == 2u && c105.a1[0] == 3u && c105.a1[1] == 2u);
+        memset(&c105, 0, sizeof(c105));
+        assert(RomGbaPanelAnyOfThreeTestsCb(4u, 0x10u, 0u, &cAny3, &c105) == 0u && c105.n == 3u);
+
+        /* 17. RomGbaSpawnObj58Cb */
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj58Cb(ew105, 3u, 2u, 9u, 1u, actor, 0x44u, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x58u && ew105[0x124C] == 0x00u && ew105[0x124D] == 0x10u);
+
+        /* 18. RomGbaSpawnObj59Cb */
+        ew105[0x1200] = 0u; ew105[0x1205] = 0x2Au;
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj59Cb(ew105, 2u, 1u, 1u, 0u, 0x99u, &cObj59, &c105) == obj);
+        assert(c105.n == 2u && c105.log[0] == 1u && c105.log[1] == 12u && c105.a2[1] == 0x2Au && (ew105[0x1200] & 0x10u));
+
+        /* 19. RomGbaSpawnShotByByte6Cb */
+        ew105[0x1006] = 0u;
+        memset(&c105, 0, sizeof(c105)); c105.retShotObj = shot;
+        assert(RomGbaSpawnShotByByte6Cb(ew105, 2u, 3u, actor, &cBy6, &c105) == shot);
+        assert(c105.n == 1u && c105.log[0] == 5u && c105.a4[0] == 0x04050001u && c105.a6[0] == 1u);
+        ew105[0x1006] = 1u;
+        memset(&c105, 0, sizeof(c105)); c105.retShotObj = shot;
+        assert(RomGbaSpawnShotByByte6Cb(ew105, 2u, 3u, actor, &cBy6, &c105) == shot);
+        assert(c105.n == 1u && c105.log[0] == 6u && c105.a4[0] == 0x04050001u && c105.a6[0] == 3u);
+
+        /* 20. RomGbaNudgeX */
+        ew105[0x1016] = 0u; ew105[0x1036] = 0x20u; ew105[0x1037] = 0x00u;
+        assert(RomGbaNudgeX(ew105, 5u, actor) == (u32)-5 && ew105[0x1036] == 0x1Bu);
+        ew105[0x1016] = 1u;
+        assert(RomGbaNudgeX(ew105, 5u, actor) == 5u && ew105[0x1036] == 0x20u);
+
+        /* 21. RomGbaSpawnShot21Cb */
+        memset(&c105, 0, sizeof(c105)); c105.retShotObj = shot;
+        assert(RomGbaSpawnShot21Cb(ew105, 1u, 2u, actor, &cSh21, &c105) == shot);
+        assert(c105.n == 1u && c105.log[0] == 5u && c105.a4[0] == 0x21050001u && c105.a6[0] == 3u);
+
+        /* 22. RomGbaPanelCheckHoleStateCb */
+        ew105[0x1009] = 1u; ew105[0x100A] = 0x55u;
+        memset(&c105, 0, sizeof(c105)); c105.retPanelFlags = 0u;
+        RomGbaPanelCheckHoleStateCb(ew105, actor, &cHole, &c105);
+        assert(c105.n == 1u && ew105[0x1009] == 0x0Cu && ew105[0x100A] == 0u);
+
+        /* 23. RomGbaObjTrailEvery6Cb */
+        ew105[0x1064] = 2u; ew105[0x1068] = 5u; ew105[0x1016] = 1u; ew105[0x1010] = 3u;
+        memset(&c105, 0, sizeof(c105));
+        RomGbaObjTrailEvery6Cb(ew105, actor, &cTrail, &c105);
+        assert(c105.n == 1u && c105.log[0] == 14u && c105.a3[0] == 0x01031908u && c105.a4[0] == 0xA94Au && c105.a5[0] == 0xCu);
+        assert(ew105[0x1068] == 0u);
+
+        /* 24. RomGbaBoltSpawnCb */
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaBoltSpawnCb(ew105, 0x100u, 0x200u, 3u, 4u, actor, 0x55u, 0x66u, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x75u && ew105[0x1241] == 1u && ew105[0x1245] == 2u && ew105[0x1260] == 0x66u);
+
+        /* 25. RomGbaSpawnObj76Cb */
+        ew105[0x1200] = 0u; ew105[0x1204] = 1u; ew105[0x1800] = 0u;
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaSpawnObj76Cb(ew105, 4u, 2u, 3u, 1u, 0u, 0x88u, slot, &cObj59, &c105) == obj);
+        assert(c105.n == 2u && c105.log[0] == 1u && c105.log[1] == 12u && ew105[0x1200] == 0x14u && ew105[0x1800] == 1u);
+
+        /* 26. RomGbaPanelShotSpawnCb */
+        ew105[0x1200] = 0u; ew105[0x1800] = 0u;
+        memset(&c105, 0, sizeof(c105)); c105.retSpawnObj = obj;
+        assert(RomGbaPanelShotSpawnCb(ew105, 5u, 3u, 2u, 1u, actor, 0x99u, slot, &cSpawn3, &c105) == obj);
+        assert(c105.n == 1u && c105.a0[0] == 0x7Bu && ew105[0x1800] == 1u && (ew105[0x1200] & 0x10u));
+    } /* cprep105 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;

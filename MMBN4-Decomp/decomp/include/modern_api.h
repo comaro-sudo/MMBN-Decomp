@@ -6421,6 +6421,129 @@ u32 RomGbaModCardBugApply(u8 *ewram, u32 slAddr, u32 target, u8 isBlueMoon,
                           const struct RomGbaModCardCalls *calls, void *ctx);
 /* end cprep65 */
 
+/* cprep105 */
+struct RomGbaSpawnObj31Calls {
+    u32 (*spawnObj3)(void *ctx, u32 type, u32 r4); /* 0x080032F0 */
+}; /* RomGbaSpawnObj31Calls */
+
+struct RomGbaShockwaveSpawnAtCalls {
+    u32  (*panelTest)(void *ctx, u32 col, u32 row, u32 r2, u32 r3); /* 0x08009EAC */
+    void (*panelToWorld)(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY); /* 0x0800AB3E */
+    u32  (*spawnEffectClearBit4)(void *ctx, u32 wx, u32 wy, u32 wz, u32 fxId); /* 0x080D3EDC */
+    u32  (*spawnShot)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080CD7E2 */
+}; /* RomGbaShockwaveSpawnAtCalls */
+
+struct RomGbaShockwaveSpawnEffectCalls {
+    void (*panelToWorld)(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY); /* 0x0800AB3E */
+    u32  (*spawnEffectClearBit4)(void *ctx, u32 wx, u32 wy, u32 wz, u32 fxId); /* 0x080D3EDC */
+}; /* RomGbaShockwaveSpawnEffectCalls */
+
+struct RomGbaPanelBreakWithDustCalls {
+    void (*panelToWorld)(void *ctx, u32 col, u32 row, u32 *outX, u32 *outY); /* 0x0800AB3E */
+    u32  (*spawnEffectClearBit4)(void *ctx, u32 wx, u32 wy, u32 wz, u32 fxId); /* 0x080D3EDC */
+    void (*setPanelType)(void *ctx, u32 col, u32 row, u32 panelType); /* 0x08009DC4 */
+}; /* RomGbaPanelBreakWithDustCalls */
+
+struct RomGbaShockwavePanelsStepCalls {
+    void (*panelBreakWithDust)(void *ctx, u32 col, u32 row, u32 r5); /* 0x080D3DB6 */
+    u32  (*getFacingDir)(void *ctx, u32 r5); /* 0x0800AB88 */
+}; /* RomGbaShockwavePanelsStepCalls */
+
+struct RomGbaSpawnEffectClearBit4Calls {
+    u32 (*spawnEffect)(void *ctx, u32 wx, u32 wy, u32 wz, u32 fxId); /* 0x080E18EE */
+}; /* RomGbaSpawnEffectClearBit4Calls */
+
+struct RomGbaShockShotSpawnCalls {
+    u32 (*spawnShot)(void *ctx, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080DCD3A */
+}; /* RomGbaShockShotSpawnCalls */
+
+struct RomGbaSpawnOnEachListedPanelCalls {
+    u32  (*listPanels)(void *ctx, u32 mode, u32 mask0, u32 mask1, u8 *outBuf); /* 0x0800A10E */
+    void (*spawnOnPanel)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7); /* 0x080D4E9C */
+}; /* RomGbaSpawnOnEachListedPanelCalls */
+
+struct RomGbaGustSpawnCalls {
+    u32 (*spawnObj3)(void *ctx, u32 type, u32 r4); /* 0x080032F0 */
+}; /* RomGbaGustSpawnCalls */
+
+struct RomGbaPanelAnyOfThreeTestsCalls {
+    u32 (*panelTest)(void *ctx, u32 col, u32 row, u32 r2, u32 r3); /* 0x08009EAC */
+}; /* RomGbaPanelAnyOfThreeTestsCalls */
+
+struct RomGbaSpawnObj59Calls {
+    u32  (*spawnObj3)(void *ctx, u32 type, u32 r4); /* 0x080032F0 */
+    void (*obstacleAdd)(void *ctx, u32 obj, u32 side, u32 param); /* 0x0800B230 */
+}; /* RomGbaSpawnObj59Calls */
+
+struct RomGbaSpawnShotByByte6Calls {
+    u32 (*spawnShot)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080CD7E2 */
+    u32 (*spawnShotFrozen)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080CD81E */
+}; /* RomGbaSpawnShotByByte6Calls */
+
+struct RomGbaSpawnShot21Calls {
+    u32 (*spawnShot)(void *ctx, u32 col, u32 row, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7); /* 0x080CD7E2 */
+}; /* RomGbaSpawnShot21Calls */
+
+struct RomGbaPanelCheckHoleStateCalls {
+    u32 (*getPanelFlags)(void *ctx, u32 col, u32 row); /* 0x08009A86 */
+}; /* RomGbaPanelCheckHoleStateCalls */
+
+struct RomGbaObjTrailEvery6Calls {
+    void (*spawnTrail)(void *ctx, u32 x, u32 y, u32 z, u32 r4, u32 r6, u32 r7); /* 0x080E5020 */
+}; /* RomGbaObjTrailEvery6Calls */
+
+u32  RomGbaSpawnObj31Cb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4, u32 r5, u32 r6,
+                        const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+u32  RomGbaShockwaveSpawnAtCb(u8 *ewram, const u8 *rom, u32 romSize,
+                              u32 col, u32 row, u32 r5, u8 isBlueMoon,
+                              const struct RomGbaShockwaveSpawnAtCalls *calls, void *ctx);
+u32  RomGbaShockwaveSpawnEffect3BCb(u8 *ewram, u32 col, u32 row,
+                                    const struct RomGbaShockwaveSpawnEffectCalls *calls, void *ctx);
+u32  RomGbaShockwaveSpawnEffect3DCb(u32 col, u32 row,
+                                    const struct RomGbaShockwaveSpawnEffectCalls *calls, void *ctx);
+void RomGbaPanelBreakWithDustCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                u32 col, u32 row, u32 r5, u8 isBlueMoon,
+                                const struct RomGbaPanelBreakWithDustCalls *calls, void *ctx);
+void RomGbaShockwavePanelsStepCb(const u8 *ewram, u32 r5,
+                                 const struct RomGbaShockwavePanelsStepCalls *calls, void *ctx);
+u32  RomGbaSpawnEffectClearBit4Cb(u8 *ewram, u32 wx, u32 wy, u32 wz, u32 fxId,
+                                  const struct RomGbaSpawnEffectClearBit4Calls *calls, void *ctx);
+u32  RomGbaShockShotSpawnCb(u8 *ewram, u32 r0, u32 r1, u32 r2, u32 timer, u32 r5,
+                            const struct RomGbaShockShotSpawnCalls *calls, void *ctx);
+u32  RomGbaSetByte10ByPhase(u8 *ewram, u32 r0, u32 r5);
+s32  RomGbaPanelRowSigned2Bit(const u8 *ewram, u32 r5);
+void RomGbaSpawnOnEachListedPanelCb(const u8 *ewram, const u8 *rom, u32 romSize,
+                                    u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u8 isBlueMoon,
+                                    const struct RomGbaSpawnOnEachListedPanelCalls *calls, void *ctx);
+u32  RomGbaGustSpawnCb(u8 *ewram, u32 col, u32 row, u32 side, u32 r4, u32 r6, u32 r7,
+                       const struct RomGbaGustSpawnCalls *calls, void *ctx);
+u32  RomGbaSpawnObj4FCb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4, u32 r5, u32 r6,
+                        const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+u32  RomGbaPanelAnyOfThreeTestsCb(u32 col, u32 r2, u32 r3,
+                                  const struct RomGbaPanelAnyOfThreeTestsCalls *calls, void *ctx);
+u32  RomGbaSpawnObj56Cb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4, u32 r5, u32 r6,
+                        const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+u32  RomGbaSpawnObj58Cb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4, u32 r5, u32 r6,
+                        const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+u32  RomGbaSpawnObj59Cb(u8 *ewram, u32 col, u32 row, u32 side, u32 r4, u32 r6,
+                        const struct RomGbaSpawnObj59Calls *calls, void *ctx);
+u32  RomGbaSpawnShotByByte6Cb(const u8 *ewram, u32 col, u32 row, u32 r5,
+                              const struct RomGbaSpawnShotByByte6Calls *calls, void *ctx);
+u32  RomGbaNudgeX(u8 *ewram, u32 delta, u32 r5);
+u32  RomGbaSpawnShot21Cb(const u8 *ewram, u32 col, u32 row, u32 r5,
+                         const struct RomGbaSpawnShot21Calls *calls, void *ctx);
+void RomGbaPanelCheckHoleStateCb(u8 *ewram, u32 r5,
+                                 const struct RomGbaPanelCheckHoleStateCalls *calls, void *ctx);
+void RomGbaObjTrailEvery6Cb(u8 *ewram, u32 r5,
+                            const struct RomGbaObjTrailEvery6Calls *calls, void *ctx);
+u32  RomGbaBoltSpawnCb(u8 *ewram, u32 velX, u32 velY, u32 param17, u32 r4, u32 r5, u32 r6, u32 r7,
+                       const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+u32  RomGbaSpawnObj76Cb(u8 *ewram, u32 col, u32 row, u32 param17, u32 side, u32 r4, u32 r6, u32 r7,
+                        const struct RomGbaSpawnObj59Calls *calls, void *ctx);
+u32  RomGbaPanelShotSpawnCb(u8 *ewram, u32 col, u32 row, u32 param17, u32 r4, u32 r5, u32 r6, u32 r7,
+                            const struct RomGbaSpawnObj31Calls *calls, void *ctx);
+/* end cprep105 */
+
 #ifdef __cplusplus
 }
 #endif
