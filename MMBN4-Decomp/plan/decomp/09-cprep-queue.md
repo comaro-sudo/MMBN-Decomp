@@ -133,6 +133,10 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **59** | **`OpenCustomDialogue`** and its two missing callees | `0x0804E3B4`, `0x0804E660`, `0x0805393C` | 65 callers; the Custom screen's dialogue callback. Handoff 2026-12-28 **Done 2026-12-28** by Gemini: `987a5a9`; merged (`7b7109e`); `0x0804E660` hooked, `OpenCustomDialogue` waits on DMA/copy hooks |
 | **60** | **`BN4_START_TOURNAMENT`** and five missing callees (entrant check, fill, two pools, the draw, Free Tournament setup) | `0x08043FA0`, `0x08043EEC`, `0x08044058`, `0x0804422C`, `0x0804428C`, `0x080442EC`, `0x080448C0` | the tournament flow. Handoff 2026-12-28 **Done 2026-12-28** by Gemini: `1e4ff97`; merged (`7b7109e`); not hooked yet |
 | **61** | **`BattleCheckDarkHoleCleanse`'s last step:** the C stores the type itself; the asm calls `SetPanelType` (type-0 check, `+0x12 = 0xBE`, `PanelUpdateFlags`). Fix it, and add a callback form | `0x08013318`, `0x08009DC4` | the last N15 hook. Handoff 2026-12-28 |
+| **62** | **Fill/copy leaves, `ObjectKind2_Spawn`, NPC spawn list, overlay reset:** C and callback forms | `0x0800090C`–`0x080009C4`, `0x08004224`, `0x08003856`, `0x08026748`, `0x08026774`, `0x0802A410`, `0x0802A438` | NpcSpawnList, MapSpawnNPCs, scene teardowns, OpenCustomDialogue, tournament fills. Handoff 2026-12-28 |
+| **63** | **Cutscene and map-script callee leaves**, and the preset-folder loader chain | `0x080A6E28`–`0x080A6FF4`, `0x080276F2`, `0x0802BCCC`, `0x0802D508`, `0x080430AC`, `0x080192BC` | cutscene op hooks, then the frame stepper. Handoff 2026-12-28 |
+| **64** | **Save-stats rebuild `0x08035130`** and its callees, callback forms | `0x08035130`, `0x08036CC0`, `0x08041E50`–`0x08041E6A`, `0x08042A58`, `0x08042A94`, `0x08041974` | scene requests (all three teardowns), ops 61–63. Handoff 2026-12-28 |
+| **65** | **Mod Card effect handlers** and a dispatcher per table | `dat_08041E8C`, `dat_08042B18` | the indirect calls under 64. Handoff 2026-12-28 |
 
 ## Totals and order
 
