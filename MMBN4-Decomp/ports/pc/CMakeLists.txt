@@ -71,6 +71,9 @@ add_executable(mmbn4 WIN32
     ../../decomp/src/modern/core_status_effects_rom.c
     ../../decomp/src/modern/core_timefreeze_rom.c
     ../../decomp/src/modern/core_effect_spawn_rom.c
+    ../../decomp/src/modern/core_fill_rom.c
+    ../../decomp/src/modern/core_kind2_spawn_rom.c
+    ../../decomp/src/modern/core_npc_list_rom.c
     ../../decomp/src/modern/core_dialogue_open_rom.c
     ../../decomp/src/modern/core_turn_transition_rom.c
     ../../decomp/src/modern/core_form_rom.c

@@ -179,8 +179,24 @@ Branch `claude/n15g`, from main `82dfa08`. No decomp changes. CMake adds `core_a
 | `ObjectKind2_Delete` | `0x0800427A` | `objects.c` | composite (`SpriteObj_FreeAffine`), its two stores made directly | 24 (estimate) |
 | `ObjectDeleteKindsByMask` | `0x08003516` | `objects.c` | composite, transcribed loop; each kind's delete is called through the table (`mov lr, pc; bx r7`, lr `0x08003546`) | 30 (estimate) |
 
-- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 6 have 0 bad, and every mutation is caught. Declines: `PaletteEffect_Stop` 37, `ScreenFadeStopChannel` 33, `ScreenFadeStartCh0` 19, `ObjectDeleteKindsByMask` 181 (a mask of 0x40 or more, or a kind whose delete `0x080033D5`, for kinds 1, 3 and 4, isn't hooked).
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 6 have 0 bad, and every mutation is caught. Declines: `PaletteEffect_Stop` 37, `ScreenFadeStopChannel` 33, `ScreenFadeStartCh0` 19, `ObjectDeleteKindsByMask` 181 (a mask of 0x40 or more, or a nested delete that declines: kinds 1, 3 and 4 use `Object_Delete` `0x080033D4`, which is hooked but declines the fuzz's random objects).
 - **Two fixes before the pass:**
   - `ObjectKind2_Delete` first ran its C, `RomGbaObjectKind2Delete`. That C frees the affine slot itself, so the hooked free after it saw a freed slot and returned another r0 (0x84 for 5). The hook now makes the two stores directly. Hooking the C needs a callback form, like kind 5's.
   - `ObjectDeleteKindsByMask` called the kind deletes with r15 still at its own address. The deletes find their `bl` from r15, so lr came out as `0x08003531`. r15 is now set to the target first.
 - **What this unblocks:** `NpcSpawnList` `0x08026748`, which calls `ObjectDeleteKindsByMask` (it still needs cprep62's callback form), and the fade half of the scene requests.
+
+## Part 9: hooked (4), cprep62's fills, kind-2 spawn and the NPC spawn list (2026-12-28)
+
+Branch `claude/n15g`, with Gemini's cprep62–65 merged (`c520b9b`). CMake adds `core_fill_rom.c`, `core_kind2_spawn_rom.c` and `core_npc_list_rom.c`.
+
+| Hook | RS (BM) | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `ZeroFillByByte` | `0x0800090C` | `mem_bcd.c` | leaf, `RomGbaZeroFillByByte`; declines size 0 (it wraps) and ranges outside EWRAM | 12 + 6 per byte (estimate) |
+| `ObjectKind2_Spawn` | `0x08004224` | `objects.c` | composite, `RomGbaObjKind2SpawnCb`; its `ByteFill` made in the callback | 60 (estimate) |
+| `NpcSpawnEntry` | `0x08026774` (`+4`) | `objects.c` | composite (`ObjectKind2_Spawn`), `RomGbaNpcSpawnEntryCb` | 20 (estimate) |
+| `NpcSpawnList` | `0x08026748` (`+4`) | `objects.c` | composite (`ObjectDeleteKindsByMask`, then `NpcSpawnEntry` per word), `RomGbaNpcSpawnListCb`; declines a list that isn't word-aligned EWRAM or ROM, or is over 256 entries | 30 (estimate) |
+
+- Results (300 fuzz calls, RS and BM; 20-call mutation runs): all 4 have 0 bad, and every mutation is caught. Declines: `ZeroFillByByte` 22, `NpcSpawnList` 37 (unaligned fuzz lists).
+- **`ByteFill` `0x080009BC` was hooked and then dropped.** It matched (0 bad), but its loop is `bne sub_080009BC`: it branches back to its own entry, so the hook fired on every byte and declined each time (7,077,900 declined calls in a 1,300-frame run). `ObjectKind2_Spawn` now makes that fill itself.
+- Nested hooks that find their `bl` addresses from r15 (`NpcSpawnEntry`, BM +4) are called through `call_at`, which sets r15 to the callee first (the same fix as part 8's).
+- **What this unblocks:** `MapSpawnNPCs` (cprep58's C) and `NpcClearList` `0x0802A438` (cprep62's callback form).

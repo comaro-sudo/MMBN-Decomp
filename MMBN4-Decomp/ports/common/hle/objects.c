@@ -431,6 +431,142 @@ static void kind_delete(HleNest* n, uint32_t mask_addr) {
 static void b_kind0_delete(HleNest* n) { kind_delete(n, KIND0_MASK); }
 static void b_kind2_delete(HleNest* n) { kind_delete(n, KIND2_MASK); }
 
+/* ---- N15 part 9: cprep62's kind-2 spawn and the NPC spawn list ---- */
+#define KIND2_POOL 0x02006140u
+#define KIND2_END 0x02006EC0u
+
+/* a bl to a hooked function whose body finds its own bl addresses from r15 */
+static void call_at(HleNest* n, const char* name, uint32_t bl, uint32_t target) {
+    uint32_t pc = n->c.r[15];
+    n->c.r[15] = target;
+    hle_call(n, name, bl);
+    n->c.r[15] = pc;
+}
+
+/* 0x08004224 ObjectKind2_Spawn(r0-r4): push {r0-r4, lr}; the first free of 16
+ * slots (0xD8 bytes) gets its mask bit, ByteFill(+4, 0x9C, 0x7E) at 0x0800424E,
+ * then the C's stores; r5 = the slot, r0 = 0, r1 = 0x8C, r2-r4 as passed, N = Z
+ * = 0 and C, V from ByteFill. Full: r5 = 0, r0-r4 as passed, the scan's last
+ * cmp then movs r5, #0. */
+typedef struct { HleNest* n; } Kind2Ctx;
+static void k2_fill(void* x, u32 dst, u32 size, u8 val) {
+    HleNest* n = ((Kind2Ctx*) x)->n;
+    n->c.r[0] = dst, n->c.r[1] = size, n->c.r[2] = val;
+    /* bl ByteFill at 0x0800424E, made here (ByteFill has no row, see mem_bcd.c):
+     * r1 = 0, r0 and r2 kept, subs r1, #1 = 0 (Z = C = 1, N = V = 0) */
+    if (n->fail) return;
+    uint8_t* ew = ewram_base(n->emu);
+    if (!size || !RomGbaByteFill(ew, dst, size, val)) { n->fail = true; return; }
+    n->c.r[0] = dst, n->c.r[1] = 0, n->c.r[2] = val;
+    n->c.r[14] = 0x08004253u;
+    n->c.cpsr = set_cv(nz(n->c.cpsr, 0), 1, 0);
+    n->cyc += 4 + 6 * (int) size;
+}
+static void b_kind2_spawn(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    if (!ew) { n->fail = true; return; }
+    const u32 p[5] = { n->c.r[0], n->c.r[1], n->c.r[2], n->c.r[3], n->c.r[4] };
+    uint32_t mask = emu_read32(n->emu, KIND2_MASK), bit = 0x80000000u, slot = KIND2_POOL;
+    bool full = false;
+    while (mask & bit) {
+        bit >>= 1;
+        slot += 0xD8u;
+        n->c.cpsr = flags_cmp(n->c.cpsr, slot, KIND2_END);
+        if (slot >= KIND2_END) { full = true; break; }
+    }
+    hle_push(n, 0x1Fu, true);
+    if (full) {
+        if (RomGbaObjKind2SpawnCb(ew, p, NULL, NULL) != 0u) { n->fail = true; return; }
+        n->c.r[5] = 0;
+        hle_nz(n, 0);
+        hle_pop(n, 0x1Fu, true);
+        return;
+    }
+    Kind2Ctx k = { n };
+    u32 obj = RomGbaObjKind2SpawnCb(ew, p, k2_fill, &k);
+    if (n->fail) return;
+    if (obj != slot) { n->fail = true; return; }
+    hle_pop(n, 0x1Fu, true);
+    n->c.r[5] = obj;
+    n->c.r[0] = 0, n->c.r[1] = 0x8C;
+    hle_nz(n, 0x8C);
+}
+
+/* 0x08026774 (BM +4) NpcSpawnEntry(r1 = index, r2 = script): push {lr}, push
+ * {r0-r2}; ObjectKind2_Spawn(0, r1-r4); pop {r0-r2}; tst r5, r5; a slot gets
+ * +0x10 = index, +0x60 = script (the C's stores). */
+typedef struct { HleNest* n; uint32_t bl; } NpcEntryCtx;
+static u32 npc_entry_spawn(void* x, u32 r0) {
+    NpcEntryCtx* k = x;
+    k->n->c.r[0] = r0;
+    hle_nz(k->n, r0);  /* movs r0, #0 */
+    call_at(k->n, "ObjectKind2_Spawn", k->bl, 0x08004224u);
+    return k->n->fail ? 0u : k->n->c.r[5];
+}
+static void b_npc_spawn_entry(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    if (!ew) { n->fail = true; return; }
+    uint32_t fn = n->c.r[15] & ~1u;
+    hle_push(n, 0, true);
+    hle_push(n, 0x7u, false);
+    NpcEntryCtx k = { n, fn + 6u };
+    u32 obj = RomGbaNpcSpawnEntryCb(ew, n->c.r[1], n->c.r[2], npc_entry_spawn, &k);
+    if (n->fail) return;
+    hle_pop(n, 0x7u, false);
+    hle_nz(n, obj);
+    hle_pop(n, 0, true);
+}
+
+/* 0x08026748 (BM +4) NpcSpawnList(r0 = list): push {r4-r6, lr}; r4 = [sl+0x40];
+ * the same list as [r4+0x34]: done (flags of the cmp, r1 = it). Else store it,
+ * Object_DeleteKindsByMask(4) between push/pop {r0}, then NpcSpawnEntry for each
+ * word until 0xFF (r0 = its address, r1 = index, r2 = the word). Exit: r0 at the
+ * 0xFF, r1 = the count, r2 = 0xFF, flags of cmp r2, #0xFF. A list that isn't
+ * word-aligned EWRAM or ROM, or longer than 256 entries, is declined (txn). */
+typedef struct { HleNest* n; uint32_t fn; } NpcListCtx;
+static void npc_list_delete(void* x, u32 mask) {
+    NpcListCtx* l = x;
+    HleNest* n = l->n;
+    hle_push(n, 1u, false);
+    n->c.r[0] = mask;
+    hle_nz(n, mask);
+    call_at(n, "ObjectDeleteKindsByMask", l->fn + 0x12u, 0x08003516u);
+    if (n->fail) return;
+    hle_pop(n, 1u, false);
+}
+static u32 npc_list_entry(void* x, u32 ptr, u32 idx, u32 word) {
+    NpcListCtx* l = x;
+    HleNest* n = l->n;
+    if (n->fail) return 0u;
+    n->c.r[0] = ptr, n->c.r[1] = idx, n->c.r[2] = word;
+    hle_cmp(n, word, 0xFFu);
+    call_at(n, "NpcSpawnEntry", l->fn + 0x20u, l->fn + 0x2Cu);
+    n->cyc += 10;  /* adds, adds, b, ldr, cmp, beq */
+    return n->c.r[5];
+}
+static void b_npc_spawn_list(HleNest* n) {
+    uint8_t* ew = ewram_base(n->emu);
+    uint32_t fn = n->c.r[15] & ~1u, list = n->c.r[0], sl = n->c.r[10];
+    if (!ew || sl < 0x02000000u || sl + 0x44u > 0x02040000u) { n->fail = true; return; }
+    uint32_t gs = emu_read32(n->emu, sl + 0x40u);
+    if (gs < 0x02000000u || gs + 0x38u > 0x02040000u || (gs & 3u)) { n->fail = true; return; }
+    uint32_t cur = emu_read32(n->emu, gs + 0x34u);
+    hle_push(n, 0x70u, true);
+    n->c.r[4] = gs, n->c.r[1] = cur;
+    hle_cmp(n, list, cur);
+    if (list != cur) {
+        bool ewl = list >= 0x02000000u && list < 0x02040000u, roml = list >= 0x08000000u && list < 0x08000000u + HLE_ROM_SIZE;
+        if ((list & 3u) || !(ewl || roml)) { n->fail = true; return; }
+        NpcListCtx l = { n, fn };
+        const struct RomGbaNpcSpawnListCalls calls = { npc_list_delete, npc_list_entry };
+        u32 cnt = RomGbaNpcSpawnListCb(ew, hle_rom(n->emu), HLE_ROM_SIZE, sl, list, 256u, &calls, &l);
+        if (n->fail || cnt >= 256u) { n->fail = true; return; }
+        n->c.r[0] = list + 4u * cnt, n->c.r[1] = cnt, n->c.r[2] = 0xFFu;
+        hle_cmp(n, 0xFFu, 0xFFu);
+    }
+    hle_pop(n, 0x70u, true);
+}
+
 /* a hooked function by its address (RS == BM here) */
 static EmuHleFn hle_at(uint32_t addr) {
     for (int a = 0; a < hle_n_areas; ++a)
@@ -508,6 +644,9 @@ static void b_delete_kinds(HleNest* n) {
 HLE_BODY(hle_kind0_delete, b_kind0_delete, 24, true)   /* estimates */
 HLE_BODY(hle_kind2_delete, b_kind2_delete, 24, true)
 HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
+HLE_BODY(hle_kind2_spawn, b_kind2_spawn, 60, true)     /* estimates */
+HLE_BODY(hle_npc_spawn_entry, b_npc_spawn_entry, 20, true)
+HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 30, true)
 
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
@@ -528,6 +667,9 @@ const HleDef hle_defs_objects[] = {
     { "ObjectKind0_Delete", 0x0800390Eu, 0, 0x2080B500u, hle_kind0_delete, { 0x08003928u }, false, false },
     { "ObjectKind2_Delete", 0x0800427Au, 0, 0x2080B500u, hle_kind2_delete, { 0x08004294u }, false, false },
     { "ObjectDeleteKindsByMask", 0x08003516u, 0, 0x4913B5F0u, hle_delete_kinds, { 0x08003566u }, false, false },
+    { "ObjectKind2_Spawn", 0x08004224u, 0, 0x485AB51Fu, hle_kind2_spawn, { 0x08004274u, 0x08004278u }, false, false },
+    { "NpcSpawnEntry", 0x08026774u, 4, 0xB407B500u, hle_npc_spawn_entry, { 0x08026788u }, false, false },
+    { "NpcSpawnList", 0x08026748u, 4, 0x4654B570u, hle_npc_spawn_list, { 0x08026772u }, false, false },
     { "OamAffinePoolFree", 0x08025CC6u, 4, 0x68194B36u, hle_affine_free, { 0x08025CD4u }, false, false },
     { "SpriteObj_FreeAffine", 0x08002DBEu, 0, 0x78ABB520u, hle_free_affine, { 0x08002DEAu }, false, false },
     { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
@@ -624,6 +766,24 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         emu_write32(emu, AFFINE_POOL, frand());
         emu_write32(emu, KIND5_MASK, frand());
         c->r[5] = obj;
+        return;
+    }
+    if (!strcmp(n, "ObjectKind2_Spawn") || !strncmp(n, "NpcSpawn", 8)) {
+        uint32_t k = frand() % 5;
+        emu_write32(emu, KIND2_MASK, k == 0 ? 0xFFFF0000u | frand() : k == 1 ? 0 : k == 2 ? 0xFFFFFFFFu << (frand() % 32) : frand());
+        if (!strcmp(n, "NpcSpawnList")) {
+            /* a list of 0-5 script words at 0x0203DF00; sometimes the one already set */
+            uint32_t m = frand() % 6, list = FUZZ_OBJ_PARAMS;
+            for (uint32_t i = 0; i < m; ++i) {
+                uint32_t w = frand();
+                emu_write32(emu, list + 4u * i, w == 0xFFu ? 0 : w);
+            }
+            emu_write32(emu, list + 4u * m, 0xFFu);
+            c->r[0] = frand() % 8 ? list : list + 1u + frand() % 3;
+            uint32_t gs = emu_read32(emu, c->r[10] + 0x40u);
+            if (gs >= 0x02000000u && gs + 0x38u <= 0x02040000u)
+                emu_write32(emu, gs + 0x34u, frand() % 4 ? frand() : c->r[0]);
+        }
         return;
     }
     if (!strcmp(n, "ObjectKind5_Spawn")) {

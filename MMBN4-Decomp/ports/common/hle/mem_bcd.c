@@ -266,7 +266,27 @@ static int hle_weighted_random_index(Emu* emu, EmuCpu* c, void* user) {
     return 200;
 }
 
+/* 0x0800090C ZeroFillByByte(r0 = dst, r1 = bytes): push {r0-r2, lr}; zeroes from
+ * the end down (cprep62's C); pop {r0-r2, pc}. Ends on subs r1, #1 = 0: Z = C = 1,
+ * N = V = 0. A size of 0 wraps (4 GB): declined, as is a range outside EWRAM
+ * (the C's). ByteFill 0x080009BC has no row: its loop branches back to its own
+ * entry, so a hook there fires on every byte (7 million declined calls in a
+ * 1,300-frame run). Its callers make the fill themselves (b_kind2_spawn). */
+static int hle_zero_fill_by_byte(Emu* emu, EmuCpu* c, void* user) {
+    size_t ews = 0;
+    uint8_t* ew = emu_mem_ptr(emu, EMU_MEM_EWRAM, &ews);
+    uint32_t dst = c->r[0], len = c->r[1];
+    if (!ew || !len || !RomGbaZeroFillByByte(ew, dst, len)) return -1;
+    if (MUTATE(user)) emu_write8(emu, dst, (uint8_t) (emu_read8(emu, dst) ^ 1u));
+    const uint32_t w[4] = { c->r[0], c->r[1], c->r[2], c->r[14] };
+    push_words(emu, c->r[13], w, 4);
+    c->cpsr = set_cv(nz(c->cpsr, 0), 1, 0);
+    c->r[15] = c->r[14];
+    return 12 + 6 * (int) len;  /* estimate: subs, strb, bne per byte */
+}
+
 const HleDef hle_defs_mem_bcd[] = {
+    { "ZeroFillByByte", 0x0800090Cu, 0, 0x2200B507u, hle_zero_fill_by_byte, { 0x08000916u }, false, false },
     { "ZeroFillByWord", 0x08000938u, 0, 0x4A06B50Fu, hle_zero_fill_by_word, { 0x08000950u }, true, true },
     { "CopyBytes", 0x08000978u, 0, 0x5C833A01u, hle_copy_bytes, { 0x08000980u }, false, true },
     { "CopyWords", 0x08000994u, 0, 0x4B03B50Fu, hle_copy_words, { 0x080009A0u }, true, true },
@@ -289,6 +309,11 @@ void hle_fuzz_mem_bcd(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     (void) emu, (void) n, (void) c, (void) sl;
     /* batch 3: lists and copies in FUZZ_SCRATCH + 0x400 .. + 0xC00 */
     uint32_t buf = FUZZ_SCRATCH + 0x400;
+    if (!strcmp(n, "ZeroFillByByte")) {
+        for (uint32_t k = 0; k < 0x200; k += 4) emu_write32(emu, buf + k, frand());
+        c->r[0] = buf + frand() % 64, c->r[1] = frand() % 16 ? 1 + frand() % 0x180 : 0;
+        return;
+    }
     if (!strcmp(n, "ZeroFillByWord")) {
         for (uint32_t k = 0; k < 0x200; k += 4) emu_write32(emu, buf + k, frand());
         c->r[0] = buf + 4 * (frand() % 16), c->r[1] = frand() % 0x180;
