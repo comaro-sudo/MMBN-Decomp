@@ -4585,6 +4585,42 @@ static void tc53_clr_st(void *ctx, u32 actorAddr, u32 mask) {
     RomStatusClearBits(c->ewram, actorAddr, mask);
 }
 
+/* cprep62 test helpers */
+struct TestCprep62Ctx {
+    u8 *ewram;
+    u32 logA[16];
+    u32 logB[16];
+    u32 n;
+};
+static void tc62_swi(void *ctx, u32 a, u32 b, u32 ctrl) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    (void)a; (void)b;
+    c->logA[c->n++] = ctrl;
+}
+static void tc62_del_mask(void *ctx, u32 mask) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    c->logA[c->n] = 1u; c->logB[c->n] = mask; c->n++;
+}
+static u32 tc62_spawn_k2(void *ctx, u32 r0) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    u32 p[5] = { r0, 0u, 0u, 0u, 0u };
+    return RomGbaObjKind2Spawn(c->ewram, p);
+}
+static u32 tc62_spawn_entry(void *ctx, u32 lp, u32 idx, u32 sp) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    (void)lp;
+    c->logA[c->n] = 2u + idx; c->logB[c->n] = sp; c->n++;
+    return RomGbaNpcSpawnEntryCb(c->ewram, idx, sp, tc62_spawn_k2, c);
+}
+static void tc62_ind(void *ctx, u32 target, u32 off) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    c->logA[c->n] = target; c->logB[c->n] = off; c->n++;
+}
+static void tc62_clear_list(void *ctx, u32 addr) {
+    struct TestCprep62Ctx *c = (struct TestCprep62Ctx *)ctx;
+    c->logA[c->n++] = addr;
+}
+
 int main(void) {
     test_progress_and_flags();
     test_input_and_memory();
@@ -10793,6 +10829,96 @@ int main(void) {
         RomGbaStartTournamentCb(ew60, 3u, &scalls, &tctx);
         assert(tctx.n == 2u && tctx.log[0] == 10u && tctx.log[1] == 6u);
     } /* cprep60 */
+
+    { /* cprep62: fill/copy leaves, ObjectKind2_Spawn, OverlayTask_ResetIfTransient, NpcSpawnList/Entry */
+        static u8 ew62[0x40000];
+        static u8 rom62[0x100];
+        struct TestCprep62Ctx c62;
+        struct RomGbaNpcSpawnListCalls nlcalls;
+        u32 p[5] = { 3u, 0x10u, 0x20u, 0x30u, 0x40u };
+        u32 o, i;
+
+        memset(ew62, 0xAA, sizeof(ew62));
+        memset(rom62, 0, sizeof(rom62));
+
+        /* 1. Fill & copy leaves + boundary/decline checks */
+        assert(RomGbaZeroFillByByte(ew62, 0x02001000u, 0u) == 0u);
+        assert(RomGbaByteFill(ew62, 0x02001000u, 0u, 0x55u) == 0u);
+        assert(RomGbaByteFill(ew62, 0x02001000u, 5u, 0x55u) == 1u);
+        assert(ew62[0x1000] == 0x55u && ew62[0x1004] == 0x55u && ew62[0x1005] == 0xAAu);
+        assert(RomGbaZeroFillByByte(ew62, 0x02001000u, 3u) == 1u);
+        assert(ew62[0x1000] == 0u && ew62[0x1002] == 0u && ew62[0x1003] == 0x55u);
+        /* CpuFastSet rounds 4 bytes (1 word) up to 32 bytes (8 words) */
+        assert(RomGbaZeroFillByEightWords(ew62, 0x02001100u, 4u) == 1u);
+        assert(ew62[0x1100] == 0u && ew62[0x111F] == 0u && ew62[0x1120] == 0xAAu);
+        assert(RomGbaHalfwordFill(ew62, 0x02001200u, 6u, 0x1234u) == 1u);
+        assert(ew62[0x1200] == 0x34u && ew62[0x1201] == 0x12u && ew62[0x1205] == 0x12u && ew62[0x1206] == 0xAAu);
+        assert(RomGbaCopyByEightWords(ew62, rom62, sizeof(rom62), 0x02001200u, 0x02001300u, 4u) == 1u);
+        assert(ew62[0x1300] == 0x34u && ew62[0x1301] == 0x12u);
+        memset(&c62, 0, sizeof(c62));
+        RomGbaZeroFillByEightWordsCb(0x02001100u, 0x20u, tc62_swi, &c62);
+        RomGbaCopyByEightWordsCb(0x02001200u, 0x02001300u, 0x20u, tc62_swi, &c62);
+        RomGbaHalfwordFillCb(0x02001200u, 0x14u, 0xFFFFu, tc62_swi, &c62);
+        assert(c62.n == 3u && c62.logA[0] == 0x01000008u && c62.logA[1] == 0x00000008u && c62.logA[2] == 0x0100000Au);
+
+        /* 2. ObjectKind2_Spawn: empty, partly full, full (16 slots) */
+        memset(ew62, 0, sizeof(ew62));
+        for (i = 0u; i < 16u; i++) {
+            o = RomGbaObjKind2Spawn(ew62, p);
+            assert(o == 0x02006140u + i * 0xD8u);
+            if (i == 0u) {
+                assert(ew62[0x6140] == 9u && ew62[0x6141] == 3u && ew62[0x6150] == 0x7Eu && ew62[0x6140 + 0x1Fu] == 0u);
+            }
+        }
+        assert(RomGbaObjKind2Spawn(ew62, p) == 0u); /* full */
+
+        /* 3. OverlayTask_ResetIfTransient: keep=0 clears 0x48 B; keep=1 preserves */
+        ew62[0x04D0] = 0x77u; ew62[0x04D2] = 0u; ew62[0x04D3] = 0u;
+        assert(RomGbaOverlayTaskResetIfTransient(ew62) == 1u);
+        assert(ew62[0x04D0] == 0u && ew62[0x04D3] == 1u);
+        ew62[0x04D0] = 0x88u; ew62[0x04D2] = 1u; ew62[0x04D3] = 0u;
+        assert(RomGbaOverlayTaskResetIfTransient(ew62) == 1u);
+        assert(ew62[0x04D0] == 0x88u && ew62[0x04D3] == 1u);
+
+        /* 4. NpcSpawnList: 0, 1, 3 entries + same-list early return + MapGroupDispatch + NpcClearList */
+        ew62[0x1040] = 0x00u; ew62[0x1041] = 0x20u; ew62[0x1043] = 0x02u; /* sl=0x02001000, gs=0x02002000 */
+        /* List0 (empty) at 0x08000010; List1 (1 entry) at 0x08000020; List3 (3 entries) at 0x08000040 */
+        rom62[0x10] = 0xFFu;
+        rom62[0x20] = 0x11u; rom62[0x23] = 0x08u; rom62[0x24] = 0xFFu;
+        rom62[0x40] = 0x21u; rom62[0x43] = 0x08u;
+        rom62[0x44] = 0x22u; rom62[0x47] = 0x08u;
+        rom62[0x48] = 0x23u; rom62[0x4B] = 0x08u;
+        rom62[0x4C] = 0xFFu;
+        nlcalls.objectDeleteKindsByMask = tc62_del_mask;
+        nlcalls.npcSpawnEntry = tc62_spawn_entry;
+        memset(&c62, 0, sizeof(c62)); c62.ewram = ew62;
+        ew62[0x15D0] = 0u; ew62[0x15D1] = 0u; ew62[0x15D2] = 0u; ew62[0x15D3] = 0u;
+        assert(RomGbaNpcSpawnListCb(ew62, rom62, sizeof(rom62), 0x02001000u, 0x08000010u, 16u, &nlcalls, &c62) == 0u);
+        assert(c62.n == 1u && c62.logA[0] == 1u && c62.logB[0] == 4u);
+        /* Same-list early return */
+        c62.n = 0u;
+        assert(RomGbaNpcSpawnListCb(ew62, rom62, sizeof(rom62), 0x02001000u, 0x08000010u, 16u, &nlcalls, &c62) == 0u);
+        assert(c62.n == 0u);
+        /* 1 entry */
+        assert(RomGbaNpcSpawnListCb(ew62, rom62, sizeof(rom62), 0x02001000u, 0x08000020u, 16u, &nlcalls, &c62) == 1u);
+        assert(c62.n == 2u && ew62[0x6140 + 0x10u] == 0u && ew62[0x6140 + 0x60u] == 0x11u);
+        /* 3 entries */
+        c62.n = 0u;
+        assert(RomGbaNpcSpawnListCb(ew62, rom62, sizeof(rom62), 0x02001000u, 0x08000040u, 16u, &nlcalls, &c62) == 3u);
+        assert(c62.n == 4u && c62.logB[3] == 0x08000023u);
+
+        {
+            static const u32 rwT[2] = { 0x08030001u, 0x08030005u };
+            static const u32 cwT[2] = { 0x08040001u, 0x08040005u };
+            ew62[0x2004] = 0x81u;
+            c62.n = 0u;
+            assert(RomGbaMapGroupDispatchCb(ew62, 0x02001000u, rwT, 2u, cwT, 2u, tc62_ind, &c62) == 0x08040005u);
+            assert(c62.n == 1u && c62.logA[0] == 0x08040005u && c62.logB[0] == 4u);
+            c62.n = 0u;
+            RomGbaNpcClearListCb(0x0802A448u, tc62_clear_list, &c62);
+            assert(c62.n == 1u && c62.logA[0] == 0x0802A448u);
+        }
+    } /* cprep62 */
 
     printf("modern-test: ALL PASSED\n");
     return 0;
