@@ -186,6 +186,38 @@ The SIO code is not named yet, so **cprep39 starts with RE.**
 | **112** | **Chip-routine spawn wrappers (table `0x080220E0`)** | `0x080E206C`–`0x080EADD2` (71) (first to last row, not contiguous) | chip-use hooks. Handoff 2026-12-29 **Done 2026-12-29** by Gemini: `5b39c92`; audited (own files only, 0 lines removed from the shared files); merged in `claude/merge11` |
 | **113** | **Power-attack and form handlers (95 power, 25 form, 77 empty)** | `0x0800B63E`–`0x0800E17E` (197) (first to last row, not contiguous) | charge-shot and form-change hooks. Handoff 2026-12-29 **Done 2026-12-29** by Gemini: `02b6c3d`; audited (own files only, 0 lines removed from the shared files); merged in `claude/merge11` |
 
+## Wave 3: functions with one or two callers (cprep114-136, handed out 2026-12-29)
+
+After cprep113, 1,910 functions with one or two `bl` sites have no C (75,892 asm lines), and 5,470 more are reached only through tables. Wave 3 takes 730 of the first kind: rounds 114-117 are the 102 whose caller already has C or a hook, then code_00 to code_03 by address (at most 40 functions or 1,200 asm lines a round). The handoffs were made by script (`h114/gen3.py` in Claude's scratchpad): RS/BM addresses checked against both ROMs, callers and callees with their C status, but no per-function descriptions; Gemini reads the asm. Base: main `2ee3cd7`.
+
+| Round | Subject | Addresses | For |
+|---|---|---|---|
+| **114** | **Callees of functions that already have C or a hook, part 1**: 36 functions, 1190 asm lines, into `core_unblock_a_rom.c` | see the handoff | hooks whose callers already have C. Handoff 2026-12-29 |
+| **115** | **Callees of functions that already have C or a hook, part 2**: 20 functions, 1170 asm lines, into `core_unblock_b_rom.c` | see the handoff | hooks whose callers already have C. Handoff 2026-12-29 |
+| **116** | **Callees of functions that already have C or a hook, part 3**: 40 functions, 1072 asm lines, into `core_unblock_c_rom.c` | see the handoff | hooks whose callers already have C. Handoff 2026-12-29 |
+| **117** | **Callees of functions that already have C or a hook, part 4**: 6 functions, 87 asm lines, into `core_unblock_d_rom.c` | see the handoff | hooks whose callers already have C. Handoff 2026-12-29 |
+| **118** | **Code_00.s functions with one or two callers, 0800036C-08007028**: 40 functions, 1090 asm lines, into `core_code00_bl2a_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **119** | **Code_00.s functions with one or two callers, 08007418-0800B2C2**: 40 functions, 1035 asm lines, into `core_code00_bl2b_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **120** | **Code_00.s functions with one or two callers, 0800B2DC-0800E818**: 40 functions, 827 asm lines, into `core_code00_bl2c_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **121** | **Code_00.s functions with one or two callers, 0800E83A-0800FB3C**: 24 functions, 816 asm lines, into `core_code00_bl2d_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **122** | **Code_01.s functions with one or two callers, 08012470-08016842**: 40 functions, 1118 asm lines, into `core_code01_bl2a_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **123** | **Code_01.s functions with one or two callers, 08016878-0801E77E**: 22 functions, 672 asm lines, into `core_code01_bl2b_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **124** | **Code_02.s functions with one or two callers, 08020F64-08022EAE**: 38 functions, 1198 asm lines, into `core_code02_bl2a_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **125** | **Code_02.s functions with one or two callers, 08022FB4-08024850**: 36 functions, 1185 asm lines, into `core_code02_bl2b_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **126** | **Code_02.s functions with one or two callers, 080248BE-08029F20**: 34 functions, 1174 asm lines, into `core_code02_bl2c_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **127** | **Code_02.s functions with one or two callers, 08029FB0-0802F640**: 40 functions, 991 asm lines, into `core_code02_bl2d_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **128** | **Code_02.s functions with one or two callers, 0802F694-08030EE4**: 21 functions, 1195 asm lines, into `core_code02_bl2e_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **129** | **Code_02.s functions with one or two callers, 08030F30-08032B18**: 33 functions, 1132 asm lines, into `core_code02_bl2f_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **130** | **Code_02.s functions with one or two callers, 08032B4C-080344F4**: 21 functions, 1138 asm lines, into `core_code02_bl2g_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **131** | **Code_02.s functions with one or two callers, 0803451C-08035020**: 19 functions, 510 asm lines, into `core_code02_bl2h_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **132** | **Code_03.s functions with one or two callers, 08035088-08036504**: 39 functions, 1155 asm lines, into `core_code03_bl2a_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **133** | **Code_03.s functions with one or two callers, 08036920-080388C8**: 25 functions, 1183 asm lines, into `core_code03_bl2b_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **134** | **Code_03.s functions with one or two callers, 0803893C-0803C240**: 36 functions, 1199 asm lines, into `core_code03_bl2c_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **135** | **Code_03.s functions with one or two callers, 0803C250-0803EB70**: 40 functions, 1131 asm lines, into `core_code03_bl2d_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+| **136** | **Code_03.s functions with one or two callers, 0803EBBC-08041830**: 40 functions, 978 asm lines, into `core_code03_bl2e_rom.c` | see the handoff | the composites above them. Handoff 2026-12-29 |
+
+Later waves: about 43 more rounds of one-or-two-caller functions (code_03 to code_10), 20 functions over 400 asm lines (one round each), then the table-only functions.
+
 ## Totals and order
 
 - **Planned:** cprep21-47, 27 rounds.
