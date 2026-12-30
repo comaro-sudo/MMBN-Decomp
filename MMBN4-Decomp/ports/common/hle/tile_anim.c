@@ -7,10 +7,11 @@
  * The 18 slots (0x18 bytes) are at 0x02009F50. A slot's handler is picked by the
  * byte at +0x14, a byte offset into gTileAnimHandlers (0x0800214C): 0 DMA copy,
  * 4 compose tiles, 8 patch map tiles, 0xC palette effect, 0x10 sound, 0x14 event
- * flag. Start and UpdateAll call it with mov lr, pc; bx r6 (lr even). Compose and
- * patch-map call functions that have no hook yet: Start and UpdateAll decline a
- * call that would reach them, and any other offset (the asm would jump through
- * the next table).
+ * flag. Start and UpdateAll call it with mov lr, pc; bx r6 (lr even). Compose
+ * (part 11) copies tiles with RomCopyTile4bpp (core_tilemap_rom.c). Patch-map
+ * calls a full map redraw (0x0802650C) that has no hook: Start and UpdateAll
+ * decline a call that would reach it, and any other offset (the asm would jump
+ * through the next table).
  *
  * The C reads descriptors and frames from ROM only: a frame outside ROM or not
  * word aligned (ldr rotates) is declined. Composites are txn: a nested decline
@@ -44,7 +45,7 @@ static uint8_t* ta_ew(Emu* emu) { return ram_ptr(emu, 0x02000000u, 0x40000u); }
 static bool ta_rom_word(uint32_t a) { return !(a & 3u) && a >= 0x08000000u && a + 4u <= 0x08000000u + HLE_ROM_SIZE; }
 
 /* the handler offsets a hooked handler serves */
-static bool ta_type_ok(uint32_t t) { return t == 0u || t == 0xCu || t == 0x10u || t == 0x14u; }
+static bool ta_type_ok(uint32_t t) { return t == 0u || t == 4u || t == 0xCu || t == 0x10u || t == 0x14u; }
 
 /* A handler through its hook, as mov lr, pc; bx r6 calls it: lr = the even ret. */
 static void ta_call_handler(HleNest* n, uint32_t target, uint32_t ret) {
@@ -161,6 +162,68 @@ static void b_ta_flag(HleNest* n) {
     hle_pop(n, 0, true);
 }
 
+/* 0x080021B8 ComposeTiles: push {r4, r7, lr}; for each of [r7+0x16] tiles (at least
+ * one) of the halfword list [r0]: tile [r7+0xC] + (entry & 0x3FF) * 32 through
+ * gTileCopyFlipHandlers[entry >> 10] (mov lr, pc; bx r0) into the scratch buffer
+ * gTileAnimScratchBuffers[[r7+0x17]] + 32 * i; then DmaQueue_PushMode2(the
+ * buffer, [r7+0x10], count * 32); pop. The four copy leaves are made here: they
+ * touch only the buffer, r0, r2, r3 and, for the two H flips, r8 = 0xFF00FF00 and
+ * sb = 0xF0F0F0F0, and everything but r8 and sb is set again before the exit.
+ * Exit: r5 = past the last tile, r6 = the list. Declined: a list or a tile that
+ * isn't aligned ROM/RAM, a flip index past 3, a buffer outside EWRAM, a tile that
+ * overlaps its buffer (the asm copies word by word). */
+#define TA_SCRATCH 0x08001FB8u
+#define TA_FLIPS   0x08002210u
+typedef struct { HleNest* n; bool hflip; int tiles; } TaCompose;
+static void ta_copy_cb(void* x, u32 fn, u32 src, u32 dst) {
+    TaCompose* k = x;
+    HleNest* n = k->n;
+    if (n->fail) return;
+    uint32_t mode = 4;
+    for (uint32_t i = 0; i < 4; ++i)
+        if (fn == emu_read32(n->emu, TA_FLIPS + 4u * i)) mode = i;
+    uint8_t* d = ram_ptr(n->emu, dst, 32);
+    u32 s[8], o[8];
+    if (mode > 3 || (src & 3u) || (dst & 3u) || !d || !read_src(n->emu, src, 32, (uint8_t*) s, sizeof s) ||
+        (src < dst + 32u && dst < src + 32u)) { n->fail = true; return; }
+    RomCopyTile4bpp(s, o, mode);
+    memcpy(d, o, 32);
+    if (mode & 1u) k->hflip = true;
+    ++k->tiles;
+    n->cyc += 83 + (mode & 1u ? 392 : 115);  /* the loop, then the leaf (probe: N/V 115, H/HV 392) */
+}
+static void ta_compose_dma(void* x, u32 src, u32 dst, u32 size) {
+    TaCompose* k = x;
+    HleNest* n = k->n;
+    if (n->fail) return;
+    n->c.r[13] += 4u;  /* pop {r0} first: DmaQueue_PushMode2 pushes r4-r7 over it */
+    n->c.r[0] = src, n->c.r[1] = dst, n->c.r[2] = size;
+    n->c.cpsr = nz(set_cv(n->c.cpsr, 0, !!(n->c.cpsr & EMU_CPSR_V)), size);
+    call_at_fn(n, "DmaQueue_PushMode2", 0x08002200u, 0x0800087Cu);
+}
+static void b_ta_compose(HleNest* n) {
+    if (!ta_frame_slot(n)) return;
+    uint32_t f = n->c.r[0], s = n->c.r[7], list = emu_read32(n->emu, f);
+    uint32_t cnt = emu_read8(n->emu, s + 0x16u), buf = emu_read32(n->emu, TA_SCRATCH + 4u * emu_read8(n->emu, s + 0x17u));
+    uint32_t tiles = cnt ? cnt : 1u;
+    if ((list & 1u) || !(list >= 0x08000000u && list + 2u * tiles <= 0x08000000u + HLE_ROM_SIZE) ||
+        !ram_ptr(n->emu, buf, 32u * tiles) || buf < 0x02000000u || buf >= 0x02040000u) { n->fail = true; return; }
+    hle_push(n, 0x90u, true);
+    hle_push(n, 1u, false);
+    /* each tile's push {r4, r6} leaves the same two words below sp; r4-r6 as at the DMA call */
+    n->c.r[4] = emu_read32(n->emu, s + 0xCu), n->c.r[6] = list;
+    hle_push(n, 0x50u, false);
+    hle_pop(n, 0x50u, false);
+    n->c.r[5] = buf + 32u * tiles;
+    TaCompose k = { n, false, 0 };
+    const struct RomGbaTileAnimComposeCalls calls = { ta_copy_cb, ta_compose_dma };
+    hle_cmp(n, 2u * tiles, 2u * cnt);  /* the loop's last cmp r1, r2; the lsls keeps V */
+    RomGbaTileAnimHandlerComposeCb(ta_ew(n->emu), hle_rom(n->emu), HLE_ROM_SIZE, f, s, TA_SCRATCH, TA_FLIPS, &calls, &k);
+    if (n->fail) return;
+    if (k.hflip) n->c.r[8] = 0xFF00FF00u, n->c.r[9] = 0xF0F0F0F0u;
+    hle_pop(n, 0x90u, true);
+}
+
 /* ---- 0x08002048 TileAnim_Start(r0 = descriptor): push {r4-r7, lr}; push {r8,
  * sb, ip}; slot [desc+9] gets its words, timer ([desc+0x10], 1 for offset 8) and
  * frame desc + 0xC; then the handler with r0 = the frame, r1 = the offset, r2 =
@@ -186,6 +249,7 @@ static void b_ta_start(HleNest* n) {
     TaCall t = { n, 0x08002088u, w1, w2 };
     RomGbaTileAnimStartCb(ta_ew(n->emu), hle_rom(n->emu), HLE_ROM_SIZE, desc, TA_HANDLERS, ta_start_handler, &t);
     hle_pop(n, 0xEu, false);
+    n->c.r[8] = n->c.r[1], n->c.r[9] = n->c.r[2], n->c.r[12] = n->c.r[3];  /* compose's H flips change r8, sb */
     hle_pop(n, 0xF0u, true);
 }
 
@@ -298,6 +362,7 @@ static void b_ta_update_all(HleNest* n) {
     n->c.r[4] = TA_NSLOTS, n->c.r[7] = TA_SLOTS + TA_NSLOTS * TA_SLOT_SZ;
     hle_cmp(n, TA_NSLOTS, TA_NSLOTS);
     hle_pop(n, 0xEu, false);
+    n->c.r[8] = n->c.r[1], n->c.r[9] = n->c.r[2], n->c.r[12] = n->c.r[3];  /* compose's H flips change r8, sb */
     hle_pop(n, 0xF0u, true);
     n->cyc += 22 * (int) TA_NSLOTS + 22 * (int) counted + 60 * (int) fired;  /* a fired slot's 60: estimate */
 }
@@ -310,6 +375,7 @@ static void b_ta_update_all(HleNest* n) {
  * + 22 per active slot. PlaySound, EventFlag and Stop had no calls: estimated. */
 HLE_BODY(hle_ta_dma, b_ta_dma, 33, true)
 HLE_BODY(hle_ta_palfx, b_ta_palfx, 44, true)
+HLE_BODY(hle_ta_compose, b_ta_compose, 87, true)  /* 181 - DmaQueue_PushMode2 (90 + 4) */
 HLE_BODY(hle_ta_sfx, b_ta_sfx, 30, true)
 HLE_BODY(hle_ta_flag, b_ta_flag, 34, true)
 HLE_BODY(hle_ta_start, b_ta_start, 151, true)
@@ -320,6 +386,7 @@ HLE_BODY(hle_ta_update_all, b_ta_update_all, 29, true)
 const HleDef hle_defs_tile_anim[] = {
     { "PaletteEffect_Set", 0x08002524u, 0, 0x4F3AB5E0u, hle_palfx_set, { 0x08002544u }, false, false },
     { "TileAnimHandler_DmaCopy", 0x08002168u, 0, 0x6800B500u, hle_ta_dma, { 0x08002174u }, false, false },
+    { "TileAnimHandler_ComposeTiles", 0x080021B8u, 0, 0x6806B590u, hle_ta_compose, { 0x08002204u }, false, false },
     { "TileAnimHandler_PaletteEffect", 0x080024BCu, 0, 0xB490B500u, hle_ta_palfx, { 0x080024D4u }, false, false },
     { "TileAnimHandler_PlaySound", 0x080024D6u, 0, 0x6800B500u, hle_ta_sfx, { 0x080024E2u }, false, false },
     { "TileAnimHandler_EventFlag", 0x080024E4u, 0, 0x6800B500u, hle_ta_flag, { 0x080024FEu }, false, false },
@@ -350,6 +417,21 @@ void hle_fuzz_tile_anim(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
         c->r[3] = frand() % TA_NSLOTS;
         if (frand() % 3 == 0) c->r[1] = 0;
         if (frand() % 3 == 0) c->r[2] = 0;
+    } else if (!strcmp(n, "TileAnimHandler_ComposeTiles")) {
+        /* a compose slot of the game's, or a stand-in: the ROM frame 0x08027AC0 (BM
+         * +4) holds the list 0x0836DF38 (entries < 0x1000: flips 0-3), tiles from
+         * ROM 0x08100000, 0-8 tiles, scratch buffer 0 or 1, DMA to VRAM 0x06008000 */
+        if (s && emu_read8(emu, s + 0x14u) == 4u) c->r[0] = emu_read32(emu, s + 8u), c->r[7] = s;
+        else {
+            uint32_t f = FUZZ_SCRATCH + 0xE00u;
+            for (uint32_t k = 0; k < TA_SLOT_SZ; k += 4) emu_write32(emu, f + k, 0);
+            emu_write32(emu, f + 0xCu, 0x08100000u + 32u * (frand() % 64));
+            emu_write32(emu, f + 0x10u, 0x06008000u);
+            emu_write8(emu, f + 0x14u, 4u);
+            emu_write8(emu, f + 0x16u, (uint8_t) (frand() % 9));
+            emu_write8(emu, f + 0x17u, (uint8_t) (frand() % 2));
+            c->r[0] = 0x08027AC0u + ta_bm(emu), c->r[7] = f;
+        }
     } else if (!strncmp(n, "TileAnimHandler_", 16)) {
         if (s) c->r[0] = emu_read32(emu, s + 8u), c->r[7] = s;
         else {  /* a stand-in slot: DMA of 0x20 bytes into the scratch, palette slot 0 */
