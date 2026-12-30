@@ -709,6 +709,103 @@ static void b_delete_kinds(HleNest* n) {
     n->c.r[0] = 0;
     hle_pop(n, 0xF0u, true);
 }
+/* ---- N15 part 11: kind 0's spawn and the object spawn list ---- */
+#define KIND0_POOL 0x0200A610u
+#define KIND0_END 0x0200A6B8u  /* one 0xA8-byte slot */
+
+/* 0x080038D4 ObjectKind0_Spawn(r0-r4): push {r0-r4, lr}; the first free slot
+ * (mask bit from 0x80000000) gets its bit, +0 = 9, pop {r0-r4}, +1 = r0 (byte),
+ * +0x24/+0x28/+0x2C = r1-r3, +4 = r4, +8 = 0; r5 = the slot, r0 = 0, flags of
+ * movs r0, #0 (C, V of the movs/lsls before: C = 0). Full: the scan's adds and
+ * cmp, then movs r5, #0; r0-r4 as passed. Transcribed: no decomp C, like
+ * ObjectKind0_Delete. */
+static void b_kind0_spawn(HleNest* n) {
+    if (!ewram_base(n->emu)) { n->fail = true; return; }
+    const uint32_t p[5] = { n->c.r[0], n->c.r[1], n->c.r[2], n->c.r[3], n->c.r[4] };
+    uint32_t mask = emu_read32(n->emu, KIND0_MASK), bit = 0x80000000u, slot = KIND0_POOL;
+    hle_push(n, 0x1Fu, true);
+    n->c.cpsr = set_cv(nz(n->c.cpsr, bit), 0, !!(n->c.cpsr & EMU_CPSR_V));  /* lsls r1, r1, #0x18: C = 0 */
+    for (;;) {
+        hle_nz(n, mask & bit);
+        if (!(mask & bit)) break;
+        int c = (int) (bit & 1u);
+        bit >>= 1;
+        n->c.cpsr = set_cv(nz(n->c.cpsr, bit), c, !!(n->c.cpsr & EMU_CPSR_V));
+        hle_adds(n, slot, 0xA8u);
+        slot += 0xA8u;
+        hle_cmp(n, slot, KIND0_END);
+        n->cyc += 12;
+        if ((int32_t) slot >= (int32_t) KIND0_END) {
+            n->c.r[5] = 0;
+            hle_nz(n, 0);
+            hle_pop(n, 0x1Fu, true);
+            return;
+        }
+    }
+    mask |= bit;
+    emu_write32(n->emu, KIND0_MASK, mask);
+    emu_write8(n->emu, slot, 9);
+    emu_write8(n->emu, slot + 1u, (uint8_t) p[0]);
+    emu_write32(n->emu, slot + 0x24u, p[1]);
+    emu_write32(n->emu, slot + 0x28u, p[2]);
+    emu_write32(n->emu, slot + 0x2Cu, p[3]);
+    emu_write32(n->emu, slot + 4u, p[4]);
+    emu_write32(n->emu, slot + 8u, 0);
+    hle_pop(n, 0x1Fu, true);  /* pop {r0-r4} then pop {pc}: the same words */
+    n->c.r[0] = 0, n->c.r[5] = slot;
+    hle_nz(n, 0);
+}
+
+/* 0x080034E4 Object_SpawnList(r0 = list): push {r4-r7, lr}; for each 0x14-byte
+ * entry up to kind 0xFF: push {r4, r7}; the kind's spawn (gObjectSpawnTable
+ * 0x080030B4) with r0 = +1 (byte), r1-r4 = +4..+0x10, called by mov lr, pc; bx
+ * r6 (lr = the even 0x08003506); pop {r4, r7}; a non-zero r5 counts. Exit: r0 =
+ * the count, r1 = 0xFF, r6 = the last spawn's address, r7 = the terminator,
+ * flags of the adds r0, r4, #0. Declined:
+ * a list not word aligned, over 64 entries, or a kind past 7 or without a hook. */
+#define SPAWN_TABLE 0x080030B4u
+static void b_spawn_list(HleNest* n) {
+    uint32_t e = n->c.r[0];
+    if (e & 3u) { n->fail = true; return; }
+    for (uint32_t i = 0;; ++i, e += 0x14u) {
+        uint32_t k = emu_read8(n->emu, e);
+        if (k == 0xFFu) break;
+        if (i >= 64 || k > 7 || !hle_at(emu_read32(n->emu, SPAWN_TABLE + 4u * k) & ~1u)) { n->fail = true; return; }
+    }
+    hle_push(n, 0xF0u, true);
+    uint32_t r4 = 0, r7 = n->c.r[0];
+    n->c.r[7] = r7, n->c.r[4] = 0;
+    for (;;) {
+        uint32_t k = emu_read8(n->emu, r7);
+        n->c.r[0] = SPAWN_TABLE, n->c.r[1] = k;
+        hle_cmp(n, k, 0xFFu);
+        if (k == 0xFFu) break;
+        uint32_t target = emu_read32(n->emu, SPAWN_TABLE + 4u * k);
+        n->c.r[1] = k << 2, n->c.r[6] = target;
+        n->c.cpsr = set_cv(nz(n->c.cpsr, k << 2), 0, !!(n->c.cpsr & EMU_CPSR_V));
+        hle_push(n, 0x90u, false);
+        n->c.r[0] = emu_read8(n->emu, r7 + 1u);
+        for (uint32_t j = 0; j < 4; ++j) n->c.r[1 + j] = emu_read32(n->emu, r7 + 4u + 4u * j);
+        EmuHleFn fn = hle_at(target & ~1u);
+        uint32_t pc = n->c.r[15];
+        n->c.r[14] = 0x08003506u;
+        n->c.r[15] = target & ~1u;  /* the callee finds its own bl addresses from r15 */
+        int cyc = fn ? fn(n->emu, &n->c, NULL) : -1;
+        n->c.r[15] = pc;
+        if (cyc < 0) { n->fail = true; return; }
+        n->cyc += cyc + 128;  /* the entry's loads and the call (probe: 254 = 38 + 128 + kind 0's 88) */
+        hle_pop(n, 0x90u, false);
+        n->c.r[4] = r4, n->c.r[7] = r7;
+        hle_nz(n, n->c.r[5]);
+        if (n->c.r[5]) hle_adds(n, r4, 1u), n->c.r[4] = ++r4;
+        hle_adds(n, r7, 0x14u);
+        n->c.r[7] = r7 += 0x14u;
+    }
+    n->c.r[0] = r4;
+    hle_adds(n, r4, 0);
+    hle_pop(n, 0xF0u, true);
+}
+
 HLE_BODY(hle_kind0_delete, b_kind0_delete, 24, true)   /* estimates */
 HLE_BODY(hle_kind2_delete, b_kind2_delete, 24, true)
 HLE_BODY(hle_delete_kinds, b_delete_kinds, 30, true)
@@ -717,6 +814,8 @@ HLE_BODY(hle_npc_spawn_entry, b_npc_spawn_entry, 20, true)
 HLE_BODY(hle_npc_spawn_list, b_npc_spawn_list, 20, true)  /* the same list: 20 (--hle probe) */
 HLE_BODY(hle_npc_clear_list, b_npc_clear_list, 16, true)  /* estimate: no calls in the corpus */
 HLE_BODY(hle_map_spawn_npcs, b_map_spawn_npcs, 83, true)  /* --hle probe 195 = 83 + the flag test, lookup, same-list spawn and clear */
+HLE_BODY(hle_kind0_spawn, b_kind0_spawn, 88, true)    /* --hle probe: 88 (a free slot) */
+HLE_BODY(hle_spawn_list, b_spawn_list, 38, true)     /* --hle probe: 38 for the empty list */
 
 const HleDef hle_defs_objects[] = {
     { "ObjectList_Init", 0x0800312Cu, 0, 0x49064805u, hle_objlist_init, { 0x0800313Eu }, false, true },
@@ -742,6 +841,8 @@ const HleDef hle_defs_objects[] = {
     { "NpcSpawnList", 0x08026748u, 4, 0x4654B570u, hle_npc_spawn_list, { 0x08026772u }, false, false },
     { "NpcClearList", 0x0802A438u, 4, 0x4802B5F0u, hle_npc_clear_list, { 0x0802A440u }, false, false },
     { "MapSpawnNPCs", 0x0802A3D2u, 4, 0x2011B5F0u, hle_map_spawn_npcs, { 0x0802A406u }, false, false },
+    { "ObjectKind0_Spawn", 0x080038D4u, 0, 0x4850B51Fu, hle_kind0_spawn, { 0x08003908u, 0x0800390Cu }, false, false },
+    { "Object_SpawnList", 0x080034E4u, 0, 0x1C07B5F0u, hle_spawn_list, { 0x08003514u }, false, false },
     { "OamAffinePoolFree", 0x08025CC6u, 4, 0x68194B36u, hle_affine_free, { 0x08025CD4u }, false, false },
     { "SpriteObj_FreeAffine", 0x08002DBEu, 0, 0x78ABB520u, hle_free_affine, { 0x08002DEAu }, false, false },
     { "ObjectSpawn_4_Effect", 0x080E18EEu, 0xC, 0x2000B520u, hle_spawn_effect, { 0x080E18F8u }, true, false },
@@ -811,6 +912,27 @@ void hle_fuzz_objects(Emu* emu, const char* n, EmuCpu* c, uint32_t sl) {
     (void) emu, (void) n, (void) c, (void) sl;
     /* C-2 batch 6: nodes and spawn params at 0x0203DC00..0x0203DFFF (above the
      * kind-3 pool, which ends at 0x0203DB70); the real list, pools and cache */
+    if (!strcmp(n, "ObjectKind0_Spawn") || !strcmp(n, "Object_SpawnList")) {
+        /* kinds 0, 2 and 5 (bitmask pools); 1, 3 and 4 link list nodes (see
+         * ObjectDeleteKindsByMask below). Masks as their spawns' fuzz. */
+        uint32_t k = frand() % 3;
+        emu_write32(emu, KIND0_MASK, k == 0 ? 0xFFFFFFFFu : k == 1 ? 0 : frand());
+        if (!strcmp(n, "Object_SpawnList")) {
+            k = frand() % 5;
+            emu_write32(emu, KIND2_MASK, k == 0 ? 0xFFFF0000u | frand() : k == 1 ? 0 : frand());
+            k = frand() % 5;
+            emu_write32(emu, KIND5_MASK, k == 0 ? 0xFFFFFFFFu : k == 1 ? 0 : frand());
+            static const uint8_t kinds[] = { 0, 2, 5 };
+            uint32_t m = frand() % 4, list = FUZZ_OBJ_PARAMS + 0x80u;
+            for (uint32_t i = 0; i < m; ++i) {
+                for (uint32_t j = 0; j < 0x14u; j += 4) emu_write32(emu, list + 0x14u * i + j, frand());
+                emu_write8(emu, list + 0x14u * i, kinds[frand() % 3]);
+            }
+            emu_write8(emu, list + 0x14u * m, 0xFFu);
+            c->r[0] = list;
+        }
+        return;
+    }
     if (!strncmp(n, "ObjectList_", 11) || !strncmp(n, "Object_", 7) || !strncmp(n, "ObjectSpawn_", 12)) {
         fuzz_objlist(emu, n, c);
         return;
