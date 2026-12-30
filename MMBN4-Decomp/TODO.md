@@ -54,7 +54,7 @@ Hooks: 588 rows on `main`. Log: [`docs/tests/hle-n15.md`](docs/tests/hle-n15.md)
 - [x] **N15 part 10** (gate PASS 22/22, 2026-12-29; 588 rows): cutscene ops 1E/1F/22/23/55, `NpcClearList`, `MapSpawnNPCs`, `PaletteEffect_Set`, four TileAnim handlers, `TileAnim_Start/Stop/StartList/UpdateAll`.
 - [ ] **Next hooks (part 11+):** the TileAnim compose and patch-map handlers; `ZeroFillByEightWords` / `CopyByEightWords` (needs a per-length cycle log), then `OpenCustomDialogue` / `0x0805393C`; kind 0's spawn `0x080038D4`, then `Object_SpawnList`; cprep63's preset-folder C; cprep64's save-stats rebuild; cprep65's Mod Card handlers; then the C from cprep66–90 (`plan/decomp/09-cprep-queue.md` says what each unblocks).
 - [ ] **Scene requests and warp** `0x080054EE`–`0x08005710`. Needs part 7's fades plus `0x08001CB4` and the teardown hooks.
-- [x] **Gemini's cprep66–90 merged** (`claude/merge10`, on main `e369f36`, 2026-12-29). Still out: cprep61, cprep91–113, cov100-b.
+- [x] **Gemini's cprep66–113 merged** (`claude/merge10`, `claude/merge11`, 2026-12-29). Still out: cprep61, cov100-b.
 - [ ] **DarkHoleCleanse:** hook it once Gemini returns **cprep61**, which makes the last step match `SetPanelType`.
 - [ ] **Cutscene frame stepper:** hook it after its 103 op handlers are hooked.
 - [ ] ⚠ **N17 (blocked, owner decision):** its runners call `PlaySoundEffect` and ROM state handlers mid-game, so it needs a re-entrant ROM call in the emulator layer.
