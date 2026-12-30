@@ -208,3 +208,26 @@ Branch `claude/n15g`, with Gemini's cprep62–65 merged (`c520b9b`). CMake adds 
 - **What this unblocks:** `MapSpawnNPCs` (cprep58's C) and `NpcClearList` `0x0802A438` (cprep62's callback form).
 
 **Gate 4 (`mmbn-qa gate` on `claude/n15g` `605b281`, parts 7–9 and Gemini's cprep62–65): PASS, 22 of 22, 74m46s** (the machine was busy with Gemini's builds). Fuzz, corpus and PET RS and BM: 572 rows each, 0 bad, every fuzz call returned. Diffs converged on the reference ranges (walk 6..2185, battle 6..1727, forced 6..802). GCC: 26 files, 0 fails. Decomp: modern-check OK (172 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,771,469 calls of 572 functions match the asm (183 required reached). Then merged with main after cov100-a (`47a7a48`): RS and BM OK, modern-check and modern-test pass, forced diff converged 6..802.
+
+## Part 10: hooked (16), on cprep58–68's C (2026-12-29)
+
+Branch `claude/n15h`, from main `e369f36` (cprep66–90 merged). CMake adds `core_map_npc_spawn_rom.c` and `core_tile_anim_calls_rom.c`. New area file `ports/common/hle/tile_anim.c`. 588 rows.
+
+| Hook | RS (BM) | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `CsOp1E_JumpIfGs10Eq`, `CsOp1F_JumpIfGs10Ne`, `CsOp22_JumpIfGs0AEq`, `CsOp23_JumpIfProgress0ANe` | `0x0802C612`, `0x0802C636`, `0x0802C65A`, `0x0802C67E` (`+4`) | `cutscene.c` | leaves: a byte of `[sl+0x40]` (game state) or `[sl+0x44]` (progress) against code[1]; cprep63's `RomMsOp0A/0B/10/11` | 130 (estimate, no calls in the corpus) |
+| `CsOp55_SwapOpponentProgress` | `0x0802CE6E` (`+4`) | `cutscene.c` | leaf: saves or restores game state +6/+7, from the opponent table; `RomMsOp33` | 90 / 60 (estimates) |
+| `NpcClearList` | `0x0802A438` (`+4`) | `objects.c` | composite: `NpcSpawnList` on the empty list after it; `RomGbaNpcClearListCb` | 16 (estimate) |
+| `MapSpawnNPCs` | `0x0802A3D2` (`+4`) | `objects.c` | composite: `TestEventFlagHL` (0x1181), the RW/CW map table, `NpcSpawnList`, `ClearEventFlagHL`; `RomGbaMapSpawnNpcsCb` | 83 + callees (probe 195) |
+| `PaletteEffect_Set` | `0x08002524` | `tile_anim.c` | leaf, `RomGbaPalFxSet` | 41 / 33 (probe) |
+| `TileAnimHandler_DmaCopy`, `_PaletteEffect`, `_PlaySound`, `_EventFlag` | `0x08002168`, `0x080024BC`, `0x080024D6`, `0x080024E4` | `tile_anim.c` | composites, one callee each; cprep68's handler C | 33, 44 (probe); 30, 34 (estimates) |
+| `TileAnim_Start`, `TileAnim_Stop`, `TileAnim_StartList`, `TileAnim_UpdateAll` | `0x08002048`, `0x08002098`, `0x08002500`, `0x080020C0` | `tile_anim.c` | composites; the handler through `mov lr, pc; bx r6` (even lr); `UpdateAll` runs every frame | 151, 40, 25 + 43 per entry, 29 + 22 per slot + 22 per active slot (probe; Stop estimated) |
+
+- Results: quick check (300 fuzz calls, RS and BM; 20-call mutation runs): all 16 have 0 bad, and every mutation is caught. `TileAnim_UpdateAll` matches on about 1,270 real calls per run.
+- **Declined on purpose:** `TileAnim_Start` and `UpdateAll` decline a call that would reach the compose (offset 4) or patch-map (offset 8) handler, whose callees have no hook yet. In the BM fuzz run, 230 of 1,572 `UpdateAll` calls decline for that reason.
+- **The fuzz uses the game's own data.** Random descriptors or frames would send the asm through random flags and DMA, and slots past 17 overwrite the palette effects and the object masks (part 9's lesson). `MapSpawnNPCs` gets only groups that have a map table: 9 of the 21 CW groups (`0x83`–`0x87`, `0x89`–`0x8B`, `0x8F`) are null in both ROMs, and the asm would read a list from the BIOS.
+- **The forced-battle diff found one cycle error.** With all 588 hooks it never converged; bisecting by group, then by row, gave `TileAnim_StartList`. Check mode on the forced run: 0 bad, so it was timing. The probe gave the cost: 2,188 = 25 + 2,120 (one `Start`) + 43, and 1,006 = 25 + 3 × (284 + 43). I charged 12 per entry around the nested `Start`, not 43. Fixed, the forced diff converges on 6..802 again.
+- With all 588 hooks: walk (6..2185), battle (6..1727) and forced (6..802) diffs converge on the reference ranges; the full `--hle check --hle-fuzz 300` run is clean on RS and BM (exit 0, 588 rows, 0 bad, every call returned).
+- **Not hooked yet:** `OpenCustomDialogue` `0x0804E3B4` needs `ZeroFillByEightWords` `0x08000958` and `CopyByEightWords` `0x080009A8` (BIOS `CpuFastSet`), whose cost depends on the length and the destination's bus; the probe's histogram stops at 511 cycles, and the dialogue's fills are thousands, so their charge needs a per-length cycle log first. `Object_SpawnList` `0x080034E4` needs kind 0's spawn `0x080038D4` hooked.
+
+**Gate (`mmbn-qa gate` on `claude/n15h` `908e2c0`): PASS, 22 of 22, 29m36s.** Fuzz, corpus and PET RS and BM: 588 rows each, 0 bad. Diffs converged on the reference ranges (walk 6..2185, battle 6..1727, forced 6..802, PET 6..5853 / 6..5852). GCC: 27 files, 0 fails. Decomp: modern-check OK (197 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,814,234 calls of 588 functions match the asm (183 required reached).
