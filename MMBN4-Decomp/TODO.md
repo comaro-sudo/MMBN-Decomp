@@ -47,12 +47,13 @@ Owner decisions marked ⚠ come first.
 
 ## Ports and functional C (Claude, updated 2026-12-28)
 
-Hooks: 588 rows on `main`. Log: [`docs/tests/hle-n15.md`](docs/tests/hle-n15.md).
+Hooks: 591 rows on `main`. Log: [`docs/tests/hle-n15.md`](docs/tests/hle-n15.md).
 
 - [x] **N15 part 6** (`53a38c5`): `ClearEventFlagHL`, `OamAffinePoolFree`, `SpriteObj_FreeAffine`, `ObjectKind5_Delete`, and the `PlaySoundEffect` / `SoundQueue_*` wrappers. 563 rows; gate PASS 22/22.
 - [x] **N15 parts 7–9** (gate PASS 22/22, 2026-12-29; 572 rows): fades (`PaletteEffect_Stop`, `ScreenFadeStopChannel`, `ScreenFadeStartCh0`), deletes (`ObjectKind0/2_Delete`, `ObjectDeleteKindsByMask`), `ObjectKind2_Spawn`, `NpcSpawnEntry`, `NpcSpawnList`; plus Gemini's cprep62–65 merged.
 - [x] **N15 part 10** (gate PASS 22/22, 2026-12-29; 588 rows): cutscene ops 1E/1F/22/23/55, `NpcClearList`, `MapSpawnNPCs`, `PaletteEffect_Set`, four TileAnim handlers, `TileAnim_Start/Stop/StartList/UpdateAll`.
-- [ ] **Next hooks (part 11+):** the TileAnim compose and patch-map handlers; `ZeroFillByEightWords` / `CopyByEightWords` (needs a per-length cycle log), then `OpenCustomDialogue` / `0x0805393C`; kind 0's spawn `0x080038D4`, then `Object_SpawnList`; cprep63's preset-folder C; cprep64's save-stats rebuild; cprep65's Mod Card handlers; then the C from cprep66–90 (`plan/decomp/09-cprep-queue.md` says what each unblocks).
+- [x] **N15 part 11** (gate PASS 22/22, 2026-12-29; 591 rows): `TileAnimHandler_ComposeTiles`, `ObjectKind0_Spawn`, `Object_SpawnList`; `TileAnim_Start`/`UpdateAll` restore r8, sb, ip.
+- [ ] **Next hooks (part 12+):** a per-call probe log, then `ZeroFillByEightWords` / `CopyByEightWords` and `OpenCustomDialogue` / `0x0805393C`; the patch-map handler (map redraw `0x0802650C`); cprep63's preset-folder C; cprep64's save-stats rebuild; cprep65's Mod Card handlers; then the C from cprep66–90 (`plan/decomp/09-cprep-queue.md` says what each unblocks).
 - [ ] **Scene requests and warp** `0x080054EE`–`0x08005710`. Needs part 7's fades plus `0x08001CB4` and the teardown hooks.
 - [x] **Gemini's cprep66–113 merged** (`claude/merge10`, `claude/merge11`, 2026-12-29). Still out: cprep61, cov100-b.
 - [ ] **DarkHoleCleanse:** hook it once Gemini returns **cprep61**, which makes the last step match `SetPanelType`.

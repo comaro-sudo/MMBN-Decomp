@@ -231,3 +231,24 @@ Branch `claude/n15h`, from main `e369f36` (cprep66–90 merged). CMake adds `cor
 - **Not hooked yet:** `OpenCustomDialogue` `0x0804E3B4` needs `ZeroFillByEightWords` `0x08000958` and `CopyByEightWords` `0x080009A8` (BIOS `CpuFastSet`), whose cost depends on the length and the destination's bus; the probe's histogram stops at 511 cycles, and the dialogue's fills are thousands, so their charge needs a per-length cycle log first. `Object_SpawnList` `0x080034E4` needs kind 0's spawn `0x080038D4` hooked.
 
 **Gate (`mmbn-qa gate` on `claude/n15h` `908e2c0`): PASS, 22 of 22, 29m36s.** Fuzz, corpus and PET RS and BM: 588 rows each, 0 bad. Diffs converged on the reference ranges (walk 6..2185, battle 6..1727, forced 6..802, PET 6..5853 / 6..5852). GCC: 27 files, 0 fails. Decomp: modern-check OK (197 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,814,234 calls of 588 functions match the asm (183 required reached).
+
+## Part 11: hooked (3), tile compose and the object spawn list (2026-12-29)
+
+Branch `claude/n15i`, from main `2ee3cd7` (cprep91–113 merged) plus the wave-3 queue commit `f76066d`. 591 rows.
+
+| Hook | RS (BM) | Area | Kind | Cycles |
+|---|---|---|---|---|
+| `TileAnimHandler_ComposeTiles` | `0x080021B8` | `tile_anim.c` | composite: per tile a copy leaf through `gTileCopyFlipHandlers` (`mov lr, pc; bx r0`), made with `RomCopyTile4bpp`; then `DmaQueue_PushMode2`; cprep68's `RomGbaTileAnimHandlerComposeCb` | 87 + 83 per tile + the leaf (normal / V flip 115, H / HV flip 392) + the DMA's 90 + 4 (probe) |
+| `ObjectKind0_Spawn` | `0x080038D4` | `objects.c` | leaf, transcribed (no decomp C, like `ObjectKind0_Delete`): one 0xA8-byte slot at `0x0200A610`, mask `0x0200A5FC` | 88 (probe) |
+| `Object_SpawnList` | `0x080034E4` | `objects.c` | composite: each 0x14-byte entry's spawn through `gObjectSpawnTable` `0x080030B4` (`mov lr, pc; bx r6`); every kind 0–7 now has a hook | 38 + 128 per entry + the spawn (probe) |
+
+- **Fixes in part 10's hooks.** Compose's H flips leave r8 = `0xFF00FF00` and sb = `0xF0F0F0F0`. `TileAnim_Start` and `TileAnim_UpdateAll` end with `pop {r1-r3}; mov r8, r1; mov sb, r2; mov ip, r3`, so the C now does that too (before, no handler they reached changed r8 or sb). Only offset 8 (patch-map, a full map redraw at `0x0802650C`) is declined now.
+- **Compose's stack.** `DmaQueue_PushMode2` pushes r4–r7 after compose's `pop {r0}`. The first try called it with the `{r0}` word still pushed, so its pushes landed 4 bytes low: 4 bad stack bytes per call. Fixed.
+- **Compose's fuzz** needs a compose slot: a non-compose frame sends the asm to garbage (illegal opcodes). It uses the game's own slot of offset 4, or a stand-in: the ROM frame `0x08027AC0` (BM `+4`), whose list `0x0836DF38` has entries under `0x1000` (flips 0–3 only), tiles from ROM `0x08100000`, 0–8 tiles, scratch buffer 0 or 1.
+- **Cycles, from the probe.** Temporary probe rows on the four copy leaves gave 115 / 392 exactly. Forced (9 normal tiles) = 1,963, and the battle's smallest mix (9 cheap, 7 flipped) = 5,288. Solved: 181 fixed + 83 per tile. Checks: the battle's 8 + 8 mixes come to 5,565 (probe max 5,583), and the run's mean comes to 5,546.6 (probe 5,547.2). `Object_SpawnList`: an empty list costs 38; walk 254 = 38 + 128 + 88 (kind 0) and forced 314 = 38 + 128 + 148 (kind 5) fit the same 128.
+- **The spawn list's fuzz** uses kinds 0, 2 and 5 only (bitmask pools, with random masks). Kinds 1, 3 and 4 link list nodes, and random ones crash later frames (part 9's lesson); real calls cover them.
+- Quick check (300 fuzz calls, RS and BM; 20-call mutation runs): compose 300 / 328, kind 0 spawn and spawn list 301 each, all 0 bad, every mutation caught; `TileAnim_Start` and `UpdateAll` re-checked after the r8 fix, 0 bad on both games.
+- With all 591 hooks: walk (6..2185), battle (6..1727) and forced (6..802) diffs converge on the reference ranges.
+- **Not hooked yet:** patch-map (offset 8) and its map redraw `0x0802650C`; `OpenCustomDialogue` (the `CpuFastSet` wrappers, as part 10 says).
+
+**Gate (`mmbn-qa gate` on `claude/n15i` `91ffae5`): PASS, 22 of 22, 36m10s.** Fuzz, corpus and PET RS and BM: 591 rows each, 0 bad. Diffs converged on the reference ranges (walk 6..2185, battle 6..1727, forced 6..802, PET 6..5853 / 6..5852). GCC: 27 files, 0 fails. Decomp: modern-check OK (220 files), modern-test ALL PASSED, RS and BM OK. Smoke, Python = Rust: 2,817,548 calls of 591 functions match the asm (183 required reached).
